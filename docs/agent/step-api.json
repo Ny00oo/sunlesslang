@@ -1,0 +1,329 @@
+{
+  "module_sha256": "8bf147d1312160aa9fba39579f7c44309d89f2cb9adde586564daa0bd85b96c1",
+  "operations": [
+    {
+      "name": "Step",
+      "module": "Rolling",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "item",
+          "type": "Replay.Input",
+          "mode": "in"
+        },
+        {
+          "name": "window",
+          "type": "Rolling.Window",
+          "mode": "edit"
+        }
+      ],
+      "out": "I32",
+      "fx": [],
+      "line": 86
+    },
+    {
+      "name": "Push",
+      "module": "Rolling",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "tape",
+          "type": "Replay.Tape",
+          "mode": "in"
+        },
+        {
+          "name": "window",
+          "type": "Rolling.Window",
+          "mode": "edit"
+        }
+      ],
+      "out": "I32",
+      "fx": [],
+      "line": 34
+    },
+    {
+      "name": "Advance",
+      "module": "Replay",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "item",
+          "type": "Replay.Input",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "edit"
+        }
+      ],
+      "out": "Replay.Checkpoint",
+      "fx": [],
+      "line": 11
+    },
+    {
+      "name": "StepFrames",
+      "module": "App",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "steps",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "frame",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "change",
+          "type": "Bool",
+          "mode": "in"
+        },
+        {
+          "name": "mode",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "dt",
+          "type": "F32",
+          "mode": "in"
+        }
+      ],
+      "out": "RollingResult",
+      "fx": [],
+      "line": 333
+    },
+    {
+      "name": "RollingFrames",
+      "module": "App",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "shifts",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "frame",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "change",
+          "type": "Bool",
+          "mode": "in"
+        },
+        {
+          "name": "mode",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "dt",
+          "type": "F32",
+          "mode": "in"
+        }
+      ],
+      "out": "RollingResult",
+      "fx": [],
+      "line": 326
+    }
+  ],
+  "samples": [
+    {
+      "entry": "StepFrames",
+      "count": 0,
+      "first": 1,
+      "last": 6,
+      "memory": {
+        "peak_bytes": 7728,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 334,
+        "releases": 334,
+        "live_bytes": 0
+      },
+      "frames": 12,
+      "instructions": 13448
+    },
+    {
+      "entry": "RollingFrames",
+      "count": 0,
+      "first": 1,
+      "last": 6,
+      "memory": {
+        "peak_bytes": 7728,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 334,
+        "releases": 334,
+        "live_bytes": 0
+      },
+      "frames": 12,
+      "instructions": 13447
+    },
+    {
+      "entry": "StepFrames",
+      "count": 1,
+      "first": 2,
+      "last": 7,
+      "memory": {
+        "peak_bytes": 8912,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 515,
+        "releases": 515,
+        "live_bytes": 0
+      },
+      "frames": 19,
+      "instructions": 21343
+    },
+    {
+      "entry": "StepFrames",
+      "count": 2,
+      "first": 3,
+      "last": 8,
+      "memory": {
+        "peak_bytes": 9128,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 673,
+        "releases": 673,
+        "live_bytes": 0
+      },
+      "frames": 26,
+      "instructions": 28235
+    },
+    {
+      "entry": "StepFrames",
+      "count": 3,
+      "first": 4,
+      "last": 9,
+      "memory": {
+        "peak_bytes": 10000,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 854,
+        "releases": 854,
+        "live_bytes": 0
+      },
+      "frames": 33,
+      "instructions": 36162
+    },
+    {
+      "entry": "RollingFrames",
+      "count": 1,
+      "first": 4,
+      "last": 9,
+      "memory": {
+        "peak_bytes": 9712,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 550,
+        "releases": 550,
+        "live_bytes": 0
+      },
+      "frames": 21,
+      "instructions": 23056
+    },
+    {
+      "entry": "StepFrames",
+      "count": 24,
+      "first": 25,
+      "last": 30,
+      "memory": {
+        "peak_bytes": 12288,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 4494,
+        "releases": 4494,
+        "live_bytes": 0
+      },
+      "frames": 180,
+      "instructions": 195160
+    },
+    {
+      "entry": "RollingFrames",
+      "count": 8,
+      "first": 25,
+      "last": 30,
+      "memory": {
+        "peak_bytes": 12144,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 2062,
+        "releases": 2062,
+        "live_bytes": 0
+      },
+      "frames": 84,
+      "instructions": 90319
+    },
+    {
+      "entry": "StepFrames",
+      "count": 48,
+      "first": 49,
+      "last": 54,
+      "memory": {
+        "peak_bytes": 12288,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 8654,
+        "releases": 8654,
+        "live_bytes": 0
+      },
+      "frames": 348,
+      "instructions": 376872
+    },
+    {
+      "entry": "RollingFrames",
+      "count": 16,
+      "first": 49,
+      "last": 54,
+      "memory": {
+        "peak_bytes": 12144,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 3790,
+        "releases": 3790,
+        "live_bytes": 0
+      },
+      "frames": 156,
+      "instructions": 167191
+    },
+    {
+      "entry": "StepFrames",
+      "count": 96,
+      "first": 97,
+      "last": 102,
+      "memory": {
+        "peak_bytes": 12288,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 16974,
+        "releases": 16974,
+        "live_bytes": 0
+      },
+      "frames": 684,
+      "instructions": 740296
+    },
+    {
+      "entry": "RollingFrames",
+      "count": 32,
+      "first": 97,
+      "last": 102,
+      "memory": {
+        "peak_bytes": 12144,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 7246,
+        "releases": 7246,
+        "live_bytes": 0
+      },
+      "frames": 300,
+      "instructions": 320935
+    }
+  ]
+}

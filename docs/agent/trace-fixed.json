@@ -1,0 +1,47 @@
+{
+  "schema": "sunless.regression.report.v3",
+  "suite_sha256": "fa9d24fee57c43787c884bd9e202dffb247b5f873ef4b3e6bf940817542defdd",
+  "baseline_sha256": null,
+  "input_sha256": null,
+  "cases": [
+    {
+      "id": "empty",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {},
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "pair",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "084c799cd551dd1d8d5c5f9a5d593b2e931f5e36122ee5c793c1d08a19839cc0",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {},
+      "violations": [],
+      "error": null
+    }
+  ],
+  "counts": {
+    "pass": 2,
+    "mismatch": 0,
+    "limit": 0,
+    "error": 0
+  },
+  "candidate_sha256": "5c406c3426b0f96d70f589694bf2a623b5034ac732c9223ca0805ee9577f2b04"
+}

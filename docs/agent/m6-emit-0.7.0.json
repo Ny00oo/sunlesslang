@@ -1,0 +1,904 @@
+{
+  "driver": "5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7",
+  "version": "Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b / SLB1 + SLB2 + SLB3 + SLB4",
+  "steps": 500000000,
+  "imports": [
+    "generic/src/Utility",
+    "project/Engine/Types",
+    "records/src/Geometry",
+    "resource/src/Loading",
+    "variants/src/Loading"
+  ],
+  "cases": [
+    {
+      "source": "assets/src/App",
+      "input": "57f0f85f09d4647769e441e10f5da0229feb77712d1ab531964fd544236b1d61",
+      "profile": "SLB4",
+      "size": 3434,
+      "reference": "e61e69c47073f4561b140fa1a8b6662de54c2eae1294466e33eba373956fad0e",
+      "sunless": "e61e69c47073f4561b140fa1a8b6662de54c2eae1294466e33eba373956fad0e",
+      "runs": [
+        {
+          "case": "Main",
+          "status": 0,
+          "stdout": "Asset size OK\n0\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "RangeSize sample.bin 1 4",
+          "status": 0,
+          "stdout": "{\"tag\":\"Ok\",\"values\":[4]}\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "RangeSize missing 0 1",
+          "status": 0,
+          "stdout": "{\"tag\":\"Err\",\"values\":[{\"code\":2}]}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "assets/src/Assets",
+      "input": "5a27567650a98c05d8258ae665f26d128094333f76030abc50454c92441b3b42",
+      "profile": "SLB4",
+      "size": 1934,
+      "reference": "ed891cca2265fcc0e2622064a2273983ed3b1f5aea2f63708a571221e7184379",
+      "sunless": "ed891cca2265fcc0e2622064a2273983ed3b1f5aea2f63708a571221e7184379",
+      "runs": [
+        {
+          "case": "Size sample.bin",
+          "status": 0,
+          "stdout": "{\"tag\":\"Ok\",\"values\":[8]}\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Same sample.bin sample.bin",
+          "status": 0,
+          "stdout": "{\"tag\":\"Ok\",\"values\":[true]}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "bootstrap/Output",
+      "input": "3f2d97619aaf262f0127c32a2f3871be9cbe82615f3711573bc410f8d18b635f",
+      "profile": "SLB4",
+      "size": 1880,
+      "reference": "292665afc52ffb252ae701cbf3fa2d542c99d0f92233ba1dc2976387f076da85",
+      "sunless": "292665afc52ffb252ae701cbf3fa2d542c99d0f92233ba1dc2976387f076da85",
+      "runs": [
+        {
+          "case": "SavePair result 0 255",
+          "status": 0,
+          "stdout": "{\"tag\":\"Ok\",\"values\":[null]}\n",
+          "stderr": "",
+          "files": {
+            "result": "00ff"
+          }
+        },
+        {
+          "case": "CopyFile sample.bin copy",
+          "status": 0,
+          "stdout": "{\"tag\":\"Ok\",\"values\":[null]}\n",
+          "stderr": "",
+          "files": {
+            "copy": "534c00ff80000a01"
+          }
+        },
+        {
+          "case": "SavePair bad 256 0",
+          "status": 0,
+          "stdout": "{\"tag\":\"Err\",\"values\":[{\"code\":34}]}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "bootstrap/Tokens",
+      "input": "1d4094ef22e6910590df1faace1dd28f1ec0ef599f1444eb6a0edad5764ea58a",
+      "profile": "SLB4",
+      "size": 1172,
+      "reference": "f0d4f7650755f9d57339ea2468d116ea73fef8160fd59dec5abc402c768f316c",
+      "sunless": "f0d4f7650755f9d57339ea2468d116ea73fef8160fd59dec5abc402c768f316c",
+      "runs": [
+        {
+          "case": "ScanProbe 5 0",
+          "status": 0,
+          "stdout": "{\"tag\":\"Some\",\"values\":[{\"kind\":0,\"offset\":0}]}\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "ScanProbe 3 2",
+          "status": 0,
+          "stdout": "{\"tag\":\"Some\",\"values\":[{\"kind\":2,\"offset\":2}]}\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "ScanProbe 2 3",
+          "status": 0,
+          "stdout": "{\"tag\":\"None\",\"values\":[]}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "compare/after",
+      "input": "be2334daacbb0500d3e1533de8ddea9f901c26fbf1055cb12146dc8ccec9a975",
+      "profile": "SLB1",
+      "size": 303,
+      "reference": "133a4894ca588841438fc0b6ac0651b566d5e2c3da6594caa5f29119cc868208",
+      "sunless": "133a4894ca588841438fc0b6ac0651b566d5e2c3da6594caa5f29119cc868208",
+      "runs": [
+        {
+          "case": "Score 42",
+          "status": 0,
+          "stdout": "168\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "compare/before",
+      "input": "ca14156b80ea86cb23c63ba62fe3a23901bfdffc59e7de60592aeb5efcfbdba7",
+      "profile": "SLB1",
+      "size": 283,
+      "reference": "a54f56a1e83cbd1180b4aef195f54a2678ba5fd7cb139f1767ae140d98288c4f",
+      "sunless": "a54f56a1e83cbd1180b4aef195f54a2678ba5fd7cb139f1767ae140d98288c4f",
+      "runs": [
+        {
+          "case": "Score 42",
+          "status": 0,
+          "stdout": "168\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "diagnostics/Reference",
+      "input": "fecb23c09f0d9fb0a1e72bfe94fbf5baac976a99c6a2f844cc459a94fc7ea329",
+      "profile": "SLB3",
+      "size": 585,
+      "reference": "c5ae0c1bf08849cf3681a0e1bf6929d9f36ff49222a658c5f344ee017707b007",
+      "sunless": "c5ae0c1bf08849cf3681a0e1bf6929d9f36ff49222a658c5f344ee017707b007",
+      "runs": [
+        {
+          "case": "Main",
+          "status": 0,
+          "stdout": "Sunless\nSzín: kék\n0\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "diagnostics/Typo",
+      "input": "1bf4aa1100c797d3a89fbd5e12a8c416bc28df590a1b8eabd634c844df574ce5",
+      "profile": "SLB3",
+      "size": 585,
+      "reference": "52295397c161271c252a0f70ed871f06e94c7f302728104c0dce679f10b6081c",
+      "sunless": "52295397c161271c252a0f70ed871f06e94c7f302728104c0dce679f10b6081c",
+      "runs": [
+        {
+          "case": "Main",
+          "status": 0,
+          "stdout": "Sunless\nSzín: kák\n0\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "engine/src/App",
+      "input": "c80747bf6d360829b6b854a741e488bb650ad14d8fc01a6b35e4cbefca623fc4",
+      "profile": "SLB2",
+      "size": 75602,
+      "reference": "07e2522e7b0e20ea571429014cb1eeb9ce84a685706a59935b72ffd89b329444",
+      "sunless": "07e2522e7b0e20ea571429014cb1eeb9ce84a685706a59935b72ffd89b329444",
+      "runs": [
+        {
+          "case": "Main",
+          "status": 0,
+          "stdout": "0\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Tick false 0.5 4",
+          "status": 0,
+          "stdout": "{\"accepted\":true,\"world\":{\"first\":{\"p\":{\"x\":12,\"y\":1},\"v\":{\"x\":4,\"y\":2}},\"second\":{\"p\":{\"x\":19,\"y\":1},\"v\":{\"x\":-2,\"y\":0}},\"clocks\":{\"simulation\":0.5,\"ui\":2.5}}}\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "ReplayFrames 1 0.5 0 1 2 0.5",
+          "status": 0,
+          "stdout": "{\"firstDifference\":0,\"history\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}}}\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Reuse",
+          "status": 0,
+          "stdout": "{\"old\":{\"index\":0,\"generation\":1},\"current\":{\"index\":0,\"generation\":2},\"deleted\":true,\"staleWrite\":false,\"staleDelete\":false,\"position\":{\"tag\":\"None\",\"values\":[]},\"velocity\":{\"tag\":\"None\",\"values\":[]},\"alive\":true}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "engine/src/Components",
+      "input": "f497398f5064c6673692f2577495c56f886d6aa2e6a16c02f458eeb9c9b705f3",
+      "profile": "SLB2",
+      "size": 26701,
+      "reference": "e902c1fef8da035f0eaa813d87e06df0a5ae12fb5e849e8f62474edea99e152f",
+      "sunless": "e902c1fef8da035f0eaa813d87e06df0a5ae12fb5e849e8f62474edea99e152f",
+      "runs": [
+        {
+          "case": "Empty",
+          "status": 0,
+          "stdout": "{\"registry\":{\"first\":{\"tag\":\"Free\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0,\"ui\":0}},\"positions\":{\"first\":{\"tag\":\"None\",\"values\":[]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"None\",\"values\":[]},\"second\":{\"tag\":\"None\",\"values\":[]}}}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "engine/src/Entity",
+      "input": "a7948188b2a2c48e6692e735eeef3ff9206c36ee9a784bb57e280284d5340769",
+      "profile": "SLB2",
+      "size": 14433,
+      "reference": "abb0274ee859c492b3fa98486f98753bafc12c8b752efb74322c0833bcde8531",
+      "sunless": "abb0274ee859c492b3fa98486f98753bafc12c8b752efb74322c0833bcde8531",
+      "runs": [
+        {
+          "case": "Empty",
+          "status": 0,
+          "stdout": "{\"first\":{\"tag\":\"Free\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0,\"ui\":0}}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "engine/src/Motion",
+      "input": "c3b107f45d4673a511e2179f540c46656d9ecc43bfa7670d8068a8d33333618c",
+      "profile": "SLB2",
+      "size": 2341,
+      "reference": "5c785d1be6e3c8e4520fb77add4856e087ab2d11b0975a2f59a4c8d28ef6506e",
+      "sunless": "5c785d1be6e3c8e4520fb77add4856e087ab2d11b0975a2f59a4c8d28ef6506e",
+      "runs": [
+        {
+          "case": "New 1 2 3 4",
+          "status": 0,
+          "stdout": "{\"p\":{\"x\":1,\"y\":2},\"v\":{\"x\":3,\"y\":4}}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "engine/src/Replay",
+      "input": "736e0a4d3f845158ed7bf0afe0af83592769d987dab9c45903d98535c773a287",
+      "profile": "SLB2",
+      "size": 46640,
+      "reference": "24c51def201d49ce7015509620854824570c4570c187284bf5a9d35eeabe6ae5",
+      "sunless": "24c51def201d49ce7015509620854824570c4570c187284bf5a9d35eeabe6ae5",
+      "runs": []
+    },
+    {
+      "source": "engine/src/Rolling",
+      "input": "4ebc74ffa900f126db8257366daf4399cb1cd10d4786ea0b310e018bc83d3fd1",
+      "profile": "SLB2",
+      "size": 53763,
+      "reference": "03db4fd5799dd6d38b0ca399217b624768cb594fae68376c1e497b122e2c84cc",
+      "sunless": "03db4fd5799dd6d38b0ca399217b624768cb594fae68376c1e497b122e2c84cc",
+      "runs": [
+        {
+          "case": "ValidLast 1",
+          "status": 0,
+          "stdout": "false\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "engine/src/Scheduler",
+      "input": "cd06c02ee4cd6ba1f1380d3b48b663c0f822654d7abd6f80156d2b79754dea40",
+      "profile": "SLB2",
+      "size": 35386,
+      "reference": "e0b06447e3f4ea51f9f866d1bcdba223c5552d364a461a8d5070ecbc7c13b045",
+      "sunless": "e0b06447e3f4ea51f9f866d1bcdba223c5552d364a461a8d5070ecbc7c13b045",
+      "runs": [
+        {
+          "case": "Uses 0",
+          "status": 0,
+          "stdout": "{\"position\":0,\"velocity\":1}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "engine/src/World",
+      "input": "fe98605532a791c8f974484a6f52a9731f6f6e95b7835b408afdfdc84b61c01e",
+      "profile": "SLB2",
+      "size": 4867,
+      "reference": "77b02029c96f72cfd40a10e292e3952ef71616d6ba5f130b8af85ffb2205fe69",
+      "sunless": "77b02029c96f72cfd40a10e292e3952ef71616d6ba5f130b8af85ffb2205fe69",
+      "runs": []
+    },
+    {
+      "source": "generic/src/App",
+      "input": "b65cbd1541fe4f278f9501d7a27a53f95436982db681a5b088cc5991649e0cfa",
+      "profile": "SLB2",
+      "size": 1707,
+      "reference": "335bdf3e0eec48259facb2b149f64f2f70b36dd9aa8282f1d8d244281c027268",
+      "sunless": "335bdf3e0eec48259facb2b149f64f2f70b36dd9aa8282f1d8d244281c027268",
+      "runs": [
+        {
+          "case": "Main",
+          "status": 0,
+          "stdout": "0\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Score 5",
+          "status": 0,
+          "stdout": "30\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "hello/src/App",
+      "input": "a1b615ab38cb7cfd99fc1b50e2a07a941cd645dae38194b6f5a68478a72a6a23",
+      "profile": "SLB3",
+      "size": 580,
+      "reference": "00cb033ea5234b17f64e9b228865e5f6039f92de1f9b1433482b755f65841488",
+      "sunless": "00cb033ea5234b17f64e9b228865e5f6039f92de1f9b1433482b755f65841488",
+      "runs": [
+        {
+          "case": "Main",
+          "status": 0,
+          "stdout": "Sunless Engine\n0\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "m2",
+      "input": "1c90f66bb8dc78a5ca00dc519432c3ee62aea6f17d270566799ac971b0da187f",
+      "profile": "SLB1",
+      "size": 1150,
+      "reference": "820a901b4cf2201eee9c1e0351b5a3e8258660462179b1cf3b0d2c14a488e08e",
+      "sunless": "820a901b4cf2201eee9c1e0351b5a3e8258660462179b1cf3b0d2c14a488e08e",
+      "runs": [
+        {
+          "case": "Factorial 6",
+          "status": 0,
+          "stdout": "720\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "SumBelow 7",
+          "status": 0,
+          "stdout": "21\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Swap 1 2",
+          "status": 0,
+          "stdout": "{\"result\":null,\"edit\":{\"x\":2,\"y\":1}}\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Tick false 2 3 4 5",
+          "status": 0,
+          "stdout": "{\"result\":null,\"edit\":{\"x\":10,\"ui\":7}}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "m3",
+      "input": "92edf6598c84d4bd2b4849c4396499756006f09383a8a9d59febfbded2e0f058",
+      "profile": "SLB2",
+      "size": 3049,
+      "reference": "455e2dee932199b148fe9222be0e2d162bb449f6a807f2f12a955de3f257cdfd",
+      "sunless": "455e2dee932199b148fe9222be0e2d162bb449f6a807f2f12a955de3f257cdfd",
+      "runs": [
+        {
+          "case": "Distance true",
+          "status": 0,
+          "stdout": "2.5\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Distance false",
+          "status": 0,
+          "stdout": "-1\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Checked true",
+          "status": 0,
+          "stdout": "{\"tag\":\"Ok\",\"values\":[42]}\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Checked false",
+          "status": 0,
+          "stdout": "{\"tag\":\"Err\",\"values\":[\"hiányzó adat\"]}\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Precision 2.5 4",
+          "status": 0,
+          "stdout": "3\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Transfer kék",
+          "status": 0,
+          "stdout": "4\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Default false",
+          "status": 0,
+          "stdout": "-1\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "motion",
+      "input": "e4e24aa7b670584c11bdf135d6bb4dec25652b984a733801e6b38b02703e6493",
+      "profile": "SLB1",
+      "size": 388,
+      "reference": "7ff85162c5cf14c01e9d687d2ded689374729940adb23cae033c336511fc1348",
+      "sunless": "7ff85162c5cf14c01e9d687d2ded689374729940adb23cae033c336511fc1348",
+      "runs": [
+        {
+          "case": "Unchanged 2 3 0",
+          "status": 0,
+          "stdout": "true\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Unchanged 2 3 4",
+          "status": 0,
+          "stdout": "false\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "project/App",
+      "input": "ec316fcadf290bff564bf44cb21363e468d8bf482948df0ad164bebd331ab86f",
+      "profile": "SLB2",
+      "size": 2482,
+      "reference": "6ffd5751e65332df64e4c5fc5f5e9f2e8652cdf3e314e420e8acdd130149972a",
+      "sunless": "6ffd5751e65332df64e4c5fc5f5e9f2e8652cdf3e314e420e8acdd130149972a",
+      "runs": [
+        {
+          "case": "Main",
+          "status": 0,
+          "stdout": "0\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "project/Engine/Math",
+      "input": "97ecb526e4458499769e631c338bb76e40df7a70312eff310e4012b039058dc8",
+      "profile": "SLB2",
+      "size": 360,
+      "reference": "fc3f3257ac0acc116e33cd51dcd0559057338d5921d1c278182677659bc0e705",
+      "sunless": "fc3f3257ac0acc116e33cd51dcd0559057338d5921d1c278182677659bc0e705",
+      "runs": [
+        {
+          "case": "Advance 10 4 0.5",
+          "status": 0,
+          "stdout": "12\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "project/Engine/Physics",
+      "input": "9e1f473825f66144a058838cad01632edc87b4996b9eec927255c7067de9b9da",
+      "profile": "SLB2",
+      "size": 1110,
+      "reference": "03a8ebbc21cc62bea46bb1d0060ce18cb7cee75c1b108ab349b5b2575e3d8c06",
+      "sunless": "03a8ebbc21cc62bea46bb1d0060ce18cb7cee75c1b108ab349b5b2575e3d8c06",
+      "runs": []
+    },
+    {
+      "source": "project/Game",
+      "input": "39740d1aee3ef58985b409af9fe006b7bab3c130e0c62bced9c8b4eeecfd31c2",
+      "profile": "SLB2",
+      "size": 1337,
+      "reference": "e6bc076e4936f98f8c9112d824617411693d9d5a9ce458bc29297eb9a7bff7e9",
+      "sunless": "e6bc076e4936f98f8c9112d824617411693d9d5a9ce458bc29297eb9a7bff7e9",
+      "runs": []
+    },
+    {
+      "source": "records/src/App",
+      "input": "02ef25de7f7a11ceab20f9eb8e83932c82684362309c4593937b73ca756142bb",
+      "profile": "SLB2",
+      "size": 2880,
+      "reference": "7b12d465ea23c397723654525561b66a2c321646eeef3b16498e962260993e4a",
+      "sunless": "7b12d465ea23c397723654525561b66a2c321646eeef3b16498e962260993e4a",
+      "runs": [
+        {
+          "case": "Main",
+          "status": 0,
+          "stdout": "0\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "resource/src/App",
+      "input": "ad93fba28ad5bd606f140ec6aba34327e82b3cc035f665291ab11346e0cb1383",
+      "profile": "SLB4",
+      "size": 49539,
+      "reference": "ad1e5e58453193e2461b1fb65df8446258bc45c86fe56a628da12fdf2f6ef994",
+      "sunless": "ad1e5e58453193e2461b1fb65df8446258bc45c86fe56a628da12fdf2f6ef994",
+      "runs": [
+        {
+          "case": "Main",
+          "status": 0,
+          "stdout": "SLAS accepted\n0\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "SampleBalanced grid.slas 0 0 1 2",
+          "status": 0,
+          "stdout": "{\"tag\":\"Ready\",\"values\":[{\"first\":{\"r\":255,\"g\":0,\"b\":0,\"a\":255},\"second\":{\"r\":0,\"g\":255,\"b\":0,\"a\":128},\"third\":{\"r\":0,\"g\":0,\"b\":255,\"a\":0}}]}\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Load missing",
+          "status": 0,
+          "stdout": "{\"tag\":\"Failed\",\"values\":[2]}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "resource/src/Asset",
+      "input": "8f9cb4b400bd4a1092fcac4042a3956a642cccf5f665ecaf098434fabaa18cc0",
+      "profile": "SLB4",
+      "size": 9478,
+      "reference": "7210df1150305cdaa6f7f4c354975c31df9c26ab9babc2fb20fa476b37ef2c6d",
+      "sunless": "7210df1150305cdaa6f7f4c354975c31df9c26ab9babc2fb20fa476b37ef2c6d",
+      "runs": [
+        {
+          "case": "Load sample.slas",
+          "status": 0,
+          "stdout": "{\"tag\":\"Ready\",\"values\":[{\"tag\":\"Blob\",\"values\":[16909060,1,{\"hex\":\"534c00ff80000a01\"}]}]}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "resource/src/Partial",
+      "input": "a0a8f889afba7671d38fb37e00452a94a11382cb37bbc99eba56e84efba619e9",
+      "profile": "SLB4",
+      "size": 29435,
+      "reference": "8bacf3dc9234b3b384865f235a1c412f2145c26d3eba9a51e0b64e81418d0f45",
+      "sunless": "8bacf3dc9234b3b384865f235a1c412f2145c26d3eba9a51e0b64e81418d0f45",
+      "runs": [
+        {
+          "case": "Fetch grid.slas 0 0",
+          "status": 0,
+          "stdout": "{\"tag\":\"Ok\",\"values\":[{\"tag\":\"Ready\",\"values\":[{\"r\":255,\"g\":0,\"b\":0,\"a\":255}]}]}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "resource/src/Resource",
+      "input": "fb6f81dd23834e6412feda4be53dfa1750073f96196a9b4204a9bc895c8ddb34",
+      "profile": "SLB4",
+      "size": 6959,
+      "reference": "6c27299895b2c81c240dce5ab9413be71d767d63eb4363cd20a8a2b1f133dd01",
+      "sunless": "6c27299895b2c81c240dce5ab9413be71d767d63eb4363cd20a8a2b1f133dd01",
+      "runs": [
+        {
+          "case": "Inspect sample.slas",
+          "status": 0,
+          "stdout": "{\"tag\":\"Ok\",\"values\":[{\"tag\":\"Valid\",\"values\":[16909060,1,{\"hex\":\"534c00ff80000a01\"}]}]}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "resource/src/Rows",
+      "input": "6d67aa590d93e5938b12e819f33406ff9e08f61adf470b558e5d26c18da33153",
+      "profile": "SLB4",
+      "size": 45560,
+      "reference": "55b05c1ca8e4f46bbcf979348c8c3dabc7a0677042e3c542e439a47f475c44ad",
+      "sunless": "55b05c1ca8e4f46bbcf979348c8c3dabc7a0677042e3c542e439a47f475c44ad",
+      "runs": [
+        {
+          "case": "Balanced grid.slas 0 0 1 2",
+          "status": 0,
+          "stdout": "{\"tag\":\"Ready\",\"values\":[{\"first\":{\"r\":255,\"g\":0,\"b\":0,\"a\":255},\"second\":{\"r\":0,\"g\":255,\"b\":0,\"a\":128},\"third\":{\"r\":0,\"g\":0,\"b\":255,\"a\":0}}]}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "resource/src/Texture",
+      "input": "6b6425c8e207da134868a0d8aca254df6d61d7ea151b1bcea852e16682b246e5",
+      "profile": "SLB4",
+      "size": 21929,
+      "reference": "55f65d4aadbfb97ad3ab3ed88374460f60e4075240fe8c8d8efba4252b44560d",
+      "sunless": "55f65d4aadbfb97ad3ab3ed88374460f60e4075240fe8c8d8efba4252b44560d",
+      "runs": [
+        {
+          "case": "SamplePath grid.slas 1 0",
+          "status": 0,
+          "stdout": "{\"tag\":\"Ready\",\"values\":[{\"r\":0,\"g\":255,\"b\":0,\"a\":128}]}\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "sourcemap/App",
+      "input": "df315e1755753059ffc1e5481e4e5b2905b3578e249588e310b224a197b48048",
+      "profile": "SLB1",
+      "size": 263,
+      "reference": "32f2eca56c4ca6c86e3d92556d4957eb05779c9d37b0489ebd46a1acb0f86cb4",
+      "sunless": "32f2eca56c4ca6c86e3d92556d4957eb05779c9d37b0489ebd46a1acb0f86cb4",
+      "runs": [
+        {
+          "case": "Score 2",
+          "status": 0,
+          "stdout": "42\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Score 0",
+          "status": 4,
+          "stdout": "",
+          "stderr": "SL-R002 division by zero\n  at MathOps.Divide 5:9\n  at Score 6:11\n",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "sourcemap/MathOps",
+      "input": "dd383026deb84e051fe2feaab9b3184825ca82488c8aa6fddfb89f6df1235830",
+      "profile": "SLB1",
+      "size": 154,
+      "reference": "b084c8bbf7e938816e75c521d34e5110994ad66d2e09592efd374a51a49968ef",
+      "sunless": "b084c8bbf7e938816e75c521d34e5110994ad66d2e09592efd374a51a49968ef",
+      "runs": [
+        {
+          "case": "Divide 84 2",
+          "status": 0,
+          "stdout": "42\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "trace/Guard",
+      "input": "1d208189ff0b632dd838dfe06d2680ef6cc303c9558b29c5b6ea4ffcaa792a53",
+      "profile": "SLB1",
+      "size": 438,
+      "reference": "3953b365b0899c4285af485372168b5f96ceec31c0fcd443e575b7812dd1df45",
+      "sunless": "3953b365b0899c4285af485372168b5f96ceec31c0fcd443e575b7812dd1df45",
+      "runs": [
+        {
+          "case": "Score 0",
+          "status": 0,
+          "stdout": "0\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Score 3",
+          "status": 0,
+          "stdout": "28\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "trace/Ratio",
+      "input": "9028161abff9e4987cb9bceffa79e4179ff090856ec2e2a7617c7990b3ad12f9",
+      "profile": "SLB1",
+      "size": 342,
+      "reference": "7357c15fa1c7d3030dccdc37fd5cc51b40a3f8d29afdaed33885a721cbc780f9",
+      "sunless": "7357c15fa1c7d3030dccdc37fd5cc51b40a3f8d29afdaed33885a721cbc780f9",
+      "runs": [
+        {
+          "case": "Score 0",
+          "status": 4,
+          "stdout": "",
+          "stderr": "SL-R002 division by zero\n  at Divide 5:9\n  at Average 10:9\n  at Score 15:9\n",
+          "files": {}
+        },
+        {
+          "case": "Score 3",
+          "status": 0,
+          "stdout": "28\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    },
+    {
+      "source": "variants/src/App",
+      "input": "92f23db6f3e41a4d647f4a6fc7a71a7319f36f3a2bdee77a099bc3c5a7b86b53",
+      "profile": "SLB2",
+      "size": 1854,
+      "reference": "b4f3bd44e1178088fba12bbe2400b4e58760db987362a7dfd7c7e351fd9878cc",
+      "sunless": "b4f3bd44e1178088fba12bbe2400b4e58760db987362a7dfd7c7e351fd9878cc",
+      "runs": [
+        {
+          "case": "Main",
+          "status": 0,
+          "stdout": "0\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Width 1",
+          "status": 0,
+          "stdout": "1024\n",
+          "stderr": "",
+          "files": {}
+        },
+        {
+          "case": "Width 42",
+          "status": 0,
+          "stdout": "0\n",
+          "stderr": "",
+          "files": {}
+        }
+      ]
+    }
+  ],
+  "seed": 6402026,
+  "generated": [
+    {
+      "source": "batch0",
+      "input": "00907cf77e3ae0fdb4855e6bfaf21be39cf5fe53ce8a3f58ea1913f58c51f622",
+      "profile": "SLB1",
+      "size": 10850,
+      "reference": "7f782dd555dc68ae19ec603f04b48a033249d17f21de486e97ebdb7a51c79435",
+      "sunless": "7f782dd555dc68ae19ec603f04b48a033249d17f21de486e97ebdb7a51c79435",
+      "runs_sha256": "3769954a43bef1a1ae92dd5bad94ab03528886a7b193b1b37cee44333101ddc0"
+    },
+    {
+      "source": "batch1",
+      "input": "414ac47b1f1640708d2915fd59d3c2ccfdfd7a9c95397f9eee610300b8ed52d6",
+      "profile": "SLB1",
+      "size": 10704,
+      "reference": "2802eea72532a6bda972a43153d4396f4ccc94364ee8944db49a5e9378a6866e",
+      "sunless": "2802eea72532a6bda972a43153d4396f4ccc94364ee8944db49a5e9378a6866e",
+      "runs_sha256": "71beafb4d69ea653af4727cbeaef809215547c15d1be99054760ca134f956ee8"
+    },
+    {
+      "source": "batch2",
+      "input": "7fcfe1e8f4dfd21955a6c0c0dcd337712c1a29e1f4b025aebc9a1baa750e30f5",
+      "profile": "SLB1",
+      "size": 9968,
+      "reference": "46c54401b7bb2999b80180b7d67a2dac428a5173217dde43a7d4963e68ffdbf9",
+      "sunless": "46c54401b7bb2999b80180b7d67a2dac428a5173217dde43a7d4963e68ffdbf9",
+      "runs_sha256": "1f58e6e4c5585a09486f82bbc3d06ba3abada863118bee78b17e3627bab0b0fc"
+    },
+    {
+      "source": "batch3",
+      "input": "d7a2098731725cf7f845816e287a1c088f66c14499cf81098ed99036a6782dc6",
+      "profile": "SLB1",
+      "size": 10672,
+      "reference": "4f751bf792cacc1ff18c55c4748545c1d8f8ea6922059328185d600d8572b167",
+      "sunless": "4f751bf792cacc1ff18c55c4748545c1d8f8ea6922059328185d600d8572b167",
+      "runs_sha256": "5d5a482542c7592e622bd351e7b036452a78c8eaae4867e5df16d1f604f97d57"
+    },
+    {
+      "source": "batch4",
+      "input": "db2d469877dbb8f6ef5621ca32451fb4cac8458f272bc67cfd7a2219bbec0d57",
+      "profile": "SLB1",
+      "size": 10512,
+      "reference": "d8de2fe46340cca5572409bf421a16cbe038c7ae034c4c937c6e736268a58e82",
+      "sunless": "d8de2fe46340cca5572409bf421a16cbe038c7ae034c4c937c6e736268a58e82",
+      "runs_sha256": "7f2528ea3d400a84c8768e1cf398accec3ea789fc49a4c28ea0cf2856fe43cfc"
+    },
+    {
+      "source": "batch5",
+      "input": "54bcf2e5df942779fdfa0a8aacfbf27c063496cab7c5f6aac476c57d2673f900",
+      "profile": "SLB1",
+      "size": 10096,
+      "reference": "eb0fd0d30986db9303259cb344272165f5d907e4abe86fb2eb487ebac3f17c10",
+      "sunless": "eb0fd0d30986db9303259cb344272165f5d907e4abe86fb2eb487ebac3f17c10",
+      "runs_sha256": "717a3038d53909101715b5ba4e58b28f303a8da89f8d9763a4c4a5247fbed33d"
+    },
+    {
+      "source": "batch6",
+      "input": "e3201ec7789c360c91c06ce5f69d5a4e15096082b4b56ae633bb30b7103ffd04",
+      "profile": "SLB1",
+      "size": 10992,
+      "reference": "dc613b59b29424db33effad523314de823583d9fe2ce13660f8ced6d76991a9b",
+      "sunless": "dc613b59b29424db33effad523314de823583d9fe2ce13660f8ced6d76991a9b",
+      "runs_sha256": "b50cfc1a60d0c737a517ca1f4095c91c1733a3efcbb8835f1103381bcbf6d266"
+    },
+    {
+      "source": "batch7",
+      "input": "8f116d8c9834953620f0891918a822fd34be95f8cd1cfcf66235391e073c01aa",
+      "profile": "SLB1",
+      "size": 10960,
+      "reference": "063b9e68308f1deda0eb8135f9f8f226839901779b2f7cf3937cfe41673a7beb",
+      "sunless": "063b9e68308f1deda0eb8135f9f8f226839901779b2f7cf3937cfe41673a7beb",
+      "runs_sha256": "eb9a18cd67588cdb1994ca286d964cd838542faa8ffce8b09f13c23b2c4bd3ec"
+    },
+    {
+      "source": "batch8",
+      "input": "f0d6e087c11f691ea9710a4199af8ba3f3d6e270a4c49ded9359df4c86f101af",
+      "profile": "SLB1",
+      "size": 10192,
+      "reference": "a583a33a1e8aef0de9f0c15a03a81134393e8e5ccdadd773393387f554e3ada9",
+      "sunless": "a583a33a1e8aef0de9f0c15a03a81134393e8e5ccdadd773393387f554e3ada9",
+      "runs_sha256": "67409578493bf3bce9f944cd808014aed4268ba539c8e359100396f468593d93"
+    },
+    {
+      "source": "batch9",
+      "input": "3906adfa7090e40b496dd1addf275786517bce02acef20c9fd45eee05b5f73f2",
+      "profile": "SLB1",
+      "size": 10992,
+      "reference": "201c69ee9602d92bf0e1fe7991d9ce5d35bb848c48fb7b10d5ee41112e31c4f6",
+      "sunless": "201c69ee9602d92bf0e1fe7991d9ce5d35bb848c48fb7b10d5ee41112e31c4f6",
+      "runs_sha256": "3a5a5887cf50f6605100143a804bc514a614ff1b428c29babb4724a331c73272"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "profile":"M1","version":"0.2.0","language":"Sunless",
+  "commands":{"check":["sunless","check","--json","FILE"],"tree":["sunless","check","--ast","FILE"],"preview":["python3","tools/edit.py","FILE","REQUEST"]},
+  "checkExit":{"0":"valid","1":"source diagnostics","2":"input or usage error without JSON"},
+  "report":"spec/diagnostics/report.schema.json",
+  "editRequest":"spec/protocol/edit.schema.json",
+  "grammar":"spec/grammar/m1.ebnf",
+  "range":"UTF-8 bytes [start,end)","position":"line,column: 1-based Unicode scalar",
+  "snapshot":"SHA-256 hex of unmodified bytes",
+  "editRoot":"operations[name=operation].give","path":"zero-based args indices",
+  "previewOutput":"entire proposed source on stdout; no in-place write",
+  "execution":false
+}

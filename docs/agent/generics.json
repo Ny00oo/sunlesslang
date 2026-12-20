@@ -1,0 +1,133 @@
+{
+  "milestone": "M4.6",
+  "minimumRuntime": "0.4.5",
+  "declaration": "op",
+  "explicitArguments": true,
+  "constraints": {
+    "Copy": [],
+    "Equatable": [],
+    "Number": [
+      "Copy",
+      "Equatable"
+    ],
+    "Integer": [
+      "Number"
+    ]
+  },
+  "maxTypeParameters": 8,
+  "maxSymbolicTypes": 128,
+  "identity": [
+    "declaration",
+    "ordered concrete type ids"
+  ],
+  "graphField": "specializations",
+  "templateFields": [
+    "typeParameters",
+    "instances"
+  ],
+  "instanceFields": [
+    "typeArguments"
+  ],
+  "diagnostics": {
+    "SL-G001": "type argument count",
+    "SL-G002": "constraint not satisfied",
+    "SL-G003": "invalid or insufficient declaration"
+  },
+  "policy": "Preserve ownership and explicit type arguments. Inspect the declared constraints before modifying a generic call.",
+  "example": "examples/generic/src/App.sun",
+  "tests": "tests/generics.py",
+  "expectedInstances": [
+    "Utility.Choose<Point>",
+    "Utility.Twice<I32>",
+    "Utility.FourTimes<I32>",
+    "Utility.Twice<F32>"
+  ],
+  "templates": [
+    {
+      "name": "Choose",
+      "typeParameters": [
+        {
+          "name": "T",
+          "requires": [
+            "Copy"
+          ]
+        }
+      ],
+      "params": [
+        {
+          "name": "first",
+          "type": "Bool",
+          "mode": "in"
+        },
+        {
+          "name": "a",
+          "type": "T",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "T",
+          "mode": "in"
+        }
+      ],
+      "out": "T",
+      "instances": [
+        "Utility.Choose<Point>"
+      ],
+      "calls": []
+    },
+    {
+      "name": "Twice",
+      "typeParameters": [
+        {
+          "name": "T",
+          "requires": [
+            "Copy",
+            "Number",
+            "Equatable"
+          ]
+        }
+      ],
+      "params": [
+        {
+          "name": "x",
+          "type": "T",
+          "mode": "in"
+        }
+      ],
+      "out": "T",
+      "instances": [
+        "Utility.Twice<I32>",
+        "Utility.Twice<F32>"
+      ],
+      "calls": []
+    },
+    {
+      "name": "FourTimes",
+      "typeParameters": [
+        {
+          "name": "T",
+          "requires": [
+            "Copy",
+            "Number",
+            "Equatable"
+          ]
+        }
+      ],
+      "params": [
+        {
+          "name": "x",
+          "type": "T",
+          "mode": "in"
+        }
+      ],
+      "out": "T",
+      "instances": [
+        "Utility.FourTimes<I32>"
+      ],
+      "calls": [
+        "Utility.Twice<T>"
+      ]
+    }
+  ]
+}

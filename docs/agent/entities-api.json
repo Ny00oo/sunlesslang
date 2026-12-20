@@ -1,0 +1,164 @@
+{
+  "module_sha256": "8bf147d1312160aa9fba39579f7c44309d89f2cb9adde586564daa0bd85b96c1",
+  "operations": [
+    {
+      "name": "Empty",
+      "module": "Entity",
+      "kind": "op",
+      "params": [],
+      "out": "Entity.Store",
+      "fx": [],
+      "line": 9
+    },
+    {
+      "name": "Spawn",
+      "module": "Entity",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "body",
+          "type": "Motion.Body",
+          "mode": "in"
+        },
+        {
+          "name": "store",
+          "type": "Entity.Store",
+          "mode": "edit"
+        }
+      ],
+      "out": "Option<Entity.Id>",
+      "fx": [],
+      "line": 41
+    },
+    {
+      "name": "Find",
+      "module": "Entity",
+      "kind": "op",
+      "params": [
+        {
+          "name": "id",
+          "type": "Entity.Id",
+          "mode": "in"
+        },
+        {
+          "name": "store",
+          "type": "Entity.Store",
+          "mode": "in"
+        }
+      ],
+      "out": "Option<Motion.Body>",
+      "fx": [],
+      "line": 69
+    },
+    {
+      "name": "Destroy",
+      "module": "Entity",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "id",
+          "type": "Entity.Id",
+          "mode": "in"
+        },
+        {
+          "name": "store",
+          "type": "Entity.Store",
+          "mode": "edit"
+        }
+      ],
+      "out": "Bool",
+      "fx": [],
+      "line": 83
+    },
+    {
+      "name": "Step",
+      "module": "Entity",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "paused",
+          "type": "Bool",
+          "mode": "in"
+        },
+        {
+          "name": "dt",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "store",
+          "type": "Entity.Store",
+          "mode": "edit"
+        }
+      ],
+      "out": "Bool",
+      "fx": [],
+      "line": 114
+    },
+    {
+      "name": "Lifecycle",
+      "module": "App",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "paused",
+          "type": "Bool",
+          "mode": "in"
+        },
+        {
+          "name": "dt",
+          "type": "F32",
+          "mode": "in"
+        }
+      ],
+      "out": "LifecycleResult",
+      "fx": [],
+      "line": 94
+    },
+    {
+      "name": "Recycle",
+      "module": "App",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "cycles",
+          "type": "I32",
+          "mode": "in"
+        }
+      ],
+      "out": "Option<Entity.Id>",
+      "fx": [],
+      "line": 118
+    }
+  ],
+  "samples": [
+    {
+      "cycles": 0,
+      "generation": 1,
+      "instructions": 146,
+      "peak_bytes": 600,
+      "live_bytes": 0
+    },
+    {
+      "cycles": 1,
+      "generation": 2,
+      "instructions": 339,
+      "peak_bytes": 640,
+      "live_bytes": 0
+    },
+    {
+      "cycles": 100,
+      "generation": 101,
+      "instructions": 19446,
+      "peak_bytes": 640,
+      "live_bytes": 0
+    },
+    {
+      "cycles": 1000,
+      "generation": 1001,
+      "instructions": 193146,
+      "peak_bytes": 640,
+      "live_bytes": 0
+    }
+  ]
+}

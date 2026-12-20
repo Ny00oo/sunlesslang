@@ -1,0 +1,74 @@
+{
+  "version": "0.7.0",
+  "builds": [
+    {
+      "input": "e467eabe99b8df8ddbb8e99893eb4f41268b54e2513e98f96e6dd4d2f2ddab76",
+      "input_bytes": 161733,
+      "stages": [
+        {
+          "file": "driver1.slb",
+          "bytes": 413028,
+          "sha256": "5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7"
+        },
+        {
+          "file": "driver2.slb",
+          "bytes": 413028,
+          "sha256": "5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7",
+          "instructions": 2204683230,
+          "max_depth": 37,
+          "peak_bytes": 39288053
+        },
+        {
+          "file": "driver3.slb",
+          "bytes": 413028,
+          "sha256": "5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7",
+          "instructions": 2204683230,
+          "max_depth": 37,
+          "peak_bytes": 39288053
+        }
+      ]
+    },
+    {
+      "input": "e467eabe99b8df8ddbb8e99893eb4f41268b54e2513e98f96e6dd4d2f2ddab76",
+      "input_bytes": 161733,
+      "stages": [
+        {
+          "file": "driver1.slb",
+          "bytes": 413028,
+          "sha256": "5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7"
+        },
+        {
+          "file": "driver2.slb",
+          "bytes": 413028,
+          "sha256": "5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7",
+          "instructions": 2204683230,
+          "max_depth": 37,
+          "peak_bytes": 39288053
+        },
+        {
+          "file": "driver3.slb",
+          "bytes": 413028,
+          "sha256": "5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7",
+          "instructions": 2204683230,
+          "max_depth": 37,
+          "peak_bytes": 39288053
+        }
+      ]
+    }
+  ],
+  "projects": [
+    "assets",
+    "engine",
+    "generic",
+    "hello",
+    "project",
+    "records",
+    "resource",
+    "variants"
+  ],
+  "modules": 37,
+  "runs": 61,
+  "generated_batches": 10,
+  "stage2_corpus": "42091468cef7b7192143b2913f4b15dae879e424c737f1bfd8b98aa87c707b9c",
+  "stage3_corpus": "42091468cef7b7192143b2913f4b15dae879e424c737f1bfd8b98aa87c707b9c"
+}

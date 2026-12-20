@@ -1,0 +1,35 @@
+{
+  "schema": "sunless.locations.v1",
+  "module_sha256": "1cf8153f11472c4e6270d187cc9d5bc9b3b2a0cf44983af70dbb838308d2d8a1",
+  "role": "candidate",
+  "verified": true,
+  "issues": [],
+  "cases": [
+    {
+      "id": "empty",
+      "code": "SL-R002",
+      "frames": [
+        {
+          "function": "MathOps.Divide",
+          "pc": 2,
+          "line": 5,
+          "column": 9,
+          "file": "MathOps.sun",
+          "builtin": false,
+          "excerpt": "  give (div total count)",
+          "first_column": 1
+        },
+        {
+          "function": "Score",
+          "pc": 6,
+          "line": 6,
+          "column": 11,
+          "file": "App.sun",
+          "builtin": false,
+          "excerpt": "  give (M.Divide 84 count)",
+          "first_column": 1
+        }
+      ]
+    }
+  ]
+}

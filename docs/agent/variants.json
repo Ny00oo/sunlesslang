@@ -1,0 +1,64 @@
+{
+  "milestone": "M4.8",
+  "minimumRuntime": "0.4.7",
+  "grammar": "spec/grammar/m4-variants.ebnf",
+  "explicitArguments": true,
+  "match": "each arm exactly once, same result type",
+  "payload": "positional in declaration order",
+  "copy": "all fields in all arms are Copy",
+  "limits": {
+    "parameters": 8,
+    "arms": 16,
+    "fieldsPerArm": 16,
+    "depth": 16,
+    "nameBytes": 95
+  },
+  "example": "examples/variants/src/App.sun",
+  "variantTemplates": [
+    {
+      "module": "Loading",
+      "name": "State",
+      "public": true,
+      "typeParameters": [
+        {
+          "name": "T",
+          "requires": []
+        }
+      ],
+      "arms": [
+        {
+          "name": "Pending",
+          "fields": []
+        },
+        {
+          "name": "Ready",
+          "fields": [
+            {
+              "name": "item",
+              "type": "T"
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "fields": [
+            {
+              "name": "code",
+              "type": "I32"
+            }
+          ]
+        }
+      ],
+      "instances": [
+        {
+          "name": "Loading.State<Size<I32>>",
+          "copy": true
+        },
+        {
+          "name": "Loading.State<Text>",
+          "copy": false
+        }
+      ]
+    }
+  ]
+}

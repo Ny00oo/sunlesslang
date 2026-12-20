@@ -1,0 +1,14 @@
+{
+  "milestone":"M4.3",
+  "inspect":["sunless","project","--json"],
+  "inspectField":"entryEffects",
+  "symbolField":"fx",
+  "policy":"Do not widen fx or grant host permissions automatically. Treat builtin modules as read-only virtual sources.",
+  "defaultGrants":[],
+  "hostFlag":["--allow","console.write"],
+  "hostAdapter":{"id":"std.console.Write/v1","opcode":31,"in":["Text"],"read":[],"edit":[],"fx":["console.write"],"out":"Result<Unit,IoError>","error":{"code":"I32"}},
+  "pureBorrowed":{"std.text.ByteLength":"Text -> U64","std.text.IsEmpty":"Text -> Bool","std.text.Equal":"Text Text -> Bool"},
+  "diagnostics":{"SL-F001":"invalid effect or call contract","SL-F002":"host permission denied before entry, exit 5","SL-F003":"unused declaration, warning"},
+  "tests":"tests/effects.py",
+  "example":"examples/hello"
+}

@@ -1,0 +1,108 @@
+{
+  "schema": "sunless.regression.report.v2",
+  "suite_sha256": "87e5d993ce9393eaaa0e28086423375f267d8d3f45c3528a9b94cca2e1a609ad",
+  "baseline_sha256": null,
+  "input_sha256": "f34e74f145cf2881563c8408017b87683d58c3a01ddb450dd30c145067a2707d",
+  "cases": [
+    {
+      "id": "repeat",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "0dc339a22ef4e0480318948bdd89fb16e8b46f3dd8df94ea3564b1a151e1ad9d",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null
+      },
+      "baseline": null,
+      "metrics": {
+        "memory.peak_bytes": {
+          "actual": 476,
+          "baseline": null,
+          "delta": null
+        },
+        "files.read_at_calls": {
+          "actual": 2,
+          "baseline": null,
+          "delta": null
+        },
+        "files.direct_bytes": {
+          "actual": 32,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "gap",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "54dc1c272930ad0982001f643695cb5a2be50b02587fc35d6bdba3a633259ba0",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null
+      },
+      "baseline": null,
+      "metrics": {
+        "memory.peak_bytes": {
+          "actual": 484,
+          "baseline": null,
+          "delta": null
+        },
+        "files.read_at_calls": {
+          "actual": 2,
+          "baseline": null,
+          "delta": null
+        },
+        "files.direct_bytes": {
+          "actual": 40,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "invalid",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "3d2047cda9b2a7f8c89b565a524237abddc837e0021620a4560d3ff17ed25393",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null
+      },
+      "baseline": null,
+      "metrics": {
+        "memory.peak_bytes": {
+          "actual": 376,
+          "baseline": null,
+          "delta": null
+        },
+        "files.read_at_calls": {
+          "actual": 1,
+          "baseline": null,
+          "delta": null
+        },
+        "files.direct_bytes": {
+          "actual": 28,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    }
+  ],
+  "counts": {
+    "pass": 3,
+    "mismatch": 0,
+    "limit": 0,
+    "error": 0
+  },
+  "candidate_sha256": "ad1e5e58453193e2461b1fb65df8446258bc45c86fe56a628da12fdf2f6ef994"
+}

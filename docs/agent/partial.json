@@ -1,0 +1,437 @@
+{
+  "milestone": "M4.14",
+  "minimumRuntime": "0.4.13",
+  "entry": "examples/resource/src/App.sun",
+  "opcodes": {
+    "Open": 47,
+    "Size": 48,
+    "ReadAt": 49
+  },
+  "operations": [
+    {
+      "module": "std.file",
+      "name": "Open",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Result<FileReader,IoError>",
+      "layouts": {
+        "FileReader": {
+          "kind": "reader",
+          "copy": false,
+          "arms": []
+        },
+        "IoError": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        },
+        "Result<FileReader,IoError>": {
+          "kind": "variant",
+          "copy": false,
+          "arms": [
+            {
+              "name": "Ok",
+              "fields": [
+                {
+                  "name": "",
+                  "type": "FileReader"
+                }
+              ]
+            },
+            {
+              "name": "Err",
+              "fields": [
+                {
+                  "name": "",
+                  "type": "IoError"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "std.file",
+      "name": "Size",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "file",
+          "type": "FileReader",
+          "mode": "read"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Result<U64,IoError>",
+      "layouts": {
+        "FileReader": {
+          "kind": "reader",
+          "copy": false,
+          "arms": []
+        },
+        "IoError": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        },
+        "Result<U64,IoError>": {
+          "kind": "variant",
+          "copy": true,
+          "arms": [
+            {
+              "name": "Ok",
+              "fields": [
+                {
+                  "name": "",
+                  "type": "U64"
+                }
+              ]
+            },
+            {
+              "name": "Err",
+              "fields": [
+                {
+                  "name": "",
+                  "type": "IoError"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "std.file",
+      "name": "ReadAt",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "count",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "file",
+          "type": "FileReader",
+          "mode": "read"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Result<Bytes,IoError>",
+      "layouts": {
+        "FileReader": {
+          "kind": "reader",
+          "copy": false,
+          "arms": []
+        },
+        "IoError": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        },
+        "Bytes": {
+          "kind": "bytes",
+          "copy": false,
+          "arms": []
+        },
+        "Result<Bytes,IoError>": {
+          "kind": "variant",
+          "copy": false,
+          "arms": [
+            {
+              "name": "Ok",
+              "fields": [
+                {
+                  "name": "",
+                  "type": "Bytes"
+                }
+              ]
+            },
+            {
+              "name": "Err",
+              "fields": [
+                {
+                  "name": "",
+                  "type": "IoError"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "App",
+      "name": "FileSize",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Result<U64,IoError>",
+      "layouts": {
+        "IoError": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        },
+        "Result<U64,IoError>": {
+          "kind": "variant",
+          "copy": true,
+          "arms": [
+            {
+              "name": "Ok",
+              "fields": [
+                {
+                  "name": "",
+                  "type": "U64"
+                }
+              ]
+            },
+            {
+              "name": "Err",
+              "fields": [
+                {
+                  "name": "",
+                  "type": "IoError"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "App",
+      "name": "TextureInfo",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Partial.Info>",
+      "layouts": {
+        "Partial.Info": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "U64"
+                },
+                {
+                  "name": "width",
+                  "type": "U64"
+                },
+                {
+                  "name": "height",
+                  "type": "U64"
+                }
+              ]
+            }
+          ]
+        },
+        "Loading.State<Partial.Info>": {
+          "kind": "variant",
+          "copy": true,
+          "typeArguments": [
+            "Partial.Info"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Partial.Info"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "App",
+      "name": "SamplePartial",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        },
+        {
+          "name": "x",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "U64",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Texture.Color>",
+      "layouts": {
+        "Texture.Color": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "r",
+                  "type": "U64"
+                },
+                {
+                  "name": "g",
+                  "type": "U64"
+                },
+                {
+                  "name": "b",
+                  "type": "U64"
+                },
+                {
+                  "name": "a",
+                  "type": "U64"
+                }
+              ]
+            }
+          ]
+        },
+        "Loading.State<Texture.Color>": {
+          "kind": "variant",
+          "copy": true,
+          "typeArguments": [
+            "Texture.Color"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Texture.Color"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "reader": "Owned FileReader, borrow via read, release at last reference",
+  "consistency": "Pinned descriptor. Size and mtime checked against open; ESTALE on change. No atomic snapshot.",
+  "format": "spec/formats/rgba8-v1.json",
+  "maxPixels": 1073741820,
+  "readAtMaxBytes": 8388608,
+  "offset": "28 + 4 * (y * width + x)",
+  "headerBytes": 28,
+  "pixelBytes": 4,
+  "tests": "tests/partial.py"
+}

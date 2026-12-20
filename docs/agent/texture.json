@@ -1,0 +1,177 @@
+{
+  "milestone": "M4.10",
+  "release": "0.4.9",
+  "entry": "examples/resource/src/App.sun",
+  "spec": "spec/formats/rgba8-v1.json",
+  "inherits": "docs/agent/loading.json",
+  "operations": [
+    {
+      "name": "LoadTexture",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Texture.Texture>",
+      "layouts": {
+        "Bytes": {
+          "kind": "bytes",
+          "copy": false,
+          "arms": []
+        },
+        "Texture.Texture": {
+          "kind": "variant",
+          "copy": false,
+          "arms": [
+            {
+              "name": "RGBA8",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "U64"
+                },
+                {
+                  "name": "width",
+                  "type": "U64"
+                },
+                {
+                  "name": "height",
+                  "type": "U64"
+                },
+                {
+                  "name": "pixels",
+                  "type": "Bytes"
+                }
+              ]
+            }
+          ]
+        },
+        "Loading.State<Texture.Texture>": {
+          "kind": "variant",
+          "copy": false,
+          "typeArguments": [
+            "Texture.Texture"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Texture.Texture"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Sample",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        },
+        {
+          "name": "x",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "U64",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Texture.Color>",
+      "layouts": {
+        "Texture.Color": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "r",
+                  "type": "U64"
+                },
+                {
+                  "name": "g",
+                  "type": "U64"
+                },
+                {
+                  "name": "b",
+                  "type": "U64"
+                },
+                {
+                  "name": "a",
+                  "type": "U64"
+                }
+              ]
+            }
+          ]
+        },
+        "Loading.State<Texture.Color>": {
+          "kind": "variant",
+          "copy": true,
+          "typeArguments": [
+            "Texture.Color"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Texture.Color"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "borrow": "Texture.Pixel x y width height pixels",
+  "ownership": "Texture.Sample consumes State<Texture>. Pixel borrows the pixel buffer.",
+  "tests": "tests/texture.py"
+}

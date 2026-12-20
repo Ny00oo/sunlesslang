@@ -1,0 +1,83 @@
+{
+  "module_sha256": "8bf147d1312160aa9fba39579f7c44309d89f2cb9adde586564daa0bd85b96c1",
+  "rows": [
+    {
+      "paused": false,
+      "count": 0,
+      "clocks": {
+        "simulation": 0.5,
+        "ui": 2.5
+      },
+      "sum_x": 0,
+      "integrations": 0,
+      "clock_updates": 1,
+      "instructions": 47,
+      "peak_bytes": 224
+    },
+    {
+      "paused": true,
+      "count": 0,
+      "clocks": {
+        "simulation": 0,
+        "ui": 2.5
+      },
+      "sum_x": 0,
+      "integrations": 0,
+      "clock_updates": 1,
+      "instructions": 46,
+      "peak_bytes": 224
+    },
+    {
+      "paused": false,
+      "count": 1,
+      "clocks": {
+        "simulation": 0.5,
+        "ui": 2.5
+      },
+      "sum_x": 2,
+      "integrations": 1,
+      "clock_updates": 1,
+      "instructions": 134,
+      "peak_bytes": 392
+    },
+    {
+      "paused": true,
+      "count": 1,
+      "clocks": {
+        "simulation": 0,
+        "ui": 2.5
+      },
+      "sum_x": 0,
+      "integrations": 0,
+      "clock_updates": 1,
+      "instructions": 86,
+      "peak_bytes": 280
+    },
+    {
+      "paused": false,
+      "count": 1000,
+      "clocks": {
+        "simulation": 0.5,
+        "ui": 2.5
+      },
+      "sum_x": 501500,
+      "integrations": 1000,
+      "clock_updates": 1,
+      "instructions": 87047,
+      "peak_bytes": 392
+    },
+    {
+      "paused": true,
+      "count": 1000,
+      "clocks": {
+        "simulation": 0,
+        "ui": 2.5
+      },
+      "sum_x": 499500,
+      "integrations": 0,
+      "clock_updates": 1,
+      "instructions": 40046,
+      "peak_bytes": 280
+    }
+  ]
+}

@@ -1,0 +1,1161 @@
+{
+  "milestone": "M4.17",
+  "release": "0.4.16",
+  "entry": "examples/resource/src/App.sun",
+  "operations": [
+    {
+      "module": "App",
+      "name": "ReadRow",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "U64",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Bytes>",
+      "layouts": {
+        "Bytes": {
+          "kind": "bytes",
+          "copy": false,
+          "arms": []
+        },
+        "Loading.State<Bytes>": {
+          "kind": "variant",
+          "copy": false,
+          "typeArguments": [
+            "Bytes"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Bytes"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "App",
+      "name": "ReadSpan",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "x",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "count",
+          "type": "U64",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Bytes>",
+      "layouts": {
+        "Bytes": {
+          "kind": "bytes",
+          "copy": false,
+          "arms": []
+        },
+        "Loading.State<Bytes>": {
+          "kind": "variant",
+          "copy": false,
+          "typeArguments": [
+            "Bytes"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Bytes"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "App",
+      "name": "SampleRow",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "a",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "c",
+          "type": "U64",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Texture.Triple>",
+      "layouts": {
+        "Texture.Color": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "r",
+                  "type": "U64"
+                },
+                {
+                  "name": "g",
+                  "type": "U64"
+                },
+                {
+                  "name": "b",
+                  "type": "U64"
+                },
+                {
+                  "name": "a",
+                  "type": "U64"
+                }
+              ]
+            }
+          ]
+        },
+        "Texture.Triple": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "first",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "second",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "third",
+                  "type": "Texture.Color"
+                }
+              ]
+            }
+          ]
+        },
+        "Loading.State<Texture.Triple>": {
+          "kind": "variant",
+          "copy": true,
+          "typeArguments": [
+            "Texture.Triple"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Texture.Triple"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "Rows",
+      "name": "Read",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "request",
+          "type": "Rows.Request",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Bytes>",
+      "layouts": {
+        "Bytes": {
+          "kind": "bytes",
+          "copy": false,
+          "arms": []
+        },
+        "Loading.State<Bytes>": {
+          "kind": "variant",
+          "copy": false,
+          "typeArguments": [
+            "Bytes"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Bytes"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        },
+        "Rows.Request": {
+          "kind": "variant",
+          "copy": true,
+          "arms": [
+            {
+              "name": "Full",
+              "fields": []
+            },
+            {
+              "name": "Span",
+              "fields": [
+                {
+                  "name": "start",
+                  "type": "U64"
+                },
+                {
+                  "name": "count",
+                  "type": "U64"
+                }
+              ]
+            },
+            {
+              "name": "Between",
+              "fields": [
+                {
+                  "name": "lo",
+                  "type": "U64"
+                },
+                {
+                  "name": "hi",
+                  "type": "U64"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "Rows",
+      "name": "Sample",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "a",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "c",
+          "type": "U64",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Texture.Triple>",
+      "layouts": {
+        "Texture.Color": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "r",
+                  "type": "U64"
+                },
+                {
+                  "name": "g",
+                  "type": "U64"
+                },
+                {
+                  "name": "b",
+                  "type": "U64"
+                },
+                {
+                  "name": "a",
+                  "type": "U64"
+                }
+              ]
+            }
+          ]
+        },
+        "Texture.Triple": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "first",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "second",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "third",
+                  "type": "Texture.Color"
+                }
+              ]
+            }
+          ]
+        },
+        "Loading.State<Texture.Triple>": {
+          "kind": "variant",
+          "copy": true,
+          "typeArguments": [
+            "Texture.Triple"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Texture.Triple"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "Texture",
+      "name": "SampleBuffer",
+      "kind": "op",
+      "params": [
+        {
+          "name": "a",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "c",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "pixels",
+          "type": "Bytes",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Loading.State<Texture.Triple>",
+      "layouts": {
+        "Bytes": {
+          "kind": "bytes",
+          "copy": false,
+          "arms": []
+        },
+        "Texture.Color": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "r",
+                  "type": "U64"
+                },
+                {
+                  "name": "g",
+                  "type": "U64"
+                },
+                {
+                  "name": "b",
+                  "type": "U64"
+                },
+                {
+                  "name": "a",
+                  "type": "U64"
+                }
+              ]
+            }
+          ]
+        },
+        "Texture.Triple": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "first",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "second",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "third",
+                  "type": "Texture.Color"
+                }
+              ]
+            }
+          ]
+        },
+        "Loading.State<Texture.Triple>": {
+          "kind": "variant",
+          "copy": true,
+          "typeArguments": [
+            "Texture.Triple"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Texture.Triple"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "App",
+      "name": "SampleAdaptive",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "a",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "c",
+          "type": "U64",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Texture.Triple>",
+      "layouts": {
+        "Texture.Color": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "r",
+                  "type": "U64"
+                },
+                {
+                  "name": "g",
+                  "type": "U64"
+                },
+                {
+                  "name": "b",
+                  "type": "U64"
+                },
+                {
+                  "name": "a",
+                  "type": "U64"
+                }
+              ]
+            }
+          ]
+        },
+        "Texture.Triple": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "first",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "second",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "third",
+                  "type": "Texture.Color"
+                }
+              ]
+            }
+          ]
+        },
+        "Loading.State<Texture.Triple>": {
+          "kind": "variant",
+          "copy": true,
+          "typeArguments": [
+            "Texture.Triple"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Texture.Triple"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "Rows",
+      "name": "Adaptive",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "a",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "c",
+          "type": "U64",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Texture.Triple>",
+      "layouts": {
+        "Texture.Color": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "r",
+                  "type": "U64"
+                },
+                {
+                  "name": "g",
+                  "type": "U64"
+                },
+                {
+                  "name": "b",
+                  "type": "U64"
+                },
+                {
+                  "name": "a",
+                  "type": "U64"
+                }
+              ]
+            }
+          ]
+        },
+        "Texture.Triple": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "first",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "second",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "third",
+                  "type": "Texture.Color"
+                }
+              ]
+            }
+          ]
+        },
+        "Loading.State<Texture.Triple>": {
+          "kind": "variant",
+          "copy": true,
+          "typeArguments": [
+            "Texture.Triple"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Texture.Triple"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "App",
+      "name": "SampleBalanced",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "a",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "c",
+          "type": "U64",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Texture.Triple>",
+      "layouts": {
+        "Texture.Color": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "r",
+                  "type": "U64"
+                },
+                {
+                  "name": "g",
+                  "type": "U64"
+                },
+                {
+                  "name": "b",
+                  "type": "U64"
+                },
+                {
+                  "name": "a",
+                  "type": "U64"
+                }
+              ]
+            }
+          ]
+        },
+        "Texture.Triple": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "first",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "second",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "third",
+                  "type": "Texture.Color"
+                }
+              ]
+            }
+          ]
+        },
+        "Loading.State<Texture.Triple>": {
+          "kind": "variant",
+          "copy": true,
+          "typeArguments": [
+            "Texture.Triple"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Texture.Triple"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "module": "Rows",
+      "name": "Balanced",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "a",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "c",
+          "type": "U64",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Texture.Triple>",
+      "layouts": {
+        "Texture.Color": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "r",
+                  "type": "U64"
+                },
+                {
+                  "name": "g",
+                  "type": "U64"
+                },
+                {
+                  "name": "b",
+                  "type": "U64"
+                },
+                {
+                  "name": "a",
+                  "type": "U64"
+                }
+              ]
+            }
+          ]
+        },
+        "Texture.Triple": {
+          "kind": "record",
+          "copy": true,
+          "arms": [
+            {
+              "name": "",
+              "fields": [
+                {
+                  "name": "first",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "second",
+                  "type": "Texture.Color"
+                },
+                {
+                  "name": "third",
+                  "type": "Texture.Color"
+                }
+              ]
+            }
+          ]
+        },
+        "Loading.State<Texture.Triple>": {
+          "kind": "variant",
+          "copy": true,
+          "typeArguments": [
+            "Texture.Triple"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Texture.Triple"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "spec/formats/rgba8-v1.json",
+  "maxSpanPixels": 2097152,
+  "maxSpanBytes": 8388608,
+  "ordering": "first, second, third match a, b, c including repeats",
+  "emptySpan": "allowed at x <= width with valid y",
+  "errors": {
+    "-15": "invalid row, column or span",
+    "-16": "span exceeds 8 MiB"
+  },
+  "inherits": "docs/agent/partial.json",
+  "profiling": "read_at_calls counts logical FileReader.ReadAt calls, not pread syscalls",
+  "tests": "tests/rows.py",
+  "adaptive": {
+    "entry": "App.SampleAdaptive",
+    "implementation": "Rows.Adaptive",
+    "baseline": "App.SampleRow",
+    "channels": "RGBA8",
+    "headerBytes": 28,
+    "pixelBytes": 4,
+    "samples": 3,
+    "policy": "merge adjacent and duplicate columns only",
+    "maxSpanApplies": false,
+    "coordinateError": -15,
+    "examples": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        2,
+        0,
+        1
+      ],
+      [
+        2,
+        0,
+        2
+      ],
+      [
+        0,
+        1,
+        8
+      ],
+      [
+        8,
+        0,
+        4
+      ]
+    ]
+  },
+  "balanced": {
+    "entry": "App.SampleBalanced",
+    "implementation": "Rows.Balanced",
+    "readPoints": 64,
+    "transferPointsPerByte": 1,
+    "bufferPointsPerByte": 1,
+    "maxPixelBytes": 64,
+    "tieBreak": [
+      "fewer reads",
+      "merge left"
+    ],
+    "examples": [
+      [
+        0,
+        1,
+        3
+      ],
+      [
+        0,
+        9,
+        15
+      ],
+      [
+        0,
+        8,
+        16
+      ],
+      [
+        0,
+        10,
+        20
+      ],
+      [
+        0,
+        0,
+        9
+      ],
+      [
+        262143,
+        0,
+        131072
+      ]
+    ]
+  }
+}

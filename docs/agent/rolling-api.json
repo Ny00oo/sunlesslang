@@ -1,0 +1,235 @@
+{
+  "module_sha256": "8bf147d1312160aa9fba39579f7c44309d89f2cb9adde586564daa0bd85b96c1",
+  "operations": [
+    {
+      "name": "Start",
+      "module": "Rolling",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "initial",
+          "type": "Components.Scene",
+          "mode": "in"
+        },
+        {
+          "name": "a",
+          "type": "Replay.Tape",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "Replay.Tape",
+          "mode": "in"
+        }
+      ],
+      "out": "Rolling.Window",
+      "fx": [],
+      "line": 7
+    },
+    {
+      "name": "Locate",
+      "module": "Rolling",
+      "kind": "op",
+      "params": [
+        {
+          "name": "frame",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "window",
+          "type": "Rolling.Window",
+          "mode": "in"
+        }
+      ],
+      "out": "I32",
+      "fx": [],
+      "line": 21
+    },
+    {
+      "name": "Push",
+      "module": "Rolling",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "tape",
+          "type": "Replay.Tape",
+          "mode": "in"
+        },
+        {
+          "name": "window",
+          "type": "Rolling.Window",
+          "mode": "edit"
+        }
+      ],
+      "out": "I32",
+      "fx": [],
+      "line": 34
+    },
+    {
+      "name": "Restore",
+      "module": "Rolling",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "frame",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "window",
+          "type": "Rolling.Window",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "edit"
+        }
+      ],
+      "out": "I32",
+      "fx": [],
+      "line": 48
+    },
+    {
+      "name": "Revise",
+      "module": "Rolling",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "frame",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "item",
+          "type": "Replay.Input",
+          "mode": "in"
+        },
+        {
+          "name": "window",
+          "type": "Rolling.Window",
+          "mode": "edit"
+        }
+      ],
+      "out": "I32",
+      "fx": [],
+      "line": 63
+    },
+    {
+      "name": "RollingFrames",
+      "module": "App",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "shifts",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "frame",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "change",
+          "type": "Bool",
+          "mode": "in"
+        },
+        {
+          "name": "mode",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "dt",
+          "type": "F32",
+          "mode": "in"
+        }
+      ],
+      "out": "RollingResult",
+      "fx": [],
+      "line": 326
+    }
+  ],
+  "samples": [
+    {
+      "shifts": 0,
+      "first": 1,
+      "last": 6,
+      "memory": {
+        "peak_bytes": 7728,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 334,
+        "releases": 334,
+        "live_bytes": 0
+      }
+    },
+    {
+      "shifts": 1,
+      "first": 4,
+      "last": 9,
+      "memory": {
+        "peak_bytes": 9712,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 550,
+        "releases": 550,
+        "live_bytes": 0
+      }
+    },
+    {
+      "shifts": 2,
+      "first": 7,
+      "last": 12,
+      "memory": {
+        "peak_bytes": 11640,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 766,
+        "releases": 766,
+        "live_bytes": 0
+      }
+    },
+    {
+      "shifts": 8,
+      "first": 25,
+      "last": 30,
+      "memory": {
+        "peak_bytes": 12144,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 2062,
+        "releases": 2062,
+        "live_bytes": 0
+      }
+    },
+    {
+      "shifts": 16,
+      "first": 49,
+      "last": 54,
+      "memory": {
+        "peak_bytes": 12144,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 3790,
+        "releases": 3790,
+        "live_bytes": 0
+      }
+    },
+    {
+      "shifts": 32,
+      "first": 97,
+      "last": 102,
+      "memory": {
+        "peak_bytes": 12144,
+        "slice_bytes": 0,
+        "views": 0,
+        "allocations": 7246,
+        "releases": 7246,
+        "live_bytes": 0
+      }
+    }
+  ]
+}

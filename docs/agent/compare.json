@@ -1,0 +1,113 @@
+{
+  "schema": "sunless.vm.compare.v1",
+  "entry": "Score",
+  "args_sha256": "2aaa0d08e3a122ebeb3a8ad58d25d4f9633aef77be71e5c52780a74cef886d53",
+  "input_sha256": null,
+  "before": {
+    "module_sha256": "53e5a7a6342e8efe10ae180acea4968e58ef9018e8d9df9b7f51ade422ee6bd4",
+    "stdout_sha256": "9961d158a7e0e2f990765971a9e490af826c0743b7d603020f34cc8944319fcb",
+    "status": 0,
+    "trapped": false,
+    "error": null
+  },
+  "after": {
+    "module_sha256": "eaee0dfec5736b183c88ee172e26d05110018b654e7cdb2a30acf984221f9477",
+    "stdout_sha256": "9961d158a7e0e2f990765971a9e490af826c0743b7d603020f34cc8944319fcb",
+    "status": 0,
+    "trapped": false,
+    "error": null
+  },
+  "metrics": {
+    "instructions": {
+      "before": 14,
+      "after": 11,
+      "delta": -3
+    },
+    "calls": {
+      "before": 2,
+      "after": 1,
+      "delta": -1
+    },
+    "max_depth": {
+      "before": 2,
+      "after": 2,
+      "delta": 0
+    },
+    "memory.peak_bytes": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    },
+    "memory.allocations": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    },
+    "memory.slice_bytes": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    },
+    "files.read_at_calls": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    },
+    "files.direct_bytes": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    },
+    "files.probe_bytes": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    },
+    "files.readers_opened": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    },
+    "files.file_resizes": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    }
+  },
+  "functions": [
+    {
+      "name": "Double",
+      "state": "changed",
+      "entries": {
+        "before": 2,
+        "after": 1,
+        "delta": -1
+      },
+      "instructions": {
+        "before": 8,
+        "after": 4,
+        "delta": -4
+      }
+    },
+    {
+      "name": "Score",
+      "state": "changed",
+      "entries": {
+        "before": 1,
+        "after": 1,
+        "delta": 0
+      },
+      "instructions": {
+        "before": 6,
+        "after": 7,
+        "delta": 1
+      }
+    }
+  ],
+  "increases": [],
+  "decreases": [
+    "instructions",
+    "calls"
+  ],
+  "result": "decreased"
+}

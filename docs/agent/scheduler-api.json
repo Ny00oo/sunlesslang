@@ -1,0 +1,165 @@
+{
+  "module_sha256": "8bf147d1312160aa9fba39579f7c44309d89f2cb9adde586564daa0bd85b96c1",
+  "operations": [
+    {
+      "name": "Schedule",
+      "module": "Scheduler",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "graph",
+          "type": "Scheduler.Graph",
+          "mode": "in"
+        }
+      ],
+      "out": "Scheduler.Plan",
+      "fx": [],
+      "line": 47
+    },
+    {
+      "name": "Frame",
+      "module": "Scheduler",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "graph",
+          "type": "Scheduler.Graph",
+          "mode": "in"
+        },
+        {
+          "name": "paused",
+          "type": "Bool",
+          "mode": "in"
+        },
+        {
+          "name": "dt",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "edit"
+        }
+      ],
+      "out": "Scheduler.Plan",
+      "fx": [],
+      "line": 89
+    },
+    {
+      "name": "Apply",
+      "module": "Components",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "kind",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "dt",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "edit"
+        }
+      ],
+      "out": "Bool",
+      "fx": [],
+      "line": 168
+    },
+    {
+      "name": "PlanFrame",
+      "module": "App",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "a",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "c",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "ab",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "ac",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "bc",
+          "type": "I32",
+          "mode": "in"
+        }
+      ],
+      "out": "Scheduler.Plan",
+      "fx": [],
+      "line": 182
+    },
+    {
+      "name": "RunFrame",
+      "module": "App",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "a",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "c",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "ab",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "ac",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "bc",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "paused",
+          "type": "Bool",
+          "mode": "in"
+        },
+        {
+          "name": "dt",
+          "type": "F32",
+          "mode": "in"
+        }
+      ],
+      "out": "Scheduled",
+      "fx": [],
+      "line": 192
+    }
+  ]
+}

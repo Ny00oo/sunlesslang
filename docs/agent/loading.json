@@ -1,0 +1,158 @@
+{
+  "milestone": "M4.9",
+  "release": "0.4.8",
+  "entry": "examples/resource/src/App.sun",
+  "format": "SLB4",
+  "spec": "spec/formats/slas-v1.json",
+  "maxFileBytes": 1048576,
+  "synchronous": true,
+  "operations": [
+    {
+      "name": "Load",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Asset.Asset>",
+      "layouts": {
+        "Bytes": {
+          "kind": "bytes",
+          "copy": false,
+          "arms": []
+        },
+        "Asset.Asset": {
+          "kind": "variant",
+          "copy": false,
+          "arms": [
+            {
+              "name": "Blob",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "U64"
+                },
+                {
+                  "name": "kind",
+                  "type": "U64"
+                },
+                {
+                  "name": "payload",
+                  "type": "Bytes"
+                }
+              ]
+            }
+          ]
+        },
+        "Loading.State<Asset.Asset>": {
+          "kind": "variant",
+          "copy": false,
+          "typeArguments": [
+            "Asset.Asset"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Asset.Asset"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ReadPayload",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "path",
+          "type": "Text",
+          "mode": "in"
+        }
+      ],
+      "fx": [
+        "fs.read"
+      ],
+      "out": "Loading.State<Bytes>",
+      "layouts": {
+        "Bytes": {
+          "kind": "bytes",
+          "copy": false,
+          "arms": []
+        },
+        "Loading.State<Bytes>": {
+          "kind": "variant",
+          "copy": false,
+          "typeArguments": [
+            "Bytes"
+          ],
+          "arms": [
+            {
+              "name": "Pending",
+              "fields": []
+            },
+            {
+              "name": "Ready",
+              "fields": [
+                {
+                  "name": "item",
+                  "type": "Bytes"
+                }
+              ]
+            },
+            {
+              "name": "Failed",
+              "fields": [
+                {
+                  "name": "code",
+                  "type": "I32"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "failure": {
+    "positive": "Linux errno",
+    "negative": {
+      "-2": "ShortHeader",
+      "-3": "BadMagic",
+      "-4": "BadVersion",
+      "-5": "BadKind",
+      "-6": "BadFlags",
+      "-7": "BadId",
+      "-8": "BadLength"
+    }
+  },
+  "hostDenial": {
+    "diagnostic": "SL-F002",
+    "exit": 5
+  },
+  "ownership": "State, Blob and Bytes are moved. Slice copies the payload once.",
+  "tests": "tests/loading.py"
+}

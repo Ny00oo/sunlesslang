@@ -1,0 +1,87 @@
+{
+  "profile": "M3",
+  "version": "0.3.1",
+  "execution": "Sunless VM",
+  "commands": {
+    "check": [
+      "sunless",
+      "check3",
+      "--json",
+      "FILE"
+    ],
+    "run": [
+      "sunless",
+      "run",
+      "FILE",
+      "ENTRY",
+      "ARGS..."
+    ],
+    "context": [
+      "python3",
+      "tools/context.py",
+      "FILE",
+      "ENTRY"
+    ],
+    "build": [
+      "sunless",
+      "build",
+      "FILE",
+      "NEW.slb"
+    ],
+    "verify": [
+      "sunless",
+      "verify",
+      "MODULE"
+    ],
+    "exec": [
+      "sunless",
+      "exec",
+      "MODULE",
+      "ENTRY",
+      "ARGS..."
+    ]
+  },
+  "persistence": {
+    "SLB1": "M2",
+    "SLB2": "M3",
+    "spec": "spec/bytecode/slb2.md",
+    "sample": "examples/m3.slb"
+  },
+  "types": [
+    "Bool",
+    "Unit",
+    "I32",
+    "U64",
+    "F32",
+    "F64",
+    "Text",
+    "record",
+    "variant",
+    "Option<T>",
+    "Result<T,E>"
+  ],
+  "expressions": [
+    "make",
+    "get",
+    "with",
+    "tag",
+    "match",
+    "take",
+    "byteLength"
+  ],
+  "statement": "try",
+  "runtimeAudit": "SUNLESS_AUDIT=1",
+  "report": "spec/diagnostics/report.schema.json",
+  "index": "spec/api/index.schema.json",
+  "examples": "examples/m3.sun",
+  "tests": "tests/m3.py",
+  "cases": {
+    "M3-01": "test_01_move",
+    "M3-02": "test_02_borrow",
+    "M3-03": "test_03_exhaustive"
+  },
+  "invalidModule": {
+    "code": "SL-B001",
+    "exit": 3
+  }
+}

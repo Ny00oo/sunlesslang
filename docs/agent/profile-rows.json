@@ -1,0 +1,1611 @@
+{
+  "version": "0.4.17",
+  "cases": [
+    {
+      "columns": [
+        0,
+        1,
+        3
+      ],
+      "profile": {
+        "schema": "sunless.vm.profile.v1",
+        "entry": "SampleRow",
+        "status": 0,
+        "trapped": false,
+        "instructions": 749,
+        "calls": 63,
+        "max_depth": 9,
+        "functions": [
+          {
+            "name": "std.file.Open",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.Size",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.ReadAt",
+            "entries": 2,
+            "instructions": 10
+          },
+          {
+            "name": "std.bytes.At",
+            "entries": 2,
+            "instructions": 8
+          },
+          {
+            "name": "std.bytes.ReadU16LE",
+            "entries": 1,
+            "instructions": 4
+          },
+          {
+            "name": "std.bytes.ReadU32LE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "std.bytes.ReadU32BE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "Resource.Number",
+            "entries": 6,
+            "instructions": 48
+          },
+          {
+            "name": "Resource.Header",
+            "entries": 1,
+            "instructions": 65
+          },
+          {
+            "name": "Resource.CheckPrefix",
+            "entries": 1,
+            "instructions": 13
+          },
+          {
+            "name": "std.view.Open",
+            "entries": 1,
+            "instructions": 5
+          },
+          {
+            "name": "std.view.At",
+            "entries": 12,
+            "instructions": 48
+          },
+          {
+            "name": "Texture.Unwrap",
+            "entries": 12,
+            "instructions": 96
+          },
+          {
+            "name": "Texture.Channels",
+            "entries": 3,
+            "instructions": 72
+          },
+          {
+            "name": "Texture.SampleView",
+            "entries": 1,
+            "instructions": 39
+          },
+          {
+            "name": "Texture.SampleBuffer",
+            "entries": 1,
+            "instructions": 16
+          },
+          {
+            "name": "Partial.Number",
+            "entries": 3,
+            "instructions": 24
+          },
+          {
+            "name": "Partial.Dimensions",
+            "entries": 1,
+            "instructions": 30
+          },
+          {
+            "name": "Partial.Parse",
+            "entries": 1,
+            "instructions": 41
+          },
+          {
+            "name": "Partial.Inspect",
+            "entries": 1,
+            "instructions": 23
+          },
+          {
+            "name": "Rows.Interval",
+            "entries": 1,
+            "instructions": 29
+          },
+          {
+            "name": "Rows.Locate",
+            "entries": 1,
+            "instructions": 26
+          },
+          {
+            "name": "Rows.Plan",
+            "entries": 1,
+            "instructions": 18
+          },
+          {
+            "name": "Rows.Fetch",
+            "entries": 1,
+            "instructions": 44
+          },
+          {
+            "name": "Rows.Read",
+            "entries": 1,
+            "instructions": 13
+          },
+          {
+            "name": "Rows.Sample",
+            "entries": 1,
+            "instructions": 38
+          },
+          {
+            "name": "SampleRow",
+            "entries": 1,
+            "instructions": 9
+          }
+        ],
+        "memory": {
+          "peak_bytes": 488,
+          "slice_bytes": 0,
+          "views": 1,
+          "allocations": 44,
+          "releases": 44,
+          "live_bytes": 0
+        },
+        "files": {
+          "read_at_calls": 2,
+          "readers_opened": 1,
+          "readers_closed": 1,
+          "direct_bytes": 44,
+          "probe_bytes": 0,
+          "file_resizes": 0
+        }
+      }
+    },
+    {
+      "columns": [
+        0,
+        1,
+        3
+      ],
+      "profile": {
+        "schema": "sunless.vm.profile.v1",
+        "entry": "SampleAdaptive",
+        "status": 0,
+        "trapped": false,
+        "instructions": 1104,
+        "calls": 77,
+        "max_depth": 9,
+        "functions": [
+          {
+            "name": "std.file.Open",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.Size",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.ReadAt",
+            "entries": 3,
+            "instructions": 15
+          },
+          {
+            "name": "std.bytes.At",
+            "entries": 2,
+            "instructions": 8
+          },
+          {
+            "name": "std.bytes.ReadU16LE",
+            "entries": 1,
+            "instructions": 4
+          },
+          {
+            "name": "std.bytes.ReadU32LE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "std.bytes.ReadU32BE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "Resource.Number",
+            "entries": 6,
+            "instructions": 48
+          },
+          {
+            "name": "Resource.Header",
+            "entries": 1,
+            "instructions": 65
+          },
+          {
+            "name": "Resource.CheckPrefix",
+            "entries": 1,
+            "instructions": 13
+          },
+          {
+            "name": "std.view.Open",
+            "entries": 3,
+            "instructions": 15
+          },
+          {
+            "name": "std.view.At",
+            "entries": 12,
+            "instructions": 48
+          },
+          {
+            "name": "Texture.Fits",
+            "entries": 3,
+            "instructions": 42
+          },
+          {
+            "name": "Texture.Unwrap",
+            "entries": 12,
+            "instructions": 96
+          },
+          {
+            "name": "Texture.Channels",
+            "entries": 3,
+            "instructions": 72
+          },
+          {
+            "name": "Texture.PixelView",
+            "entries": 3,
+            "instructions": 99
+          },
+          {
+            "name": "Texture.Pixel",
+            "entries": 3,
+            "instructions": 51
+          },
+          {
+            "name": "Partial.Number",
+            "entries": 3,
+            "instructions": 24
+          },
+          {
+            "name": "Partial.Dimensions",
+            "entries": 1,
+            "instructions": 30
+          },
+          {
+            "name": "Partial.Parse",
+            "entries": 1,
+            "instructions": 41
+          },
+          {
+            "name": "Partial.Inspect",
+            "entries": 1,
+            "instructions": 23
+          },
+          {
+            "name": "Rows.Interval",
+            "entries": 1,
+            "instructions": 29
+          },
+          {
+            "name": "Rows.Locate",
+            "entries": 1,
+            "instructions": 15
+          },
+          {
+            "name": "Rows.Plan",
+            "entries": 1,
+            "instructions": 18
+          },
+          {
+            "name": "Rows.Pick",
+            "entries": 3,
+            "instructions": 33
+          },
+          {
+            "name": "Rows.Arrange",
+            "entries": 1,
+            "instructions": 45
+          },
+          {
+            "name": "Rows.Split",
+            "entries": 1,
+            "instructions": 138
+          },
+          {
+            "name": "Rows.SelectRanges",
+            "entries": 1,
+            "instructions": 83
+          },
+          {
+            "name": "Rows.Adaptive",
+            "entries": 1,
+            "instructions": 10
+          },
+          {
+            "name": "SampleAdaptive",
+            "entries": 1,
+            "instructions": 9
+          }
+        ],
+        "memory": {
+          "peak_bytes": 956,
+          "slice_bytes": 0,
+          "views": 3,
+          "allocations": 53,
+          "releases": 53,
+          "live_bytes": 0
+        },
+        "files": {
+          "read_at_calls": 3,
+          "readers_opened": 1,
+          "readers_closed": 1,
+          "direct_bytes": 40,
+          "probe_bytes": 0,
+          "file_resizes": 0
+        }
+      }
+    },
+    {
+      "columns": [
+        0,
+        1,
+        3
+      ],
+      "profile": {
+        "schema": "sunless.vm.profile.v1",
+        "entry": "SampleBalanced",
+        "status": 0,
+        "trapped": false,
+        "instructions": 834,
+        "calls": 65,
+        "max_depth": 11,
+        "functions": [
+          {
+            "name": "std.file.Open",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.Size",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.ReadAt",
+            "entries": 2,
+            "instructions": 10
+          },
+          {
+            "name": "std.bytes.At",
+            "entries": 2,
+            "instructions": 8
+          },
+          {
+            "name": "std.bytes.ReadU16LE",
+            "entries": 1,
+            "instructions": 4
+          },
+          {
+            "name": "std.bytes.ReadU32LE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "std.bytes.ReadU32BE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "Resource.Number",
+            "entries": 6,
+            "instructions": 48
+          },
+          {
+            "name": "Resource.Header",
+            "entries": 1,
+            "instructions": 65
+          },
+          {
+            "name": "Resource.CheckPrefix",
+            "entries": 1,
+            "instructions": 13
+          },
+          {
+            "name": "std.view.Open",
+            "entries": 1,
+            "instructions": 5
+          },
+          {
+            "name": "std.view.At",
+            "entries": 12,
+            "instructions": 48
+          },
+          {
+            "name": "Texture.Unwrap",
+            "entries": 12,
+            "instructions": 96
+          },
+          {
+            "name": "Texture.Channels",
+            "entries": 3,
+            "instructions": 72
+          },
+          {
+            "name": "Texture.SampleView",
+            "entries": 1,
+            "instructions": 39
+          },
+          {
+            "name": "Texture.SampleBuffer",
+            "entries": 1,
+            "instructions": 16
+          },
+          {
+            "name": "Partial.Number",
+            "entries": 3,
+            "instructions": 24
+          },
+          {
+            "name": "Partial.Dimensions",
+            "entries": 1,
+            "instructions": 30
+          },
+          {
+            "name": "Partial.Parse",
+            "entries": 1,
+            "instructions": 41
+          },
+          {
+            "name": "Partial.Inspect",
+            "entries": 1,
+            "instructions": 23
+          },
+          {
+            "name": "Rows.Interval",
+            "entries": 1,
+            "instructions": 29
+          },
+          {
+            "name": "Rows.Locate",
+            "entries": 1,
+            "instructions": 26
+          },
+          {
+            "name": "Rows.Plan",
+            "entries": 1,
+            "instructions": 18
+          },
+          {
+            "name": "Rows.Fetch",
+            "entries": 1,
+            "instructions": 44
+          },
+          {
+            "name": "Rows.Read",
+            "entries": 1,
+            "instructions": 13
+          },
+          {
+            "name": "Rows.Sample",
+            "entries": 1,
+            "instructions": 38
+          },
+          {
+            "name": "Rows.SelectRanges",
+            "entries": 1,
+            "instructions": 75
+          },
+          {
+            "name": "Rows.Balanced",
+            "entries": 1,
+            "instructions": 10
+          },
+          {
+            "name": "SampleBalanced",
+            "entries": 1,
+            "instructions": 9
+          }
+        ],
+        "memory": {
+          "peak_bytes": 488,
+          "slice_bytes": 0,
+          "views": 1,
+          "allocations": 44,
+          "releases": 44,
+          "live_bytes": 0
+        },
+        "files": {
+          "read_at_calls": 2,
+          "readers_opened": 1,
+          "readers_closed": 1,
+          "direct_bytes": 44,
+          "probe_bytes": 0,
+          "file_resizes": 0
+        }
+      }
+    },
+    {
+      "columns": [
+        0,
+        9,
+        262143
+      ],
+      "profile": {
+        "schema": "sunless.vm.profile.v1",
+        "entry": "SampleRow",
+        "status": 0,
+        "trapped": false,
+        "instructions": 749,
+        "calls": 63,
+        "max_depth": 9,
+        "functions": [
+          {
+            "name": "std.file.Open",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.Size",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.ReadAt",
+            "entries": 2,
+            "instructions": 10
+          },
+          {
+            "name": "std.bytes.At",
+            "entries": 2,
+            "instructions": 8
+          },
+          {
+            "name": "std.bytes.ReadU16LE",
+            "entries": 1,
+            "instructions": 4
+          },
+          {
+            "name": "std.bytes.ReadU32LE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "std.bytes.ReadU32BE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "Resource.Number",
+            "entries": 6,
+            "instructions": 48
+          },
+          {
+            "name": "Resource.Header",
+            "entries": 1,
+            "instructions": 65
+          },
+          {
+            "name": "Resource.CheckPrefix",
+            "entries": 1,
+            "instructions": 13
+          },
+          {
+            "name": "std.view.Open",
+            "entries": 1,
+            "instructions": 5
+          },
+          {
+            "name": "std.view.At",
+            "entries": 12,
+            "instructions": 48
+          },
+          {
+            "name": "Texture.Unwrap",
+            "entries": 12,
+            "instructions": 96
+          },
+          {
+            "name": "Texture.Channels",
+            "entries": 3,
+            "instructions": 72
+          },
+          {
+            "name": "Texture.SampleView",
+            "entries": 1,
+            "instructions": 39
+          },
+          {
+            "name": "Texture.SampleBuffer",
+            "entries": 1,
+            "instructions": 16
+          },
+          {
+            "name": "Partial.Number",
+            "entries": 3,
+            "instructions": 24
+          },
+          {
+            "name": "Partial.Dimensions",
+            "entries": 1,
+            "instructions": 30
+          },
+          {
+            "name": "Partial.Parse",
+            "entries": 1,
+            "instructions": 41
+          },
+          {
+            "name": "Partial.Inspect",
+            "entries": 1,
+            "instructions": 23
+          },
+          {
+            "name": "Rows.Interval",
+            "entries": 1,
+            "instructions": 29
+          },
+          {
+            "name": "Rows.Locate",
+            "entries": 1,
+            "instructions": 26
+          },
+          {
+            "name": "Rows.Plan",
+            "entries": 1,
+            "instructions": 18
+          },
+          {
+            "name": "Rows.Fetch",
+            "entries": 1,
+            "instructions": 44
+          },
+          {
+            "name": "Rows.Read",
+            "entries": 1,
+            "instructions": 13
+          },
+          {
+            "name": "Rows.Sample",
+            "entries": 1,
+            "instructions": 38
+          },
+          {
+            "name": "SampleRow",
+            "entries": 1,
+            "instructions": 9
+          }
+        ],
+        "memory": {
+          "peak_bytes": 1049048,
+          "slice_bytes": 0,
+          "views": 1,
+          "allocations": 44,
+          "releases": 44,
+          "live_bytes": 0
+        },
+        "files": {
+          "read_at_calls": 2,
+          "readers_opened": 1,
+          "readers_closed": 1,
+          "direct_bytes": 1048604,
+          "probe_bytes": 0,
+          "file_resizes": 0
+        }
+      }
+    },
+    {
+      "columns": [
+        0,
+        9,
+        262143
+      ],
+      "profile": {
+        "schema": "sunless.vm.profile.v1",
+        "entry": "SampleAdaptive",
+        "status": 0,
+        "trapped": false,
+        "instructions": 1108,
+        "calls": 78,
+        "max_depth": 9,
+        "functions": [
+          {
+            "name": "std.file.Open",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.Size",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.ReadAt",
+            "entries": 4,
+            "instructions": 20
+          },
+          {
+            "name": "std.bytes.At",
+            "entries": 2,
+            "instructions": 8
+          },
+          {
+            "name": "std.bytes.ReadU16LE",
+            "entries": 1,
+            "instructions": 4
+          },
+          {
+            "name": "std.bytes.ReadU32LE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "std.bytes.ReadU32BE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "Resource.Number",
+            "entries": 6,
+            "instructions": 48
+          },
+          {
+            "name": "Resource.Header",
+            "entries": 1,
+            "instructions": 65
+          },
+          {
+            "name": "Resource.CheckPrefix",
+            "entries": 1,
+            "instructions": 13
+          },
+          {
+            "name": "std.view.Open",
+            "entries": 3,
+            "instructions": 15
+          },
+          {
+            "name": "std.view.At",
+            "entries": 12,
+            "instructions": 48
+          },
+          {
+            "name": "Texture.Fits",
+            "entries": 3,
+            "instructions": 42
+          },
+          {
+            "name": "Texture.Unwrap",
+            "entries": 12,
+            "instructions": 96
+          },
+          {
+            "name": "Texture.Channels",
+            "entries": 3,
+            "instructions": 72
+          },
+          {
+            "name": "Texture.PixelView",
+            "entries": 3,
+            "instructions": 99
+          },
+          {
+            "name": "Texture.Pixel",
+            "entries": 3,
+            "instructions": 51
+          },
+          {
+            "name": "Partial.Number",
+            "entries": 3,
+            "instructions": 24
+          },
+          {
+            "name": "Partial.Dimensions",
+            "entries": 1,
+            "instructions": 30
+          },
+          {
+            "name": "Partial.Parse",
+            "entries": 1,
+            "instructions": 41
+          },
+          {
+            "name": "Partial.Inspect",
+            "entries": 1,
+            "instructions": 23
+          },
+          {
+            "name": "Rows.Interval",
+            "entries": 1,
+            "instructions": 29
+          },
+          {
+            "name": "Rows.Locate",
+            "entries": 1,
+            "instructions": 15
+          },
+          {
+            "name": "Rows.Plan",
+            "entries": 1,
+            "instructions": 18
+          },
+          {
+            "name": "Rows.Pick",
+            "entries": 3,
+            "instructions": 33
+          },
+          {
+            "name": "Rows.Arrange",
+            "entries": 1,
+            "instructions": 45
+          },
+          {
+            "name": "Rows.Split",
+            "entries": 1,
+            "instructions": 142
+          },
+          {
+            "name": "Rows.SelectRanges",
+            "entries": 1,
+            "instructions": 78
+          },
+          {
+            "name": "Rows.Adaptive",
+            "entries": 1,
+            "instructions": 10
+          },
+          {
+            "name": "SampleAdaptive",
+            "entries": 1,
+            "instructions": 9
+          }
+        ],
+        "memory": {
+          "peak_bytes": 940,
+          "slice_bytes": 0,
+          "views": 3,
+          "allocations": 55,
+          "releases": 55,
+          "live_bytes": 0
+        },
+        "files": {
+          "read_at_calls": 4,
+          "readers_opened": 1,
+          "readers_closed": 1,
+          "direct_bytes": 40,
+          "probe_bytes": 0,
+          "file_resizes": 0
+        }
+      }
+    },
+    {
+      "columns": [
+        0,
+        9,
+        262143
+      ],
+      "profile": {
+        "schema": "sunless.vm.profile.v1",
+        "entry": "SampleBalanced",
+        "status": 0,
+        "trapped": false,
+        "instructions": 1106,
+        "calls": 77,
+        "max_depth": 9,
+        "functions": [
+          {
+            "name": "std.file.Open",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.Size",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.ReadAt",
+            "entries": 3,
+            "instructions": 15
+          },
+          {
+            "name": "std.bytes.At",
+            "entries": 2,
+            "instructions": 8
+          },
+          {
+            "name": "std.bytes.ReadU16LE",
+            "entries": 1,
+            "instructions": 4
+          },
+          {
+            "name": "std.bytes.ReadU32LE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "std.bytes.ReadU32BE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "Resource.Number",
+            "entries": 6,
+            "instructions": 48
+          },
+          {
+            "name": "Resource.Header",
+            "entries": 1,
+            "instructions": 65
+          },
+          {
+            "name": "Resource.CheckPrefix",
+            "entries": 1,
+            "instructions": 13
+          },
+          {
+            "name": "std.view.Open",
+            "entries": 3,
+            "instructions": 15
+          },
+          {
+            "name": "std.view.At",
+            "entries": 12,
+            "instructions": 48
+          },
+          {
+            "name": "Texture.Fits",
+            "entries": 3,
+            "instructions": 42
+          },
+          {
+            "name": "Texture.Unwrap",
+            "entries": 12,
+            "instructions": 96
+          },
+          {
+            "name": "Texture.Channels",
+            "entries": 3,
+            "instructions": 72
+          },
+          {
+            "name": "Texture.PixelView",
+            "entries": 3,
+            "instructions": 99
+          },
+          {
+            "name": "Texture.Pixel",
+            "entries": 3,
+            "instructions": 51
+          },
+          {
+            "name": "Partial.Number",
+            "entries": 3,
+            "instructions": 24
+          },
+          {
+            "name": "Partial.Dimensions",
+            "entries": 1,
+            "instructions": 30
+          },
+          {
+            "name": "Partial.Parse",
+            "entries": 1,
+            "instructions": 41
+          },
+          {
+            "name": "Partial.Inspect",
+            "entries": 1,
+            "instructions": 23
+          },
+          {
+            "name": "Rows.Interval",
+            "entries": 1,
+            "instructions": 29
+          },
+          {
+            "name": "Rows.Locate",
+            "entries": 1,
+            "instructions": 15
+          },
+          {
+            "name": "Rows.Plan",
+            "entries": 1,
+            "instructions": 18
+          },
+          {
+            "name": "Rows.Pick",
+            "entries": 3,
+            "instructions": 33
+          },
+          {
+            "name": "Rows.Arrange",
+            "entries": 1,
+            "instructions": 45
+          },
+          {
+            "name": "Rows.Split",
+            "entries": 1,
+            "instructions": 138
+          },
+          {
+            "name": "Rows.SelectRanges",
+            "entries": 1,
+            "instructions": 85
+          },
+          {
+            "name": "Rows.Balanced",
+            "entries": 1,
+            "instructions": 10
+          },
+          {
+            "name": "SampleBalanced",
+            "entries": 1,
+            "instructions": 9
+          }
+        ],
+        "memory": {
+          "peak_bytes": 988,
+          "slice_bytes": 0,
+          "views": 3,
+          "allocations": 53,
+          "releases": 53,
+          "live_bytes": 0
+        },
+        "files": {
+          "read_at_calls": 3,
+          "readers_opened": 1,
+          "readers_closed": 1,
+          "direct_bytes": 72,
+          "probe_bytes": 0,
+          "file_resizes": 0
+        }
+      }
+    },
+    {
+      "columns": [
+        262143,
+        0,
+        131072
+      ],
+      "profile": {
+        "schema": "sunless.vm.profile.v1",
+        "entry": "SampleRow",
+        "status": 0,
+        "trapped": false,
+        "instructions": 749,
+        "calls": 63,
+        "max_depth": 9,
+        "functions": [
+          {
+            "name": "std.file.Open",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.Size",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.ReadAt",
+            "entries": 2,
+            "instructions": 10
+          },
+          {
+            "name": "std.bytes.At",
+            "entries": 2,
+            "instructions": 8
+          },
+          {
+            "name": "std.bytes.ReadU16LE",
+            "entries": 1,
+            "instructions": 4
+          },
+          {
+            "name": "std.bytes.ReadU32LE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "std.bytes.ReadU32BE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "Resource.Number",
+            "entries": 6,
+            "instructions": 48
+          },
+          {
+            "name": "Resource.Header",
+            "entries": 1,
+            "instructions": 65
+          },
+          {
+            "name": "Resource.CheckPrefix",
+            "entries": 1,
+            "instructions": 13
+          },
+          {
+            "name": "std.view.Open",
+            "entries": 1,
+            "instructions": 5
+          },
+          {
+            "name": "std.view.At",
+            "entries": 12,
+            "instructions": 48
+          },
+          {
+            "name": "Texture.Unwrap",
+            "entries": 12,
+            "instructions": 96
+          },
+          {
+            "name": "Texture.Channels",
+            "entries": 3,
+            "instructions": 72
+          },
+          {
+            "name": "Texture.SampleView",
+            "entries": 1,
+            "instructions": 39
+          },
+          {
+            "name": "Texture.SampleBuffer",
+            "entries": 1,
+            "instructions": 16
+          },
+          {
+            "name": "Partial.Number",
+            "entries": 3,
+            "instructions": 24
+          },
+          {
+            "name": "Partial.Dimensions",
+            "entries": 1,
+            "instructions": 30
+          },
+          {
+            "name": "Partial.Parse",
+            "entries": 1,
+            "instructions": 41
+          },
+          {
+            "name": "Partial.Inspect",
+            "entries": 1,
+            "instructions": 23
+          },
+          {
+            "name": "Rows.Interval",
+            "entries": 1,
+            "instructions": 29
+          },
+          {
+            "name": "Rows.Locate",
+            "entries": 1,
+            "instructions": 26
+          },
+          {
+            "name": "Rows.Plan",
+            "entries": 1,
+            "instructions": 18
+          },
+          {
+            "name": "Rows.Fetch",
+            "entries": 1,
+            "instructions": 44
+          },
+          {
+            "name": "Rows.Read",
+            "entries": 1,
+            "instructions": 13
+          },
+          {
+            "name": "Rows.Sample",
+            "entries": 1,
+            "instructions": 38
+          },
+          {
+            "name": "SampleRow",
+            "entries": 1,
+            "instructions": 9
+          }
+        ],
+        "memory": {
+          "peak_bytes": 1049048,
+          "slice_bytes": 0,
+          "views": 1,
+          "allocations": 44,
+          "releases": 44,
+          "live_bytes": 0
+        },
+        "files": {
+          "read_at_calls": 2,
+          "readers_opened": 1,
+          "readers_closed": 1,
+          "direct_bytes": 1048604,
+          "probe_bytes": 0,
+          "file_resizes": 0
+        }
+      }
+    },
+    {
+      "columns": [
+        262143,
+        0,
+        131072
+      ],
+      "profile": {
+        "schema": "sunless.vm.profile.v1",
+        "entry": "SampleAdaptive",
+        "status": 0,
+        "trapped": false,
+        "instructions": 1108,
+        "calls": 78,
+        "max_depth": 9,
+        "functions": [
+          {
+            "name": "std.file.Open",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.Size",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.ReadAt",
+            "entries": 4,
+            "instructions": 20
+          },
+          {
+            "name": "std.bytes.At",
+            "entries": 2,
+            "instructions": 8
+          },
+          {
+            "name": "std.bytes.ReadU16LE",
+            "entries": 1,
+            "instructions": 4
+          },
+          {
+            "name": "std.bytes.ReadU32LE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "std.bytes.ReadU32BE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "Resource.Number",
+            "entries": 6,
+            "instructions": 48
+          },
+          {
+            "name": "Resource.Header",
+            "entries": 1,
+            "instructions": 65
+          },
+          {
+            "name": "Resource.CheckPrefix",
+            "entries": 1,
+            "instructions": 13
+          },
+          {
+            "name": "std.view.Open",
+            "entries": 3,
+            "instructions": 15
+          },
+          {
+            "name": "std.view.At",
+            "entries": 12,
+            "instructions": 48
+          },
+          {
+            "name": "Texture.Fits",
+            "entries": 3,
+            "instructions": 42
+          },
+          {
+            "name": "Texture.Unwrap",
+            "entries": 12,
+            "instructions": 96
+          },
+          {
+            "name": "Texture.Channels",
+            "entries": 3,
+            "instructions": 72
+          },
+          {
+            "name": "Texture.PixelView",
+            "entries": 3,
+            "instructions": 99
+          },
+          {
+            "name": "Texture.Pixel",
+            "entries": 3,
+            "instructions": 51
+          },
+          {
+            "name": "Partial.Number",
+            "entries": 3,
+            "instructions": 24
+          },
+          {
+            "name": "Partial.Dimensions",
+            "entries": 1,
+            "instructions": 30
+          },
+          {
+            "name": "Partial.Parse",
+            "entries": 1,
+            "instructions": 41
+          },
+          {
+            "name": "Partial.Inspect",
+            "entries": 1,
+            "instructions": 23
+          },
+          {
+            "name": "Rows.Interval",
+            "entries": 1,
+            "instructions": 29
+          },
+          {
+            "name": "Rows.Locate",
+            "entries": 1,
+            "instructions": 15
+          },
+          {
+            "name": "Rows.Plan",
+            "entries": 1,
+            "instructions": 18
+          },
+          {
+            "name": "Rows.Pick",
+            "entries": 3,
+            "instructions": 33
+          },
+          {
+            "name": "Rows.Arrange",
+            "entries": 1,
+            "instructions": 45
+          },
+          {
+            "name": "Rows.Split",
+            "entries": 1,
+            "instructions": 142
+          },
+          {
+            "name": "Rows.SelectRanges",
+            "entries": 1,
+            "instructions": 78
+          },
+          {
+            "name": "Rows.Adaptive",
+            "entries": 1,
+            "instructions": 10
+          },
+          {
+            "name": "SampleAdaptive",
+            "entries": 1,
+            "instructions": 9
+          }
+        ],
+        "memory": {
+          "peak_bytes": 940,
+          "slice_bytes": 0,
+          "views": 3,
+          "allocations": 55,
+          "releases": 55,
+          "live_bytes": 0
+        },
+        "files": {
+          "read_at_calls": 4,
+          "readers_opened": 1,
+          "readers_closed": 1,
+          "direct_bytes": 40,
+          "probe_bytes": 0,
+          "file_resizes": 0
+        }
+      }
+    },
+    {
+      "columns": [
+        262143,
+        0,
+        131072
+      ],
+      "profile": {
+        "schema": "sunless.vm.profile.v1",
+        "entry": "SampleBalanced",
+        "status": 0,
+        "trapped": false,
+        "instructions": 1109,
+        "calls": 78,
+        "max_depth": 9,
+        "functions": [
+          {
+            "name": "std.file.Open",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.Size",
+            "entries": 1,
+            "instructions": 3
+          },
+          {
+            "name": "std.file.ReadAt",
+            "entries": 4,
+            "instructions": 20
+          },
+          {
+            "name": "std.bytes.At",
+            "entries": 2,
+            "instructions": 8
+          },
+          {
+            "name": "std.bytes.ReadU16LE",
+            "entries": 1,
+            "instructions": 4
+          },
+          {
+            "name": "std.bytes.ReadU32LE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "std.bytes.ReadU32BE",
+            "entries": 3,
+            "instructions": 12
+          },
+          {
+            "name": "Resource.Number",
+            "entries": 6,
+            "instructions": 48
+          },
+          {
+            "name": "Resource.Header",
+            "entries": 1,
+            "instructions": 65
+          },
+          {
+            "name": "Resource.CheckPrefix",
+            "entries": 1,
+            "instructions": 13
+          },
+          {
+            "name": "std.view.Open",
+            "entries": 3,
+            "instructions": 15
+          },
+          {
+            "name": "std.view.At",
+            "entries": 12,
+            "instructions": 48
+          },
+          {
+            "name": "Texture.Fits",
+            "entries": 3,
+            "instructions": 42
+          },
+          {
+            "name": "Texture.Unwrap",
+            "entries": 12,
+            "instructions": 96
+          },
+          {
+            "name": "Texture.Channels",
+            "entries": 3,
+            "instructions": 72
+          },
+          {
+            "name": "Texture.PixelView",
+            "entries": 3,
+            "instructions": 99
+          },
+          {
+            "name": "Texture.Pixel",
+            "entries": 3,
+            "instructions": 51
+          },
+          {
+            "name": "Partial.Number",
+            "entries": 3,
+            "instructions": 24
+          },
+          {
+            "name": "Partial.Dimensions",
+            "entries": 1,
+            "instructions": 30
+          },
+          {
+            "name": "Partial.Parse",
+            "entries": 1,
+            "instructions": 41
+          },
+          {
+            "name": "Partial.Inspect",
+            "entries": 1,
+            "instructions": 23
+          },
+          {
+            "name": "Rows.Interval",
+            "entries": 1,
+            "instructions": 29
+          },
+          {
+            "name": "Rows.Locate",
+            "entries": 1,
+            "instructions": 15
+          },
+          {
+            "name": "Rows.Plan",
+            "entries": 1,
+            "instructions": 18
+          },
+          {
+            "name": "Rows.Pick",
+            "entries": 3,
+            "instructions": 33
+          },
+          {
+            "name": "Rows.Arrange",
+            "entries": 1,
+            "instructions": 45
+          },
+          {
+            "name": "Rows.Split",
+            "entries": 1,
+            "instructions": 142
+          },
+          {
+            "name": "Rows.SelectRanges",
+            "entries": 1,
+            "instructions": 79
+          },
+          {
+            "name": "Rows.Balanced",
+            "entries": 1,
+            "instructions": 10
+          },
+          {
+            "name": "SampleBalanced",
+            "entries": 1,
+            "instructions": 9
+          }
+        ],
+        "memory": {
+          "peak_bytes": 940,
+          "slice_bytes": 0,
+          "views": 3,
+          "allocations": 55,
+          "releases": 55,
+          "live_bytes": 0
+        },
+        "files": {
+          "read_at_calls": 4,
+          "readers_opened": 1,
+          "readers_closed": 1,
+          "direct_bytes": 40,
+          "probe_bytes": 0,
+          "file_resizes": 0
+        }
+      }
+    }
+  ]
+}

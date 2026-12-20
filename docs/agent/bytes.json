@@ -1,0 +1,171 @@
+{
+  "milestone": "M4.5",
+  "module": "std.bytes",
+  "minimumRuntime": "0.4.4",
+  "format": "SLB4",
+  "indexing": "zero-based byte offsets, count excludes the endpoint",
+  "outOfRange": "None",
+  "ownership": "Read borrows the final Bytes binding. Slice returns a fresh owned copy.",
+  "example": "examples/resource/src/Resource.sun",
+  "resourceSpec": "spec/formats/slas-v1.json",
+  "tests": "tests/bytes_ops.py",
+  "operations": [
+    {
+      "opcode": 33,
+      "name": "At",
+      "kind": "op",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "buffer",
+          "type": "Bytes",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Option<U64>"
+    },
+    {
+      "opcode": 34,
+      "name": "Slice",
+      "kind": "op",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "count",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "buffer",
+          "type": "Bytes",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Option<Bytes>"
+    },
+    {
+      "opcode": 35,
+      "name": "ReadU16LE",
+      "kind": "op",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "buffer",
+          "type": "Bytes",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Option<U64>"
+    },
+    {
+      "opcode": 36,
+      "name": "ReadU16BE",
+      "kind": "op",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "buffer",
+          "type": "Bytes",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Option<U64>"
+    },
+    {
+      "opcode": 37,
+      "name": "ReadU32LE",
+      "kind": "op",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "buffer",
+          "type": "Bytes",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Option<U64>"
+    },
+    {
+      "opcode": 38,
+      "name": "ReadU32BE",
+      "kind": "op",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "buffer",
+          "type": "Bytes",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Option<U64>"
+    },
+    {
+      "opcode": 39,
+      "name": "ReadU64LE",
+      "kind": "op",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "buffer",
+          "type": "Bytes",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Option<U64>"
+    },
+    {
+      "opcode": 40,
+      "name": "ReadU64BE",
+      "kind": "op",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "buffer",
+          "type": "Bytes",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Option<U64>"
+    }
+  ]
+}

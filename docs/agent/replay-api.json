@@ -1,0 +1,190 @@
+{
+  "module_sha256": "8bf147d1312160aa9fba39579f7c44309d89f2cb9adde586564daa0bd85b96c1",
+  "operations": [
+    {
+      "name": "Play",
+      "module": "Replay",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "initial",
+          "type": "Components.Scene",
+          "mode": "in"
+        },
+        {
+          "name": "tape",
+          "type": "Replay.Tape",
+          "mode": "in"
+        }
+      ],
+      "out": "Replay.History",
+      "fx": [],
+      "line": 18
+    },
+    {
+      "name": "Capture",
+      "module": "Replay",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "initial",
+          "type": "Components.Scene",
+          "mode": "in"
+        },
+        {
+          "name": "tape",
+          "type": "Replay.Tape",
+          "mode": "in"
+        }
+      ],
+      "out": "Replay.Recording",
+      "fx": [],
+      "line": 28
+    },
+    {
+      "name": "Difference",
+      "module": "Replay",
+      "kind": "op",
+      "params": [
+        {
+          "name": "a",
+          "type": "Replay.History",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "Replay.History",
+          "mode": "in"
+        }
+      ],
+      "out": "I32",
+      "fx": [],
+      "line": 35
+    },
+    {
+      "name": "Verify",
+      "module": "Replay",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "recording",
+          "type": "Replay.Recording",
+          "mode": "in"
+        }
+      ],
+      "out": "I32",
+      "fx": [],
+      "line": 42
+    },
+    {
+      "name": "ReplayFrames",
+      "module": "App",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "a",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "x",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "c",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "z",
+          "type": "F32",
+          "mode": "in"
+        }
+      ],
+      "out": "Playback",
+      "fx": [],
+      "line": 237
+    },
+    {
+      "name": "CompareReplay",
+      "module": "App",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "a",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "x",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "c",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "z",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "d",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "u",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "e",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "v",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "f",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "w",
+          "type": "F32",
+          "mode": "in"
+        }
+      ],
+      "out": "I32",
+      "fx": [],
+      "line": 245
+    }
+  ]
+}

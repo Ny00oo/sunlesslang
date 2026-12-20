@@ -1,0 +1,312 @@
+{
+  "schema": "sunless.regression.report.v3",
+  "suite_sha256": "0877017eee87e294020cb812018b80ea90976552ea861c9dcb1e53cf7942c74f",
+  "baseline_sha256": null,
+  "input_sha256": null,
+  "cases": [
+    {
+      "id": "running",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "b4d806d6eca02fb825af3a7c5a4690a43b68def821a71bbec59313cdb46033c3",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        },
+        "instructions": {
+          "actual": 467,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "paused",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "15e2d24c47b2a8b48e651853ad97067de39d720a36bdced9415a418db768c959",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        },
+        "instructions": {
+          "actual": 372,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "negative",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "d75d2d3ee8c19537b0a51981ceff608ca499129995881093cb97dd95b308f045",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        },
+        "instructions": {
+          "actual": 53,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "fast",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "d97aa013e4476f7f8562ca34255122d5cee0f44095b3bb506335ba8129ae8d51",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        },
+        "instructions": {
+          "actual": 467,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "reverse",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "d936944e298f7a581e921900feb03c290e3a63b543bd252d301da7ce30e04cd5",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        },
+        "instructions": {
+          "actual": 467,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "resume",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "27d6490a80ca820fcfca5fe8f083cb64288cd6a4a3eb33454657f17a5eb719bc",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        },
+        "instructions": {
+          "actual": 799,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "rollback",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "66c8427d4e7f5c25d532803f4a34bc4b0ee051fa194723aa6294d314a7382bdd",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        },
+        "instructions": {
+          "actual": 413,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "batch0",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "c20d4532fa7edd3855e9586fa3d638ca139dbef1f7cd832a462424ae8d32fba0",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        },
+        "instructions": {
+          "actual": 47,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "batch1",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "f7bb80d413ac35daa9cb2b1f7a1dbe9c8db011ba9aea7815644f263a107cab65",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        },
+        "instructions": {
+          "actual": 134,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "batch1000",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "ae7eb6740f2e9b83a4f357586946b537bc4e16edb71c9186026f213982a73ba5",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        },
+        "instructions": {
+          "actual": 87047,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "held1000",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "7502e2dd9254d3e7d042b34a63ddfbfdfcb2c116fab72b25adb55e4e438f413a",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        },
+        "instructions": {
+          "actual": 40046,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    }
+  ],
+  "counts": {
+    "pass": 11,
+    "mismatch": 0,
+    "limit": 0,
+    "error": 0
+  },
+  "candidate_sha256": "8bf147d1312160aa9fba39579f7c44309d89f2cb9adde586564daa0bd85b96c1"
+}

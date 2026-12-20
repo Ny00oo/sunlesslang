@@ -1,0 +1,19 @@
+{
+  "profile":"M2","version":"0.2.0","bytecode":"SLB1",
+  "commands":{
+    "check":["sunless","check2","--json","FILE"],
+    "run":["sunless","run","FILE","ENTRY","ARGS..."],
+    "build":["sunless","build","FILE","NEW.slb"],
+    "verify":["sunless","verify","FILE.slb"],
+    "exec":["sunless","exec","FILE.slb","ENTRY","ARGS..."],
+    "describe":["sunless","describe","FILE","ENTRY"],
+    "context":["python3","tools/context.py","FILE","ENTRY"]
+  },
+  "exit":{"0":"ok","1":"source or symbol error","2":"CLI, argument or I/O error","3":"module rejected","4":"runtime trap"},
+  "entry":"local, public or private; positional arguments: in, read, edit",
+  "scalarOutput":"decimal I32, true, false or unit",
+  "editOutput":"JSON object with result and edit; Unit encoded as null",
+  "checkReport":"spec/diagnostics/report.schema.json",
+  "contextReport":"spec/api/index.schema.json",
+  "limits":{"steps":1000000,"frames":128,"stackPerFrame":1024}
+}

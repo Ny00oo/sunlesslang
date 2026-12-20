@@ -1,0 +1,254 @@
+{
+  "milestone": "M4.11",
+  "minimumRuntime": "0.4.10",
+  "module": "std.view",
+  "format": "SLB4",
+  "operations": [
+    {
+      "name": "Open",
+      "kind": "op",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "count",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "buffer",
+          "type": "Bytes",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Option<ByteView>",
+      "layouts": {
+        "Bytes": {
+          "kind": "bytes",
+          "copy": false,
+          "arms": []
+        },
+        "ByteView": {
+          "kind": "view",
+          "copy": false,
+          "arms": []
+        },
+        "Option<ByteView>": {
+          "kind": "variant",
+          "copy": false,
+          "arms": [
+            {
+              "name": "Some",
+              "fields": [
+                {
+                  "name": "",
+                  "type": "ByteView"
+                }
+              ]
+            },
+            {
+              "name": "None",
+              "fields": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Sub",
+      "kind": "op",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "count",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "buffer",
+          "type": "ByteView",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Option<ByteView>",
+      "layouts": {
+        "ByteView": {
+          "kind": "view",
+          "copy": false,
+          "arms": []
+        },
+        "Option<ByteView>": {
+          "kind": "variant",
+          "copy": false,
+          "arms": [
+            {
+              "name": "Some",
+              "fields": [
+                {
+                  "name": "",
+                  "type": "ByteView"
+                }
+              ]
+            },
+            {
+              "name": "None",
+              "fields": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "At",
+      "kind": "op",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "buffer",
+          "type": "ByteView",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Option<U64>",
+      "layouts": {
+        "Option<U64>": {
+          "kind": "variant",
+          "copy": true,
+          "arms": [
+            {
+              "name": "Some",
+              "fields": [
+                {
+                  "name": "",
+                  "type": "U64"
+                }
+              ]
+            },
+            {
+              "name": "None",
+              "fields": []
+            }
+          ]
+        },
+        "ByteView": {
+          "kind": "view",
+          "copy": false,
+          "arms": []
+        }
+      }
+    },
+    {
+      "name": "ReadU32LE",
+      "kind": "op",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "buffer",
+          "type": "ByteView",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Option<U64>",
+      "layouts": {
+        "Option<U64>": {
+          "kind": "variant",
+          "copy": true,
+          "arms": [
+            {
+              "name": "Some",
+              "fields": [
+                {
+                  "name": "",
+                  "type": "U64"
+                }
+              ]
+            },
+            {
+              "name": "None",
+              "fields": []
+            }
+          ]
+        },
+        "ByteView": {
+          "kind": "view",
+          "copy": false,
+          "arms": []
+        }
+      }
+    },
+    {
+      "name": "ReadU32BE",
+      "kind": "op",
+      "params": [
+        {
+          "name": "offset",
+          "type": "U64",
+          "mode": "in"
+        },
+        {
+          "name": "buffer",
+          "type": "ByteView",
+          "mode": "read"
+        }
+      ],
+      "fx": [],
+      "out": "Option<U64>",
+      "layouts": {
+        "Option<U64>": {
+          "kind": "variant",
+          "copy": true,
+          "arms": [
+            {
+              "name": "Some",
+              "fields": [
+                {
+                  "name": "",
+                  "type": "U64"
+                }
+              ]
+            },
+            {
+              "name": "None",
+              "fields": []
+            }
+          ]
+        },
+        "ByteView": {
+          "kind": "view",
+          "copy": false,
+          "arms": []
+        }
+      }
+    }
+  ],
+  "opcodes": {
+    "Open": 41,
+    "Sub": 42,
+    "At": 43,
+    "ReadU32LE": 44,
+    "ReadU32BE": 45
+  },
+  "scope": "Direct match only. Borrow ends after the Some arm. Forward via read only.",
+  "invalidRange": "None",
+  "diagnostic": "SL-M004",
+  "tests": "tests/views.py"
+}

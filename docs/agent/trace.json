@@ -1,0 +1,85 @@
+{
+  "schema": "sunless.regression.report.v3",
+  "suite_sha256": "fa9d24fee57c43787c884bd9e202dffb247b5f873ef4b3e6bf940817542defdd",
+  "baseline_sha256": null,
+  "input_sha256": null,
+  "cases": [
+    {
+      "id": "empty",
+      "result": "mismatch",
+      "candidate": {
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": 4,
+        "trap": "SL-R002",
+        "matched": false,
+        "diagnostic": {
+          "stdout": {
+            "byte_offset": 0,
+            "line": 1,
+            "column": 1,
+            "kind": "shorter",
+            "expected_bytes": 2,
+            "actual_bytes": 0,
+            "excerpt": null
+          },
+          "trap": {
+            "expected": null,
+            "actual": "SL-R002"
+          }
+        },
+        "failure": {
+          "code": "SL-R002",
+          "instructions": 8,
+          "max_depth": 3,
+          "frames": [
+            {
+              "function": "Divide",
+              "pc": 2,
+              "line": 5,
+              "column": 9
+            },
+            {
+              "function": "Average",
+              "pc": 6,
+              "line": 10,
+              "column": 9
+            },
+            {
+              "function": "Score",
+              "pc": 9,
+              "line": 15,
+              "column": 9
+            }
+          ]
+        }
+      },
+      "baseline": null,
+      "metrics": {},
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "pair",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "084c799cd551dd1d8d5c5f9a5d593b2e931f5e36122ee5c793c1d08a19839cc0",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {},
+      "violations": [],
+      "error": null
+    }
+  ],
+  "counts": {
+    "pass": 1,
+    "mismatch": 1,
+    "limit": 0,
+    "error": 0
+  },
+  "candidate_sha256": "525e6535b4a0e006f52c5df3c151cfad2ada80bcea9fba99b0a1f74544f142f5"
+}

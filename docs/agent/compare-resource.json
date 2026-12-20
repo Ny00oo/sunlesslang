@@ -1,0 +1,329 @@
+{
+  "schema": "sunless.vm.compare.v1",
+  "entry": "SampleBalanced",
+  "args_sha256": "c809a9530b54870a46763eddea68c1f947aef2b5c1424bb48f6aa73aff689857",
+  "input_sha256": "f34e74f145cf2881563c8408017b87683d58c3a01ddb450dd30c145067a2707d",
+  "before": {
+    "module_sha256": "53c5a94e3b68e267f9a00051e496d0dd2c2f6c9b8e4eefda2df2ae19f696ba0f",
+    "stdout_sha256": "54dc1c272930ad0982001f643695cb5a2be50b02587fc35d6bdba3a633259ba0",
+    "status": 0,
+    "trapped": false,
+    "error": null
+  },
+  "after": {
+    "module_sha256": "14326f78c04ad8a82ffb10db15ed56bb3b10eebe9f484be2b2dfd3f3aaebd7ae",
+    "stdout_sha256": "54dc1c272930ad0982001f643695cb5a2be50b02587fc35d6bdba3a633259ba0",
+    "status": 0,
+    "trapped": false,
+    "error": null
+  },
+  "metrics": {
+    "instructions": {
+      "before": 1102,
+      "after": 834,
+      "delta": -268
+    },
+    "calls": {
+      "before": 77,
+      "after": 65,
+      "delta": -12
+    },
+    "max_depth": {
+      "before": 9,
+      "after": 11,
+      "delta": 2
+    },
+    "memory.peak_bytes": {
+      "before": 952,
+      "after": 484,
+      "delta": -468
+    },
+    "memory.allocations": {
+      "before": 53,
+      "after": 44,
+      "delta": -9
+    },
+    "memory.slice_bytes": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    },
+    "files.read_at_calls": {
+      "before": 3,
+      "after": 2,
+      "delta": -1
+    },
+    "files.direct_bytes": {
+      "before": 36,
+      "after": 40,
+      "delta": 4
+    },
+    "files.probe_bytes": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    },
+    "files.readers_opened": {
+      "before": 1,
+      "after": 1,
+      "delta": 0
+    },
+    "files.file_resizes": {
+      "before": 0,
+      "after": 0,
+      "delta": 0
+    }
+  },
+  "functions": [
+    {
+      "name": "Rows.Split",
+      "state": "absent",
+      "entries": {
+        "before": 1,
+        "after": 0,
+        "delta": -1
+      },
+      "instructions": {
+        "before": 136,
+        "after": 0,
+        "delta": -136
+      }
+    },
+    {
+      "name": "Texture.PixelView",
+      "state": "absent",
+      "entries": {
+        "before": 3,
+        "after": 0,
+        "delta": -3
+      },
+      "instructions": {
+        "before": 99,
+        "after": 0,
+        "delta": -99
+      }
+    },
+    {
+      "name": "Texture.Pixel",
+      "state": "absent",
+      "entries": {
+        "before": 3,
+        "after": 0,
+        "delta": -3
+      },
+      "instructions": {
+        "before": 51,
+        "after": 0,
+        "delta": -51
+      }
+    },
+    {
+      "name": "Rows.Arrange",
+      "state": "absent",
+      "entries": {
+        "before": 1,
+        "after": 0,
+        "delta": -1
+      },
+      "instructions": {
+        "before": 45,
+        "after": 0,
+        "delta": -45
+      }
+    },
+    {
+      "name": "Rows.Fetch",
+      "state": "entered",
+      "entries": {
+        "before": 0,
+        "after": 1,
+        "delta": 1
+      },
+      "instructions": {
+        "before": 0,
+        "after": 44,
+        "delta": 44
+      }
+    },
+    {
+      "name": "Texture.Fits",
+      "state": "absent",
+      "entries": {
+        "before": 3,
+        "after": 0,
+        "delta": -3
+      },
+      "instructions": {
+        "before": 42,
+        "after": 0,
+        "delta": -42
+      }
+    },
+    {
+      "name": "Texture.SampleView",
+      "state": "entered",
+      "entries": {
+        "before": 0,
+        "after": 1,
+        "delta": 1
+      },
+      "instructions": {
+        "before": 0,
+        "after": 39,
+        "delta": 39
+      }
+    },
+    {
+      "name": "Rows.Sample",
+      "state": "entered",
+      "entries": {
+        "before": 0,
+        "after": 1,
+        "delta": 1
+      },
+      "instructions": {
+        "before": 0,
+        "after": 38,
+        "delta": 38
+      }
+    },
+    {
+      "name": "Rows.Pick",
+      "state": "absent",
+      "entries": {
+        "before": 3,
+        "after": 0,
+        "delta": -3
+      },
+      "instructions": {
+        "before": 34,
+        "after": 0,
+        "delta": -34
+      }
+    },
+    {
+      "name": "Texture.SampleBuffer",
+      "state": "entered",
+      "entries": {
+        "before": 0,
+        "after": 1,
+        "delta": 1
+      },
+      "instructions": {
+        "before": 0,
+        "after": 16,
+        "delta": 16
+      }
+    },
+    {
+      "name": "Rows.Read",
+      "state": "entered",
+      "entries": {
+        "before": 0,
+        "after": 1,
+        "delta": 1
+      },
+      "instructions": {
+        "before": 0,
+        "after": 13,
+        "delta": 13
+      }
+    },
+    {
+      "name": "Rows.Locate",
+      "state": "changed",
+      "entries": {
+        "before": 1,
+        "after": 1,
+        "delta": 0
+      },
+      "instructions": {
+        "before": 15,
+        "after": 26,
+        "delta": 11
+      }
+    },
+    {
+      "name": "Rows.Adaptive",
+      "state": "absent",
+      "entries": {
+        "before": 1,
+        "after": 0,
+        "delta": -1
+      },
+      "instructions": {
+        "before": 10,
+        "after": 0,
+        "delta": -10
+      }
+    },
+    {
+      "name": "Rows.Balanced",
+      "state": "entered",
+      "entries": {
+        "before": 0,
+        "after": 1,
+        "delta": 1
+      },
+      "instructions": {
+        "before": 0,
+        "after": 10,
+        "delta": 10
+      }
+    },
+    {
+      "name": "std.view.Open",
+      "state": "changed",
+      "entries": {
+        "before": 3,
+        "after": 1,
+        "delta": -2
+      },
+      "instructions": {
+        "before": 15,
+        "after": 5,
+        "delta": -10
+      }
+    },
+    {
+      "name": "Rows.SelectRanges",
+      "state": "changed",
+      "entries": {
+        "before": 1,
+        "after": 1,
+        "delta": 0
+      },
+      "instructions": {
+        "before": 82,
+        "after": 75,
+        "delta": -7
+      }
+    },
+    {
+      "name": "std.file.ReadAt",
+      "state": "changed",
+      "entries": {
+        "before": 3,
+        "after": 2,
+        "delta": -1
+      },
+      "instructions": {
+        "before": 15,
+        "after": 10,
+        "delta": -5
+      }
+    }
+  ],
+  "increases": [
+    "max_depth",
+    "files.direct_bytes"
+  ],
+  "decreases": [
+    "instructions",
+    "calls",
+    "memory.peak_bytes",
+    "memory.allocations",
+    "files.read_at_calls"
+  ],
+  "result": "mixed"
+}

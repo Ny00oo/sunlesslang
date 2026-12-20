@@ -1,0 +1,274 @@
+{
+  "schema": "sunless.regression.report.v2",
+  "suite_sha256": "e2c7ef3606c23477c92295655387fdbf272dcc8856c1a27e6c88edbd674c2491",
+  "baseline_sha256": "53e5a7a6342e8efe10ae180acea4968e58ef9018e8d9df9b7f51ade422ee6bd4",
+  "input_sha256": null,
+  "cases": [
+    {
+      "id": "negative",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "ad1a30973523c51aa5619c7db4611f2da611fad17d1f43315baa503eff9bfe04",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null
+      },
+      "baseline": {
+        "stdout_sha256": "ad1a30973523c51aa5619c7db4611f2da611fad17d1f43315baa503eff9bfe04",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null
+      },
+      "metrics": {
+        "instructions": {
+          "actual": 11,
+          "baseline": 14,
+          "delta": -3
+        },
+        "calls": {
+          "actual": 1,
+          "baseline": 2,
+          "delta": -1
+        },
+        "memory.peak_bytes": {
+          "actual": 0,
+          "baseline": 0,
+          "delta": 0
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "zero",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null
+      },
+      "baseline": {
+        "stdout_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null
+      },
+      "metrics": {
+        "instructions": {
+          "actual": 11,
+          "baseline": 14,
+          "delta": -3
+        },
+        "calls": {
+          "actual": 1,
+          "baseline": 2,
+          "delta": -1
+        },
+        "memory.peak_bytes": {
+          "actual": 0,
+          "baseline": 0,
+          "delta": 0
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "positive",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "9961d158a7e0e2f990765971a9e490af826c0743b7d603020f34cc8944319fcb",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null
+      },
+      "baseline": {
+        "stdout_sha256": "9961d158a7e0e2f990765971a9e490af826c0743b7d603020f34cc8944319fcb",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null
+      },
+      "metrics": {
+        "instructions": {
+          "actual": 11,
+          "baseline": 14,
+          "delta": -3
+        },
+        "calls": {
+          "actual": 1,
+          "baseline": 2,
+          "delta": -1
+        },
+        "memory.peak_bytes": {
+          "actual": 0,
+          "baseline": 0,
+          "delta": 0
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "low",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "0ca1d0a833d10d65ec7ea258956944817d81783acd2fdae9bda094d4779f079e",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null
+      },
+      "baseline": {
+        "stdout_sha256": "0ca1d0a833d10d65ec7ea258956944817d81783acd2fdae9bda094d4779f079e",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null
+      },
+      "metrics": {
+        "instructions": {
+          "actual": 11,
+          "baseline": 14,
+          "delta": -3
+        },
+        "calls": {
+          "actual": 1,
+          "baseline": 2,
+          "delta": -1
+        },
+        "memory.peak_bytes": {
+          "actual": 0,
+          "baseline": 0,
+          "delta": 0
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "high",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "bb762473b69ad8d39634bad6a6fcfa7d082f7c6f074bdd58e6a2c29787c88b27",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null
+      },
+      "baseline": {
+        "stdout_sha256": "bb762473b69ad8d39634bad6a6fcfa7d082f7c6f074bdd58e6a2c29787c88b27",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null
+      },
+      "metrics": {
+        "instructions": {
+          "actual": 11,
+          "baseline": 14,
+          "delta": -3
+        },
+        "calls": {
+          "actual": 1,
+          "baseline": 2,
+          "delta": -1
+        },
+        "memory.peak_bytes": {
+          "actual": 0,
+          "baseline": 0,
+          "delta": 0
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "overflow",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": 4,
+        "trap": "SL-R001",
+        "matched": true,
+        "diagnostic": null
+      },
+      "baseline": {
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": 4,
+        "trap": "SL-R001",
+        "matched": true,
+        "diagnostic": null
+      },
+      "metrics": {
+        "instructions": {
+          "actual": 10,
+          "baseline": 13,
+          "delta": -3
+        },
+        "calls": {
+          "actual": 1,
+          "baseline": 2,
+          "delta": -1
+        },
+        "memory.peak_bytes": {
+          "actual": 0,
+          "baseline": 0,
+          "delta": 0
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "underflow",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": 4,
+        "trap": "SL-R001",
+        "matched": true,
+        "diagnostic": null
+      },
+      "baseline": {
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": 4,
+        "trap": "SL-R001",
+        "matched": true,
+        "diagnostic": null
+      },
+      "metrics": {
+        "instructions": {
+          "actual": 10,
+          "baseline": 13,
+          "delta": -3
+        },
+        "calls": {
+          "actual": 1,
+          "baseline": 2,
+          "delta": -1
+        },
+        "memory.peak_bytes": {
+          "actual": 0,
+          "baseline": 0,
+          "delta": 0
+        }
+      },
+      "violations": [],
+      "error": null
+    }
+  ],
+  "counts": {
+    "pass": 7,
+    "mismatch": 0,
+    "limit": 0,
+    "error": 0
+  },
+  "candidate_sha256": "eaee0dfec5736b183c88ee172e26d05110018b654e7cdb2a30acf984221f9477"
+}

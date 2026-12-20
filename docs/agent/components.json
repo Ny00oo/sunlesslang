@@ -1,0 +1,191 @@
+{
+  "schema": "sunless.regression.report.v3",
+  "suite_sha256": "4011582c336f4438d3ffc4577164c1b8f8908b7d7bf1d9fa89ef6ad123a6d0bc",
+  "baseline_sha256": null,
+  "input_sha256": null,
+  "cases": [
+    {
+      "id": "empty",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "086adb350f988d1842de82e0e0874a6fd6c55617d6f7f881dcd915a58366e898",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "position",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "10a000edc24f7bf2644dc1cc12fe3d11529cc200a71191e1db9302c2c4cc0974",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "velocity",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "5ad1f6b7140787faad48d1a602eeacba58fbebc35e97a3b6aff70997b7e12341",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "complete",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "550544cee9b5991a2ad8f79ecb36ac0b459ff10bc934065654ec84ebe233789c",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "paused",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "d71142ebeb530475f24748519f326a52ee20b2b88cd33ab78e26bd1f48c1ecc5",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "negative",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "824632ab38e9468eacd9a4794dcb06e2a95dc2452360d42374ceba6090f5570f",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "zero",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "48fe1d6c033f2eca1a8b3ec9b620bb5b68ced4e0a6776f00e31b92508c58d60d",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "reuse",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "78c1db51968ef2474392cd5becdde5581640c1743512f64004a0898f0ce9445f",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    }
+  ],
+  "counts": {
+    "pass": 8,
+    "mismatch": 0,
+    "limit": 0,
+    "error": 0
+  },
+  "candidate_sha256": "8bf147d1312160aa9fba39579f7c44309d89f2cb9adde586564daa0bd85b96c1"
+}

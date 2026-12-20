@@ -1,0 +1,480 @@
+{
+  "module_sha256": "8bf147d1312160aa9fba39579f7c44309d89f2cb9adde586564daa0bd85b96c1",
+  "operations": [
+    {
+      "name": "Empty",
+      "module": "Components",
+      "kind": "op",
+      "params": [],
+      "out": "Components.Scene",
+      "fx": [],
+      "line": 9
+    },
+    {
+      "name": "Create",
+      "module": "Components",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "edit"
+        }
+      ],
+      "out": "Option<Entity.Id>",
+      "fx": [],
+      "line": 18
+    },
+    {
+      "name": "Destroy",
+      "module": "Components",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "id",
+          "type": "Entity.Id",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "edit"
+        }
+      ],
+      "out": "Bool",
+      "fx": [],
+      "line": 98
+    },
+    {
+      "name": "Alive",
+      "module": "Components",
+      "kind": "op",
+      "params": [
+        {
+          "name": "id",
+          "type": "Entity.Id",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "in"
+        }
+      ],
+      "out": "Bool",
+      "fx": [],
+      "line": 27
+    },
+    {
+      "name": "GetPosition",
+      "module": "Components",
+      "kind": "op",
+      "params": [
+        {
+          "name": "id",
+          "type": "Entity.Id",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "in"
+        }
+      ],
+      "out": "Option<Motion.Position>",
+      "fx": [],
+      "line": 32
+    },
+    {
+      "name": "GetVelocity",
+      "module": "Components",
+      "kind": "op",
+      "params": [
+        {
+          "name": "id",
+          "type": "Entity.Id",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "in"
+        }
+      ],
+      "out": "Option<Motion.Velocity>",
+      "fx": [],
+      "line": 65
+    },
+    {
+      "name": "AttachPosition",
+      "module": "Components",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "id",
+          "type": "Entity.Id",
+          "mode": "in"
+        },
+        {
+          "name": "item",
+          "type": "Motion.Position",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "edit"
+        }
+      ],
+      "out": "Bool",
+      "fx": [],
+      "line": 47
+    },
+    {
+      "name": "AttachVelocity",
+      "module": "Components",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "id",
+          "type": "Entity.Id",
+          "mode": "in"
+        },
+        {
+          "name": "item",
+          "type": "Motion.Velocity",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "edit"
+        }
+      ],
+      "out": "Bool",
+      "fx": [],
+      "line": 80
+    },
+    {
+      "name": "DetachPosition",
+      "module": "Components",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "id",
+          "type": "Entity.Id",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "edit"
+        }
+      ],
+      "out": "Bool",
+      "fx": [],
+      "line": 57
+    },
+    {
+      "name": "DetachVelocity",
+      "module": "Components",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "id",
+          "type": "Entity.Id",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "edit"
+        }
+      ],
+      "out": "Bool",
+      "fx": [],
+      "line": 90
+    },
+    {
+      "name": "Step",
+      "module": "Components",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "paused",
+          "type": "Bool",
+          "mode": "in"
+        },
+        {
+          "name": "dt",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "edit"
+        }
+      ],
+      "out": "Bool",
+      "fx": [],
+      "line": 128
+    },
+    {
+      "name": "Reserve",
+      "module": "Entity",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "store",
+          "type": "Entity.Store",
+          "mode": "edit"
+        }
+      ],
+      "out": "Option<Entity.Id>",
+      "fx": [],
+      "line": 49
+    },
+    {
+      "name": "Active",
+      "module": "Entity",
+      "kind": "op",
+      "params": [
+        {
+          "name": "id",
+          "type": "Entity.Id",
+          "mode": "in"
+        },
+        {
+          "name": "store",
+          "type": "Entity.Store",
+          "mode": "in"
+        }
+      ],
+      "out": "Bool",
+      "fx": [],
+      "line": 63
+    },
+    {
+      "name": "Generation",
+      "module": "Entity",
+      "kind": "op",
+      "params": [
+        {
+          "name": "i",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "store",
+          "type": "Entity.Store",
+          "mode": "in"
+        }
+      ],
+      "out": "U64",
+      "fx": [],
+      "line": 56
+    },
+    {
+      "name": "Filter",
+      "module": "App",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "position",
+          "type": "Bool",
+          "mode": "in"
+        },
+        {
+          "name": "velocity",
+          "type": "Bool",
+          "mode": "in"
+        },
+        {
+          "name": "paused",
+          "type": "Bool",
+          "mode": "in"
+        },
+        {
+          "name": "dt",
+          "type": "F32",
+          "mode": "in"
+        }
+      ],
+      "out": "Selection",
+      "fx": [],
+      "line": 137
+    },
+    {
+      "name": "Reuse",
+      "module": "App",
+      "kind": "proc",
+      "params": [],
+      "out": "ReuseResult",
+      "fx": [],
+      "line": 161
+    }
+  ],
+  "samples": [
+    {
+      "position": false,
+      "velocity": false,
+      "paused": false,
+      "integrations": 0,
+      "clocks": 1,
+      "output": {
+        "id": {
+          "index": 0,
+          "generation": 1
+        },
+        "accepted": true,
+        "position": {
+          "tag": "None",
+          "values": []
+        },
+        "velocity": {
+          "tag": "None",
+          "values": []
+        },
+        "clocks": {
+          "simulation": 0.5,
+          "ui": 0.5
+        }
+      }
+    },
+    {
+      "position": true,
+      "velocity": false,
+      "paused": false,
+      "integrations": 0,
+      "clocks": 1,
+      "output": {
+        "id": {
+          "index": 0,
+          "generation": 1
+        },
+        "accepted": true,
+        "position": {
+          "tag": "Some",
+          "values": [
+            {
+              "x": 10,
+              "y": 2
+            }
+          ]
+        },
+        "velocity": {
+          "tag": "None",
+          "values": []
+        },
+        "clocks": {
+          "simulation": 0.5,
+          "ui": 0.5
+        }
+      }
+    },
+    {
+      "position": false,
+      "velocity": true,
+      "paused": false,
+      "integrations": 0,
+      "clocks": 1,
+      "output": {
+        "id": {
+          "index": 0,
+          "generation": 1
+        },
+        "accepted": true,
+        "position": {
+          "tag": "None",
+          "values": []
+        },
+        "velocity": {
+          "tag": "Some",
+          "values": [
+            {
+              "x": 4,
+              "y": -2
+            }
+          ]
+        },
+        "clocks": {
+          "simulation": 0.5,
+          "ui": 0.5
+        }
+      }
+    },
+    {
+      "position": true,
+      "velocity": true,
+      "paused": false,
+      "integrations": 1,
+      "clocks": 1,
+      "output": {
+        "id": {
+          "index": 0,
+          "generation": 1
+        },
+        "accepted": true,
+        "position": {
+          "tag": "Some",
+          "values": [
+            {
+              "x": 12,
+              "y": 1
+            }
+          ]
+        },
+        "velocity": {
+          "tag": "Some",
+          "values": [
+            {
+              "x": 4,
+              "y": -2
+            }
+          ]
+        },
+        "clocks": {
+          "simulation": 0.5,
+          "ui": 0.5
+        }
+      }
+    },
+    {
+      "position": true,
+      "velocity": true,
+      "paused": true,
+      "integrations": 0,
+      "clocks": 1,
+      "output": {
+        "id": {
+          "index": 0,
+          "generation": 1
+        },
+        "accepted": true,
+        "position": {
+          "tag": "Some",
+          "values": [
+            {
+              "x": 10,
+              "y": 2
+            }
+          ]
+        },
+        "velocity": {
+          "tag": "Some",
+          "values": [
+            {
+              "x": 4,
+              "y": -2
+            }
+          ]
+        },
+        "clocks": {
+          "simulation": 0,
+          "ui": 0.5
+        }
+      }
+    }
+  ]
+}

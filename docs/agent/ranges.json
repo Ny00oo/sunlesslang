@@ -1,0 +1,104 @@
+{
+  "milestone": "M4.13",
+  "minimumRuntime": "0.4.12",
+  "adapter": "std.fs.ReadRange/v1",
+  "signature": {
+    "profile": "M4.1",
+    "name": "ReadRange",
+    "module": "std.fs",
+    "kind": "proc",
+    "public": true,
+    "line": 4,
+    "out": "Result<Bytes,IoError>",
+    "params": [
+      {
+        "name": "path",
+        "type": "Text",
+        "mode": "in"
+      },
+      {
+        "name": "offset",
+        "type": "U64",
+        "mode": "in"
+      },
+      {
+        "name": "count",
+        "type": "U64",
+        "mode": "in"
+      }
+    ],
+    "fx": [
+      "fs.read"
+    ],
+    "calls": [],
+    "layouts": {
+      "Bytes": {
+        "kind": "bytes",
+        "copy": false,
+        "arms": []
+      },
+      "IoError": {
+        "kind": "record",
+        "copy": true,
+        "arms": [
+          {
+            "name": "",
+            "fields": [
+              {
+                "name": "code",
+                "type": "I32"
+              }
+            ]
+          }
+        ]
+      },
+      "Result<Bytes,IoError>": {
+        "kind": "variant",
+        "copy": false,
+        "arms": [
+          {
+            "name": "Ok",
+            "fields": [
+              {
+                "name": "",
+                "type": "Bytes"
+              }
+            ]
+          },
+          {
+            "name": "Err",
+            "fields": [
+              {
+                "name": "",
+                "type": "IoError"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "opcode": 46,
+  "mask": 2,
+  "format": "SLB4",
+  "defaultGrants": [],
+  "grant": [
+    "--allow-read",
+    "DIR"
+  ],
+  "maxCount": 8388608,
+  "maxOffset": 9223372036854775807,
+  "offsetBase": 0,
+  "unit": "byte",
+  "exact": true,
+  "emptyAtEOF": true,
+  "partialResult": false,
+  "errors": {
+    "EFBIG": "count exceeds maxCount",
+    "EOVERFLOW": "offset exceeds maxOffset",
+    "ERANGE": "outside file or premature EOF",
+    "ENOMEM": "buffer allocation failed"
+  },
+  "example": "examples/assets/src/App.sun",
+  "tests": "tests/ranges.py"
+}

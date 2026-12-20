@@ -1,0 +1,16 @@
+{
+  "reference": "0.5.8",
+  "runtime": "0.6.0",
+  "byte_count": 306,
+  "sha256": "18ae3aa8b56afc4524a8a24c77f1b2471d36025610b87bbed0e0d05a706a5d18",
+  "identical": true,
+  "verified": true,
+  "score_inputs": [
+    -1000,
+    -1,
+    0,
+    1,
+    19,
+    1000
+  ]
+}

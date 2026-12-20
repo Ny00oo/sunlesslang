@@ -1,0 +1,96 @@
+{
+  "milestone": "M4.7",
+  "minimumRuntime": "0.4.6",
+  "grammar": "spec/grammar/m4-records.ebnf",
+  "explicitArguments": true,
+  "identity": [
+    "declarationModule",
+    "declarationName",
+    "orderedTypeArguments"
+  ],
+  "copy": "all substituted fields are Copy",
+  "limits": {
+    "parameters": 8,
+    "depth": 16,
+    "nameBytes": 95
+  },
+  "diagnostics": {
+    "SL-G001": "arity",
+    "SL-G002": "constraint",
+    "SL-G003": "invalid declaration or missing guarantee",
+    "SL-G004": "direct recursion"
+  },
+  "example": "examples/records/src/App.sun",
+  "recordTemplates": [
+    {
+      "module": "Geometry",
+      "name": "Pair",
+      "public": true,
+      "typeParameters": [
+        {
+          "name": "T",
+          "requires": []
+        }
+      ],
+      "fields": [
+        {
+          "name": "left",
+          "type": "T"
+        },
+        {
+          "name": "right",
+          "type": "T"
+        }
+      ],
+      "instances": [
+        {
+          "name": "Geometry.Pair<Geometry.Vector3<I32>>",
+          "copy": true
+        },
+        {
+          "name": "Geometry.Pair<Text>",
+          "copy": false
+        }
+      ]
+    },
+    {
+      "module": "Geometry",
+      "name": "Vector3",
+      "public": true,
+      "typeParameters": [
+        {
+          "name": "T",
+          "requires": [
+            "Copy",
+            "Number",
+            "Equatable"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "x",
+          "type": "T"
+        },
+        {
+          "name": "y",
+          "type": "T"
+        },
+        {
+          "name": "z",
+          "type": "T"
+        }
+      ],
+      "instances": [
+        {
+          "name": "Geometry.Vector3<F32>",
+          "copy": true
+        },
+        {
+          "name": "Geometry.Vector3<I32>",
+          "copy": true
+        }
+      ]
+    }
+  ]
+}

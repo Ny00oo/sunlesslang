@@ -1,0 +1,17 @@
+{
+  "profile":"M4.1",
+  "cliPrefix":["sunless","--root","SOURCE_ROOT"],
+  "defaultRoot":"directory of entry file",
+  "check":["check4","--json","ENTRY.sun"],
+  "graph":["graph","ENTRY.sun"],
+  "describe":["describe","ENTRY.sun","Module.Name.Symbol"],
+  "example":{"entry":"examples/project/Game.sun","root":"examples/project","symbol":"Step","importedSymbol":"Engine.Physics.Integrate"},
+  "schemas":{"graph":"spec/api/graph.schema.json","check":"spec/diagnostics/report.schema.json","contextWithContract":"spec/api/index.schema.json"},
+  "order":"dependencies before importers, entry last",
+  "source":"span.source relative to root, fallback to report.source as supplied",
+  "offsets":"file-local UTF-8 bytes, zero-based half-open",
+  "snapshot":"Use only successful reports for whole-project freshness checks.",
+  "visibility":"Use direct aliases only. Prefer existing public declarations. Never add pub automatically to resolve SL-I006.",
+  "imports":{"SL-I001":"unavailable","SL-I002":"path mismatch","SL-I003":"cycle","SL-I004":"duplicate alias","SL-I005":"unknown alias","SL-I006":"private or non-entry","SL-I007":"case collision","SL-I008":"reserved namespace","SL-I009":"private type exposure"},
+  "tests":"tests/modules.py"
+}

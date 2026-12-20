@@ -1,0 +1,18 @@
+{
+  "profile":"M4.2",
+  "discover":"nearest Sunless.project in current directory or ancestors",
+  "init":["sunless","init","NAME"],
+  "initLibrary":["sunless","init","NAME","--lib"],
+  "inspect":["sunless","project","--json"],
+  "validate":["sunless","check","--json"],
+  "build":["sunless","build"],
+  "run":["sunless","run"],
+  "schemas":{"inspectSuccess":"spec/api/project.schema.json","validationAndInspectFailure":"spec/diagnostics/report.schema.json"},
+  "identity":"graph.snapshotId on successful inspection equals snapshotId on successful project validation",
+  "paths":"Source spans relative to source root. Output relative to project directory. Sunless.project relative to project directory.",
+  "output":"null for type-only library. Build required before exec.",
+  "entry":"app requires pub proc Main in [] read [] edit [] out I32, fx subset of console.write and fs.read",
+  "exit":"run returns Main status 0..255. A trap or CLI error can share a status with an application. Inspect stderr.",
+  "fixture":"examples/project",
+  "tests":"tests/project.py"
+}

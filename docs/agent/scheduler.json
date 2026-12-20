@@ -1,0 +1,301 @@
+{
+  "schema": "sunless.regression.report.v3",
+  "suite_sha256": "8e3675f73479ba03f9e7e91e303c3b423b2cb88891b663b1f899733748d52c5f",
+  "baseline_sha256": null,
+  "input_sha256": null,
+  "cases": [
+    {
+      "id": "accelerateFirst",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "00fb4c602a06524a5a0e9471954dcc5e27e644b3773426f3f400bdd12f5b605c",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "moveFirst",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "199c47e78898a5d7e739c2708c48f170993843c541b2d29e11ff678d7fdf1952",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "transitive",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "45093ae008a315908d531921fc972827654274f554e8c541a2e9c5ee04a3118b",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "readOnly",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "6212d02ea47fe870598c7d11459b1c3e19cadff5ad336e1a4a1360966c9abd15",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "independent",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "e3bf22e7c24278091176e4a9cfe0e936d1a432b34ce8c140afcf57a835e48cae",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "paused",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "004fa0894cd788fb88a3929e5e96b523ec5074768cb1d76f64618970939cf74a",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "readWrite",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "2cd1b24d1d84d6575c3ee1c055ec0196d85f6ef96e602411da746c188196a716",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "writeWrite",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "a3c5873441d0b7ce13db2474952b43fe725c3d0e54e4ec758f8d14b194ff2a20",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "cycle",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "83751fce4429519a8f225fe09eb2c1395bbb6f8fa93bae209b0c1548d9c7612b",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "brokenTask",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "d5afdb0cae43e05897bbaa0db32d708ce60ac0892e372655b57e4b2541f039f8",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "brokenEdge",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "0083530a4ef1b318e8c58379d31e6fe111e115115dff13b8bf86fcf83d54c7cb",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "badTime",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "bdfccdb7faf8958cc34eb06890baf7f7f9d8bee5ebc756768ca25e7ed47faa8b",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    },
+    {
+      "id": "rollback",
+      "result": "pass",
+      "candidate": {
+        "stdout_sha256": "471525beb66a30d17e2fc9acb433e253605845be0dbde294279d99b9c4ef5030",
+        "status": 0,
+        "trap": null,
+        "matched": true,
+        "diagnostic": null,
+        "failure": null
+      },
+      "baseline": null,
+      "metrics": {
+        "files.direct_bytes": {
+          "actual": 0,
+          "baseline": null,
+          "delta": null
+        }
+      },
+      "violations": [],
+      "error": null
+    }
+  ],
+  "counts": {
+    "pass": 13,
+    "mismatch": 0,
+    "limit": 0,
+    "error": 0
+  },
+  "candidate_sha256": "8bf147d1312160aa9fba39579f7c44309d89f2cb9adde586564daa0bd85b96c1"
+}

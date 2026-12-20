@@ -1,0 +1,130 @@
+{
+  "module_sha256": "8bf147d1312160aa9fba39579f7c44309d89f2cb9adde586564daa0bd85b96c1",
+  "operations": [
+    {
+      "name": "Restore",
+      "module": "Replay",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "saved",
+          "type": "Replay.Recording",
+          "mode": "in"
+        },
+        {
+          "name": "point",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "scene",
+          "type": "Components.Scene",
+          "mode": "edit"
+        }
+      ],
+      "out": "Bool",
+      "fx": [],
+      "line": 50
+    },
+    {
+      "name": "Rollback",
+      "module": "Replay",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "saved",
+          "type": "Replay.Recording",
+          "mode": "in"
+        },
+        {
+          "name": "point",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "replacement",
+          "type": "Replay.Tape",
+          "mode": "in"
+        }
+      ],
+      "out": "Replay.Branch",
+      "fx": [],
+      "line": 92
+    },
+    {
+      "name": "RollbackFrames",
+      "module": "App",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "point",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "a",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "x",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "c",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "z",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "d",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "u",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "e",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "v",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "f",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "w",
+          "type": "F32",
+          "mode": "in"
+        }
+      ],
+      "out": "RollbackResult",
+      "fx": [],
+      "line": 257
+    }
+  ]
+}

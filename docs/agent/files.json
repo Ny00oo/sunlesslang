@@ -1,0 +1,105 @@
+{
+  "milestone": "M4.4",
+  "adapter": "std.fs.ReadAll/v1",
+  "signature": {
+    "profile": "M4.1",
+    "name": "ReadAll",
+    "module": "std.fs",
+    "kind": "proc",
+    "public": true,
+    "line": 2,
+    "out": "Result<Bytes,IoError>",
+    "params": [
+      {
+        "name": "path",
+        "type": "Text",
+        "mode": "in"
+      },
+      {
+        "name": "limit",
+        "type": "U64",
+        "mode": "in"
+      }
+    ],
+    "fx": [
+      "fs.read"
+    ],
+    "calls": [],
+    "layouts": {
+      "Bytes": {
+        "kind": "bytes",
+        "copy": false,
+        "arms": []
+      },
+      "IoError": {
+        "kind": "record",
+        "copy": true,
+        "arms": [
+          {
+            "name": "",
+            "fields": [
+              {
+                "name": "code",
+                "type": "I32"
+              }
+            ]
+          }
+        ]
+      },
+      "Result<Bytes,IoError>": {
+        "kind": "variant",
+        "copy": false,
+        "arms": [
+          {
+            "name": "Ok",
+            "fields": [
+              {
+                "name": "",
+                "type": "Bytes"
+              }
+            ]
+          },
+          {
+            "name": "Err",
+            "fields": [
+              {
+                "name": "",
+                "type": "IoError"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "opcode": 32,
+  "mask": 2,
+  "format": "SLB4",
+  "defaultGrants": [],
+  "grant": [
+    "--allow-read",
+    "DIR"
+  ],
+  "policy": "Never infer a grant from the source. DIR is relative to the invocation cwd. Use a trusted directory containing only intended assets.",
+  "path": "Relative, nonempty components, no dot, dot-dot, symlinks or mount crossings",
+  "maxBytes": 8388608,
+  "oversize": "Err IoError EFBIG, no partial value",
+  "presentation": "hex object",
+  "fixture": "examples/assets",
+  "tests": "tests/files.py",
+  "directRead": {
+    "since": "0.4.11",
+    "milestone": "M4.12",
+    "unchangedABI": true,
+    "maxVMHeapBytes": 33554432,
+    "stableFile": "Read into unpublished Bytes, one byte EOF probe, no staging copy",
+    "changedFile": "Bounded growth, trim to actual length, no snapshot guarantee",
+    "counters": [
+      "direct_bytes",
+      "probe_bytes",
+      "file_resizes"
+    ],
+    "tests": "tests/direct_read.py",
+    "benchmark": "docs/bench-read.json"
+  }
+}

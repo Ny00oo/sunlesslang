@@ -1,0 +1,150 @@
+{
+  "module_sha256": "8bf147d1312160aa9fba39579f7c44309d89f2cb9adde586564daa0bd85b96c1",
+  "operations": [
+    {
+      "name": "Extend",
+      "module": "Replay",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "left",
+          "type": "Replay.Recording",
+          "mode": "in"
+        },
+        {
+          "name": "nextTape",
+          "type": "Replay.Tape",
+          "mode": "in"
+        }
+      ],
+      "out": "Replay.Chain",
+      "fx": [],
+      "line": 114
+    },
+    {
+      "name": "CheckChain",
+      "module": "Replay",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "pair",
+          "type": "Replay.Chain",
+          "mode": "in"
+        }
+      ],
+      "out": "I32",
+      "fx": [],
+      "line": 122
+    },
+    {
+      "name": "Revise",
+      "module": "Replay",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "saved",
+          "type": "Replay.Chain",
+          "mode": "in"
+        },
+        {
+          "name": "frame",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "item",
+          "type": "Replay.Input",
+          "mode": "in"
+        }
+      ],
+      "out": "Replay.Revision",
+      "fx": [],
+      "line": 147
+    },
+    {
+      "name": "ChainFrames",
+      "module": "App",
+      "kind": "proc",
+      "params": [
+        {
+          "name": "frame",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "mode",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "dt",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "a",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "x",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "b",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "y",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "c",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "z",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "d",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "u",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "e",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "v",
+          "type": "F32",
+          "mode": "in"
+        },
+        {
+          "name": "f",
+          "type": "I32",
+          "mode": "in"
+        },
+        {
+          "name": "w",
+          "type": "F32",
+          "mode": "in"
+        }
+      ],
+      "out": "ChainResult",
+      "fx": [],
+      "line": 269
+    }
+  ]
+}
