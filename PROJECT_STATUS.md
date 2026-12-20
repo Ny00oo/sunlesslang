@@ -1,0 +1,273 @@
+# Sunless · M7.1 · Windows gazdaadapter · 2026-12-15
+
+A 0.7.0-s, önfenntartó [driver](compiler_sun/driver.slb) és az SLB4 formátum változatlan. Az M7.1 az önálló VM gazdarétegét érinti. A Linuxos C referencia projektbetöltője, benne a `realpath` hívás, kívül marad a Windows-builden.
+
+- A [közös fájlrész](runtime/files.c) őrzi a 8 MiB-os műveleti korlátot, a tartományellenőrzést és a FileReader állapotvizsgálatát. Olvasáskor és íráskor is tiltott az abszolút útvonal, a meghajtójel, az UNC név, a visszaperjel, a kettőspont és a szülőkönyvtárba lépés.
+- A [Windows-adapter](runtime/winhost.c) UTF-16 fájlnevekkel és natív fájlfogantyúkkal dolgozik. A következő útvonalelemet a rögzített könyvtárhoz képest nyitja meg, a reparse pointokat elutasítja. A WriteAll teljes írás és ürítés után, felülírás nélkül nevezi át az ideiglenes fájlt. A konzol a WriteConsoleW hívást, az átirányított kimenet bináris UTF-8 írást használ.
+- A `make windows` cél MinGW-w64 esetén a `sunless-vm.exe` programot építi. A SHA-256 számítást Windows alatt a CNG végzi. A `tools/sunlessc.py` Windows alatt automatikusan az EXE-t választja.
+
+## Ellenőrzés
+
+| Linux x86-64 | Normál | ASan + UBSan |
+| --- | ---: | ---: |
+| M6 regresszió és önfordítás | 505/505 | 505/505 |
+| M7.1 hordozható gazdatesztek | 6/6 | 6/6 |
+| **Összesen** | **511/511** | **511/511** |
+
+A LeakSanitizer ki volt kapcsolva. Az öt M6-jegyzőkönyv tartalma páronként egyezett. A driver mindhárom generációja ismét azonos lett, a SHA-256 érték `5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7`.
+
+**A Windows-ellenőrzés határa** — MinGW-w64, Windows SDK és Wine hiányában a `make windows` a helyi C17 ellenőrzést futtatta. A kilenc fordítási egység a `_WIN32` ággal, tesztdeklarációkkal, 16 bites wchar_t típussal átment a szintaktikai ellenőrzésen és a tárgykód-generáláson. A részleges összelinkelés után nem maradt POSIX fájlműveletre mutató külső hivatkozás. A Windows névszűrő külön tesztje is sikerült. Windows EXE nem készült. A valódi MinGW-fejlécekkel végzett fordítás, a PE-linkelés, az NTFS-jogkezelés és a Windows-konzol működése még natív ellenőrzést igényel.
+
+[Windows-útmutató](docs/human/windows.md) · [Hordozható tesztek](tests/m7_host.py) · [Névszűrés](tests/win_names.c) · [Tesztnapló](docs/test-results-M7.1.txt)
+
+## Előzmény · Sunless 0.7.0 · M6 lezárva · 2026-12-15
+
+**A Sunless fordító önfenntartó.** A [kiadott driver](compiler_sun/driver.slb) a [saját forrásából](compiler_sun/Driver.sun) bájtra azonos SLB4 modult készít. A `make selfhost` ezt a C induló fordító nélkül ellenőrzi. Az alapértelmezett `make` az önálló, C17-ben írt VM-et építi. A [Python gazdaadapter](tools/sunlessc.py) gyűjti össze a forrásokat és teszi közzé az ellenőrzött fájlt. A fordítási fázisokat a Sunless driver végzi.
+
+## M6.4b · Fixpont
+
+A [bootstrap-teszt](tests/m6_bootstrap.py) két tiszta munkakönyvtárban futott. Mindkét esetben a C referencia készítette a `driver1.slb` fájlt, az első generáció a `driver2.slb` fájlt, majd a második a `driver3.slb` fájlt. A második és harmadik generáció bájtról bájtra azonos. Az első generáció és a mellékelt driver is ugyanazt a 413 028 bájtot tartalmazza.
+
+**SHA-256** `5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7`
+
+| Ellenőrzés | Normál | ASan + UBSan |
+| --- | ---: | ---: |
+| M6.3-ig összegyűlt tesztek | 497/497 | 497/497 |
+| M6.4a generátor | 5/5 | 5/5 |
+| M6.4b keret, interfészek és fixpont | 3/3 | 3/3 |
+| **Összesen** | **505/505** | **505/505** |
+
+A LeakSanitizer ki volt kapcsolva. Az öt M6-jegyzőkönyv tartalma páronként egyezik a két módban. A második és harmadik generáció egymástól függetlenül fordította a példákat. A 42 forrásból 37 önálló modul és öt import volt. Mind a 37 bináris egyezett az azonos célprofilt használó C referencia eredményével. A 61 futásban egyezett a kilépési kód, mindkét kimeneti csatorna és a fájlhatás. Mind a nyolc mintaprojekt Main eredménye 0 volt. A fixpontteszt az 1000 generált függvényt is ellenőrizte mindkét driverrel.
+
+Egy teljes önfordítás 2 204 683 230 VM-utasítást használt, a kezelt memória csúcsértéke 39 288 053 bájt volt. A külön kérhető `--compiler-budget` véges keretet biztosít a Compile hívásnak. Az általános futtatási korlátok és fájljogok változatlanok.
+
+A C fordító opcionális induló és összehasonlítási referencia marad. A `make reference` építi a korábbi projekt-, diagnosztikai és célprofil-parancsokat biztosító `./sunless` programot. A teljes háromlépcsős ellenőrzéshez a `make bootstrap` automatikusan felépíti ezt a referenciát is.
+
+[Útmutató](docs/M6.4b.md) · [Fixpont](docs/agent/m6-bootstrap.json) · [Példák](docs/agent/m6-emit-0.7.0.json) · [Tesztnapló](docs/test-results-0.7.0.txt)
+
+## Előzmény · M6.4a · SLB4 generátor · 2026-12-15
+
+A [Driver.Compile](compiler_sun/Driver.sun) végigviszi a forrást a lexeren, a parseren, a modul- és névfeloldáson, a típus-, hatás- és tulajdonellenőrzésen. A [generátor](compiler_sun/Emit.sun) és a [SHA-256](compiler_sun/Sha256.sun) tiszta Sunless kód. A végleges bájtlistát a `toBytes` alakítja át, majd a `std.fs.WriteAll` új fájlba írja. A [driver.slb](compiler_sun/driver.slb) a mellékelt 0.6.3-as C fordítóval újraépíthető.
+
+**Normál és ASan + UBSan módban egyaránt 502 teszt sikeres** a korábbi 497 és az öt új teszt összesítése alapján. A LeakSanitizer ki volt kapcsolva. A végleges lexer-, parser-, szemantikai és emitter-jegyzőkönyvek páronként bájtra azonosak.
+
+- A 42 példafájlból 37 önállóan fordítható, öt importált típus- vagy sablonmodul. Mind a 37 SLB4 fájl teljes tartalma egyezik az azonos célprofilra állított C emitterével. A VM mindegyiket elfogadta.
+- A 33 közvetlenül meghívható modul 61 futásánál egyezett a kilépési kód, a standard és hibakimenet, valamint a létrehozott fájlok tartalma. Négy további modul műveleteit az őket importáló programokon keresztül vizsgáltuk. A C alapértelmezett SLB1–3 profiljai is részt vettek a futási összevetésben.
+- Tíz további modulban 1000 generált I32 függvényt fordítottunk és futtattunk. Külön regressziós próba védi a generikus törzsön belüli helyi típusokat, a számhatárokat, a hibás forrás elutasítását és az írási jogosultságot.
+
+A C fordító és a VM változatlan. Az alapértelmezett útvonal és a visszaállítási pont a 0.6.3-as kiadás. A gazda továbbra is egy fájlba gyűjti a forrásokat. **Az M6.4b feladata az önfordítási fixpontpróba.** Az M6.4a során ilyen próbát nem futtattunk.
+
+[Használat és korlátok](docs/M6.4a.md) · [Differenciális teszt](tests/m6_emit.py) · [Gépi jegyzőkönyv](docs/agent/emit.json) · [Tesztnapló](docs/test-results-M6.4a.txt)
+
+## Előzmény · 0.6.3 · M6.3
+
+A teljes tesztsor normál és ASan + UBSan módban is 497 sikeres teszttel zárult. A köztes EOF számlálásának javítása után mindkét módban megismételtük a 25 érintett tesztet és a hat keretpróbát. A végleges jegyzőkönyvek bájtra azonosak.
+
+A [névfeloldó](compiler_sun/Resolve.sun), a [típus- és hatásellenőrző](compiler_sun/Types.sun) és a [tulajdonellenőrző](compiler_sun/Ownership.sun) Sunless nyelven készült. A compiler_sun/checker.slb végrehajtható a fordító forrásai nélkül. A gazda a modulokat egy bemenetté gyűjti. Az M6.3 ellenőrző a saját forráscsomagját és a nyolc modulból álló motormintát is elfogadta.
+
+Az összevetés 1244 esetet, 15 074 kifejezéstípust és 2550 kötéstípust vizsgál. A kompatibilitás a C induló profiljára, a dokumentált normalizálásra és az első diagnosztikára vonatkozik. A 0.6.2 kiadás a visszaállítási pont. Az M6.4 feladata az SLB4 bájtkód előállítása. A C fordító az alapértelmezett útvonalon marad.
+
+[Használat és korlátok](docs/human/semantic.md) · [Átvételi eredmények](docs/M6.3.md) · [Gépi jegyzőkönyv](docs/agent/checker.json) · [Teljes tesztnapló](docs/test-results.txt)
+
+## Előzmény · 0.6.2 · M6.2
+
+A [parser](compiler_sun/Parser.sun), az [AST](compiler_sun/Ast.sun) és a [modulfeloldó](compiler_sun/Graph.sun) Sunless nyelven készült. Az önálló SLB4 modul a compiler_sun/parser.slb fájl. A C parser a normál fordításban változatlanul aktív. [Használat](docs/human/parser.md) · [Mérési határok](docs/M6.2.md) · [Részletes eredmények](docs/agent/parser.json)
+
+A 1079 differenciális eset és a lexer 1139 bemenetének jegyzőkönyve normál és ASan + UBSan módban azonos. A const és az aszinkron nyelvtani alakok külön próbákat kaptak. A visszaállítási pont a Sunless-M6.1.zip. Az [M6 terv](docs/M6.md) következő lépcsője az M6.3 típus- és tulajdonellenőrző.
+
+A [teljes tesztsor](docs/test-results.txt) mindkét módban 489 sikeres tesztet tartalmazott, ebből 480 korábbi és 9 új. A LeakSanitizer ki volt kapcsolva. A nyolc mintaprojekt lefutott és a 0.6.1 motorbájtkódjának regressziós eredménye változatlan.
+
+## Előzmény · 0.6.1 · M6.1
+
+A [Lexer.sun](compiler_sun/Lexer.sun) a teljes tokenizálást Sunless nyelven végzi. A [Driver.sun](compiler_sun/Driver.sun) csak az olvasási jogosultságot igényli. Az önálló SLB4 modul a compiler_sun/lexer.slb fájl. A C lexer a normál fordítás belépési útján változatlan referencia maradt. [Profilok és használat](docs/human/lexer.md) · [Átvételi eredmények](docs/M6.1.md) · [Tesztjegyzőkönyv](docs/agent/lexer.json)
+
+A [tesztnapló](docs/test-results.txt) szerint Linux x86-64 rendszeren 472 korábbi és 8 új teszt sikeres normál és ASan + UBSan fordítással. A LeakSanitizer ki volt kapcsolva. A C-kompatibilis profil 1135 bemeneten bájtra egyezett, a két futtatási mód jegyzőkönyve azonos. A specifikációs profil külön kezeli a Unicode escape-eket, a többbájtos szöveg oszlopát és a nyers vezérlőkaraktereket. Mind a nyolc mintaprojekt lefutott. A 0.6.0 SLB2 motor moduljának teszteredménye változatlan.
+
+A visszaállítási pont a Sunless-M6.0.zip. Az M5 a 0.5.8 kiadással lezárult. A következő lépcső az [M6.2 parser és AST](docs/M6.md). A lexer a Begin és Next eljárásokkal a forrás másolása nélkül is használható. A 0.4 nyelvi kiadás és az SLB formátum változatlan.
+
+## Előzmény · 0.6.0 · M6.0
+
+Az M5 motorpéldája a 0.5.8 (M5.8) állapottal lezárult. M5.9 nem készül. A motorpélda a regressziós próbák része marad. Az [M6 terv](docs/M6.md) szerint a következő lépcső az M6.1, a Sunless nyelven írt lexer és a C lexer differenciális ellenőrzése.
+
+Az M6.0 a C17 induló fordítót és a VM-et bővíti. Az új std.fs.WriteAll önálló fs.write hatást és --allow-write DIR engedélyt igényel. A List<T> tulajdonolt dinamikus tömb, az at ellenőrzött Copy elemet ad vissza Option értékben. A toBytes a List<U64> bájtonkénti átalakítását végzi. [Használat](docs/human/bootstrap.md) · [Biztonság](SECURITY.md) · [SLB4](spec/bytecode/slb4.md)
+
+A [tesztnapló](docs/test-results.txt) szerint Linux x86-64 rendszeren 460 korábbi és 12 új teszt sikeres normál és ASan + UBSan fordítással. A LeakSanitizer ki volt kapcsolva. A nyolc mintaprojekt sikeres, a 0.5.8 motor SLB2 moduljának jelentése változatlan. A std.fs új eljárása megváltoztatta a függő modulok lenyomatát. A regress-resource.json jelentés újragenerálva. A [306 bájtos próba](docs/agent/bootstrap.json) a 0.5.8 referenciából származó SLB4 modult egy Sunless listából állította össze újra. Hat bemeneten egyezett az eredeti és a kiírt modul futása, normál és sanitizeres VM-en is.
+
+Az induló referencia a Sunless-M5.8.zip. Az új alapműveletek referenciája a Sunless-M6.0.zip. A nyelvi kiadás továbbra is 0.4. A listák és a fájlírás új SLB4 kódjait a 0.6.0 futtató kezeli. D1–D5 változatlan, D6 és D7 nyitott.
+
+## Előzmény · 0.5.8 · M5.8 · M5 lezárva
+
+Az [M5.8 terv](docs/M5.8.md) alapján a [Rolling.Step](examples/engine/src/Rolling.sun) egy képkockával lépteti a hatállapotú ablakot. A Replay.Advance nyilvános lett. A Restore, Revise és Push már minden legalább 6 értékű U64 végsorszámmal működik, ha a kért művelet belefér a számláló tartományába. A StepFrames bemutató a hat kezdőlépéshez legfeljebb 96 egyedi lépést ad. [Útmutató](docs/human/step.md) · [Mérések](docs/human/step-results.md) · [Gépi API](docs/agent/step-api.json)
+
+A [tesztnapló](docs/test-results.txt) szerint Linux x86-64 rendszeren 453 korábbi és 7 új teszt sikeres normál és ASan + UBSan fordítással. A LeakSanitizer ki volt kapcsolva. A 216 üzemmódhármas és a 96 köztes próba mellett ellenőriztük a sérült láncot, a számlálóhatárt és a hibás képkockákat. A VM mért csúcsa az egyedi léptetésnél 30, 54 és 102 képkockánál 12 288 bájt volt. Három Step 21 ütemezőhívást, egy Push kilencet igényelt. A kilenc regressziós csomag összesen 100 sikeres motorpróbát tartalmaz. Mind a nyolc mintaprojekt lefutott. Az M5.7 SLB2 modul gördülő előzménytárának jelentése változatlan. A visszaállítási pont a Sunless-M5.7.zip. A nyelvi kiadás továbbra is 0.4, az SLB formátum változatlan. Az M4 az M4.23 lépéssel lezárult. D1–D5 változatlan, D6 és D7 nyitott.
+
+## Előzmény · 0.5.7 · M5.7
+
+Az [M5.7 terv](docs/M5.7.md) alapján elkészült a [Rolling modul](examples/engine/src/Rolling.sun). A Window hat képkockát tesz elérhetővé. A Push három lépéssel halad előre. A Restore és a Revise globális U64 sorszámot vár. A RollingFrames bemutató legfeljebb 32 bővítést végez. [Útmutató](docs/human/rolling.md) · [Mérések](docs/human/rolling-results.md) · [Gépi API](docs/agent/rolling-api.json)
+
+A [tesztnapló](docs/test-results.txt) szerint Linux x86-64 rendszeren 446 korábbi és 7 új teszt sikeres normál és ASan + UBSan fordítással. A LeakSanitizer ki volt kapcsolva. A 96 kombináció mellett a tesztek a sorszámkimerülést, a sérült láncot, a sikertelen műveletek változatlan célállapotát és a módosítás későbbi hatását vizsgálják. A VM mért csúcsa 30, 54 és 102 képkockánál 12 144 bájt volt a legutolsó jelenet visszaolvasásakor. A nyolc regressziós csomag összesen 88 sikeres motorpróbát tartalmaz. Mind a nyolc mintaprojekt lefutott. Az M5.6 SLB2 modul láncjelentése változatlan. A visszaállítási pont a Sunless-M5.6.zip. A nyelvi kiadás továbbra is 0.4, az SLB formátum változatlan. Az M4 az M4.23 lépéssel lezárult. D1–D5 változatlan, D6 és D7 nyitott.
+
+## Előzmény · 0.5.6 · M5.6
+
+Az [M5.6 terv](docs/M5.6.md) alapján a [Replay](examples/engine/src/Replay.sun) két felvételt kapcsol össze. Az Extend az első végállapotából indítja a másodikat, a CheckChain a közös állapotot és a két történetet ellenőrzi. A Revise egy megadott bemenetet cserél ki és hatását a hatodik lépésig újraszámolja. A ChainFrames parancssori példa a két történetet és a diagnosztikát adja vissza. [Útmutató](docs/human/chain.md) · [Próbák](docs/human/chain-results.md) · [Gépi API](docs/agent/chain-api.json)
+
+A [tesztnapló](docs/test-results.txt) szerint Linux x86-64 rendszeren 439 korábbi és 7 új teszt sikeres normál és ASan + UBSan fordítással. A LeakSanitizer ki volt kapcsolva. A 216 kombináció mellett a tesztek az eltérő órát és generációt, a sérült felvételeket, a hibás képkockasorszámot és a túlcsordulást is vizsgálják. A hét regressziós csomag összesen 76 sikeres motorpróbát tartalmaz. Mind a nyolc mintaprojekt lefutott. Az M5.5 SLB2 modul visszaállítási jelentése változatlan. A visszaállítási pont a Sunless-M5.5.zip. A nyelvi kiadás továbbra is 0.4, az SLB formátum változatlan. Az M4 az M4.23 lépéssel lezárult. D1–D5 változatlan, D6 és D7 nyitott.
+
+## Előzmény · 0.5.5 · M5.5
+
+Az [M5.5 terv](docs/M5.5.md) alapján a [Replay](examples/engine/src/Replay.sun) két új eljárást kapott. A Restore átmásolja a kiválasztott jelenetet. A Rollback a megőrzött lépéseket új folytatással egészíti ki, és az elejétől újrajátszva ellenőrzi az ágat. A CLI belépési pontja RollbackFrames. A három képkockás, memóriában tárolt felvételhez négy visszaállítási pont tartozik. [Útmutató](docs/human/rollback.md) · [Próbák](docs/human/rollback-results.md) · [Gépi API](docs/agent/rollback-api.json)
+
+A [tesztnapló](docs/test-results.txt) szerint Linux x86-64 rendszeren 432 korábbi és 7 új teszt sikeres normál és ASan + UBSan fordítással. A LeakSanitizer ki volt kapcsolva. A 144 kombináció mellett a tesztek sérült mentést, hibás sorszámot, túlcsordulást és a generációk visszaállítását is vizsgálják. A hat regressziós csomag összesen 64 sikeres motorpróbát tartalmaz. Mind a nyolc mintaprojekt lefutott. Az M5.4 SLB2 modul visszajátszási jelentése változatlan. A visszaállítási pont a Sunless-M5.4.zip. A nyelvi kiadás továbbra is 0.4, az SLB formátum változatlan. Az M4 az M4.23 lépéssel lezárult. D1–D5 változatlan, D6 és D7 nyitott.
+
+## Előzmény · 0.5.4 · M5.4
+
+Az [M5.4 terv](docs/M5.4.md) alapján elkészült a [Replay](examples/engine/src/Replay.sun). A felvétel az induló jelenetet, a három bemenetet és minden képkocka teljes állapotát és ütemezési tervét tartalmazza. A ReplayFrames megismétli a futást, a CompareReplay két bemenetsorozat eredményeit veti össze. A felvétel három lépésre korlátozott, memóriában él. [Útmutató](docs/human/replay.md) · [Próbák](docs/human/replay-results.md) · [API](docs/agent/replay-api.json)
+
+A [tesztnapló](docs/test-results.txt) szerint Linux x86-64 rendszeren 425 korábbi és 7 új teszt sikeres normál és ASan + UBSan fordítással. A LeakSanitizer ki volt kapcsolva. A tesztprogram a hat bemutató üzemmód 216 hármasát vizsgálta rögzített időlépésekkel. Ellenőrizte az átmeneti eltéréseket, a tervhibákat és a folytatást túlcsordulás után. Az öt motorpróba-csomag összesen 52 sikeres esetet tartalmaz. Mind a nyolc mintaprojekt lefutott, az M5.3 SLB2 modul ütemezési jelentése változatlan. A visszaállítási pont a Sunless-M5.3.zip. A nyelvi kiadás továbbra is 0.4, az SLB formátum változatlan. Az M4 az M4.23 lépéssel lezárult. D1–D5 változatlan, D6 és D7 nyitott.
+
+## Előzmény · 0.5.3 · M5.3
+
+Az [M5.3 terv](docs/M5.3.md) alapján elkészült a [Scheduler](examples/engine/src/Scheduler.sun). A PlanFrame csak a sorrendet vizsgálja, a RunFrame végrehajtja a képkockát is. Az ütemező egyszálú, három rögzített feladathelyet és négy műveletet kezel. A jelenetben két entitáshely van. [Használat és korlátok](docs/human/scheduler.md) · [Próbák](docs/human/scheduler-results.md) · [Gépi API](docs/agent/scheduler-api.json)
+
+A [tesztnapló](docs/test-results.txt) szerint Linux x86-64 rendszeren 419 korábbi és 6 új teszt sikeres normál és ASan + UBSan fordítással. A LeakSanitizer ki volt kapcsolva. A tesztprogram 64 feladathármas és 27 élkombináció mindegyikét összevetette a hat lehetséges sorrend alapján számoló referenciával. A motor négy regressziós csomagja összesen 40 sikeres esetet tartalmaz. Mind a nyolc mintaprojekt lefutott. Az M5.2 SLB2 modul komponensjelentése változatlan. A visszaállítási pont a Sunless-M5.2.zip. A nyelvi kiadás továbbra is 0.4, az SLB formátum változatlan. M4 lezárva az M4.23 lépéssel. D1–D5 változatlan, D6 és D7 nyitott.
+
+## Előzmény · 0.5.2 · M5.2
+
+Az examples/engine/src/Components.sun a pozíciókat és a sebességeket két külön tárolóban kezeli. Az Entity.sun közös kiosztást és generációellenőrzést ad a Live és az új Bare állapotnak. A Filter és Reuse a két új próba. A terv a docs/M5.2.md, a visszaállítási pont a Sunless-M5.1.zip. A nyelvi kiadás 0.4 maradt, az SLB formátum változatlan. Az Entity.Slot teljes mintavizsgálatát a Bare ággal kell bővíteni.
+
+A docs/test-results.txt szerint Linux x86-64 rendszeren 412 korábbi és 7 új teszt sikeres normál és ASan + UBSan fordítással. A LeakSanitizer ki volt kapcsolva. Nyolc projekt és az M5.1 modul is lefutott. Az engine, entities és components csomagok rendre 11, 8 és 8 sikeres esetet tartalmaznak. A tests/components.py két helyen 16 kombinációt, a leválasztást, ismételt csatolást, érvénytelen azonosítókat és a hibás képkocka teljes visszautasítását vizsgálja.
+
+A docs/human/components.md a használatot és az érvényességi határokat, a docs/human/components-results.md a hívásszámokat tartalmazza. A tároló két helyes és egy jelenet folyamatos történetén belül érvényes. A nyilvános rekordok közvetlen szerkesztésétől a modul nem véd.
+
+## Előzmény · 0.5.1 · M5.1
+
+Az examples/engine/src/Entity.sun két helyet kezel Free, Live és Retired állapottal. A tárolón belüli azonosító indexet és U64 generációt tartalmaz. A Spawn, Find, Destroy és Step műveletek az M5.0 Motion és World moduljait használják. A Lifecycle és Recycle új belépési pontok. A terv a docs/M5.1.md, a visszaállítási pont a Sunless-M5.0.zip. A nyelvi kiadás továbbra is 0.4, az SLB formátum változatlan.
+
+A docs/test-results.txt szerint Linux x86-64 rendszeren 403 korábbi és 9 új teszt sikeres normál és ASan + UBSan fordítással. A LeakSanitizer ki volt kapcsolva. Nyolc projekt és az M5.0 modul lefutott. A docs/agent/entities.json nyolc, a docs/agent/engine.json tizenegy sikeres regressziós esetet tartalmaz. Az ezer törléses mérés 1001-es generációt adott. Mindkét helyen külön ellenőriztük a generációkimerülést.
+
+A docs/human/entities.md ismerteti a határokat. Az azonosító egy tároló folytonos történetére érvényes. A két hely kapacitáskorlát. Az új tároló külön érhető el, a korábbi világpróba működése megmaradt.
+
+## Következő munkacsomag
+
+M5.2 javaslatként válasszuk külön a komponenseket az entitások életciklusától. A cél a komponensek csatolása és leválasztása, a generáció ellenőrzése minden hozzáféréskor és a hiányos komponenskészletű entitások kihagyása a mozgásfrissítésből. A dinamikus tárolás és az ütemezés későbbi feladat. D1–D5 változatlan. D6 és D7 nyitott.
+
+## Előzmény · 0.5.0 · M5.0
+
+Az M4 az M4.23 kiadással lezárult. Az eredeti ütemterv önálló M5 helyett G1 és A2 munkát javasolt. A Sunless Engine célja alapján az M5 kezdete a G1 grafika nélküli motorpróbája. Az A2 és a teljes G1 későbbi feladat. A terv a docs/M5.0.md, a visszaállítási pont a Sunless-M4.23.zip.
+
+Az examples/engine önálló Sunless projekt. A Motion két dimenzióban mozgat, a World két testet és két órát frissít egy lépésben, az App biztosítja a futtatható belépési pontokat. A nyelvi kiadás továbbra is 0.4. A fordító és a VM bájtkódformátuma változatlan. Az M4.23 forrástérképe és a v3 regressziós jelentés a motorpróbával is működik.
+
+A docs/test-results.txt szerint Linux x86-64 rendszeren 394 korábbi és 9 új teszt sikeres normál és ASan + UBSan fordítással. A LeakSanitizer ki volt kapcsolva. Nyolc projekt és az M4.23 ResourceDemo modul lefutott. A docs/agent/engine.json 11 sikeres esetet rögzít. A tests/engine.py külön 48 képkockát hasonlít össze egy független számítással. A docs/human/engine-results.md a sorban előállított testek terhelési próbáját mutatja. Az ezeres eset nem tárol ezer egyidejű entitást.
+
+## Következő munkacsomag
+
+M5.1 javaslatként kezdődjön el az entitások életciklusának megvalósítása. A cél indexből és generációból álló azonosító, létrehozás, törlés, a régi azonosítók elutasítása és a generációkimerülés tesztje. A konfliktuskezelő ütemező és a dinamikus komponensraktár még nyitott. D1–D5 változatlan. D6 és D7 nyitott.
+
+## Előzmény · 0.4.22 · M4.23 · M4 lezárva
+
+A compiler/sourcemap.c a build-map parancshoz a ténylegesen fordított források és az elkészült SLB SHA-256 lenyomatát rögzíti. A tools/locate.py a v3 jelentés alapján ellenőrzi a forrásokat és a kereteket. A térkép külön fájl, az SLB formátum változatlan. A munkaterv a docs/M4.23.md. A visszaállítási pont a Sunless-M4.22.zip.
+
+A [zárási jegyzőkönyv](docs/M4-close.md) rögzíti a teljesült feltételeket, a 381 korábbi és 13 új teszt eredményét és a korlátokat. Az M4 fejlesztési szakasz véget ért. Az M5.0 a G1 irányú grafika nélküli motorpróbával indul.
+
+## Előzmény · 0.4.21 · M4.22
+
+A runtime/vm.c a megszakítás pillanatában aktív keretekből készít strukturált hívási láncot. A SUNLESS_PROFILE=json-v2 és a regressziós --report-version 3 külön választható. A korábbi alapértelmezés, a nyelvtan és az SLB4 formátum változatlan. A munkaterv a docs/M4.22.md, a visszaállítási pont a Sunless-M4.21.zip.
+
+## Előzmény · 0.4.20 · M4.21
+
+A tools/regress.py alapértelmezett v2 jelentése a tools/output_diff.py segítségével külön jelzi a jelölt és az alapverzió kimeneti és hibakódbeli eltéréseit. A --show-diff rövid részleteket engedélyez. A --report-version 1 visszaadja a korábbi formátumot. A tesztcsomag, a nyelvtan és az SLB4 formátum változatlan. A munkaterv a docs/M4.21.md, a visszaállítási pont a Sunless-M4.20.zip.
+
+## Előzmény · 0.4.19 · M4.20
+
+A tools/regress.py verziónként egy modult készít elő és minden esetet külön VM-folyamatban futtat. A tools/compare.py előkészítő és végrehajtó függvényeit használja. A spec/profile/suite.schema.json és regression.schema.json a gépi szerződés. Az útmutató a docs/human/regress.md. A nyelvtan és az SLB4 formátum változatlan. A munkaterv a docs/M4.20.md, a visszaállítási pont a Sunless-M4.19.zip.
+
+## Előzmény · 0.4.18 · M4.19
+
+A tools/compare.py két .sun vagy .slb programot hasonlít össze a v1 VM-profil alapján. Azonos, sikeres futás esetén jelent költségkülönbséget. A gépi szerződés a spec/profile/compare.schema.json, az útmutató a docs/human/compare.md. A nyelvtan és az SLB4 formátum változatlan. A munkaterv a docs/M4.19.md, a visszaállítási pont a Sunless-M4.18.zip.
+
+## Előzmény · 0.4.17 · M4.18
+
+A runtime/vm.c az utasításokat, a megkezdett belső hívásokat és az aktív keretek csúcsát számolja. A SUNLESS_PROFILE=json a függvényenkénti számlálókat is közli. A séma a spec/profile/v1.schema.json, az útmutató a docs/human/profile.md. A nyelvtan és az SLB4 formátum változatlan. A munkaterv a docs/M4.18.md, a visszaállítási pont a Sunless-M4.17.zip.
+
+## Előzmény · 0.4.16 · M4.17
+
+A ResourceDemo App.SampleBalanced és Rows.Balanced eljárása egy megnyitással három oszlop színét adja vissza. A Rows.SelectRanges közös a SampleAdaptive eljárással. Az új stratégia 64 bájtos pixeladatkeretben minimalizálja a spec/api/balanced.json pontozását. A nyelvtan és az SLB4 formátum változatlan. A munkaterv a docs/M4.17.md, a visszaállítási pont a Sunless-M4.16.zip.
+
+## Előzmény · 0.4.15 · M4.16
+
+A ResourceDemo App.SampleAdaptive és Rows.Adaptive belépési pontja egy megnyitással és egy fejléc-ellenőrzéssel olvas három színt. A SampleRow változatlan. A megvalósítás Sunless nyelvű, a nyelvtan és az SLB4 formátum változatlan. A munkaterv a docs/M4.16.md, a visszaállítási pont a Sunless-M4.15.zip. A spec/api/adaptive.json és a fordító leírói alapján a tools/docs_adaptive.py frissíti a két dokumentációt.
+
+## Előzmény · 0.4.14 · M4.15
+
+A ResourceDemo új belépési pontjai a ReadRow, ReadSpan és SampleRow. A Rows és Texture modul Sunless nyelven kezeli az intervallumot és a három szín kiolvasását. A futtató a read_at_calls számlálót kapta. A nyelvtan és az SLB4 formátum változatlan. A terv a docs/M4.15.md fájlban olvasható. A visszaállítási pont a Sunless-M4.14.zip.
+
+## Előzmény · 0.4.13 · M4.14
+
+A std.file modul FileReader típusú olvasóval működik. A fordító és az SLB4 betöltő kezeli az Open, Size és ReadAt műveleteket. A ResourceDemo FileSize, TextureInfo és SamplePartial belépési pontja a fájl hosszát, a fejlécet és egy kiválasztott pixelt ad vissza. A terv a docs/M4.14.md fájlban olvasható. A visszaállítási pont a Sunless-M4.13.zip.
+
+## Előzmény · 0.4.12 · M4.13
+
+A std.fs.ReadRange beépített eljárás pontosan a kért bájtokat adja vissza vagy IoError hibát jelez. A compiler/emit.c a 46-os READ_RANGE utasítást használja. A runtime/verify.c a veremtípusokat, eredményt és hatásokat ellenőrzi. A runtime/files.c a ReadAll útvonalkezelését és az M4.12 VM-pufferét használja. A terv a docs/M4.13.md fájlban olvasható. A visszaállítási pont a Sunless-M4.12.zip.
+
+## Előzmény · 0.4.11 · M4.12
+
+A runtime/files.c közvetlenül a még nem megosztott Bytes adatterületére olvas. A runtime/values.c kezeli a 32 MiB-os VM-keretet, a foglalások átméretezését és hibánál a felszabadítást. A std.fs.ReadAll szerződése és a bájtkódformátum változatlan. A terv a docs/M4.12.md fájlban olvasható. A visszaállítási pont a Sunless-M4.11.zip.
+
+## Előzmény · 0.4.10 · M4.11
+
+A compiler/parser.c és ownership.c a ByteView típust a read paraméterekre és közvetlen match kötéseire korlátozza. A std.view öt műveletet kapott. A runtime/values.c kezeli a gyökérpuffer hivatkozását, a tartományokat és a számlálókat. A runtime/module.c és verify.c ellenőrzi az SLB4 új típusát és utasításait. A ResourceDemo Sample művelete elhagyja mindkét szeletmásolást. A terv a docs/M4.11.md fájlban található. A visszaállítási pont a Sunless-M4.10.zip.
+
+## Előzmény · 0.4.9 · M4.10
+
+Az examples/resource/src/Texture.sun a 2-es típusú SLAS v1 fájlok RGBA8 adatait értelmezi. Az App.LoadTexture és App.Sample az SLB4 modulból is indítható. A Texture.Pixel kölcsönzött pufferrel dolgozik. Az M4.9 általános betöltése változatlan. A munkaterv a docs/M4.10.md, a visszaállítási pont a Sunless-M4.9.zip.
+
+## Előzmény · 0.4.8 · M4.9
+
+Az examples/resource/src/Asset.sun a Resource.Inspect művelet eredményét Loading.State<Asset> értékké alakítja. A Payload tulajdonátadással továbbítja a bájtokat. Az App.Load és az App.ReadPayload az SLB4 modulból is indítható. A két példaprojekt azonos Loading.sun modult használ, külön modulgyökérben. A nyelvtan és a bájtkódformátum változatlan. A munkaterv a docs/M4.9.md fájlban olvasható. A visszaállítási pont a Sunless-M4.8.zip.
+
+## Előzmény · 0.4.7 · M4.8
+
+A típusparaméteres variant és record közös példányosítója a compiler/records.c fájlban működik. Minden ág mezőit behelyettesíti. A graph külön variantTemplates tömböt ad, a describe konkrét elrendezést mutat. A runtime/module.c a felhasználói variánsok típusargumentumait is ellenőrzi. Az M4.8 terve a docs/M4.8.md fájlban olvasható. A visszaállítási pont a Sunless-M4.7.zip.
+
+## Előzmény · 0.4.6 · M4.7
+
+A compiler/records.c deklarációnként és a rendezett típusargumentumok szerint tárolja a rekordpéldányokat. A generics.c helyettesíti a beágyazott típusokat. A mezők határozzák meg a Copy és Equatable tulajdonságokat. A graph és a describe gépi felületei a sablonokat, illetve az elrendezések típusargumentumait is megmutatják. A runtime/module.c ellenőrzi a konkrét rekordneveket. A terv a docs/M4.7.md fájlban olvasható. A visszaállítási pont a Sunless-M4.6.zip.
+
+## Előzmény · 0.4.5 · M4.6
+
+A compiler/parser.c típusparamétereket olvas és a konkrét műveletekhez új szintaxisfát épít. A compiler/generics.c kezeli a megkötéseket, a típushelyettesítést és a példányok újrafelhasználását. A compiler/data.c és resolve.c a konkrét futtatástól függetlenül ellenőrzi a sablonokat. A runtime/module.c támogatja a példányok kanonikus nevét. A VM továbbra is konkrét CALL utasításokat futtat. A munkaterv a docs/M4.6.md, a visszaállítási pont a Sunless-M4.5.zip.
+
+## Előzmény · 0.4.4 · M4.5
+
+A compiler/stdlib.c az std.bytes modul nyolc tiszta műveletét deklarálja. A compiler/parser.c és emit.c a beépített műveleteket a meglévő op felületen kapcsolja össze. A runtime/verify.c és values.c a típusokat és a bájttartományokat ellenőrzi. Az SLB4 utasításkészlete a 33–40 kódokkal bővült. A korábbi verziók bájtkódját a 0.4.4 betölti. A visszaállítási pont a Sunless-M4.4.zip. A terv a docs/M4.5.md fájlban olvasható.
+
+## Előzmény · 0.4.3 · M4.4
+
+A compiler/stdlib.c az std.fs modullal bővült. A fordító a Bytes típust tulajdonolt értékként kezeli. A runtime/files.c végzi a könyvtárhoz kötött Linux-olvasást, a runtime/values.c adja vissza a Result értéket. Az SLB4 külön ellenőrzi az olvasási hatást és a típusokat. Az M4.3 csomag a visszaállítási pont. A munkaterv a docs/M4.4.md fájlban olvasható.
+
+## Előzmény · 0.4.2 · M4.3
+
+A compiler/stdlib.c két beépített modult ad a fordítónak. A std.text három Sunless műveletet, a std.console egy gazdaadaptert tartalmaz. A hatásdeklarációt a fordító és az SLB3 ellenőrzője is vizsgálja. A konzolírást a gazda alapértelmezésben tiltja. A munkaterv a docs/M4.3.md fájlban található.
+
+## Előzmény · 0.4.1 · M4.2
+
+Elkészült a projektkezelés. A tools/project könyvtár tartalmazza a projektleíró olvasását, az automatikus felismerést, a Main szerződés ellenőrzését és a bájtkód közzétételét. A runtime/vm.c az alkalmazás eredményét kilépési kóddá alakítja. A fájlnévvel indított tesztparancsok továbbra is kiírják a visszatérési értéket. A terv a docs/M4.2.md fájlban olvasható.
+
+## Előzmény · 0.4.0 · M4.1
+
+Elkészült az egy forrásgyökér alatti modulok betöltése, a közvetlen aliasok, a pub határ ellenőrzése és az önálló bájtkódba kapcsolás. Az importgráf, a többfájlos hibajelentés és a célzott API-lekérdezés ugyanazt a forráspillanatot azonosítja sikeres betöltéskor. A munkaterv a docs/M4.1.md fájlban található.
+
+## Előzmény · 0.3.1 · SLB2
+
+Az M3 forrásprofilhoz elkészült az SLB2 lemezformátum. Az előző kiadás nyitott feladata, a forrás nélküli futtatás teljesült. A D1–D5 döntések változatlanok. A program továbbra is saját virtuális gépen fut.
+
+## Változások
+
+A compiler/lower.c a futtatási adatokat leválasztja a szintaxisfáról. A runtime/module.c a régi és az új fájlt is kezeli. A runtime/descriptors.c a típusos műveletek bemeneteit és kimeneteit ellenőrzi. A runtime/verify.c az elérhető végrehajtási utakon követi a verem típusait, az elérhető lokális helyeket és a lehetséges aktív címkéket. A runtime/values.c és vm.c a futás során közvetlenül a moduladatokat használja.
+
+A korábbi M3 teszt, amely a build elutasítását várta, most fordítást, ellenőrzést és betöltött végrehajtást vár. A check2 továbbra is elutasítja az M3 forrást. Az eredeti examples/m2.slb változatlan, az M2 példa újrafordítása bájtra azonos kimenetet ad.
+
+## Ellenőrzés
+
+Linux x86-64, GCC 14.2.0. A docs/test-results.txt naplóban 12 M1, 16 M2, 18 M3 és 11 önálló modulpróba szerepel. Mind az 57 tesztcsoport átment normál, majd ASan és UBSan kiadásban. A teszt minden M3 végrehajtási próbájánál külön folyamatban összeveti a mentett és a közvetlen eredményt, a hibaüzenetet és az objektumszámlálókat. A nyolc minta-belépési ponthoz 11 bemenetsor készült, külön próba fut a tesztforrás törlése után. A sérült minták egy része újraszámolt SHA-256 lenyomatot kapott. A LeakSanitizer az előző fázisban tapasztalt környezeti korlát miatt ki volt kapcsolva. A teljes szivárgásmentesség és a platformok közötti hordozhatóság nem igazolt.
+

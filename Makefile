@@ -1,0 +1,161 @@
+CC ?= cc
+CFLAGS ?= -O2 -g
+FLAGS = -std=c17 -Wall -Wextra -ffp-contract=off -Wpedantic -Werror -Icompiler -Iruntime -Itools/project
+SRC = $(wildcard compiler/*.c runtime/*.c) tools/cli/main.c tools/project/project.c
+VMSRC = compiler/shared.c $(wildcard runtime/*.c) tools/cli/main.c
+SANFLAGS = -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie
+LEXREF = compiler/lexer.c compiler/source.c tests/lexer_reference.c
+FAULTSRC = $(SRC) tests/read_faults.c -Wl,--wrap=read,--wrap=pread,--wrap=fstat,--wrap=realloc,--wrap=write
+.PHONY: all clean test sanitize selfhost reference bootstrap
+all: sunless-vm
+reference: sunless
+selfhost: sunless-vm
+	mkdir -p .tmp
+	@set -e; dir=$$(mktemp -d .tmp/selfhost.XXXXXXXX); \
+	trap 'rm -rf "$$dir"' EXIT; \
+	python3 tools/sunlessc.py compiler_sun/Driver.sun "$$dir/driver.slb"; \
+	cmp compiler_sun/driver.slb "$$dir/driver.slb"; \
+	sha256sum "$$dir/driver.slb"
+sunless-vm: $(VMSRC) $(wildcard compiler/*.h runtime/*.h)
+	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY $(VMSRC) -o $@ -lcrypto -lm
+sunless-vm-san: $(VMSRC) $(wildcard compiler/*.h runtime/*.h)
+	$(CC) $(FLAGS) $(SANFLAGS) -DVM_ONLY $(VMSRC) -o $@ -lcrypto -lm
+bootstrap: sunless sunless-vm
+	python3 tests/m6_bootstrap.py
+sunless: $(SRC) $(wildcard compiler/*.h runtime/*.h tools/project/*.h)
+	$(CC) $(FLAGS) $(CFLAGS) $(SRC) -o $@ -lcrypto -lm
+.tmp/lexer-ref: $(LEXREF) $(wildcard compiler/*.h)
+	mkdir -p .tmp
+	$(CC) $(FLAGS) $(CFLAGS) $(LEXREF) -o $@ -lcrypto
+.PHONY: test-base test-emit sanitize-base sanitize-emit sanitize-bootstrap
+test: test-base test-emit bootstrap test-host
+.PHONY: test-host sanitize-host
+test-host: sunless-vm
+	python3 tests/m7_host.py
+sanitize-host: sunless-vm-san
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS_VM=./sunless-vm-san python3 tests/m7_host.py
+test-emit: sunless
+	python3 tests/m6_emit.py
+test-base: sunless .tmp/lexer-ref
+	mkdir -p .tmp
+	$(CC) $(FLAGS) $(CFLAGS) $(FAULTSRC) -o .tmp/read-faults -lcrypto -lm
+	python3 tests/direct_read.py
+	python3 tests/ranges.py
+	python3 tests/partial.py
+	python3 tests/rows.py
+	python3 tests/balanced.py
+	python3 tests/profile.py
+	python3 tests/compare_profiles.py
+	python3 tests/regress.py
+	python3 tests/diagnostics.py
+	python3 tests/trace.py
+	python3 tests/sourcemap.py
+	python3 tests/engine.py
+	python3 tests/entities.py
+	python3 tests/components.py
+	python3 tests/scheduler.py
+	python3 tests/replay.py
+	python3 tests/rollback.py
+	python3 tests/chain.py
+	python3 tests/rolling.py
+	python3 tests/step.py
+	python3 tests/test.py
+	python3 tests/m2.py
+	python3 tests/m3.py
+	python3 tests/slb2.py
+	python3 tests/modules.py
+	python3 tests/project.py
+	python3 tests/effects.py
+	python3 tests/files.py
+	python3 tests/bootstrap.py
+	LEXREF=.tmp/lexer-ref python3 tests/m6_lexer.py
+	python3 tests/m6_parser.py
+	python3 tests/m6_check.py
+	python3 tools/check_source_limits.py
+	python3 tests/bytes_ops.py
+	python3 tests/generics.py
+	python3 tests/records.py
+	python3 tests/variants.py
+	python3 tests/loading.py
+	python3 tests/texture.py
+	python3 tests/views.py
+sunless-san: $(SRC) $(wildcard compiler/*.h runtime/*.h tools/project/*.h)
+	$(CC) $(FLAGS) $(SANFLAGS) $(SRC) -o $@ -lcrypto -lm
+sanitize: sanitize-base sanitize-emit sanitize-bootstrap sanitize-host
+sanitize-emit: sunless-san
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m6_emit.py
+sanitize-bootstrap: sunless-san sunless-vm-san
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m6_bootstrap.py
+sanitize-base: sunless-san
+	mkdir -p .tmp
+	$(CC) $(FLAGS) $(SANFLAGS) $(FAULTSRC) -o .tmp/read-faults -lcrypto -lm
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/test.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m2.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m3.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/slb2.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/modules.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/project.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/effects.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/files.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/bootstrap.py
+	$(CC) $(FLAGS) $(SANFLAGS) $(LEXREF) -o .tmp/lexer-ref-san -lcrypto
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san LEXREF=.tmp/lexer-ref-san python3 tests/m6_lexer.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m6_parser.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m6_check.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tools/check_source_limits.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/bytes_ops.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/generics.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/records.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/variants.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/loading.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/texture.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/views.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/direct_read.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/ranges.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/partial.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rows.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/balanced.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/profile.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/compare_profiles.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/regress.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/diagnostics.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/trace.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/sourcemap.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/engine.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/entities.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/components.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/scheduler.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/replay.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rollback.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/chain.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rolling.py
+	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/step.py
+clean:
+	rm -f sunless sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
+
+# Standalone Windows VM. No source compiler, Linux syscalls or libcrypto.
+WINCC ?= x86_64-w64-mingw32-gcc
+WINFLAGS = -DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1
+.PHONY: windows windows-check
+windows:
+	@if command -v "$(WINCC)" >/dev/null 2>&1; then \
+		$(MAKE) sunless-vm.exe; \
+	else \
+		echo "$(WINCC) unavailable: checking Windows branches only (no EXE)"; \
+		$(MAKE) windows-check; \
+	fi
+
+sunless-vm.exe: $(VMSRC) $(wildcard compiler/*.h runtime/*.h) Makefile
+	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32
+
+# Only a compiler check. The declaration fixture has no linkable API stubs.
+windows-check:
+	@mkdir -p .tmp/wincheck
+	$(CC) $(FLAGS) $(WINFLAGS) -D_WIN32 -DSUNLESS_WIN_CHECK -Itests -fshort-wchar -fsyntax-only $(VMSRC)
+	@set -e; for src in $(VMSRC); do \
+		$(CC) $(FLAGS) $(WINFLAGS) -D_WIN32 -DSUNLESS_WIN_CHECK -Itests -fshort-wchar -O2 \
+			-c "$$src" -o ".tmp/wincheck/$${src##*/}.o"; \
+	done
+	$(CC) -r $(addprefix .tmp/wincheck/,$(addsuffix .o,$(notdir $(VMSRC)))) -o .tmp/wincheck/combined.o
+	$(CC) $(FLAGS) tests/win_names.c -o .tmp/wincheck/names
+	.tmp/wincheck/names

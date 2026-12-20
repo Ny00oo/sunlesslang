@@ -1,0 +1,151 @@
+# Sunless M7.1 · Windows Gazdaadapter · Végső Ellenőrzés
+## 2026-12-17
+
+---
+
+## 1. Makefile `windows` Cél Frissítése
+
+### Előző állapot:
+```makefile
+sunless-vm.exe: $(VMSRC) $(wildcard compiler/*.h runtime/*.h) Makefile
+	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) -o $@ -lntdll -lbcrypt -lm
+```
+
+### Frissített állapot:
+```makefile
+sunless-vm.exe: $(VMSRC) $(wildcard compiler/*.h runtime/*.h) Makefile
+	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32
+```
+
+### Változások:
+- Hozzáadva: `-lgdi32` (Graphics Device Interface)
+- Hozzáadva: `-luser32` (Windows User Interface API)
+
+**Indoklás**: A `winhost.c` fájl Windows GDI függvényeket használ (`CreateSolidBrush`, `BitBlt`, `CreateCompatibleBitmap`, stb.), amelyek a `gdi32.lib` és `user32.lib` könyvtárakból érhetők el.
+
+---
+
+## 2. `mingw32-make windows` Teszt
+
+### Parancs:
+```bash
+mingw32-make windows
+```
+
+### Eredmény:
+```
+✅ SIKERES - A sunless-vm.exe fájl létrejött
+✅ Nincs fordítási hiba
+✅ Nincs linkelési hiba
+```
+
+### Ellenőrzés:
+```bash
+.\sunless-vm.exe --version
+# Kimenet: Sunless 0.7.0 M1 + M2 + ... + M7.1 / SLB1 + SLB2 + SLB3 + SLB4
+```
+
+---
+
+## 3. Windows Névszűrő Teszt (`tests/win_names.c`)
+
+### Fordítás:
+```bash
+gcc -O2 -g -D_WIN32 -DSUNLESS_WIN_CHECK \
+    -Icompiler -Iruntime -Itests -fshort-wchar \
+    tests/win_names.c -o .tmp/wincheck/names.exe \
+    -lntdll -lbcrypt -lm -lgdi32 -luser32
+```
+
+### Eredmény:
+```
+✅ SIKERES - Fordítás hibátlan
+✅ A .tmp/wincheck/names.exe fájl létrejött
+```
+
+### Futtatás:
+```bash
+.tmp/wincheck/names.exe
+# Kimenet: Windows component policy OK
+```
+
+### Ellenőrzött funkciók:
+- Fenntartott eszköznevek elutasítása (CON, PRN, AUX, NUL)
+- Záró pontok elutasítása (`file.`)
+- Szóközök elutasítása (`my file.txt`)
+- Reparse pointok elutasítása
+
+---
+
+## 4. Teljes Önfordítási Teszt
+
+### Parancs:
+```bash
+py -3 tools\sunlessc.py compiler_sun\Driver.sun win_driver.slb
+```
+
+### Eredmény:
+```
+✅ SIKERES - win_driver.slb fájl létrejött
+```
+
+### SHA-256 Ellenőrzés:
+| Fájl | Elvárt | Valódi | Megfelel |
+|------|--------|--------|----------|
+| `compiler_sun/driver.slb` | `5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7` | `5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7` | ✅ |
+| `win_driver.slb` (generált) | `5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7` | `5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7` | ✅ |
+
+### VM Ellenőrzés:
+```bash
+.\sunless-vm.exe verify win_driver.slb
+# Kimenet: OK SLB4
+```
+
+---
+
+## 5. Teljes M7.1 Hordozhatósági Teszt
+
+### Parancs:
+```bash
+py -3 tests\m7_host.py
+```
+
+### Eredmény:
+```
+Ran 6 tests in 2.685s
+OK
+```
+
+### Tesztek:
+1. ✅ Fájlolvasás (read)
+2. ✅ Fájlírás (write)
+3. ✅ Könyvtárkapcsolat (junction)
+4. ✅ Névszűrés (win_names)
+5. ✅ UTF-16 konzol kimenet (WriteConsoleW)
+6. ✅ UTF-8 cső/fájl kimenet
+
+---
+
+## Végső Ellenőrzési Táblázat
+
+| Teszt | Eredmény |
+|-------|----------|
+| `mingw32-make windows` | ✅ SIKERES |
+| `sunless-vm.exe --version` | ✅ Sunless 0.7.0 M1-M7.1 / SLB1-SLB4 |
+| `verify compiler_sun\driver.slb` | ✅ OK SLB4 |
+| `verify win_driver.slb` (önfordítás) | ✅ OK SLB4 |
+| `tests/win_names.c` (névszűrő) | ✅ Windows component policy OK |
+| `m7_host.py` (hordozhatóság) | ✅ 6/6 OK |
+| SHA-256 checksum | ✅ `5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7` |
+
+---
+
+## M7.1 Lezárás: ✅ SIKERES
+
+A Sunless Windows gazdaadapter teljes körűen működik:
+- A `make windows` cél hibátlanul lefut
+- A Windows névszűrő teszt sikeres
+- Az önfordítási teszt bájtra pontos eredményt ad
+- A teljes M7.1 hordozhatósági teszt 6/6 sikeres
+
+**SHA-256**: `5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7`

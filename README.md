@@ -1,2 +1,577 @@
-# sunlesslang
-This a programmer language for vibe coding. Its goal is to enable the AI ​​to fulfill prompts more easily, without human intervention. It is currently in an alpha version and was built natively for Linux. 
+# Sunless · M7.1 · Windows gazdaadapter
+
+A [Windows-útmutató](docs/human/windows.md) leírja az önálló VM keresztfordítását és a hat hordozható gazdatesztet. A `make windows` MinGW-w64 esetén a `sunless-vm.exe` fájlt építi. MinGW nélkül csak a fordítási ellenőrzés fut le. Ebben a csomagban a Linux-futtató és a Windows-forrás szerepel. A 0.7.0-s Sunless driver változatlan.
+
+## Sunless 0.7.0 · M6 lezárva
+
+A [Sunless fordító](compiler_sun/Driver.sun) a saját forrásából bájtra azonos SLB4 modult épít. A kiadott [driver](compiler_sun/driver.slb) és az önálló VM segítségével a C induló fordító nélkül fordíthatsz. A [háromlépcsős próba és a mérési eredmények](docs/M6.4b.md) a fixpontot és a példaprogramok egyezését is dokumentálják.
+
+~~~sh
+make
+make selfhost
+work=$(mktemp -d)
+python3 tools/sunlessc.py examples/hello/src/App.sun "$work/hello.slb"
+./sunless-vm --allow console.write exec "$work/hello.slb" Main
+~~~
+
+A `make` az önálló VM-et építi. A teljes bootstrap-próbát a `make bootstrap` indítja. A korábbi példákban használt `./sunless` parancsot a `make reference` építi újra a C forrásból. Ez a projektleírókhoz, a korábbi célprofilokhoz és a referencia-összehasonlításhoz továbbra is rendelkezésre áll.
+
+## Előzmény · M6.4a · SLB4 generátor
+
+A [Sunless fordító](compiler_sun/Driver.sun) a forrás ellenőrzése után SLB4 fájlt ír. A [használati útmutató](docs/M6.4a.md) bemutatja a mellékelt driver futtatását és a C emitterrel végzett összevetést. Az M6.4a kiadásban még a 0.6.3-as C referencia volt az alapértelmezett CLI.
+
+## M6.3 · Szemantikai ellenőrző
+
+A [Sunless ellenőrző](compiler_sun/Check.sun) az AST-n feloldja a neveket, ellenőrzi a típusokat, a tulajdonlást, a kölcsönzéseket és a hívók hatásait. Önállóan futtatható SLB4 modulként is elérhető.
+
+~~~sh
+make
+./sunless verify compiler_sun/checker.slb
+./sunless --steps 500000000 --allow-read examples exec compiler_sun/checker.slb Check m3.sun
+python3 tests/m6_check.py
+~~~
+
+A Checked eredmény tartalmazza a típustáblát és az AST-t. A Failed az első hibakódot és bájttartományt adja. Importokat tartalmazó programhoz a [csomagolási útmutató](docs/human/semantic.md) lépéseit kövesd. A normál fordításban a C referencia működik.
+
+[Mérési eredmények](docs/M6.3.md) · [Gépi jegyzőkönyv](docs/agent/checker.json) · [Állapot](PROJECT_STATUS.md) · [M6 terv](docs/M6.md)
+
+## M6.2 · Parser és AST
+
+A [Sunless parser](compiler_sun/Parser.sun) a lexer kimenetéből [indexelt szintaxisfát](compiler_sun/Ast.sun) állít elő. A [modulfeloldó](compiler_sun/Graph.sun) az együttesen átadott forrásokat kapcsolja össze. A mellékelt SLB4 modul közvetlenül futtatható.
+
+~~~sh
+make
+./sunless verify compiler_sun/parser.slb
+./sunless --steps 500000000 --allow-read examples/engine/src exec compiler_sun/parser.slb Parse App.sun false
+python3 tests/m6_parser.py
+~~~
+
+A Parse egy fájlt olvas, a Bundle több modul összefűzött forrását fogadja. A normál fordításban a C referencia maradt aktív. [Használat és korlátok](docs/human/parser.md) · [Mérés](docs/M6.2.md) · [Gépi jegyzőkönyv](docs/agent/parser.json) · [M6 terv](docs/M6.md)
+
+## M6.1 · Sunless lexer
+
+Az első Sunless nyelvű fordítófázis a [Lexer.sun](compiler_sun/Lexer.sun). A [Driver.sun](compiler_sun/Driver.sun) végzi a fájlolvasást. A következő parancs a lexer saját forrását tokenizálja a 2. fejezet szerint.
+
+~~~sh
+make
+./sunless --steps 500000000 --allow-read compiler_sun run compiler_sun/Driver.sun Lex Lexer.sun true
+python3 tests/m6_lexer.py
+~~~
+
+A Lex utolsó argumentuma false esetén a 0.6.0 C lexer pontos viselkedését kéri. A teljes fordításban továbbra is a C referencia működik. [Profilok és kimenet](docs/human/lexer.md) · [Gépi jegyzőkönyv](docs/agent/lexer.json) · [M6 terv](docs/M6.md) · [Projektállapot](PROJECT_STATUS.md)
+
+## M6.0 · A saját fordító alapjai
+
+Az M5 a 0.5.8 kiadással lezárult. Az [M6 terv](docs/M6.md) négy ellenőrizhető lépcsőben vezeti át a fordítást Sunless nyelvre. A jelen kiadásban a C17 induló fordító és a VM már támogatja a List<T> típust és a külön engedélyezett std.fs.WriteAll műveletet.
+
+~~~sh
+make
+./sunless run examples/bootstrap/Tokens.sun ScanProbe 10000 9999
+mkdir -p .tmp
+out=$(mktemp -d .tmp/output.XXXXXX)
+./sunless --allow-write "$out" run examples/bootstrap/Output.sun SavePair pair.bin 0 255
+~~~
+
+A rekordpróba 9999-es pozíciót ad vissza. A második program az új fájlba a 00 ff bájtokat írja. A meglévő fájlok védettek. [Használat és korlátok](docs/human/bootstrap.md) · [Biztonság](SECURITY.md) · [Projektállapot](PROJECT_STATUS.md)
+
+## M5.8 · Képkockánkénti léptetés
+
+A [Rolling.Step](docs/human/step.md) egyetlen új bemenettel frissíti a hat elérhető képkockát. A Rolling.Push továbbra is három lépést ad hozzá. Az egyedi és csoportos hívások ugyanazon az ablakon váltogathatók.
+
+~~~sh
+make
+./sunless run examples/engine/src/App.sun StepFrames 1 7 false 0 0
+./sunless run examples/engine/src/App.sun StepFrames 2 8 true 1 1
+python3 tools/regress.py examples/engine/step.json examples/engine/src/App.sun --report-version 3
+~~~
+
+Az első próba után a 2–7. lépés érhető el, a hetedik x értéke 28,5. A második próba a nyolcadik képkocka szünetét mozgásra cseréli. Az utolsó x értéke 37,5. [Költségek és eredmények](docs/human/step-results.md) · [Projektállapot](PROJECT_STATUS.md)
+
+## M5.7 · Gördülő előzménytár
+
+A [Rolling modul](docs/human/rolling.md) három lépésenként frissíti a hat elérhető képkockát. A megtartott lépések eredeti sorszámukkal kérhetők vissza és módosíthatók.
+
+~~~sh
+make
+./sunless run examples/engine/src/App.sun RollingFrames 1 4 false 0 0
+./sunless run examples/engine/src/App.sun RollingFrames 2 7 true 0 1
+python3 tools/regress.py examples/engine/rolling.json examples/engine/src/App.sun --report-version 3
+~~~
+
+Az első próba a 4–9. lépésből a negyediket adja vissza, ahol x = 20. A második a 7. lépést szünetre cseréli. Az utolsó x értéke így 37,5. [Mérések](docs/human/rolling-results.md) · [Projektállapot](PROJECT_STATUS.md)
+
+## M5.6 · Összekapcsolt felvételek
+
+A [Replay modul](docs/human/chain.md) két háromlépéses felvételből hat képkockás történetet készít. A Revise egy kiválasztott bemenetet cserél ki, és a következményeit a második felvétel végéig újraszámolja.
+
+~~~sh
+make
+./sunless run examples/engine/src/App.sun ChainFrames 2 2 0.5  1 0.5 0 1 1 0.5  1 0.5 0 1 2 0.5
+python3 tools/regress.py examples/engine/chain.json examples/engine/src/App.sun --report-version 3
+~~~
+
+A második képkockában mozgás váltja fel a szünetet. Az új x értékek 13 → 16 → 20 → 24,5 → 24,5 → 29. A firstDifference értéke 2, a code és a mismatch egyaránt 0. [Eredmények](docs/human/chain-results.md) · [Projektállapot](PROJECT_STATUS.md)
+
+## M5.5 · Állapot-visszaállítás és újraszimuláció
+
+A [Replay.Rollback](docs/human/rollback.md) kiválasztja a mentett jelenetet, megőrzi az addigi lépéseket, és a hátralévő képkockákat új bemenetekkel számolja ki. Külön ellenőrzi az új ágat az induló állapottól.
+
+~~~sh
+make
+./sunless run examples/engine/src/App.sun RollbackFrames 1  1 0.5 0 1 1 0.5  4 1 2 0.5 1 0.5
+python3 tools/regress.py examples/engine/rollback.json examples/engine/src/App.sun --report-version 3
+~~~
+
+A szünet helyére mozgás kerül. Az új x értékek 13 → 16 → 20. A firstDifference értéke 2, a code és a mismatch egyaránt 0. [Eredmények](docs/human/rollback-results.md) · [Projektállapot](PROJECT_STATUS.md)
+
+## M5.4 · Determinisztikus visszajátszás
+
+A [Replay modul](docs/human/replay.md) három egymást követő képkockát rögzít és újra lejátszik. A köztes állapotok és az ütemezési tervek alapján megadja az első eltérés helyét.
+
+~~~sh
+make
+./sunless run examples/engine/src/App.sun ReplayFrames 1 0.5 0 1 1 0.5
+./sunless run examples/engine/src/App.sun CompareReplay 0 1 0 2 1 1 0 2 0 1 1 1
+python3 tools/regress.py examples/engine/replay.json examples/engine/src/App.sun --report-version 3
+~~~
+
+Az első próbában a firstDifference értéke 0, az x koordináta 13 → 13 → 16,5. A második próba 1-et ad, mert a két szünet felcserélése csak az első képkocka eredményét változtatja meg. [A 12 próba eredményei](docs/human/replay-results.md) · [Projektállapot](PROJECT_STATUS.md)
+
+## M5.3 · Egyszálú rendszerütemező
+
+A [Scheduler](docs/human/scheduler.md) sorrendbe rendezi a három feladatot. A körkörös függőséget és a rendezetlen írási ütközést még az órafrissítés előtt jelzi. A RunFrame az állapotot is megmutatja.
+
+~~~sh
+make
+./sunless run examples/engine/src/App.sun PlanFrame 1 2 3 -1 1 0
+./sunless run examples/engine/src/App.sun RunFrame 1 2 3 -1 1 0 false 0.5
+python3 tools/regress.py examples/engine/scheduler.json examples/engine/src/App.sun --report-version 3
+~~~
+
+A várt sorrend 2 → 1 → 3, a pozíció (13, 1). A [13 próba](docs/human/scheduler-results.md) között hibás tervek és visszagörgetés is szerepelnek. A [projekt állapota](PROJECT_STATUS.md) tartalmazza a korlátokat és a következő javasolt lépést.
+
+## M5.2 · Önálló komponensek
+
+A [Components modul](docs/human/components.md) külön kezeli a pozíciót és sebességet. A [mérési eredmények](docs/human/components-results.md) megmutatják, mely entitásoknál futott le a mozgásszámítás. Az Entity.Slot felsorolás új Bare ágát a korábbi teljes match kifejezésekben is kezelni kell.
+
+~~~sh
+make
+./sunless run examples/engine/src/App.sun Filter true true false 0.5
+./sunless run examples/engine/src/App.sun Reuse
+python3 tools/regress.py examples/engine/components.json examples/engine/src/App.sun --report-version 3
+~~~
+
+## M5.1 · Entitások életciklusa
+
+Az [Entity modul](docs/human/entities.md) két helyen tárol testeket. A törölt entitás helyét új generációval lehet lefoglalni. Az [újrafelhasználási próba](docs/human/entities-results.md) ugyanazt a helyet ezer alkalommal törli és újra kiosztja.
+
+~~~sh
+make
+./sunless run examples/engine/src/App.sun Lifecycle false 0.5
+./sunless run examples/engine/src/App.sun Recycle 1000
+python3 tools/regress.py examples/engine/entities.json examples/engine/src/App.sun --report-version 3
+~~~
+
+## M5.0 · Grafika nélküli világfrissítés
+
+Az [M4 lezárása](docs/M4-close.md) után az első [Sunless Engine példa](docs/human/engine.md) két testet és két órát frissít. A szünet alatt csak a felületi idő telik. A program a hibás képkockát teljes egészében elveti.
+
+~~~sh
+make
+./sunless run examples/engine/src/App.sun Resume
+python3 tools/regress.py examples/engine/suite.json examples/engine/src/App.sun --report-version 3
+~~~
+
+A [mért eredmények](docs/human/engine-results.md) külön mutatják az egy képkockára jutó mozgás- és órafrissítések számát.
+
+## M4.23 · Ellenőrzött forrástérkép
+
+Az M4 zárókiadásában a [build-map és a locate.py](docs/human/source-map.md) a VM hívási láncát a forrásfájlhoz köti. A kódrészletek külön kérhetők, és csak ellenőrzött forrásból jelennek meg. A normál build és az SLB formátum változatlan.
+
+## Strukturált hívási lánc
+
+Az M4.22 [VM-profilja és regressziós jelentése](docs/human/trace.md) megmutatja a megszakítás helyét és az aktív hívókat. A [mellékelt példában](docs/human/trace-example.md) az első program szándékosan nullával oszt, a második kezeli az üres bemenetet.
+
+~~~sh
+make
+python3 tools/regress.py examples/trace/suite.json examples/trace/Ratio.sun --report-version 3
+python3 tools/regress.py examples/trace/suite.json examples/trace/Guard.sun --report-version 3
+~~~
+
+## Kimeneti hibadiagnosztika
+
+Az M4.21 [regressziós jelentése](docs/human/diagnostics.md) megmutatja az első eltérés helyét a kimenetben. A [szándékosan hibás példa](docs/human/diagnostic-example.md) 1-es kilépési kóddal zárul. A --show-diff kapcsoló engedélyezi a rövid szövegrészleteket.
+
+~~~sh
+make
+python3 tools/regress.py examples/diagnostics/suite.json examples/diagnostics/Typo.sun --baseline examples/diagnostics/Reference.sun --console --show-diff
+~~~
+
+## Több bemenetes regresszióvizsgálat
+
+Az M4.20 [tesztfuttatója](docs/human/regress.md) minden bemenethez ellenőrzi a várt kimenetet és a megadott költségkorlátokat. A [mért példák](docs/human/regress-results.md) számtani és textúraolvasási eseteket tartalmaznak.
+
+~~~sh
+make
+python3 tools/regress.py examples/compare/suite.json examples/compare/after.sun --baseline examples/compare/before.sun
+~~~
+
+## Programváltozatok összehasonlítása
+
+Az M4.19 [összehasonlítója](docs/human/compare.md) azonos bemenettel futtat két Sunless-verziót, és az eredmény ellenőrzése után eljárásonként jelzi a változásokat. A [mért példák](docs/human/compare-results.md) a hívásszám csökkenését és az eltérő irányban változó költségeket mutatják.
+
+~~~sh
+make
+python3 tools/compare.py examples/compare/before.sun examples/compare/after.sun Score 7
+~~~
+
+## VM-profilozás
+
+Az M4.18 [profilozója](docs/human/profile.md) összesítve és eljárásonként mutatja a bájtkód végrehajtási költségét. A [kilenc mintafutás](docs/human/profile-rows.md) bemutatja, mikor jár együtt a kevesebb utasítás több beolvasott adattal.
+
+~~~sh
+SUNLESS_PROFILE=json ./sunless --allow-read examples/resource/data run examples/resource/src/App.sun SampleBalanced grid.slas 1 2 0 2
+~~~
+
+## Költségalapú RGBA8 mintavétel
+
+Az M4.17 [SampleBalanced eljárása](docs/human/balanced.md) kis hézagokat is áthidal, ha így kevesebb olvasás kell. A három színhez legfeljebb 64 bájt pixeladatot kér. A [mérési napló](docs/human/batch.md) hét eseten mutatja be a három stratégiát.
+
+Az M4.16 SampleAdaptive eljárása egy megnyitással csak a három kért színhez szükséges pixeleket olvassa be. Az azonos és a szomszédos oszlopokat összevonja. Az eredmény a hívás sorrendjét követi.
+
+Az M4.15 [Rows modulja](examples/resource/src/Rows.sun) teljes sort, soron belüli szakaszt vagy három kiválasztott színt ad vissza. A [használati útmutató](docs/human/rows.md) leírja a korlátokat és a mérést. Linux x86-64 rendszeren openat2 támogatással a Sunless könyvtárból futtatható a példa.
+
+~~~sh
+SL="$PWD/sunless"
+(
+  cd examples/resource
+  file=$("$SL" build)
+  "$SL" verify "$file"
+  "$SL" --allow-read data exec "$file" ReadRow grid.slas 0
+  "$SL" --allow-read data exec "$file" ReadSpan grid.slas 1 1 2
+  "$SL" --allow-read data exec "$file" SampleRow grid.slas 1 2 0 1
+  SUNLESS_PROFILE=1 "$SL" --allow-read data exec "$file" SampleAdaptive grid.slas 1 2 0 2
+  SUNLESS_PROFILE=1 "$SL" --allow-read data exec "$file" SampleBalanced grid.slas 1 2 0 2
+)
+~~~
+
+## Részleges textúraolvasás
+
+Az M4.14 [Partial modulja](examples/resource/src/Partial.sun) ugyanazon megnyitott fájlból olvassa ki a fejlécet és a kért pixelt. A [ResourceDemo](examples/resource/src/App.sun) három új belépési pontja Linux x86-64 rendszeren openat2 támogatással a kicsomagolt Sunless könyvtárból próbálható ki.
+
+~~~sh
+SL="$PWD/sunless"
+(
+  cd examples/resource
+  file=$("$SL" build)
+  "$SL" verify "$file"
+  "$SL" --allow-read data exec "$file" FileSize grid.slas
+  "$SL" --allow-read data exec "$file" TextureInfo grid.slas
+  SUNLESS_PROFILE=1 "$SL" --allow-read data exec "$file" SamplePartial grid.slas 1 1
+)
+~~~
+
+A fájl 52 bájtos, az azonosító 42, a méret 3 × 2. A kiválasztott pixel RGBA értéke (16, 32, 48, 64). A mintavétel 28 fejlécbájtot és 4 pixelbájtot olvas. A [használati útmutató](docs/human/partial.md), a [gépi interfész](docs/agent/partial.json) és a [mérési napló](docs/bench-partial.json) tartalmazza a korlátokat és a megismételhető mérést.
+
+## Tartományos fájlolvasás
+
+Az M4.13 új std.fs.ReadRange művelete egy fájl kiválasztott bájtjait olvassa be. Az [AssetProbe](examples/assets/src/App.sun) Range és RangeSize eljárásaival kipróbálható. Linux x86-64 rendszeren openat2 támogatással futtasd a parancsokat a kicsomagolt Sunless könyvtárban.
+
+~~~sh
+SL="$PWD/sunless"
+(
+  cd examples/assets
+  file=$("$SL" build)
+  "$SL" verify "$file"
+  "$SL" --allow-read ../resource/data exec "$file" Range grid.slas 16 12
+  "$SL" --allow-read ../resource/data exec "$file" Range grid.slas 44 4
+)
+~~~
+
+Az első hívás az RGBA fejlécet olvassa ki, a második az (1, 1) pixel négy bájtját adja vissza 10203040 hexadecimális alakban. Az eltolásokat az ismert mintához választottuk. A [használati útmutató](docs/human/ranges.md), a [gépi interfész](docs/agent/ranges.json) és a [mérési napló](docs/bench-range.json) részletezi a határokat. A teljes tesztsorhoz ritka fájlokat támogató ideiglenes könyvtár szükséges.
+
+## Közvetlen fájlolvasás
+
+Az M4.12 futtató a std.fs.ReadAll változatlan Sunless felületén keresztül közvetlenül a Bytes objektumba olvas. Linux x86-64 rendszeren openat2 támogatással a kicsomagolt Sunless könyvtárból próbálható ki.
+
+~~~sh
+SUNLESS_PROFILE=1 SUNLESS_AUDIT=1 ./sunless --allow-read examples/assets/data run examples/assets/src/Assets.sun Size sample.bin
+~~~
+
+Az eredmény Ok 8. A direct_bytes értéke 8, a probe_bytes és a file_resizes értéke 0. A [működési leírás](docs/human/direct-read.md), a [gépi interfész](docs/agent/files.json) és a [mérési napló](docs/bench-read.json) a csomag része. A make test és make sanitize a hibaszimulációhoz GNU ld --wrap támogatást igényel.
+
+## ByteView
+
+A std.view modul olvasható bájttartományokat kínál. A [Sample](examples/resource/src/App.sun) az SLAS fájlban lévő pixelhez két nézetet használ. A SampleOwned ugyanazt a színt a saját tulajdonú textúrából olvassa ki. Linux x86-64 rendszeren openat2 támogatással futtasd a parancsokat a kicsomagolt Sunless könyvtárban.
+
+~~~sh
+SL="$PWD/sunless"
+(
+  cd examples/resource
+  file=$("$SL" build)
+  "$SL" verify "$file"
+  SUNLESS_PROFILE=1 "$SL" --allow-read data exec "$file" Sample grid.slas 1 1
+  SUNLESS_PROFILE=1 "$SL" --allow-read data exec "$file" SampleOwned grid.slas 1 1
+)
+~~~
+
+A szín mindkét esetben (16, 32, 48, 64). A slice_bytes számláló a mintán 0, illetve 60. A [használati útmutató](docs/human/views.md), a [gépi interfész](docs/agent/views.json) és a [mérési napló](docs/bench-views.json) bemutatja az élettartamot és a teljesítményt. Új méréshez futtasd a python3 tools/bench_views.py parancsot.
+
+## RGBA8 textúrák
+
+A [Texture modul](examples/resource/src/Texture.sun) nyers RGBA8 textúrákat tölt be az SLAS v1 fájlokból. A [ResourceDemo](examples/resource/src/App.sun) két új művelete a teljes textúrát vagy egy kiválasztott pixel színét adja vissza. A kicsomagolt Sunless könyvtárban Linux x86-64 rendszeren futtasd a parancsokat.
+
+~~~sh
+SL="$PWD/sunless"
+(
+  cd examples/resource
+  file=$("$SL" build)
+  "$SL" verify "$file"
+  "$SL" --allow-read data exec "$file" LoadTexture grid.slas
+  "$SL" --allow-read data exec "$file" Sample grid.slas 1 1
+)
+~~~
+
+A 3 × 2 pixeles minta (1, 1) pontjában az RGBA érték (16, 32, 48, 64). A [használati útmutató](docs/human/texture.md), a [gépi interfész](docs/agent/texture.json) és a [formátumleírás](spec/formats/rgba8-v1.json) tartalmazza a részleteket.
+
+## Típusos erőforrás-betöltés
+
+Az [Asset.Load](examples/resource/src/Asset.sun) egy SLAS fájlt olvas be, majd a fejléc ellenőrzése után átadja az azonosítót, a típuskódot és az adatbájtokat. A [ResourceDemo](examples/resource/src/App.sun) két közvetlenül indítható műveletet kínál. A kicsomagolt Sunless könyvtárban futtasd a parancsokat Linux x86-64 rendszeren.
+
+~~~sh
+SL="$PWD/sunless"
+(
+  cd examples/resource
+  file=$("$SL" build)
+  "$SL" verify "$file"
+  "$SL" --allow-read data exec "$file" Load sample.slas
+  "$SL" --allow-read data exec "$file" ReadPayload sample.slas
+  "$SL" --allow-read data exec "$file" Load missing.slas
+)
+~~~
+
+A Load a mintafájlnál Ready állapotot ad, a ReadPayload a fejléc nélküli 534c00ff80000a01 bájtsorozatot tartalmazó Ready értéket adja. A hiányzó fájl Failed eredményt ad 2-es Linux hibakóddal. A [használati útmutató](docs/human/loading.md) és a [gépi szerződés](docs/agent/loading.json) a hibakódokat és a szükséges engedélyeket is ismerteti.
+
+## Generikus variánsok
+
+A [StateDemo](examples/variants/src/App.sun) három állapottal szimulálja egy textúra betöltését. A [Loading modul](examples/variants/src/Loading.sun) a State típust és a ValueOr műveletet definiálja. A projekt gyökeréből a mellékelt Linux x86-64 futtatóval vagy a make után próbálható ki.
+
+~~~sh
+SL="$PWD/sunless"
+(
+  cd examples/variants
+  "$SL" check
+  "$SL" run
+  file=$("$SL" build)
+  "$SL" verify "$file"
+  "$SL" exec "$file" Texture 0
+  "$SL" exec "$file" Texture 1
+  "$SL" exec "$file" Texture 404
+  "$SL" exec "$file" Width 1
+)
+~~~
+
+A három Texture hívás sorrendben Pending, Ready és Failed állapotot ad. A Width eredménye 1024. A [használati útmutató](docs/human/variants.md), a [gépi minta](docs/agent/variants.json) és a [nyelvtan](spec/grammar/m4-variants.ebnf) részletezi a szabályokat.
+
+## Generikus rekordok
+
+A [RecordDemo](examples/records/src/App.sun) ugyanazzal a Vector3 sablonnal számolja ki a rácspontok és a lebegőpontos pozíciók összegét. A Pair két végpontot vagy két szöveget tárol. A projekt gyökeréből a mellékelt Linux x86-64 futtatóval vagy a make után próbálható ki.
+
+~~~sh
+SL="$PWD/sunless"
+(
+  cd examples/records
+  "$SL" check
+  "$SL" run
+  file=$("$SL" build)
+  "$SL" verify "$file"
+  "$SL" exec "$file" Translate 1.5,2,-1 2.5,-4,0.5
+  "$SL" exec "$file" Endpoints 1,2,3 4,5,6
+  "$SL" exec "$file" Labels nap hold
+)
+~~~
+
+A Translate eredménye {"x":4,"y":-2,"z":-0.5}. A [rekordok útmutatója](docs/human/records.md), a [gépi leírás](docs/agent/records.json) és a [nyelvtan](spec/grammar/m4-records.ebnf) tartalmazza a részleteket.
+
+## Generikus műveletek
+
+Az [Utility modul](examples/generic/src/Utility.sun) műveleteit az [App](examples/generic/src/App.sun) egész és lebegőpontos számokkal, valamint Point rekorddal használja. Az I32 típusú kétszerezés három hívásához egyetlen példány készül.
+
+~~~sh
+SL="$PWD/sunless"
+(
+  cd examples/generic
+  "$SL" check
+  "$SL" describe src/App.sun Utility.Twice
+  "$SL" run
+  file=$("$SL" build)
+  "$SL" exec "$file" Score 7
+  "$SL" exec "$file" Move 1,2 8,9 true
+)
+~~~
+
+A Score eredménye 42, a Move a (8, 9) pontot adja vissza. A [használati útmutató](docs/human/generics.md), a [gépi interfész](docs/agent/generics.json) és a [nyelvtan](spec/grammar/m4-generics.ebnf) részletezi a támogatott műveleteket.
+
+## Bináris adatok értelmezése
+
+Az új [Resource.sun](examples/resource/src/Resource.sun) példa saját Sunless-kódban dolgozza fel a 16 bájtos SLAS fejlécet, majd külön Bytes értékként adja vissza a tartalmat.
+
+~~~sh
+SL="$PWD/sunless"
+(
+  cd examples/resource
+  "$SL" --allow-read data run src/Resource.sun Inspect sample.slas
+  "$SL" --allow-read data --allow console.write run
+)
+~~~
+
+A mintában az azonosító 16909060, a típuskód 1, a nyers adat 534c00ff80000a01. A második parancs sikeres kimenete SLAS accepted. A [használati útmutató](docs/human/bytes.md), az [AI-interfész](docs/agent/bytes.json) és a [kísérleti fájlformátum](spec/formats/slas-v1.json) a csomag része.
+
+## Bináris erőforrások
+
+Az AssetProbe nyolcbájtos mintafájlt olvas. Linux x86-64 rendszeren openat2 támogatás szükséges az olvasáshoz, a fordításhoz pedig a linux/openat2.h fejléc.
+
+~~~sh
+SL="$PWD/sunless"
+(
+  cd examples/assets
+  "$SL" --allow-read data --allow console.write run
+  "$SL" --allow-read data run src/Assets.sun Load sample.bin 8
+)
+~~~
+
+A várt első sor Asset size OK. A második eredmény hex mezője 534c00ff80000a01. A [fájlkezelési útmutató](docs/human/files.md), a [gépi interfész](docs/agent/files.json) és az [SLB4 leírása](spec/bytecode/slb4.md) tartalmazza a korlátokat.
+
+## Konzol, szöveg és hatások
+
+~~~sh
+SL="$PWD/sunless"
+(
+  cd examples/hello
+  "$SL" check
+  "$SL" --allow console.write run
+)
+~~~
+
+A példa kiírja a Sunless Engine sort. Engedély nélkül az indítás SL-F002 hibával megáll. A [használati útmutató](docs/human/effects.md), az [AI-interfész](docs/agent/effects.json) és az [SLB3 leírása](spec/bytecode/slb3.md) tartalmazza az új szerződéseket.
+
+## Helyi projektek
+
+A [projektútmutató](docs/human/project.md) és a [gépi leírás](docs/agent/project.json) bemutatja az alkalmazásokat, a könyvtárakat és az AI számára lekérdezhető projektgráfot. A mellékelt MotionDemo öt modulból áll. A futás akkor sikeres, ha a fizikai lépés mindhárom koordinátája helyes.
+
+~~~sh
+SL="$PWD/sunless"
+(
+  cd examples/project
+  "$SL" check
+  "$SL" project --json
+  "$SL" build
+  "$SL" run
+  echo "$?"
+)
+~~~
+
+A várt kilépési kód 0. Új alkalmazáshoz használd a `./sunless init Demo`, könyvtárhoz a `./sunless init Math --lib` parancsot.
+
+## Többfájlos programok
+
+A négyfájlos [Game példa](examples/project/Game.sun) külön modulba szervezi a típusokat, a matematikát és a fizikai rendszert. A teljes projekt egyetlen bájtkódfájlba fordul.
+
+~~~sh
+./sunless check4 examples/project/Game.sun
+./sunless graph examples/project/Game.sun
+./sunless exec examples/project/Game.slb Step 0.5 10,20,30 4,-2,6
+~~~
+
+Elvárt pozíció (12, 19, 33). A [modulútmutató](docs/human/modules.md) a fordítási lépéseket és a hibakódokat, az [AI-leírás](docs/agent/modules.json) a gépi interfészt tartalmazza.
+
+## Mentett programok
+
+Az SLB2 fájl önállóan hordozza a veremutasításokat, az összetett típusokat, a konstansokat és a mintaválasztás adatait. A futtatáshoz a Sunless virtuális gép kell, az eredeti .sun fájl és a fordítási könyvtár elhagyható. Az SLB1 modulokat ugyanaz a parancs kezeli.
+
+## Azonnali próba Linux x86-64 rendszeren
+
+~~~sh
+./sunless --version
+./sunless verify examples/m3.slb
+./sunless exec examples/m3.slb Integrate 0.5 4,-2,6 10,20,30
+./sunless exec examples/m3.slb Checked false
+./sunless exec examples/m2.slb Factorial 5
+~~~
+
+Az elvárt eredmények sorrendben a 0.6.1 verzió, OK SLB2, a (12, 19, 33) pozíció, az Err ág „hiányzó adat” szöveggel, majd 120. Új modul fordításához használható a következő két parancs.
+
+~~~sh
+./sunless build examples/m3.sun sajat.slb
+./sunless exec sajat.slb Default true
+~~~
+
+A build szándékosan nem ír felül meglévő fájlt. A [formátum leírása](spec/bytecode/slb2.md), a [munkaterv](docs/SLB2-plan.md) és a [tesztnapló](docs/test-results.txt) a csomag része.
+
+## M3 forrásprofil
+
+A saját Sunless fordító és virtuális gép új forrásprofilja rekordokat, címkézett uniókat, lebegőpontos számokat, Text értékeket, tulajdonátadást és hibaterjesztést támogat. A csomag C17 forrást, Linux x86-64 binárist, példákat és teszteket tartalmaz.
+
+## 3D próba
+
+~~~sh
+./sunless --version
+./sunless check3 examples/m3.sun
+./sunless run examples/m3.sun Integrate 0.5 4,-2,6 10,20,30
+./sunless run examples/m3.sun Checked false
+~~~
+
+Az új pozíció (12, 19, 33). A második példa az Err ágban visszaadja a „hiányzó adat” üzenetet. A közvetlen futtatás és a mentett modul ugyanazt a veremgépet használja.
+
+- [M3 használati útmutató](docs/human/m3.md)
+- [Gépi szerződés](docs/agent/m3.json)
+- [Munkaterv](docs/M3.md)
+- [Eredmények és ismert korlátok](PROJECT_STATUS.md)
+
+## M2 kompatibilitási profil
+
+A C17-ben írt Linux-fordító az M2 nyelvi részhalmazt saját SLB1 bájtkódra fordítja. A Sunless virtuális gép közvetlenül vagy mentett modulból futtat. A teljes nyelvi terv további szolgáltatásai fokozatosan készülnek.
+
+## Első futtatás
+
+~~~sh
+./sunless run examples/motion.sun Advance 10 4 2
+./sunless check2 examples/m2.sun
+./sunless exec examples/m2.slb Factorial 5
+~~~
+
+Az első eredmény 18, a harmadik 120. Az examples/m2.slb az examples/m2.sun mellékelt fordítása. A [futtatási útmutató](docs/human/run.md) ismerteti a lépéseket, hibákat, memória- és végrehajtási korlátokat. A [bájtkód leírása](spec/bytecode/format.md) és a [gépi szerződés](docs/agent/run.json) külön olvasható.
+
+## Gyors próba Linux x86-64 rendszeren
+
+A mellékelt bináris a tesztelt Debian-környezethez készült. Más rendszeren érdemes forrásból újraépíteni. A bináris futásához glibc és libcrypto.so.3 szükséges. Fordításhoz C17, make és OpenSSL fejlécek kellenek. A teszt és a szerkesztési segéd Python 3.9 vagy újabb verziót és jsonschema 4.18+ csomagot igényel. Debianon a csomagok neve build-essential, libssl-dev, python3 és python3-jsonschema.
+
+~~~sh
+make clean
+make
+./sunless --version
+./sunless check examples/motion.sun
+./sunless check --ast examples/motion.sun
+make test
+~~~
+
+A szöveges ellenőrzés várt kimenete „OK  M1  2 op”. A következő parancs szándékosan 1 állapottal tér vissza. A második argumentum Bool, az Advance művelet I32 értéket vár.
+
+~~~sh
+./sunless check --json tests/negative/argument.sun
+~~~
+
+Az examples/motion.sun fájlban a javított változat található. A célzott szerkesztéshez külön kimeneti fájlt használj.
+
+~~~sh
+python3 tools/edit.py examples/motion.sun examples/edit.json > preview.sun
+./sunless check preview.sun
+~~~
+
+## Tájékozódás
+
+- [Aktuális állapot és korlátok](PROJECT_STATUS.md)
+- [Nyelvi specifikáció](spec/language.md) és [M1 nyelvtan](spec/grammar/m1.ebnf)
+- [Ellenőrzési útmutató](docs/human/check.md) és [gépi szerződés](docs/agent/check.json)
+- [Munkaterv](docs/M1.md), [döntések](docs/decisions/0001.md), [tesztnapló](docs/test-results.txt)
+- [Közreműködés](CONTRIBUTING.md) és [licenc](LICENSE)

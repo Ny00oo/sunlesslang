@@ -1,0 +1,69 @@
+# Sunless Windows Build Results - 2026-12-17
+
+## System Environment
+- **OS**: Windows 11 (AMD64)
+- **Python**: 3.12.10
+- **GCC**: MinGW-w64 x86_64-ucrt-posix-seh, build 16.2.0
+- **Make**: GNU Make 4.4 (mingw32-make)
+
+## Build Configuration
+```
+CC = gcc
+FLAGS = -O2 -g
+WINFLAGS = -DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1
+INCLUDES = -Icompiler -Iruntime -Itools/project
+LINKER = -lntdll -lbcrypt -lm -lgdi32 -luser32
+```
+
+## Source Files (9 C17 files for VM)
+1. compiler/shared.c
+2. runtime/descriptors.c
+3. runtime/files.c
+4. runtime/module.c
+5. runtime/values.c
+6. runtime/verify.c
+7. runtime/vm.c
+8. runtime/winhost.c
+9. tools/cli/main.c
+
+## Build Command
+```bash
+gcc -O2 -g -DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1 \
+    -Icompiler -Iruntime -Itools/project \
+    -static-libgcc -municode \
+    compiler/shared.c runtime/descriptors.c runtime/files.c runtime/module.c \
+    runtime/values.c runtime/verify.c runtime/vm.c runtime/winhost.c \
+    tools/cli/main.c -o sunless-vm.exe -lntdll -lbcrypt -lm -lgdi32 -luser32
+```
+
+## Test Results
+
+### VM Verification
+| Test | Result |
+|------|--------|
+| `sunless-vm.exe --version` | ✅ Sunless 0.7.0 M1-M7.1 / SLB1-SLB4 |
+| `sunless-vm.exe verify compiler_sun\driver.slb` | ✅ OK SLB4 |
+
+### Hello World Example
+| Test | Result | Output |
+|------|--------|--------|
+| Compile App.sun | ✅ | hello.slb created |
+| Execute hello.slb Main | ✅ | "Sunless Engine\n0" |
+
+### M7.1 Host Tests
+| Test | Result |
+|------|--------|
+| m7_host.py (6 tests) | ✅ 6/6 OK |
+
+### SHA-256 Checksum
+| File | Expected | Actual | Match |
+|------|----------|--------|-------|
+| compiler_sun/driver.slb | 5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7 | 5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7 | ✅ |
+
+## Notes
+- The build required additional Windows API libraries: `-lgdi32 -luser32` for GDI functions used in winhost.c
+- Console output uses UTF-16 via WriteConsoleW (Windows native)
+- Redirected stdout/stderr remain UTF-8 with LF line endings
+- File operations use 8 MiB limit and security path filtering
+
+## Build Status: ✅ SUCCESS
