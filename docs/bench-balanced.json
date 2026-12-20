@@ -1,0 +1,560 @@
+{
+  "system": "Linux",
+  "machine": "x86_64",
+  "runtime": "0.4.16",
+  "samples_per_vm": 256,
+  "rounds": 11,
+  "warmup": 2,
+  "scope": "Warm cache, CLI fork through wait4, RGBA8 262144 x 1",
+  "cases": [
+    {
+      "columns": [
+        0,
+        1,
+        2
+      ],
+      "plan": {
+        "points": 88,
+        "reads": 1,
+        "pixel_bytes": 12,
+        "ranges": [
+          [
+            0,
+            2
+          ]
+        ]
+      },
+      "SampleRow": {
+        "bytes_per_sample": 40,
+        "calls_per_sample": 2,
+        "elapsed_ns": [
+          10478824,
+          11424329,
+          14827086,
+          15983081,
+          10432600,
+          11035555,
+          11011099,
+          10605510,
+          10299916,
+          10100402,
+          11551880
+        ],
+        "peak_bytes": 860,
+        "median_us_per_sample": 43.012
+      },
+      "SampleAdaptive": {
+        "bytes_per_sample": 40,
+        "calls_per_sample": 2,
+        "elapsed_ns": [
+          11432300,
+          12403558,
+          11425491,
+          12642668,
+          10567282,
+          11337939,
+          11958982,
+          11255289,
+          10773812,
+          10498539,
+          10326821
+        ],
+        "peak_bytes": 860,
+        "median_us_per_sample": 44.289
+      },
+      "SampleBalanced": {
+        "bytes_per_sample": 40,
+        "calls_per_sample": 2,
+        "elapsed_ns": [
+          13956009,
+          10275053,
+          13728363,
+          15708749,
+          12844670,
+          11441845,
+          14716911,
+          10490307,
+          10756897,
+          10664634,
+          12048525
+        ],
+        "peak_bytes": 860,
+        "median_us_per_sample": 47.065
+      }
+    },
+    {
+      "columns": [
+        0,
+        1,
+        3
+      ],
+      "plan": {
+        "points": 96,
+        "reads": 1,
+        "pixel_bytes": 16,
+        "ranges": [
+          [
+            0,
+            3
+          ]
+        ]
+      },
+      "SampleRow": {
+        "bytes_per_sample": 44,
+        "calls_per_sample": 2,
+        "elapsed_ns": [
+          12258230,
+          10840933,
+          11419381,
+          13374225,
+          14403701,
+          10483437,
+          20340472,
+          13952533,
+          10828304,
+          10499510,
+          11400463
+        ],
+        "peak_bytes": 864,
+        "median_us_per_sample": 44.607
+      },
+      "SampleAdaptive": {
+        "bytes_per_sample": 40,
+        "calls_per_sample": 3,
+        "elapsed_ns": [
+          13265232,
+          12926704,
+          13098632,
+          13564872,
+          13274586,
+          14334487,
+          22020053,
+          12980705,
+          12071220,
+          12773704,
+          13311511
+        ],
+        "peak_bytes": 1332,
+        "median_us_per_sample": 51.817
+      },
+      "SampleBalanced": {
+        "bytes_per_sample": 44,
+        "calls_per_sample": 2,
+        "elapsed_ns": [
+          10208824,
+          12048255,
+          11257608,
+          11487764,
+          12246092,
+          11726622,
+          12558141,
+          11961300,
+          11593713,
+          10542745,
+          11227974
+        ],
+        "peak_bytes": 864,
+        "median_us_per_sample": 45.288
+      }
+    },
+    {
+      "columns": [
+        0,
+        9,
+        15
+      ],
+      "plan": {
+        "points": 192,
+        "reads": 1,
+        "pixel_bytes": 64,
+        "ranges": [
+          [
+            0,
+            15
+          ]
+        ]
+      },
+      "SampleRow": {
+        "bytes_per_sample": 92,
+        "calls_per_sample": 2,
+        "elapsed_ns": [
+          12676719,
+          19800347,
+          11169546,
+          10964769,
+          12973955,
+          13779354,
+          13383204,
+          11022165,
+          12396007,
+          11178580,
+          10569736
+        ],
+        "peak_bytes": 912,
+        "median_us_per_sample": 48.422
+      },
+      "SampleAdaptive": {
+        "bytes_per_sample": 40,
+        "calls_per_sample": 4,
+        "elapsed_ns": [
+          13958833,
+          21456823,
+          13849149,
+          12533183,
+          16873608,
+          15684062,
+          13312799,
+          13792664,
+          12292622,
+          13444555,
+          16025586
+        ],
+        "peak_bytes": 1316,
+        "median_us_per_sample": 54.098
+      },
+      "SampleBalanced": {
+        "bytes_per_sample": 92,
+        "calls_per_sample": 2,
+        "elapsed_ns": [
+          12078470,
+          11534704,
+          12219738,
+          12668126,
+          16146918,
+          12313929,
+          14973351,
+          12644630,
+          11304759,
+          12587254,
+          14881077
+        ],
+        "peak_bytes": 912,
+        "median_us_per_sample": 49.169
+      }
+    },
+    {
+      "columns": [
+        0,
+        8,
+        16
+      ],
+      "plan": {
+        "points": 208,
+        "reads": 2,
+        "pixel_bytes": 40,
+        "ranges": [
+          [
+            0,
+            8
+          ],
+          [
+            16,
+            16
+          ]
+        ]
+      },
+      "SampleRow": {
+        "bytes_per_sample": 96,
+        "calls_per_sample": 2,
+        "elapsed_ns": [
+          10731003,
+          10776476,
+          11118134,
+          12512662,
+          11231960,
+          14876351,
+          12340113,
+          12389768,
+          12475757,
+          10403331,
+          14849520
+        ],
+        "peak_bytes": 916,
+        "median_us_per_sample": 48.204
+      },
+      "SampleAdaptive": {
+        "bytes_per_sample": 40,
+        "calls_per_sample": 4,
+        "elapsed_ns": [
+          12143428,
+          11904916,
+          12661957,
+          12267034,
+          13244151,
+          15033100,
+          17703935,
+          15617403,
+          13391101,
+          15655570,
+          17821461
+        ],
+        "peak_bytes": 1316,
+        "median_us_per_sample": 52.309
+      },
+      "SampleBalanced": {
+        "bytes_per_sample": 68,
+        "calls_per_sample": 3,
+        "elapsed_ns": [
+          13312257,
+          11923759,
+          12542147,
+          14264587,
+          13410631,
+          19001677,
+          13586240,
+          15768700,
+          12061035,
+          13380926,
+          14107696
+        ],
+        "peak_bytes": 1360,
+        "median_us_per_sample": 52.385
+      }
+    },
+    {
+      "columns": [
+        0,
+        10,
+        20
+      ],
+      "plan": {
+        "points": 216,
+        "reads": 3,
+        "pixel_bytes": 12,
+        "ranges": [
+          [
+            0,
+            0
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            20,
+            20
+          ]
+        ]
+      },
+      "SampleRow": {
+        "bytes_per_sample": 112,
+        "calls_per_sample": 2,
+        "elapsed_ns": [
+          10952225,
+          12382937,
+          11016417,
+          11218190,
+          11096206,
+          13244741,
+          12185932,
+          10611839,
+          11531960,
+          11245380,
+          12233604
+        ],
+        "peak_bytes": 932,
+        "median_us_per_sample": 43.927
+      },
+      "SampleAdaptive": {
+        "bytes_per_sample": 40,
+        "calls_per_sample": 4,
+        "elapsed_ns": [
+          22988927,
+          12403218,
+          14397011,
+          12178802,
+          13821197,
+          12443959,
+          14179870,
+          12743880,
+          16300818,
+          13578462,
+          15470603
+        ],
+        "peak_bytes": 1316,
+        "median_us_per_sample": 53.989
+      },
+      "SampleBalanced": {
+        "bytes_per_sample": 40,
+        "calls_per_sample": 4,
+        "elapsed_ns": [
+          13460776,
+          13004811,
+          16205165,
+          12564510,
+          12971321,
+          13311631,
+          15426116,
+          12367795,
+          15698365,
+          14240156,
+          14040746
+        ],
+        "peak_bytes": 1316,
+        "median_us_per_sample": 52.581
+      }
+    },
+    {
+      "columns": [
+        0,
+        9,
+        262143
+      ],
+      "plan": {
+        "points": 216,
+        "reads": 2,
+        "pixel_bytes": 44,
+        "ranges": [
+          [
+            0,
+            9
+          ],
+          [
+            262143,
+            262143
+          ]
+        ]
+      },
+      "SampleRow": {
+        "bytes_per_sample": 1048604,
+        "calls_per_sample": 2,
+        "elapsed_ns": [
+          20029336,
+          19929445,
+          19963637,
+          20422926,
+          30319156,
+          20668905,
+          21949973,
+          21290398,
+          22817521,
+          32421217,
+          22190640
+        ],
+        "peak_bytes": 1049424,
+        "median_us_per_sample": 83.166
+      },
+      "SampleAdaptive": {
+        "bytes_per_sample": 40,
+        "calls_per_sample": 4,
+        "elapsed_ns": [
+          14717402,
+          12493934,
+          13411036,
+          13393234,
+          13220816,
+          18624757,
+          13727667,
+          13368467,
+          14059574,
+          12367304,
+          14175028
+        ],
+        "peak_bytes": 1316,
+        "median_us_per_sample": 52.387
+      },
+      "SampleBalanced": {
+        "bytes_per_sample": 72,
+        "calls_per_sample": 3,
+        "elapsed_ns": [
+          17750300,
+          12324165,
+          12585552,
+          13785853,
+          15133065,
+          14863761,
+          27470295,
+          12688140,
+          13742849,
+          12996673,
+          15868640
+        ],
+        "peak_bytes": 1364,
+        "median_us_per_sample": 53.851
+      }
+    },
+    {
+      "columns": [
+        262143,
+        0,
+        131072
+      ],
+      "plan": {
+        "points": 216,
+        "reads": 3,
+        "pixel_bytes": 12,
+        "ranges": [
+          [
+            0,
+            0
+          ],
+          [
+            131072,
+            131072
+          ],
+          [
+            262143,
+            262143
+          ]
+        ]
+      },
+      "SampleRow": {
+        "bytes_per_sample": 1048604,
+        "calls_per_sample": 2,
+        "elapsed_ns": [
+          29180602,
+          26614410,
+          21020148,
+          23262539,
+          23094316,
+          28962971,
+          19696556,
+          22259774,
+          20573172,
+          20431119,
+          21028810
+        ],
+        "peak_bytes": 1049424,
+        "median_us_per_sample": 86.952
+      },
+      "SampleAdaptive": {
+        "bytes_per_sample": 40,
+        "calls_per_sample": 4,
+        "elapsed_ns": [
+          21604630,
+          13785899,
+          15072394,
+          14040447,
+          17255567,
+          13018387,
+          13688428,
+          16800498,
+          13794491,
+          12017569,
+          13979334
+        ],
+        "peak_bytes": 1316,
+        "median_us_per_sample": 54.607
+      },
+      "SampleBalanced": {
+        "bytes_per_sample": 40,
+        "calls_per_sample": 4,
+        "elapsed_ns": [
+          13746314,
+          12923589,
+          14052373,
+          14502058,
+          14666185,
+          12925212,
+          15783242,
+          13759624,
+          15703012,
+          13445253,
+          12808116
+        ],
+        "peak_bytes": 1316,
+        "median_us_per_sample": 53.749
+      }
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "system": "Linux",
+  "machine": "x86_64",
+  "runtime": "Sunless 0.4.10 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 / SLB1 + SLB2 + SLB3 + SLB4",
+  "rounds": 31,
+  "warmup": 3,
+  "scope": "wall clock including process launch, module verification, I/O and JSON output",
+  "cases": [
+    {
+      "width": 3,
+      "height": 2,
+      "file_bytes": 52,
+      "results": {
+        "Sample": {
+          "peak_bytes": 348,
+          "slice_bytes": 0,
+          "views": 2,
+          "allocations": 23,
+          "releases": 23,
+          "live_bytes": 0,
+          "median_ms": 4.1211,
+          "quartiles_ms": [
+            3.8431,
+            4.1211,
+            4.7071
+          ]
+        },
+        "SampleOwned": {
+          "peak_bytes": 248,
+          "slice_bytes": 60,
+          "views": 1,
+          "allocations": 31,
+          "releases": 31,
+          "live_bytes": 0,
+          "median_ms": 4.044,
+          "quartiles_ms": [
+            3.6568,
+            4.044,
+            4.6347
+          ]
+        }
+      }
+    },
+    {
+      "width": 256,
+      "height": 256,
+      "file_bytes": 262172,
+      "results": {
+        "Sample": {
+          "peak_bytes": 262468,
+          "slice_bytes": 0,
+          "views": 2,
+          "allocations": 23,
+          "releases": 23,
+          "live_bytes": 0,
+          "median_ms": 3.8515,
+          "quartiles_ms": [
+            3.6159,
+            3.8515,
+            4.2524
+          ]
+        },
+        "SampleOwned": {
+          "peak_bytes": 524488,
+          "slice_bytes": 524300,
+          "views": 1,
+          "allocations": 31,
+          "releases": 31,
+          "live_bytes": 0,
+          "median_ms": 3.9813,
+          "quartiles_ms": [
+            3.6863,
+            3.9813,
+            4.319
+          ]
+        }
+      }
+    },
+    {
+      "width": 262137,
+      "height": 1,
+      "file_bytes": 1048576,
+      "results": {
+        "Sample": {
+          "peak_bytes": 1048872,
+          "slice_bytes": 0,
+          "views": 2,
+          "allocations": 23,
+          "releases": 23,
+          "live_bytes": 0,
+          "median_ms": 4.9022,
+          "quartiles_ms": [
+            4.4107,
+            4.9022,
+            5.6328
+          ]
+        },
+        "SampleOwned": {
+          "peak_bytes": 2097296,
+          "slice_bytes": 2097108,
+          "views": 1,
+          "allocations": 31,
+          "releases": 31,
+          "live_bytes": 0,
+          "median_ms": 5.4635,
+          "quartiles_ms": [
+            5.0298,
+            5.4635,
+            5.9258
+          ]
+        }
+      }
+    }
+  ]
+}

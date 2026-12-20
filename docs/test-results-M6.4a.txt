@@ -1,0 +1,657 @@
+Linux x86_64
+gcc (Debian 14.2.0-19) 14.2.0
+Python 3.12.16
+M6.4a · normál teljes sorozat, 502 teszt
+mkdir -p .tmp
+cc -std=c17 -Wall -Wextra -ffp-contract=off -Wpedantic -Werror -Icompiler -Iruntime -Itools/project -O2 -g compiler/lexer.c compiler/source.c tests/lexer_reference.c -o .tmp/lexer-ref -lcrypto
+mkdir -p .tmp
+cc -std=c17 -Wall -Wextra -ffp-contract=off -Wpedantic -Werror -Icompiler -Iruntime -Itools/project -O2 -g compiler/ast.c compiler/context.c compiler/data.c compiler/diagnostics.c compiler/emit.c compiler/generics.c compiler/lexer.c compiler/lower.c compiler/modules.c compiler/ownership.c compiler/parser.c compiler/records.c compiler/resolve.c compiler/scope.c compiler/source.c compiler/sourcemap.c compiler/stdlib.c compiler/types.c runtime/descriptors.c runtime/files.c runtime/module.c runtime/values.c runtime/verify.c runtime/vm.c tools/cli/main.c tools/project/project.c tests/read_faults.c -Wl,--wrap=read,--wrap=pread,--wrap=fstat,--wrap=realloc,--wrap=write -o .tmp/read-faults -lcrypto -lm
+python3 tests/direct_read.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.170s
+
+OK
+python3 tests/ranges.py
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.723s
+
+OK
+python3 tests/partial.py
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.982s
+
+OK
+python3 tests/rows.py
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 1.864s
+
+OK
+python3 tests/balanced.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 1.323s
+
+OK
+python3 tests/profile.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.158s
+
+OK
+python3 tests/compare_profiles.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 1.244s
+
+OK
+python3 tests/regress.py
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 1.167s
+
+OK
+python3 tests/diagnostics.py
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.907s
+
+OK
+python3 tests/trace.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.467s
+
+OK
+python3 tests/sourcemap.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.328s
+
+OK
+python3 tests/engine.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.594s
+
+OK
+python3 tests/entities.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.298s
+
+OK
+python3 tests/components.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.292s
+
+OK
+python3 tests/scheduler.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.980s
+
+OK
+python3 tests/replay.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 2.088s
+
+OK
+python3 tests/rollback.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 1.743s
+
+OK
+python3 tests/chain.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 2.421s
+
+OK
+python3 tests/rolling.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 1.507s
+
+OK
+python3 tests/step.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 3.611s
+
+OK
+python3 tests/test.py
+test_01_tree (__main__.Profile.test_01_tree) ... ok
+test_02_argument (__main__.Profile.test_02_argument) ... ok
+test_03_duplicate (__main__.Profile.test_03_duplicate) ... ok
+test_04_recover (__main__.Profile.test_04_recover) ... ok
+test_05_unicode (__main__.Profile.test_05_unicode) ... ok
+test_06_arity (__main__.Profile.test_06_arity) ... ok
+test_edit (__main__.Profile.test_edit) ... ok
+test_integer (__main__.Profile.test_integer) ... ok
+test_lex (__main__.Profile.test_lex) ... ok
+test_limits (__main__.Profile.test_limits) ... ok
+test_modes (__main__.Profile.test_modes) ... ok
+test_scope_and_order (__main__.Profile.test_scope_and_order) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.218s
+
+OK
+python3 tests/m2.py
+test_01_advance (__main__.Runtime.test_01_advance) ... ok
+test_02_lazy (__main__.Runtime.test_02_lazy) ... ok
+test_03_swap (__main__.Runtime.test_03_swap) ... ok
+test_04_failure (__main__.Runtime.test_04_failure) ... ok
+test_05_targets (__main__.Runtime.test_05_targets) ... ok
+test_06_for (__main__.Runtime.test_06_for) ... ok
+test_bad_modules (__main__.Runtime.test_bad_modules) ... ok
+test_branches (__main__.Runtime.test_branches) ... ok
+test_clock_g0 (__main__.Runtime.test_clock_g0) ... ok
+test_context (__main__.Runtime.test_context) ... ok
+test_generated_expressions (__main__.Runtime.test_generated_expressions) ... ok
+test_limits (__main__.Runtime.test_limits) ... ok
+test_math (__main__.Runtime.test_math) ... ok
+test_nested_calls (__main__.Runtime.test_nested_calls) ... ok
+test_portable_and_deterministic (__main__.Runtime.test_portable_and_deterministic) ... ok
+test_run_and_scope (__main__.Runtime.test_run_and_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.838s
+
+OK
+python3 tests/m3.py
+test_01_move (__main__.Data.test_01_move) ... ok
+test_02_borrow (__main__.Data.test_02_borrow) ... ok
+test_03_exhaustive (__main__.Data.test_03_exhaustive) ... ok
+test_compat (__main__.Data.test_compat) ... ok
+test_context (__main__.Data.test_context) ... ok
+test_discard_and_nested_result (__main__.Data.test_discard_and_nested_result) ... ok
+test_early_return_and_trap (__main__.Data.test_early_return_and_trap) ... ok
+test_integer_width (__main__.Data.test_integer_width) ... ok
+test_integrate (__main__.Data.test_integrate) ... ok
+test_loop_lifetime (__main__.Data.test_loop_lifetime) ... ok
+test_mixed_lifetime (__main__.Data.test_mixed_lifetime) ... ok
+test_move_merge (__main__.Data.test_move_merge) ... ok
+test_reals (__main__.Data.test_reals) ... ok
+test_record_errors (__main__.Data.test_record_errors) ... ok
+test_tag_match (__main__.Data.test_tag_match) ... ok
+test_text (__main__.Data.test_text) ... ok
+test_try (__main__.Data.test_try) ... ok
+test_with_nested (__main__.Data.test_with_nested) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.733s
+
+OK
+python3 tests/slb2.py
+test_bad_text (__main__.Modules.test_bad_text) ... ok
+test_bounds_and_checksum (__main__.Modules.test_bounds_and_checksum) ... ok
+test_branch_payloads (__main__.Modules.test_branch_payloads) ... ok
+test_descriptor_errors (__main__.Modules.test_descriptor_errors) ... ok
+test_determinism (__main__.Modules.test_determinism) ... ok
+test_isolated_all_entries (__main__.Modules.test_isolated_all_entries) ... ok
+test_move_from_empty_slot (__main__.Modules.test_move_from_empty_slot) ... ok
+test_native_f32_bits (__main__.Modules.test_native_f32_bits) ... ok
+test_slb1_exact (__main__.Modules.test_slb1_exact) ... ok
+test_source_deleted (__main__.Modules.test_source_deleted) ... ok
+test_tag_proof (__main__.Modules.test_tag_proof) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.402s
+
+OK
+python3 tests/modules.py
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 0.361s
+
+OK
+python3 tests/project.py
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.563s
+
+OK
+python3 tests/effects.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 0.385s
+
+OK
+python3 tests/files.py
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 0.531s
+
+OK
+python3 tests/bootstrap.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.506s
+
+OK
+LEXREF=.tmp/lexer-ref python3 tests/m6_lexer.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 31.965s
+
+OK
+python3 tests/m6_parser.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 17.082s
+
+OK
+python3 tests/m6_check.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 42.813s
+
+OK
+python3 tests/m6_emit.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 58.439s
+
+OK
+python3 tools/check_source_limits.py
+32768 3 SL-P001 SL-P001
+32769 3 SL-V001 SL-V001
+6 32769 SL-V001 SL-V001
+25000 24151 SL-P001 SL-P001
+25000 24152 SL-V001 SL-V001
+25000 24153 SL-V001 SL-V001
+python3 tests/bytes_ops.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 1.419s
+
+OK
+python3 tests/generics.py
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 0.682s
+
+OK
+python3 tests/records.py
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 0.764s
+
+OK
+python3 tests/variants.py
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.497s
+
+OK
+python3 tests/loading.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 1.300s
+
+OK
+python3 tests/texture.py
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 1.444s
+
+OK
+python3 tests/views.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 1.208s
+
+OK
+
+M6.4a · ASan + UBSan, ASAN_OPTIONS=detect_leaks=0, UBSAN_OPTIONS=halt_on_error=1
+A 497 meglévő teszt futása. A fejlesztés közben megváltozott Sunless forrásokra
+a 25 érintett M6.1–M6.3 tesztet a végleges állapottal is megismételtük.
+Az új öt M6.4a teszt külön folyamatban futott. Összesen 502 külön teszt.
+mkdir -p .tmp
+cc -std=c17 -Wall -Wextra -ffp-contract=off -Wpedantic -Werror -Icompiler -Iruntime -Itools/project -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie compiler/ast.c compiler/context.c compiler/data.c compiler/diagnostics.c compiler/emit.c compiler/generics.c compiler/lexer.c compiler/lower.c compiler/modules.c compiler/ownership.c compiler/parser.c compiler/records.c compiler/resolve.c compiler/scope.c compiler/source.c compiler/sourcemap.c compiler/stdlib.c compiler/types.c runtime/descriptors.c runtime/files.c runtime/module.c runtime/values.c runtime/verify.c runtime/vm.c tools/cli/main.c tools/project/project.c tests/read_faults.c -Wl,--wrap=read,--wrap=pread,--wrap=fstat,--wrap=realloc,--wrap=write -o .tmp/read-faults -lcrypto -lm
+cc -std=c17 -Wall -Wextra -ffp-contract=off -Wpedantic -Werror -Icompiler -Iruntime -Itools/project -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie compiler/ast.c compiler/context.c compiler/data.c compiler/diagnostics.c compiler/emit.c compiler/generics.c compiler/lexer.c compiler/lower.c compiler/modules.c compiler/ownership.c compiler/parser.c compiler/records.c compiler/resolve.c compiler/scope.c compiler/source.c compiler/sourcemap.c compiler/stdlib.c compiler/types.c runtime/descriptors.c runtime/files.c runtime/module.c runtime/values.c runtime/verify.c runtime/vm.c tools/cli/main.c tools/project/project.c -o sunless-san -lcrypto -lm
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/test.py
+test_01_tree (__main__.Profile.test_01_tree) ... ok
+test_02_argument (__main__.Profile.test_02_argument) ... ok
+test_03_duplicate (__main__.Profile.test_03_duplicate) ... ok
+test_04_recover (__main__.Profile.test_04_recover) ... ok
+test_05_unicode (__main__.Profile.test_05_unicode) ... ok
+test_06_arity (__main__.Profile.test_06_arity) ... ok
+test_edit (__main__.Profile.test_edit) ... ok
+test_integer (__main__.Profile.test_integer) ... ok
+test_lex (__main__.Profile.test_lex) ... ok
+test_limits (__main__.Profile.test_limits) ... ok
+test_modes (__main__.Profile.test_modes) ... ok
+test_scope_and_order (__main__.Profile.test_scope_and_order) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.642s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m2.py
+test_01_advance (__main__.Runtime.test_01_advance) ... ok
+test_02_lazy (__main__.Runtime.test_02_lazy) ... ok
+test_03_swap (__main__.Runtime.test_03_swap) ... ok
+test_04_failure (__main__.Runtime.test_04_failure) ... ok
+test_05_targets (__main__.Runtime.test_05_targets) ... ok
+test_06_for (__main__.Runtime.test_06_for) ... ok
+test_bad_modules (__main__.Runtime.test_bad_modules) ... ok
+test_branches (__main__.Runtime.test_branches) ... ok
+test_clock_g0 (__main__.Runtime.test_clock_g0) ... ok
+test_context (__main__.Runtime.test_context) ... ok
+test_generated_expressions (__main__.Runtime.test_generated_expressions) ... ok
+test_limits (__main__.Runtime.test_limits) ... ok
+test_math (__main__.Runtime.test_math) ... ok
+test_nested_calls (__main__.Runtime.test_nested_calls) ... ok
+test_portable_and_deterministic (__main__.Runtime.test_portable_and_deterministic) ... ok
+test_run_and_scope (__main__.Runtime.test_run_and_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 1.774s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m3.py
+test_01_move (__main__.Data.test_01_move) ... ok
+test_02_borrow (__main__.Data.test_02_borrow) ... ok
+test_03_exhaustive (__main__.Data.test_03_exhaustive) ... ok
+test_compat (__main__.Data.test_compat) ... ok
+test_context (__main__.Data.test_context) ... ok
+test_discard_and_nested_result (__main__.Data.test_discard_and_nested_result) ... ok
+test_early_return_and_trap (__main__.Data.test_early_return_and_trap) ... ok
+test_integer_width (__main__.Data.test_integer_width) ... ok
+test_integrate (__main__.Data.test_integrate) ... ok
+test_loop_lifetime (__main__.Data.test_loop_lifetime) ... ok
+test_mixed_lifetime (__main__.Data.test_mixed_lifetime) ... ok
+test_move_merge (__main__.Data.test_move_merge) ... ok
+test_reals (__main__.Data.test_reals) ... ok
+test_record_errors (__main__.Data.test_record_errors) ... ok
+test_tag_match (__main__.Data.test_tag_match) ... ok
+test_text (__main__.Data.test_text) ... ok
+test_try (__main__.Data.test_try) ... ok
+test_with_nested (__main__.Data.test_with_nested) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 1.424s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/slb2.py
+test_bad_text (__main__.Modules.test_bad_text) ... ok
+test_bounds_and_checksum (__main__.Modules.test_bounds_and_checksum) ... ok
+test_branch_payloads (__main__.Modules.test_branch_payloads) ... ok
+test_descriptor_errors (__main__.Modules.test_descriptor_errors) ... ok
+test_determinism (__main__.Modules.test_determinism) ... ok
+test_isolated_all_entries (__main__.Modules.test_isolated_all_entries) ... ok
+test_move_from_empty_slot (__main__.Modules.test_move_from_empty_slot) ... ok
+test_native_f32_bits (__main__.Modules.test_native_f32_bits) ... ok
+test_slb1_exact (__main__.Modules.test_slb1_exact) ... ok
+test_source_deleted (__main__.Modules.test_source_deleted) ... ok
+test_tag_proof (__main__.Modules.test_tag_proof) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.989s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/modules.py
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 0.603s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/project.py
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 1.181s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/effects.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 0.789s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/files.py
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 1.179s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/bootstrap.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 1.364s
+
+OK
+cc -std=c17 -Wall -Wextra -ffp-contract=off -Wpedantic -Werror -Icompiler -Iruntime -Itools/project -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie compiler/lexer.c compiler/source.c tests/lexer_reference.c -o .tmp/lexer-ref-san -lcrypto
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san LEXREF=.tmp/lexer-ref-san python3 tests/m6_lexer.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 63.525s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m6_parser.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 47.215s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m6_check.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 119.562s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tools/check_source_limits.py
+32768 3 SL-P001 SL-P001
+32769 3 SL-V001 SL-V001
+6 32769 SL-V001 SL-V001
+25000 24151 SL-P001 SL-P001
+25000 24152 SL-V001 SL-V001
+25000 24153 SL-V001 SL-V001
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/bytes_ops.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 3.239s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/generics.py
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 1.054s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/records.py
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 1.348s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/variants.py
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 1.127s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/loading.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 3.454s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/texture.py
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 3.550s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/views.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 2.801s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/direct_read.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.501s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/ranges.py
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 2.125s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/partial.py
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 2.291s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rows.py
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 4.324s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/balanced.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 2.932s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/profile.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.278s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/compare_profiles.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 1.482s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/regress.py
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 1.806s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/diagnostics.py
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 1.100s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/trace.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.609s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/sourcemap.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.658s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/engine.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 1.283s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/entities.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.615s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/components.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.602s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/scheduler.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 1.993s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/replay.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 4.374s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rollback.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 3.710s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/chain.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 5.168s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rolling.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 4.037s
+
+OK
+UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/step.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 9.301s
+
+OK
+
+A 25 megismételt teszt a végleges forrásokkal
++ cc -std=c17 -Wall -Wextra -ffp-contract=off -Wpedantic -Werror -Icompiler -Iruntime -Itools/project -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie compiler/lexer.c compiler/source.c tests/lexer_reference.c -o .tmp/lexer-ref-san -lcrypto
++ UBSAN_OPTIONS=halt_on_error=1
++ SUNLESS=./sunless-san
++ LEXREF=.tmp/lexer-ref-san
++ python3 tests/m6_lexer.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 67.098s
+
+OK
++ UBSAN_OPTIONS=halt_on_error=1
++ SUNLESS=./sunless-san
++ python3 tests/m6_parser.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 46.627s
+
+OK
++ UBSAN_OPTIONS=halt_on_error=1
++ SUNLESS=./sunless-san
++ python3 tests/m6_check.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 119.361s
+
+OK
+
+ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m6_emit.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 245.007s
+
+OK
+
+A négy normál és sanitizeres M6-jegyzőkönyv páronként bájtra azonos.
+SHA-256 (m6-emit.json és m6-emit-san.json) = 574e0f333186e09684c0569ed772f826078e6c98bd5bac4a6b0e0566d1a0c05f
