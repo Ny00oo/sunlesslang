@@ -1,0 +1,96 @@
+#include "sun.h"
+
+// Compile the same immutable module sources as ordinary dependencies.
+// Host declarations are accepted only from embedded adapters.
+const char *standard_source(const char *name){
+    if(!strcmp(name,"std.view")) return
+        "module std.view\n"
+        "pub op Open in [offset:U64 count:U64] read [buffer:Bytes] edit [] fx [] out Option<ByteView> intrinsic end\n"
+        "pub op Sub in [offset:U64 count:U64] read [buffer:ByteView] edit [] fx [] out Option<ByteView> intrinsic end\n"
+        "pub op At in [offset:U64] read [buffer:ByteView] edit [] fx [] out Option<U64> intrinsic end\n"
+        "pub op ReadU32LE in [offset:U64] read [buffer:ByteView] edit [] fx [] out Option<U64> intrinsic end\n"
+        "pub op ReadU32BE in [offset:U64] read [buffer:ByteView] edit [] fx [] out Option<U64> intrinsic end\n";
+    if(!strcmp(name,"std.bytes")) return
+        "module std.bytes\n"
+        "pub op At in [offset:U64] read [buffer:Bytes] edit [] fx [] out Option<U64> intrinsic end\n"
+        "pub op Slice in [offset:U64 count:U64] read [buffer:Bytes] edit [] fx [] out Option<Bytes> intrinsic end\n"
+        "pub op ReadU16LE in [offset:U64] read [buffer:Bytes] edit [] fx [] out Option<U64> intrinsic end\n"
+        "pub op ReadU16BE in [offset:U64] read [buffer:Bytes] edit [] fx [] out Option<U64> intrinsic end\n"
+        "pub op ReadU32LE in [offset:U64] read [buffer:Bytes] edit [] fx [] out Option<U64> intrinsic end\n"
+        "pub op ReadU32BE in [offset:U64] read [buffer:Bytes] edit [] fx [] out Option<U64> intrinsic end\n"
+        "pub op ReadU64LE in [offset:U64] read [buffer:Bytes] edit [] fx [] out Option<U64> intrinsic end\n"
+        "pub op ReadU64BE in [offset:U64] read [buffer:Bytes] edit [] fx [] out Option<U64> intrinsic end\n";
+    if(!strcmp(name,"std.file")) return
+        "module std.file\n"
+        "pub proc Open in [path:Text] read [] edit [] fx [fs.read] out Result<FileReader,IoError> host end\n"
+        "pub proc Size in [] read [file:FileReader] edit [] fx [fs.read] out Result<U64,IoError> host end\n"
+        "pub proc ReadAt in [offset:U64 count:U64] read [file:FileReader] edit [] fx [fs.read] out Result<Bytes,IoError> host end\n";
+    if(!strcmp(name,"std.fs")) return
+        "module std.fs\n"
+        "pub proc ReadAll in [path:Text limit:U64] read [] edit [] fx [fs.read]\n"
+        "  out Result<Bytes,IoError> host end\n"
+        "pub proc ReadRange in [path:Text offset:U64 count:U64] read [] edit [] fx [fs.read]\n"
+        "  out Result<Bytes,IoError> host end\n"
+        "pub proc WriteAll in [path:Text data:Bytes] read [] edit [] fx [fs.write] out Result<Unit,IoError> host end\n";
+    if(!strcmp(name,"std.console")) return
+        "module std.console\n"
+        "pub proc Write in [message:Text] read [] edit [] fx [console.write]\n"
+        "  out Result<Unit,IoError> host end\n";
+    if(!strcmp(name,"std.text")) return
+        "module std.text\n"
+        "pub op ByteLength in [] read [s:Text] edit [] fx [] out U64 give (byteLength s) end\n"
+        "pub op IsEmpty in [] read [s:Text] edit [] fx [] out Bool give (eq s \"\") end\n"
+        "pub op Equal in [] read [a:Text b:Text] edit [] fx [] out Bool give (eq a b) end\n";
+    return NULL;
+}
+Type io_error_type(void){
+    static Type t;
+    if(t) return t;
+    if(ntypes==MAXTYPE) return Bad;
+    t=(Type)ntypes++;
+    Data *d=data+t;
+    d->record=d->copy=true;
+    d->count=d->depth=1;
+    strcpy(d->name,"IoError");
+    Arm *a=d->arms;
+    a->count=1;
+    strcpy(a->field[0],"code");
+    a->types[0]=Int;
+    return t;
+}
+
+Type reader_type(void){
+    static Type t;
+    if(t) return t;
+    if(ntypes==MAXTYPE) return Bad;
+    t=(Type)ntypes++;
+    data[t].reader=true;
+    strcpy(data[t].name,"FileReader");
+    return t;
+}
+Type view_type(void){
+    static Type t;
+    if(t) return t;
+    if(ntypes==MAXTYPE) return Bad;
+    t=(Type)ntypes++;
+    data[t].view=true;
+    strcpy(data[t].name,"ByteView");
+    return t;
+}
+Type bytes_type(void){
+    static Type t;
+    if(t) return t;
+    if(ntypes==MAXTYPE) return Bad;
+    t=(Type)ntypes++;
+    data[t].binary=true;
+    strcpy(data[t].name,"Bytes");
+    return t;
+}
+const char *effect_list(unsigned fx){
+    static const char *names[]={
+        "", "\"console.write\"", "\"fs.read\"", "\"console.write\",\"fs.read\"",
+        "\"fs.write\"", "\"console.write\",\"fs.write\"", "\"fs.read\",\"fs.write\"",
+        "\"console.write\",\"fs.read\",\"fs.write\""
+    };
+    return names[fx];
+}

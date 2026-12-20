@@ -1,0 +1,41 @@
+// Included by sun.h after the common AST declarations.
+enum { MAXTYPE=128, SYMBOL_END=256, MEMBERS=16, LABEL=96 };
+typedef struct {
+    char name[LABEL];
+    int count;
+    char field[MEMBERS][LABEL];
+    Type types[MEMBERS];
+} Arm;
+typedef struct {
+    char name[LABEL];
+    int count,depth,parameter;
+    unsigned rules;
+    int family;
+    Type element;
+    Type arguments[TYPE_ARGS];
+    bool record,copy,result,binary,view,reader,exported;
+    Arm arms[MEMBERS];
+} Data;
+typedef struct {int name,first,count,body,next,index;} Branch;
+typedef struct { Op formals; Data layout; } TypeTemplate;
+extern TypeTemplate type_templates[MAXTYPE];
+extern int type_template_count;
+int find_type_template(int token);
+bool valid_arguments(Op *def,Expr *call);
+Type type_instance(int family,Expr *use);
+void type_parameters_json(const Op *definition);
+void type_graph_json(bool record);
+extern Data data[SYMBOL_END];
+extern int ntypes;
+extern Branch branches[LIMIT+2];
+extern bool extended;
+bool copyable(Type t);
+bool floating(Type t);
+bool label(int token,char *dest);
+int arm_index(Type t,int token);
+Type named(int token);
+Type list_type(Type element);
+Type generic(bool result,Type a,Type b);
+Type infer3(Op *o,int id,Type want);
+void ownership(Op *o);
+bool valid_utf8(const char *s);
