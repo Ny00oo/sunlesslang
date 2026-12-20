@@ -1,0 +1,42 @@
+module World
+use Motion as M
+
+pub record Clocks [simulation:F32 ui:F32] end
+pub record State [first:M.Body second:M.Body clocks:Clocks] end
+
+pub op Time
+  in [c:Clocks paused:Bool dt:F32] read [] edit [] fx [] out Clocks
+  give (make Clocks [
+    simulation := (if paused (get c simulation) (add (get c simulation) dt))
+    ui := (add (get c ui) dt)
+  ])
+end
+
+op Valid
+  in [w:State] read [] edit [] fx [] out Bool
+  let c:Clocks := (get w clocks)
+  give (and (and (M.Valid (get w first)) (M.Valid (get w second)))
+            (and (M.Finite (get c simulation)) (M.Finite (get c ui))))
+end
+
+system Advance
+  in [paused:Bool dt:F32] read [] edit [w:State] fx []
+  next [w := (make State [
+    first := (if paused (get w first) (M.Integrate (get w first) dt))
+    second := (if paused (get w second) (M.Integrate (get w second) dt))
+    clocks := (Time (get w clocks) paused dt)
+  ])]
+end
+
+# Commit only when every component and both clocks are finite.
+pub proc Step
+  in [paused:Bool dt:F32] read [] edit [world:State] fx [] out Bool
+  do
+    when (or (lt dt 0.0) (not (M.Finite dt))) do return false end
+    when (not (Valid world)) do return false end
+    var pending:State := world
+    run done:Unit := (Advance [paused dt] [] [pending])
+    when (not (Valid pending)) do return false end
+    set world := pending
+  give true
+end

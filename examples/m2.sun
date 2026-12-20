@@ -1,0 +1,34 @@
+module Simulation
+
+pub system Tick
+  in [paused:Bool dt:I32]
+  read [velocity:I32]
+  edit [x:I32 ui:I32]
+  fx []
+  next [
+    x := (if paused x (add x (mul velocity dt)))
+    ui := (add ui dt)
+  ]
+end
+
+pub system Swap
+  in [] read [] edit [x:I32 y:I32] fx []
+  next [y := x x := y]
+end
+
+pub proc SumBelow
+  in [limit:I32] read [] edit [] fx []
+  out I32
+  do
+    var total:I32 := 0
+    for i from 0 until limit do
+      set total := (add total i)
+    end
+  give total
+end
+
+pub op Factorial
+  in [n:I32] read [] edit [] fx []
+  out I32
+  give (if (le n 1) 1 (mul n (Factorial (sub n 1))))
+end

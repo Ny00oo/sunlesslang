@@ -1,0 +1,6 @@
+format 1
+name MotionDemo
+kind app
+edition 0.4
+source .
+module App

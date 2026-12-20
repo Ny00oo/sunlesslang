@@ -1,0 +1,190 @@
+module Components
+use Entity as E
+use Motion as M
+
+pub record Positions [first:Option<M.Position> second:Option<M.Position>] end
+pub record Velocities [first:Option<M.Velocity> second:Option<M.Velocity>] end
+pub record Scene [registry:E.Store positions:Positions velocities:Velocities] end
+
+pub op Empty
+  in [] read [] edit [] fx [] out Scene
+  give (make Scene [
+    registry := (E.Empty)
+    positions := (make Positions [first := (tag Option<M.Position> None) second := (tag Option<M.Position> None)])
+    velocities := (make Velocities [first := (tag Option<M.Velocity> None) second := (tag Option<M.Velocity> None)])
+  ])
+end
+
+pub proc Create
+  in [] read [] edit [scene:Scene] fx [] out Option<E.Id>
+  do
+    var store:E.Store := (get scene registry)
+    run created:Option<E.Id> := (E.Reserve [] [] [store])
+    set scene := (with scene [registry := store])
+  give created
+end
+
+pub op Alive
+  in [id:E.Id scene:Scene] read [] edit [] fx [] out Bool
+  give (E.Active id (get scene registry))
+end
+
+pub op GetPosition
+  in [id:E.Id scene:Scene] read [] edit [] fx [] out Option<M.Position>
+  let cells:Positions := (get scene positions)
+  give (if (Alive id scene)
+    (if (eq (get id index) 0) (get cells first) (get cells second))
+    (tag Option<M.Position> None))
+end
+
+op PutPosition
+  in [id:E.Id item:Option<M.Position> scene:Scene] read [] edit [] fx [] out Scene
+  let cells:Positions := (get scene positions)
+  give (with scene [positions := (if (eq (get id index) 0)
+    (with cells [first := item]) (with cells [second := item]))])
+end
+
+pub proc AttachPosition
+  in [id:E.Id item:M.Position] read [] edit [scene:Scene] fx [] out Bool
+  do
+    when (not (Alive id scene)) do return false end
+    when (not (and (M.Finite (get item x)) (M.Finite (get item y)))) do return false end
+    when (ne (GetPosition id scene) (tag Option<M.Position> None)) do return false end
+    set scene := (PutPosition id (tag Option<M.Position> Some item) scene)
+  give true
+end
+
+pub proc DetachPosition
+  in [id:E.Id] read [] edit [scene:Scene] fx [] out Bool
+  do
+    when (eq (GetPosition id scene) (tag Option<M.Position> None)) do return false end
+    set scene := (PutPosition id (tag Option<M.Position> None) scene)
+  give true
+end
+
+pub op GetVelocity
+  in [id:E.Id scene:Scene] read [] edit [] fx [] out Option<M.Velocity>
+  let cells:Velocities := (get scene velocities)
+  give (if (Alive id scene)
+    (if (eq (get id index) 0) (get cells first) (get cells second))
+    (tag Option<M.Velocity> None))
+end
+
+op PutVelocity
+  in [id:E.Id item:Option<M.Velocity> scene:Scene] read [] edit [] fx [] out Scene
+  let cells:Velocities := (get scene velocities)
+  give (with scene [velocities := (if (eq (get id index) 0)
+    (with cells [first := item]) (with cells [second := item]))])
+end
+
+pub proc AttachVelocity
+  in [id:E.Id item:M.Velocity] read [] edit [scene:Scene] fx [] out Bool
+  do
+    when (not (Alive id scene)) do return false end
+    when (not (and (M.Finite (get item x)) (M.Finite (get item y)))) do return false end
+    when (ne (GetVelocity id scene) (tag Option<M.Velocity> None)) do return false end
+    set scene := (PutVelocity id (tag Option<M.Velocity> Some item) scene)
+  give true
+end
+
+pub proc DetachVelocity
+  in [id:E.Id] read [] edit [scene:Scene] fx [] out Bool
+  do
+    when (eq (GetVelocity id scene) (tag Option<M.Velocity> None)) do return false end
+    set scene := (PutVelocity id (tag Option<M.Velocity> None) scene)
+  give true
+end
+
+pub proc Destroy
+  in [id:E.Id] read [] edit [scene:Scene] fx [] out Bool
+  do
+    var store:E.Store := (get scene registry)
+    run removed:Bool := (E.Destroy [id] [] [store])
+    when (not removed) do return false end
+    let cleared:Scene := (PutPosition id (tag Option<M.Position> None) scene)
+    let clean:Scene := (PutVelocity id (tag Option<M.Velocity> None) cleared)
+    set scene := (with clean [registry := store])
+  give true
+end
+
+# Materialize a body only for rows matching both columns.
+op Move
+  in [i:I32 dt:F32 scene:Scene] read [] edit [] fx [] out Scene
+  let id:E.Id := (make E.Id [index := i generation := (E.Generation i (get scene registry))])
+  give (match (GetPosition id scene)
+    [None [] scene]
+    [Some [p] (match (GetVelocity id scene)
+      [None [] scene]
+      [Some [v] (PutPosition id (tag Option<M.Position> Some
+        (get (M.Integrate (make M.Body [p := p v := v]) dt) p)) scene)])])
+end
+
+op Valid
+  in [item:Option<M.Position>] read [] edit [] fx [] out Bool
+  give (match item [None [] true]
+    [Some [p] (and (M.Finite (get p x)) (M.Finite (get p y)))])
+end
+
+pub proc Step
+  in [paused:Bool dt:F32] read [] edit [scene:Scene] fx [] out Bool
+  do
+    var store:E.Store := (get scene registry)
+    run ok:Bool := (E.Step [paused dt] [] [store])
+    when (not ok) do return false end
+    let moved:Scene := (if paused scene (Move 1 dt (Move 0 dt scene)))
+    let positions:Positions := (get moved positions)
+    when (not (and (Valid (get positions first)) (Valid (get positions second)))) do
+      return false
+    end
+    set scene := (with moved [registry := store])
+  give true
+end
+
+# Scheduler kernels touch only their declared component columns.
+op Offset
+  in [i:I32 dt:F32 scene:Scene] read [] edit [] fx [] out Scene
+  let id:E.Id := (make E.Id [index := i generation := (E.Generation i (get scene registry))])
+  give (match (GetPosition id scene)
+    [None [] scene]
+    [Some [p] (PutPosition id (tag Option<M.Position> Some
+      (with p [x := (add (get p x) dt)])) scene)])
+end
+
+op Accelerate
+  in [i:I32 dt:F32 scene:Scene] read [] edit [] fx [] out Scene
+  let id:E.Id := (make E.Id [index := i generation := (E.Generation i (get scene registry))])
+  give (match (GetVelocity id scene)
+    [None [] scene]
+    [Some [v] (PutVelocity id (tag Option<M.Velocity> Some
+      (with v [x := (add (get v x) (mul 2.0 dt))])) scene)])
+end
+
+op ValidVelocity
+  in [item:Option<M.Velocity>] read [] edit [] fx [] out Bool
+  give (match item [None [] true]
+    [Some [v] (and (M.Finite (get v x)) (M.Finite (get v y)))])
+end
+
+pub proc Apply
+  in [kind:I32 dt:F32] read [] edit [scene:Scene] fx [] out Bool
+  do
+    when (or (lt dt 0.0) (not (M.Finite dt))) do return false end
+    when (or (eq kind 1) (eq kind 3)) do
+      let moved:Scene := (if (eq kind 1) (Move 1 dt (Move 0 dt scene))
+        (Offset 1 dt (Offset 0 dt scene)))
+      let positions:Positions := (get moved positions)
+      when (not (and (Valid (get positions first)) (Valid (get positions second)))) do
+        return false
+      end
+      set scene := moved
+      return true
+    end
+    when (not (or (eq kind 2) (eq kind 4))) do return false end
+    let changed:Scene := (if (eq kind 2) (Accelerate 1 dt (Accelerate 0 dt scene)) scene)
+    let velocities:Velocities := (get changed velocities)
+    when (not (and (ValidVelocity (get velocities first)) (ValidVelocity (get velocities second)))) do
+      return false
+    end
+    when (eq kind 2) do set scene := changed end
+  give true
+end

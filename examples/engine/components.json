@@ -1,0 +1,93 @@
+{
+  "schema": "sunless.regression.v1",
+  "limits": {
+    "files.direct_bytes": {
+      "max": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "empty",
+      "entry": "Filter",
+      "args": [
+        "false",
+        "false",
+        "false",
+        "0.5"
+      ],
+      "stdout": "{\"id\":{\"index\":0,\"generation\":1},\"accepted\":true,\"position\":{\"tag\":\"None\",\"values\":[]},\"velocity\":{\"tag\":\"None\",\"values\":[]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}}\n"
+    },
+    {
+      "id": "position",
+      "entry": "Filter",
+      "args": [
+        "true",
+        "false",
+        "false",
+        "0.5"
+      ],
+      "stdout": "{\"id\":{\"index\":0,\"generation\":1},\"accepted\":true,\"position\":{\"tag\":\"Some\",\"values\":[{\"x\":10,\"y\":2}]},\"velocity\":{\"tag\":\"None\",\"values\":[]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}}\n"
+    },
+    {
+      "id": "velocity",
+      "entry": "Filter",
+      "args": [
+        "false",
+        "true",
+        "false",
+        "0.5"
+      ],
+      "stdout": "{\"id\":{\"index\":0,\"generation\":1},\"accepted\":true,\"position\":{\"tag\":\"None\",\"values\":[]},\"velocity\":{\"tag\":\"Some\",\"values\":[{\"x\":4,\"y\":-2}]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}}\n"
+    },
+    {
+      "id": "complete",
+      "entry": "Filter",
+      "args": [
+        "true",
+        "true",
+        "false",
+        "0.5"
+      ],
+      "stdout": "{\"id\":{\"index\":0,\"generation\":1},\"accepted\":true,\"position\":{\"tag\":\"Some\",\"values\":[{\"x\":12,\"y\":1}]},\"velocity\":{\"tag\":\"Some\",\"values\":[{\"x\":4,\"y\":-2}]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}}\n"
+    },
+    {
+      "id": "paused",
+      "entry": "Filter",
+      "args": [
+        "true",
+        "true",
+        "true",
+        "0.5"
+      ],
+      "stdout": "{\"id\":{\"index\":0,\"generation\":1},\"accepted\":true,\"position\":{\"tag\":\"Some\",\"values\":[{\"x\":10,\"y\":2}]},\"velocity\":{\"tag\":\"Some\",\"values\":[{\"x\":4,\"y\":-2}]},\"clocks\":{\"simulation\":0,\"ui\":0.5}}\n"
+    },
+    {
+      "id": "negative",
+      "entry": "Filter",
+      "args": [
+        "true",
+        "true",
+        "false",
+        "-1"
+      ],
+      "stdout": "{\"id\":{\"index\":0,\"generation\":1},\"accepted\":false,\"position\":{\"tag\":\"Some\",\"values\":[{\"x\":10,\"y\":2}]},\"velocity\":{\"tag\":\"Some\",\"values\":[{\"x\":4,\"y\":-2}]},\"clocks\":{\"simulation\":0,\"ui\":0}}\n"
+    },
+    {
+      "id": "zero",
+      "entry": "Filter",
+      "args": [
+        "true",
+        "true",
+        "false",
+        "0"
+      ],
+      "stdout": "{\"id\":{\"index\":0,\"generation\":1},\"accepted\":true,\"position\":{\"tag\":\"Some\",\"values\":[{\"x\":10,\"y\":2}]},\"velocity\":{\"tag\":\"Some\",\"values\":[{\"x\":4,\"y\":-2}]},\"clocks\":{\"simulation\":0,\"ui\":0}}\n"
+    },
+    {
+      "id": "reuse",
+      "entry": "Reuse",
+      "args": [],
+      "stdout": "{\"old\":{\"index\":0,\"generation\":1},\"current\":{\"index\":0,\"generation\":2},\"deleted\":true,\"staleWrite\":false,\"staleDelete\":false,\"position\":{\"tag\":\"None\",\"values\":[]},\"velocity\":{\"tag\":\"None\",\"values\":[]},\"alive\":true}\n"
+    }
+  ]
+}

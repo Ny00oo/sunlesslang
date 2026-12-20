@@ -1,0 +1,3 @@
+module Engine.Types
+pub record Position [x:F32 y:F32 z:F32] end
+pub record Velocity [x:F32 y:F32 z:F32] end

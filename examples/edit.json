@@ -1,0 +1,10 @@
+{
+  "snapshotId": "e4e24aa7b670584c11bdf135d6bb4dec25652b984a733801e6b38b02703e6493",
+  "operation": "Advance",
+  "path": [
+    1,
+    0
+  ],
+  "expectedHash": "4c94485e0c21ae6c41ce1dfe7b6bfaceea5ab68e40a2476f50208e526f506080",
+  "replacement": "(mul v 2)"
+}

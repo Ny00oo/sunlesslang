@@ -1,0 +1,178 @@
+module Rows
+use std.file as F
+use Partial as P
+use Texture as T
+use Loading as L
+
+pub variant Request [Full [] Span [start:U64 count:U64] Between [lo:U64 hi:U64]] end
+record Block [code:I32 offset:U64 byteCount:U64] end
+
+op Reject
+  in [code:I32] read [] edit [] fx [] out Block
+  give (make Block [code := code offset := 0 byteCount := 0])
+end
+
+# Width and height have already passed the SLAS size check in P.Inspect.
+op Interval
+  in [y:U64 w:U64 x:U64 n:U64] read [] edit [] fx [] out Block
+  give (if (gt x w) (Reject -15)
+    (if (gt n (sub w x)) (Reject -15)
+      (if (gt n 2097152) (Reject -16)
+        (make Block [
+          code := 0
+          offset := (add 28 (mul 4 (add (mul y w) x)))
+          byteCount := (mul n 4)
+        ]))))
+end
+
+op Locate
+  in [y:U64 w:U64 request:Request] read [] edit [] fx [] out Block
+  give (match request
+    [Full [] (Interval y w 0 w)]
+    [Span [x n] (Interval y w x n)]
+    [Between [lo hi] (if (or (gt lo hi) (ge hi w)) (Reject -15)
+      (Interval y w lo (add (sub hi lo) 1)))])
+end
+
+op Plan
+  in [y:U64 request:Request meta:L.State<P.Info>] read [] edit [] fx [] out Block
+  give (match meta
+    [Failed [n] (Reject n)]
+    [Pending [] (Reject 1)]
+    [Ready [info] (if (ge y (get info height)) (Reject -15)
+      (Locate y (get info width) request))])
+end
+
+proc Fetch
+  in [path:Text y:U64 request:Request] read [] edit [] fx [fs.read] out Result<L.State<Bytes>,IoError>
+  do
+    try file:FileReader := (F.Open [(take path)] [] [])
+    try meta:L.State<P.Info> := (P.Inspect [] [file] [])
+    let block:Block := (Plan y request meta)
+    when (eq (get block code) 1) do
+      return (tag Result<L.State<Bytes>,IoError> Ok (tag L.State<Bytes> Pending))
+    end
+    when (ne (get block code) 0) do
+      return (tag Result<L.State<Bytes>,IoError> Ok (tag L.State<Bytes> Failed (get block code)))
+    end
+    try pixels:Bytes := (F.ReadAt [(get block offset) (get block byteCount)] [file] [])
+  give (tag Result<L.State<Bytes>,IoError> Ok (tag L.State<Bytes> Ready (take pixels)))
+end
+
+pub proc Read
+  in [path:Text y:U64 request:Request] read [] edit [] fx [fs.read] out L.State<Bytes>
+  do
+    run r:Result<L.State<Bytes>,IoError> := (Fetch [(take path) y request] [] [])
+  give (match (take r)
+    [Ok [state] (take state)]
+    [Err [io] (tag L.State<Bytes> Failed (get io code))])
+end
+
+pub proc Sample
+  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>
+  do
+    let lo:U64 := (min a (min b c))
+    let hi:U64 := (max a (max b c))
+    run row:L.State<Bytes> := (Read [(take path) y (tag Request Between lo hi)] [] [])
+  give (match (take row)
+    [Pending [] (tag L.State<T.Triple> Pending)]
+    [Failed [n] (tag L.State<T.Triple> Failed n)]
+    [Ready [pixels] (T.SampleBuffer (sub a lo) (sub b lo) (sub c lo) pixels)])
+end
+
+record Order [lo:U64 mid:U64 hi:U64 a:U64 b:U64 c:U64] end
+
+op Pick
+  in [x:U64 order:Order low:T.Color middle:T.Color high:T.Color] read [] edit [] fx [] out T.Color
+  give (if (eq x (get order lo)) low (if (eq x (get order hi)) high middle))
+end
+
+op Arrange
+  in [order:Order left:L.State<T.Color> center:L.State<T.Color> right:L.State<T.Color>] read [] edit [] fx [] out L.State<T.Triple>
+  give (match left
+    [Pending [] (tag L.State<T.Triple> Pending)]
+    [Failed [n] (tag L.State<T.Triple> Failed n)]
+    [Ready [low] (match center
+      [Pending [] (tag L.State<T.Triple> Pending)]
+      [Failed [m] (tag L.State<T.Triple> Failed m)]
+      [Ready [middle] (match right
+        [Pending [] (tag L.State<T.Triple> Pending)]
+        [Failed [k] (tag L.State<T.Triple> Failed k)]
+        [Ready [high] (tag L.State<T.Triple> Ready (make T.Triple [
+          first := (Pick (get order a) order low middle high)
+          second := (Pick (get order b) order low middle high)
+          third := (Pick (get order c) order low middle high)
+        ]))])])])
+end
+
+# Only called for disconnected runs. At most one end can include the middle.
+proc Split
+  in [path:Text y:U64 order:Order joinLeft:Bool joinRight:Bool] read [] edit [] fx [fs.read] out Result<L.State<T.Triple>,IoError>
+  do
+    try file:FileReader := (F.Open [(take path)] [] [])
+    try meta:L.State<P.Info> := (P.Inspect [] [file] [])
+    let lo:U64 := (get order lo)
+    let mid:U64 := (get order mid)
+    let hi:U64 := (get order hi)
+    let last:Block := (Plan y (tag Request Span hi 1) meta)
+    when (eq (get last code) 1) do
+      return (tag Result<L.State<T.Triple>,IoError> Ok (tag L.State<T.Triple> Pending))
+    end
+    when (ne (get last code) 0) do
+      return (tag Result<L.State<T.Triple>,IoError> Ok (tag L.State<T.Triple> Failed (get last code)))
+    end
+    let base:U64 := (sub (get last offset) (mul hi 4))
+    let dl:U64 := (sub mid lo)
+    let dr:U64 := (sub hi mid)
+    let nl:U64 := (if joinLeft (add dl 1) 1)
+    let nr:U64 := (if joinRight (add dr 1) 1)
+    try left:Bytes := (F.ReadAt [(add base (mul lo 4)) (mul nl 4)] [file] [])
+    let low:L.State<T.Color> := (T.Pixel 0 0 nl 1 left)
+    try right:Bytes := (F.ReadAt [(sub (get last offset) (mul (sub nr 1) 4)) (mul nr 4)] [file] [])
+    let high:L.State<T.Color> := (T.Pixel (sub nr 1) 0 nr 1 right)
+    when (not (or joinLeft joinRight)) do
+      try center:Bytes := (F.ReadAt [(add base (mul mid 4)) 4] [file] [])
+      return (tag Result<L.State<T.Triple>,IoError> Ok (Arrange order low (T.Pixel 0 0 1 1 center) high))
+    end
+    let middle:L.State<T.Color> := (if joinLeft (T.Pixel dl 0 nl 1 left) (T.Pixel 0 0 nr 1 right))
+  give (tag Result<L.State<T.Triple>,IoError> Ok (Arrange order low middle high))
+end
+
+proc SelectRanges
+  in [path:Text y:U64 a:U64 b:U64 c:U64 balanced:Bool] read [] edit [] fx [fs.read] out L.State<T.Triple>
+  do
+    let lo:U64 := (min a (min b c))
+    let mid:U64 := (max (min a b) (min (max a b) c))
+    let hi:U64 := (max a (max b c))
+    # A skipped ReadAt pays for eight gap pixels at two points per byte.
+    # If both joins exceed the payload cap, keep the smaller gap (left on ties).
+    let dl:U64 := (sub mid lo)
+    let dr:U64 := (sub hi mid)
+    let limit:U64 := (if balanced 9 1)
+    let fits:Bool := (lt (sub hi lo) 16)
+    let joinLeft:Bool := (and (le dl limit) (or fits (le dl dr)))
+    let joinRight:Bool := (and (le dr limit) (or fits (lt dr dl)))
+    when (and joinLeft joinRight) do
+      run colors:L.State<T.Triple> := (Sample [(take path) y a b c] [] [])
+      return colors
+    end
+    let order:Order := (make Order [lo := lo mid := mid hi := hi a := a b := b c := c])
+    run result:Result<L.State<T.Triple>,IoError> := (Split [(take path) y order joinLeft joinRight] [] [])
+  give (match result
+    [Err [io] (tag L.State<T.Triple> Failed (get io code))]
+    [Ok [state] state])
+end
+
+pub proc Adaptive
+  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>
+  do
+    run colors:L.State<T.Triple> := (SelectRanges [(take path) y a b c false] [] [])
+  give colors
+end
+
+pub proc Balanced
+  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>
+  do
+    run colors:L.State<T.Triple> := (SelectRanges [(take path) y a b c true] [] [])
+  give colors
+end

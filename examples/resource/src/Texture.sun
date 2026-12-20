@@ -1,0 +1,156 @@
+module Texture
+use Asset as A
+use Loading as L
+use std.bytes as B
+use std.view as V
+use std.fs as Fs
+use Resource as R
+
+pub variant Texture [RGBA8 [id:U64 width:U64 height:U64 pixels:Bytes]] end
+pub record Color [r:U64 g:U64 b:U64 a:U64] end
+
+# 1 MiB less the 16-byte SLAS and 12-byte RGBA headers.
+op Fits
+  in [w:U64 h:U64] read [] edit [] fx [] out Bool
+  give (if (or (eq w 0) (eq h 0)) false (le w (div 262137 h)))
+end
+
+# Only called after checking the bytes needed for the read.
+op Unwrap
+  in [n:Option<U64>] read [] edit [] fx [] out U64
+  give (match n [Some [v] v] [None [] 0])
+end
+
+op Extract
+  in [id:U64 w:U64 h:U64] read [data:Bytes] edit [] fx [] out L.State<Texture>
+  let size:U64 := (mul (mul w h) 4)
+  give (if (ne (byteLength data) (add size 12)) (tag L.State<Texture> Failed -14)
+    (match (B.Slice 12 size data)
+      [Some [pixels] (tag L.State<Texture> Ready (tag Texture RGBA8 id w h (take pixels)))]
+      [None [] (tag L.State<Texture> Failed -14)]))
+end
+
+op CheckDimensions
+  in [magic:U64 w:U64 h:U64] read [] edit [] fx [] out I32
+  give (if (ne magic 1380401729) -12 (if (Fits w h) 0 -13))
+end
+
+op Header
+  in [id:U64] read [data:Bytes] edit [] fx [] out L.State<Texture>
+  let magic:U64 := (Unwrap (B.ReadU32BE 0 data))
+  let w:U64 := (Unwrap (B.ReadU32LE 4 data))
+  let h:U64 := (Unwrap (B.ReadU32LE 8 data))
+  let code:I32 := (CheckDimensions magic w h)
+  give (if (eq code 0) (Extract id w h data) (tag L.State<Texture> Failed code))
+end
+
+pub op Decode
+  in [state:L.State<A.Asset>] read [] edit [] fx [] out L.State<Texture>
+  give (match (take state)
+    [Pending [] (tag L.State<Texture> Pending)]
+    [Failed [code] (tag L.State<Texture> Failed code)]
+    [Ready [asset] (match (take asset)
+      [Blob [id kind data]
+        (if (ne kind 2) (tag L.State<Texture> Failed -10)
+          (if (lt (byteLength data) 12) (tag L.State<Texture> Failed -11)
+            (Header id data)))])])
+end
+
+pub proc Load
+  in [path:Text] read [] edit [] fx [fs.read] out L.State<Texture>
+  do
+    run state:L.State<A.Asset> := (A.Load [(take path)] [] [])
+  give (Decode (take state))
+end
+
+op Channels
+  in [offset:U64] read [pixels:ByteView] edit [] fx [] out Color
+  give (make Color [
+    r := (Unwrap (V.At offset pixels))
+    g := (Unwrap (V.At (add offset 1) pixels))
+    b := (Unwrap (V.At (add offset 2) pixels))
+    a := (Unwrap (V.At (add offset 3) pixels))
+  ])
+end
+
+# Callers can sample the same borrowed buffer repeatedly.
+op PixelView
+  in [x:U64 y:U64 w:U64 h:U64] read [pixels:ByteView] edit [] fx [] out L.State<Color>
+  give (if (not (Fits w h)) (tag L.State<Color> Failed -13)
+    (if (ne (byteLength pixels) (mul (mul w h) 4)) (tag L.State<Color> Failed -14)
+      (if (or (ge x w) (ge y h)) (tag L.State<Color> Failed -15)
+        (tag L.State<Color> Ready (Channels (mul (add (mul y w) x) 4) pixels)))))
+end
+
+pub op Pixel
+  in [x:U64 y:U64 w:U64 h:U64] read [pixels:Bytes] edit [] fx [] out L.State<Color>
+  give (match (V.Open 0 (byteLength pixels) pixels)
+    [Some [v] (PixelView x y w h v)]
+    [None [] (tag L.State<Color> Failed -14)])
+end
+
+pub op Sample
+  in [state:L.State<Texture> x:U64 y:U64] read [] edit [] fx [] out L.State<Color>
+  give (match (take state)
+    [Pending [] (tag L.State<Color> Pending)]
+    [Failed [code] (tag L.State<Color> Failed code)]
+    [Ready [tex] (match (take tex)
+      [RGBA8 [_ w h pixels] (Pixel x y w h pixels)])])
+end
+
+# This route samples directly from the file buffer.
+op ReadGrid
+  in [x:U64 y:U64] read [body:ByteView] edit [] fx [] out L.State<Color>
+  let magic:U64 := (Unwrap (V.ReadU32BE 0 body))
+  let w:U64 := (Unwrap (V.ReadU32LE 4 body))
+  let h:U64 := (Unwrap (V.ReadU32LE 8 body))
+  let code:I32 := (CheckDimensions magic w h)
+  give (if (ne code 0) (tag L.State<Color> Failed code)
+    (match (V.Sub 12 (sub (byteLength body) 12) body)
+      [Some [pixels] (PixelView x y w h pixels)]
+      [None [] (tag L.State<Color> Failed -14)]))
+end
+
+pub op SampleFile
+  in [x:U64 y:U64] read [data:Bytes] edit [] fx [] out L.State<Color>
+  give (match (R.Check data)
+    [Reject [code] (tag L.State<Color> Failed code)]
+    [Pass [_ kind size]
+      (if (ne kind 2) (tag L.State<Color> Failed -10)
+        (if (lt size 12) (tag L.State<Color> Failed -11)
+          (match (V.Open 16 size data)
+            [Some [body] (ReadGrid x y body)]
+            [None [] (tag L.State<Color> Failed -8)])))])
+end
+
+pub proc SamplePath
+  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out L.State<Color>
+  do
+    run r:Result<Bytes,IoError> := (Fs.ReadAll [(take path) 1048576] [] [])
+  give (match (take r)
+    [Err [io] (tag L.State<Color> Failed (get io code))]
+    [Ok [data] (SampleFile x y data)])
+end
+
+pub record Triple [first:Color second:Color third:Color] end
+
+# Indices are local to the borrowed row buffer. Avoid the full-image size cap.
+op SampleView
+  in [a:U64 b:U64 c:U64] read [pixels:ByteView] edit [] fx [] out L.State<Triple>
+  let size:U64 := (byteLength pixels)
+  let last:U64 := (max a (max b c))
+  give (if (ne (rem size 4) 0) (tag L.State<Triple> Failed -14)
+    (if (ge last (div size 4)) (tag L.State<Triple> Failed -15)
+      (tag L.State<Triple> Ready (make Triple [
+        first := (Channels (mul a 4) pixels)
+        second := (Channels (mul b 4) pixels)
+        third := (Channels (mul c 4) pixels)
+      ]))))
+end
+
+pub op SampleBuffer
+  in [a:U64 b:U64 c:U64] read [pixels:Bytes] edit [] fx [] out L.State<Triple>
+  give (match (V.Open 0 (byteLength pixels) pixels)
+    [Some [v] (SampleView a b c v)]
+    [None [] (tag L.State<Triple> Failed -14)])
+end

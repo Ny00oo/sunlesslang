@@ -1,0 +1,14 @@
+module App
+use Game as G
+use Engine.Types as T
+
+pub proc Main
+  in [] read [] edit [] fx []
+  out I32
+  do
+    let p:T.Position := (make T.Position [x := 10.0 y := 20.0 z := 30.0])
+    let v:T.Velocity := (make T.Velocity [x := 4.0 y := -2.0 z := 6.0])
+    run result:T.Position := (G.Step [0.5 p v] [] [])
+  give (if (and (eq (get result x) 12.0)
+                (and (eq (get result y) 19.0) (eq (get result z) 33.0))) 0 1)
+end

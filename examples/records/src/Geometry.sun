@@ -1,0 +1,22 @@
+module Geometry
+
+pub record Pair types [T] [left:T right:T] end
+
+pub record Vector3 types [T requires [Number]]
+  [x:T y:T z:T]
+end
+
+pub op Add types [T requires [Number]]
+  in [a:Vector3<T> b:Vector3<T>] read [] edit [] fx []
+  out Vector3<T>
+  give (make Vector3<T> [
+    x := (add (get a x) (get b x))
+    y := (add (get a y) (get b y))
+    z := (add (get a z) (get b z))
+  ])
+end
+
+pub op First types [T requires [Copy]]
+  in [p:Pair<T>] read [] edit [] fx [] out T
+  give (get p left)
+end

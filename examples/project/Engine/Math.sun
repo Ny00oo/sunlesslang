@@ -1,0 +1,10 @@
+module Engine.Math
+op Scale
+  in [v:F32 dt:F32] read [] edit [] fx []
+  out F32 give (mul v dt)
+end
+
+pub op Advance
+  in [x:F32 v:F32 dt:F32] read [] edit [] fx []
+  out F32 give (add x (Scale v dt))
+end

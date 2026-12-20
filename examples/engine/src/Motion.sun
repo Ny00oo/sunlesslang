@@ -1,0 +1,40 @@
+module Motion
+
+pub record Position [x:F32 y:F32] end
+pub record Velocity [x:F32 y:F32] end
+pub record Body [p:Position v:Velocity] end
+
+pub op Finite
+  in [x:F32] read [] edit [] fx [] out Bool
+  give (eq (sub x x) 0.0)
+end
+
+pub op Valid
+  in [b:Body] read [] edit [] fx [] out Bool
+  let p:Position := (get b p)
+  let v:Velocity := (get b v)
+  give (and (and (Finite (get p x)) (Finite (get p y)))
+            (and (Finite (get v x)) (Finite (get v y))))
+end
+
+op Axis
+  in [x:F32 speed:F32 dt:F32] read [] edit [] fx [] out F32
+  let bounded:F32 := (min 8.0 (max -8.0 speed))
+  give (add x (mul bounded dt))
+end
+
+pub op Integrate
+  in [b:Body dt:F32] read [] edit [] fx [] out Body
+  let p:Position := (get b p)
+  let v:Velocity := (get b v)
+  give (with b [p := (make Position [
+    x := (Axis (get p x) (get v x) dt)
+    y := (Axis (get p y) (get v y) dt)
+  ])])
+end
+
+pub op New
+  in [x:F32 y:F32 vx:F32 vy:F32] read [] edit [] fx [] out Body
+  give (make Body [p := (make Position [x := x y := y])
+                   v := (make Velocity [x := vx y := vy])])
+end

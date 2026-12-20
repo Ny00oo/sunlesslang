@@ -1,0 +1,103 @@
+module Rolling
+use Replay as R
+use Components as C
+
+pub record Window [last:U64 chain:R.Chain] end
+
+pub proc Start
+  in [initial:C.Scene a:R.Tape b:R.Tape] read [] edit [] fx [] out Window
+  do
+    run left:R.Recording := (R.Capture [initial a] [] [])
+    run pair:R.Chain := (R.Extend [left b] [] [])
+  give (make Window [last := 6 chain := pair])
+end
+
+op ValidLast
+  in [last:U64] read [] edit [] fx [] out Bool
+  give (ge last 6)
+end
+
+# Negative results are diagnostics. Subtract only after checking both bounds.
+pub op Locate
+  in [frame:U64 window:Window] read [] edit [] fx [] out I32
+  let last:U64 := (get window last)
+  give (if (not (ValidLast last)) -3
+    (if (lt frame (sub last 5)) -1
+    (if (gt frame last) -2
+    (if (eq frame last) 6
+    (if (eq frame (sub last 1)) 5
+    (if (eq frame (sub last 2)) 4
+    (if (eq frame (sub last 3)) 3
+    (if (eq frame (sub last 4)) 2 1))))))))
+end
+
+pub proc Push
+  in [tape:R.Tape] read [] edit [window:Window] fx [] out I32
+  do
+    let last:U64 := (get window last)
+    when (not (ValidLast last)) do return -3 end
+    when (gt last 18446744073709551612) do return -4 end
+    let pair:R.Chain := (get window chain)
+    run check:I32 := (R.CheckChain [pair] [] [])
+    when (ne check 0) do return -3 end
+    run nextPair:R.Chain := (R.Extend [(get pair right) tape] [] [])
+    set window := (make Window [last := (add last 3) chain := nextPair])
+  give 0
+end
+
+pub proc Restore
+  in [frame:U64 window:Window] read [] edit [scene:C.Scene] fx [] out I32
+  do
+    let slot:I32 := (Locate frame window)
+    when (lt slot 0) do return slot end
+    let pair:R.Chain := (get window chain)
+    run check:I32 := (R.CheckChain [pair] [] [])
+    when (ne check 0) do return -3 end
+    let left:Bool := (le slot 3)
+    let saved:R.Recording := (if left (get pair left) (get pair right))
+    let point:I32 := (if left slot (sub slot 3))
+    run ok:Bool := (R.Restore [saved point] [] [scene])
+  give (if ok 0 -3)
+end
+
+pub proc Revise
+  in [frame:U64 item:R.Input] read [] edit [window:Window] fx [] out I32
+  do
+    let slot:I32 := (Locate frame window)
+    when (lt slot 0) do return slot end
+    run result:R.Revision := (R.Revise [(get window chain) slot item] [] [])
+    when (ne (get result code) 0) do return -3 end
+    set window := (with window [chain := (get result chain)])
+  give 0
+end
+
+# Keep the last two checkpoints and move the initial scene forward by one.
+op Shift
+  in [saved:R.Recording item:R.Input result:R.Checkpoint] read [] edit [] fx [] out R.Recording
+  let tape:R.Tape := (get saved tape)
+  let h:R.History := (get saved history)
+  give (make R.Recording [
+    initial := (get (get h first) scene)
+    tape := (make R.Tape [first := (get tape second) second := (get tape third) third := item])
+    history := (make R.History [first := (get h second) second := (get h third) third := result])
+  ])
+end
+
+pub proc Step
+  in [item:R.Input] read [] edit [window:Window] fx [] out I32
+  do
+    let last:U64 := (get window last)
+    when (not (ValidLast last)) do return -3 end
+    when (eq last 18446744073709551615) do return -4 end
+    let pair:R.Chain := (get window chain)
+    run check:I32 := (R.CheckChain [pair] [] [])
+    when (ne check 0) do return -3 end
+    let right:R.Recording := (get pair right)
+    let h:R.History := (get right history)
+    var scene:C.Scene := (get (get h third) scene)
+    run result:R.Checkpoint := (R.Advance [item] [] [scene])
+    let a:R.Recording := (Shift (get pair left) (get (get right tape) first) (get h first))
+    let b:R.Recording := (Shift right item result)
+    set window := (make Window [last := (add last 1) chain := (make R.Chain [left := a right := b])])
+  give 0
+end

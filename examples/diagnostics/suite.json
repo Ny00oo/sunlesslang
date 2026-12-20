@@ -1,0 +1,11 @@
+{
+  "schema": "sunless.regression.v1",
+  "cases": [
+    {
+      "id": "color",
+      "entry": "Main",
+      "args": [],
+      "stdout": "Sunless\nSzín: kék\n0\n"
+    }
+  ]
+}

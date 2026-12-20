@@ -1,0 +1,80 @@
+{
+  "schema": "sunless.regression.v1",
+  "limits": {
+    "files.direct_bytes": {
+      "max": 0
+    },
+    "instructions": {
+      "max": 1000000
+    }
+  },
+  "cases": [
+    {
+      "id": "replace",
+      "entry": "Lifecycle",
+      "args": [
+        "false",
+        "0.5"
+      ],
+      "stdout": "{\"old\":{\"index\":0,\"generation\":1},\"kept\":{\"index\":1,\"generation\":1},\"replacement\":{\"index\":0,\"generation\":2},\"full\":true,\"removed\":true,\"staleFound\":false,\"staleRemoved\":false,\"accepted\":true,\"store\":{\"first\":{\"tag\":\"Live\",\"values\":[2,{\"p\":{\"x\":33,\"y\":2},\"v\":{\"x\":6,\"y\":0}}]},\"second\":{\"tag\":\"Live\",\"values\":[1,{\"p\":{\"x\":19,\"y\":1},\"v\":{\"x\":-2,\"y\":0}}]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}}}\n"
+    },
+    {
+      "id": "pause",
+      "entry": "Lifecycle",
+      "args": [
+        "true",
+        "0.5"
+      ],
+      "stdout": "{\"old\":{\"index\":0,\"generation\":1},\"kept\":{\"index\":1,\"generation\":1},\"replacement\":{\"index\":0,\"generation\":2},\"full\":true,\"removed\":true,\"staleFound\":false,\"staleRemoved\":false,\"accepted\":true,\"store\":{\"first\":{\"tag\":\"Live\",\"values\":[2,{\"p\":{\"x\":30,\"y\":2},\"v\":{\"x\":6,\"y\":0}}]},\"second\":{\"tag\":\"Live\",\"values\":[1,{\"p\":{\"x\":20,\"y\":1},\"v\":{\"x\":-2,\"y\":0}}]},\"clocks\":{\"simulation\":0,\"ui\":0.5}}}\n"
+    },
+    {
+      "id": "reject",
+      "entry": "Lifecycle",
+      "args": [
+        "false",
+        "-1"
+      ],
+      "stdout": "{\"old\":{\"index\":0,\"generation\":1},\"kept\":{\"index\":1,\"generation\":1},\"replacement\":{\"index\":0,\"generation\":2},\"full\":true,\"removed\":true,\"staleFound\":false,\"staleRemoved\":false,\"accepted\":false,\"store\":{\"first\":{\"tag\":\"Live\",\"values\":[2,{\"p\":{\"x\":30,\"y\":2},\"v\":{\"x\":6,\"y\":0}}]},\"second\":{\"tag\":\"Live\",\"values\":[1,{\"p\":{\"x\":20,\"y\":1},\"v\":{\"x\":-2,\"y\":0}}]},\"clocks\":{\"simulation\":0,\"ui\":0}}}\n"
+    },
+    {
+      "id": "cycle0",
+      "entry": "Recycle",
+      "args": [
+        "0"
+      ],
+      "stdout": "{\"tag\":\"Some\",\"values\":[{\"index\":0,\"generation\":1}]}\n"
+    },
+    {
+      "id": "cycle1",
+      "entry": "Recycle",
+      "args": [
+        "1"
+      ],
+      "stdout": "{\"tag\":\"Some\",\"values\":[{\"index\":0,\"generation\":2}]}\n"
+    },
+    {
+      "id": "cycle1000",
+      "entry": "Recycle",
+      "args": [
+        "1000"
+      ],
+      "stdout": "{\"tag\":\"Some\",\"values\":[{\"index\":0,\"generation\":1001}]}\n"
+    },
+    {
+      "id": "negative",
+      "entry": "Recycle",
+      "args": [
+        "-1"
+      ],
+      "stdout": "{\"tag\":\"None\",\"values\":[]}\n"
+    },
+    {
+      "id": "excess",
+      "entry": "Recycle",
+      "args": [
+        "1001"
+      ],
+      "stdout": "{\"tag\":\"None\",\"values\":[]}\n"
+    }
+  ]
+}

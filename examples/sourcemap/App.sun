@@ -1,0 +1,7 @@
+module App
+use MathOps as M
+
+pub op Score
+  in [count:I32] read [] edit [] fx [] out I32
+  give (M.Divide 84 count)
+end

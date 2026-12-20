@@ -1,0 +1,124 @@
+{
+  "schema": "sunless.regression.v1",
+  "limits": {
+    "files.direct_bytes": {
+      "max": 0
+    },
+    "instructions": {
+      "max": 1000000
+    }
+  },
+  "cases": [
+    {
+      "id": "running",
+      "entry": "Tick",
+      "args": [
+        "false",
+        "0.5",
+        "4"
+      ],
+      "stdout": "{\"accepted\":true,\"world\":{\"first\":{\"p\":{\"x\":12,\"y\":1},\"v\":{\"x\":4,\"y\":2}},\"second\":{\"p\":{\"x\":19,\"y\":1},\"v\":{\"x\":-2,\"y\":0}},\"clocks\":{\"simulation\":0.5,\"ui\":2.5}}}\n"
+    },
+    {
+      "id": "paused",
+      "entry": "Tick",
+      "args": [
+        "true",
+        "0.5",
+        "4"
+      ],
+      "stdout": "{\"accepted\":true,\"world\":{\"first\":{\"p\":{\"x\":10,\"y\":0},\"v\":{\"x\":4,\"y\":2}},\"second\":{\"p\":{\"x\":20,\"y\":1},\"v\":{\"x\":-2,\"y\":0}},\"clocks\":{\"simulation\":0,\"ui\":2.5}}}\n"
+    },
+    {
+      "id": "negative",
+      "entry": "Tick",
+      "args": [
+        "false",
+        "-1",
+        "4"
+      ],
+      "stdout": "{\"accepted\":false,\"world\":{\"first\":{\"p\":{\"x\":10,\"y\":0},\"v\":{\"x\":4,\"y\":2}},\"second\":{\"p\":{\"x\":20,\"y\":1},\"v\":{\"x\":-2,\"y\":0}},\"clocks\":{\"simulation\":0,\"ui\":2}}}\n"
+    },
+    {
+      "id": "fast",
+      "entry": "Tick",
+      "args": [
+        "false",
+        "0.5",
+        "12"
+      ],
+      "stdout": "{\"accepted\":true,\"world\":{\"first\":{\"p\":{\"x\":14,\"y\":1},\"v\":{\"x\":12,\"y\":2}},\"second\":{\"p\":{\"x\":19,\"y\":1},\"v\":{\"x\":-2,\"y\":0}},\"clocks\":{\"simulation\":0.5,\"ui\":2.5}}}\n"
+    },
+    {
+      "id": "reverse",
+      "entry": "Tick",
+      "args": [
+        "false",
+        "0.5",
+        "-12"
+      ],
+      "stdout": "{\"accepted\":true,\"world\":{\"first\":{\"p\":{\"x\":6,\"y\":1},\"v\":{\"x\":-12,\"y\":2}},\"second\":{\"p\":{\"x\":19,\"y\":1},\"v\":{\"x\":-2,\"y\":0}},\"clocks\":{\"simulation\":0.5,\"ui\":2.5}}}\n"
+    },
+    {
+      "id": "resume",
+      "entry": "Resume",
+      "args": [],
+      "stdout": "{\"first\":{\"p\":{\"x\":11,\"y\":0.5},\"v\":{\"x\":4,\"y\":2}},\"second\":{\"p\":{\"x\":19.5,\"y\":1},\"v\":{\"x\":-2,\"y\":0}},\"clocks\":{\"simulation\":0.25,\"ui\":2.75}}\n"
+    },
+    {
+      "id": "rollback",
+      "entry": "Advance",
+      "args": [
+        "false",
+        "1e38",
+        "10",
+        "0",
+        "1",
+        "1",
+        "20",
+        "1",
+        "8",
+        "0",
+        "0",
+        "2"
+      ],
+      "stdout": "{\"accepted\":false,\"world\":{\"first\":{\"p\":{\"x\":10,\"y\":0},\"v\":{\"x\":1,\"y\":1}},\"second\":{\"p\":{\"x\":20,\"y\":1},\"v\":{\"x\":8,\"y\":0}},\"clocks\":{\"simulation\":0,\"ui\":2}}}\n"
+    },
+    {
+      "id": "batch0",
+      "entry": "Batch",
+      "args": [
+        "0",
+        "false"
+      ],
+      "stdout": "{\"tag\":\"Some\",\"values\":[{\"count\":0,\"sumX\":0,\"clocks\":{\"simulation\":0.5,\"ui\":2.5}}]}\n"
+    },
+    {
+      "id": "batch1",
+      "entry": "Batch",
+      "args": [
+        "1",
+        "false"
+      ],
+      "stdout": "{\"tag\":\"Some\",\"values\":[{\"count\":1,\"sumX\":2,\"clocks\":{\"simulation\":0.5,\"ui\":2.5}}]}\n"
+    },
+    {
+      "id": "batch1000",
+      "entry": "Batch",
+      "args": [
+        "1000",
+        "false"
+      ],
+      "stdout": "{\"tag\":\"Some\",\"values\":[{\"count\":1000,\"sumX\":501500,\"clocks\":{\"simulation\":0.5,\"ui\":2.5}}]}\n"
+    },
+    {
+      "id": "held1000",
+      "entry": "Batch",
+      "args": [
+        "1000",
+        "true"
+      ],
+      "stdout": "{\"tag\":\"Some\",\"values\":[{\"count\":1000,\"sumX\":499500,\"clocks\":{\"simulation\":0,\"ui\":2.5}}]}\n"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+module Utility
+
+pub op Twice types [T requires [Number Copy]]
+  in [x:T] read [] edit [] fx [] out T
+  give (add x x)
+end
+
+pub op Choose types [T requires [Copy]]
+  in [first:Bool a:T b:T] read [] edit [] fx [] out T
+  give (if first a b)
+end
+
+pub op FourTimes types [T requires [Number]]
+  in [x:T] read [] edit [] fx [] out T
+  give (Twice<T> (Twice<T> x))
+end

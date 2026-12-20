@@ -1,0 +1,7 @@
+{
+  "schema": "sunless.regression.v1",
+  "cases": [
+    {"id":"empty","entry":"Score","args":["0"],"stdout":"0\n"},
+    {"id":"pair","entry":"Score","args":["2"],"stdout":"42\n"}
+  ]
+}

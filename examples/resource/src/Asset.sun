@@ -1,0 +1,37 @@
+module Asset
+use Loading as L
+use Resource as R
+
+# Blob can be destructured to transfer the owned payload.
+pub variant Asset [Blob [id:U64 kind:U64 payload:Bytes]] end
+
+op Convert
+  in [decoded:R.Decoded] read [] edit [] fx [] out L.State<Asset>
+  give (match (take decoded)
+    [Valid [id kind payload] (tag L.State<Asset> Ready (tag Asset Blob id kind (take payload)))]
+    [ShortHeader [] (tag L.State<Asset> Failed -2)]
+    [BadMagic [] (tag L.State<Asset> Failed -3)]
+    [BadVersion [] (tag L.State<Asset> Failed -4)]
+    [BadKind [] (tag L.State<Asset> Failed -5)]
+    [BadFlags [] (tag L.State<Asset> Failed -6)]
+    [BadId [] (tag L.State<Asset> Failed -7)]
+    [BadLength [] (tag L.State<Asset> Failed -8)])
+end
+
+pub proc Load
+  in [path:Text] read [] edit [] fx [fs.read] out L.State<Asset>
+  do
+    run r:Result<R.Decoded,IoError> := (R.Inspect [(take path)] [] [])
+  give (match (take r)
+    [Err [io] (tag L.State<Asset> Failed (get io code))]
+    [Ok [decoded] (Convert (take decoded))])
+end
+
+pub op Payload
+  in [state:L.State<Asset>] read [] edit [] fx [] out L.State<Bytes>
+  give (match (take state)
+    [Pending [] (tag L.State<Bytes> Pending)]
+    [Failed [code] (tag L.State<Bytes> Failed code)]
+    [Ready [asset] (match (take asset)
+      [Blob [_ _ payload] (tag L.State<Bytes> Ready (take payload))])])
+end

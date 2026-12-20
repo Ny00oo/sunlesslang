@@ -1,0 +1,64 @@
+{
+  "schema": "sunless.regression.v1",
+  "limits": {
+    "memory.peak_bytes": {
+      "max": 2048
+    },
+    "files.read_at_calls": {
+      "max": 2
+    }
+  },
+  "cases": [
+    {
+      "id": "repeat",
+      "entry": "SampleBalanced",
+      "args": [
+        "input",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "stdout": "{\"tag\":\"Ready\",\"values\":[{\"first\":{\"r\":255,\"g\":0,\"b\":0,\"a\":255},\"second\":{\"r\":255,\"g\":0,\"b\":0,\"a\":255},\"third\":{\"r\":255,\"g\":0,\"b\":0,\"a\":255}}]}\n",
+      "limits": {
+        "files.direct_bytes": {
+          "max": 32
+        }
+      }
+    },
+    {
+      "id": "gap",
+      "entry": "SampleBalanced",
+      "args": [
+        "input",
+        "1",
+        "2",
+        "0",
+        "2"
+      ],
+      "stdout": "{\"tag\":\"Ready\",\"values\":[{\"first\":{\"r\":255,\"g\":255,\"b\":255,\"a\":255},\"second\":{\"r\":1,\"g\":2,\"b\":3,\"a\":4},\"third\":{\"r\":255,\"g\":255,\"b\":255,\"a\":255}}]}\n",
+      "limits": {
+        "files.direct_bytes": {
+          "max": 40
+        }
+      }
+    },
+    {
+      "id": "invalid",
+      "entry": "SampleBalanced",
+      "args": [
+        "input",
+        "2",
+        "1",
+        "1",
+        "1"
+      ],
+      "stdout": "{\"tag\":\"Failed\",\"values\":[-15]}\n",
+      "limits": {
+        "files.direct_bytes": {
+          "max": 28
+        }
+      }
+    }
+  ]
+}

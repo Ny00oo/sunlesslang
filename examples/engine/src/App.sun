@@ -1,0 +1,338 @@
+module App
+use Motion as M
+use World as W
+use Entity as E
+use Components as C
+use Scheduler as S
+use Replay as R
+use Rolling as H
+
+op Start
+  in [speed:F32] read [] edit [] fx [] out W.State
+  give (make W.State [
+    first := (M.New 10.0 0.0 speed 2.0)
+    second := (M.New 20.0 1.0 -2.0 0.0)
+    clocks := (make W.Clocks [simulation := 0.0 ui := 2.0])
+  ])
+end
+
+pub record Frame [accepted:Bool world:W.State] end
+
+pub proc Tick
+  in [paused:Bool dt:F32 speed:F32] read [] edit [] fx [] out Frame
+  do
+    var world:W.State := (Start speed)
+    run ok:Bool := (W.Step [paused dt] [] [world])
+  give (make Frame [accepted := ok world := world])
+end
+
+pub proc Resume
+  in [] read [] edit [] fx [] out W.State
+  do
+    var world:W.State := (Start 4.0)
+    run held:Bool := (W.Step [true 0.5] [] [world])
+    run moved:Bool := (W.Step [false 0.25] [] [world])
+  give world
+end
+
+pub proc Main
+  in [] read [] edit [] fx [] out I32
+  do
+    run world:W.State := (Resume [] [] [])
+    let x:F32 := (get (get (get world first) p) x)
+    let ui:F32 := (get (get world clocks) ui)
+  give (if (and (eq x 11.0) (eq ui 2.75)) 0 1)
+end
+
+# Flat CLI arguments allow feedback of both bodies and both clocks.
+pub proc Advance
+  in [paused:Bool dt:F32 ax:F32 ay:F32 avx:F32 avy:F32 bx:F32 by:F32 bvx:F32 bvy:F32 sim:F32 ui:F32]
+  read [] edit [] fx [] out Frame
+  do
+    var world:W.State := (make W.State [
+      first := (M.New ax ay avx avy)
+      second := (M.New bx by bvx bvy)
+      clocks := (make W.Clocks [simulation := sim ui := ui])
+    ])
+    run ok:Bool := (W.Step [paused dt] [] [world])
+  give (make Frame [accepted := ok world := world])
+end
+
+pub record Summary [count:I32 sumX:F32 clocks:W.Clocks] end
+
+# Stream distinct initial positions. Only the aggregate survives this probe.
+pub proc Batch
+  in [count:I32 paused:Bool] read [] edit [] fx [] out Option<Summary>
+  do
+    when (or (lt count 0) (gt count 1000)) do
+      return (tag Option<Summary> None)
+    end
+    let old:W.Clocks := (make W.Clocks [simulation := 0.0 ui := 2.0])
+    let now:W.Clocks := (W.Time old paused 0.5)
+    var sumX:F32 := 0.0
+    var x:F32 := 0.0
+    for i from 0 until count do
+      let body:M.Body := (M.New x 0.0 4.0 0.0)
+      let after:M.Body := (if paused body (M.Integrate body 0.5))
+      set sumX := (add sumX (get (get after p) x))
+      set x := (add x 1.0)
+    end
+  give (tag Option<Summary> Some (make Summary [count := count sumX := sumX clocks := now]))
+end
+
+# Demo-only fallback: generation zero is always invalid.
+op UnwrapId
+  in [item:Option<E.Id>] read [] edit [] fx [] out E.Id
+  give (match item [Some [id] id] [None [] (make E.Id [index := -1 generation := 0])])
+end
+
+pub record LifecycleResult [
+  old:E.Id kept:E.Id replacement:E.Id full:Bool removed:Bool
+  staleFound:Bool staleRemoved:Bool accepted:Bool store:E.Store
+] end
+
+pub proc Lifecycle
+  in [paused:Bool dt:F32] read [] edit [] fx [] out LifecycleResult
+  do
+    var store:E.Store := (E.Empty)
+    let a:M.Body := (M.New 10.0 0.0 4.0 2.0)
+    let b:M.Body := (M.New 20.0 1.0 -2.0 0.0)
+    let c:M.Body := (M.New 30.0 2.0 6.0 0.0)
+    run one:Option<E.Id> := (E.Spawn [a] [] [store])
+    run two:Option<E.Id> := (E.Spawn [b] [] [store])
+    run extra:Option<E.Id> := (E.Spawn [c] [] [store])
+    let old:E.Id := (UnwrapId one)
+    run removed:Bool := (E.Destroy [old] [] [store])
+    run again:Option<E.Id> := (E.Spawn [c] [] [store])
+    let found:Bool := (match (E.Find old store) [Some [_] true] [None [] false])
+    run stale:Bool := (E.Destroy [old] [] [store])
+    run accepted:Bool := (E.Step [paused dt] [] [store])
+  give (make LifecycleResult [
+    old := old kept := (UnwrapId two) replacement := (UnwrapId again)
+    full := (match extra [Some [_] false] [None [] true])
+    removed := removed staleFound := found staleRemoved := stale
+    accepted := accepted store := store
+  ])
+end
+
+pub proc Recycle
+  in [cycles:I32] read [] edit [] fx [] out Option<E.Id>
+  do
+    when (or (lt cycles 0) (gt cycles 1000)) do return (tag Option<E.Id> None) end
+    var store:E.Store := (E.Empty)
+    let body:M.Body := (M.New 1.0 2.0 3.0 4.0)
+    for i from 0 until cycles do
+      run current:Option<E.Id> := (E.Spawn [body] [] [store])
+      run ok:Bool := (E.Destroy [(UnwrapId current)] [] [store])
+      when (not ok) do return (tag Option<E.Id> None) end
+    end
+    run finalId:Option<E.Id> := (E.Spawn [body] [] [store])
+  give finalId
+end
+
+pub record Selection [
+  id:E.Id accepted:Bool position:Option<M.Position> velocity:Option<M.Velocity> clocks:W.Clocks
+] end
+
+pub proc Filter
+  in [position:Bool velocity:Bool paused:Bool dt:F32] read [] edit [] fx [] out Selection
+  do
+    var scene:C.Scene := (C.Empty)
+    run created:Option<E.Id> := (C.Create [] [] [scene])
+    let id:E.Id := (UnwrapId created)
+    when position do
+      run addedP:Bool := (C.AttachPosition [id (make M.Position [x := 10.0 y := 2.0])] [] [scene])
+    end
+    when velocity do
+      run addedV:Bool := (C.AttachVelocity [id (make M.Velocity [x := 4.0 y := -2.0])] [] [scene])
+    end
+    run ok:Bool := (C.Step [paused dt] [] [scene])
+  give (make Selection [
+    id := id accepted := ok position := (C.GetPosition id scene)
+    velocity := (C.GetVelocity id scene) clocks := (get (get scene registry) clocks)
+  ])
+end
+
+pub record ReuseResult [
+  old:E.Id current:E.Id deleted:Bool staleWrite:Bool staleDelete:Bool
+  position:Option<M.Position> velocity:Option<M.Velocity> alive:Bool
+] end
+
+pub proc Reuse
+  in [] read [] edit [] fx [] out ReuseResult
+  do
+    var scene:C.Scene := (C.Empty)
+    run initial:Option<E.Id> := (C.Create [] [] [scene])
+    let old:E.Id := (UnwrapId initial)
+    let p:M.Position := (make M.Position [x := 10.0 y := 2.0])
+    run addedP:Bool := (C.AttachPosition [old p] [] [scene])
+    run addedV:Bool := (C.AttachVelocity [old (make M.Velocity [x := 4.0 y := -2.0])] [] [scene])
+    run deleted:Bool := (C.Destroy [old] [] [scene])
+    run nextId:Option<E.Id> := (C.Create [] [] [scene])
+    let current:E.Id := (UnwrapId nextId)
+    run staleWrite:Bool := (C.AttachPosition [old p] [] [scene])
+    run staleDelete:Bool := (C.Destroy [old] [] [scene])
+  give (make ReuseResult [
+    old := old current := current deleted := deleted staleWrite := staleWrite staleDelete := staleDelete
+    position := (C.GetPosition current scene) velocity := (C.GetVelocity current scene)
+    alive := (C.Alive current scene)
+  ])
+end
+
+pub proc PlanFrame
+  in [a:I32 b:I32 c:I32 ab:I32 ac:I32 bc:I32] read [] edit [] fx [] out S.Plan
+  do
+    let graph:S.Graph := (make S.Graph [a := a b := b c := c ab := ab ac := ac bc := bc])
+    run plan:S.Plan := (S.Schedule [graph] [] [])
+  give plan
+end
+
+pub record Scheduled [plan:S.Plan position:Option<M.Position> velocity:Option<M.Velocity> clocks:W.Clocks] end
+
+pub proc RunFrame
+  in [a:I32 b:I32 c:I32 ab:I32 ac:I32 bc:I32 paused:Bool dt:F32] read [] edit [] fx [] out Scheduled
+  do
+    let graph:S.Graph := (make S.Graph [a := a b := b c := c ab := ab ac := ac bc := bc])
+    var scene:C.Scene := (C.Empty)
+    run created:Option<E.Id> := (C.Create [] [] [scene])
+    let id:E.Id := (UnwrapId created)
+    run addedP:Bool := (C.AttachPosition [id (make M.Position [x := 10.0 y := 2.0])] [] [scene])
+    run addedV:Bool := (C.AttachVelocity [id (make M.Velocity [x := 4.0 y := -2.0])] [] [scene])
+    run plan:S.Plan := (S.Frame [graph paused dt] [] [scene])
+  give (make Scheduled [plan := plan position := (C.GetPosition id scene)
+    velocity := (C.GetVelocity id scene) clocks := (get (get scene registry) clocks)])
+end
+
+# CLI presets only. Replay.Input accepts every scheduler graph.
+op Command
+  in [mode:I32 dt:F32] read [] edit [] fx [] out R.Input
+  let base:S.Graph := (make S.Graph [a := 1 b := 2 c := 3 ab := -1 ac := 1 bc := 0])
+  let g:S.Graph := (if (eq mode 2) (with base [ab := 1])
+    (if (eq mode 3) (with base [ab := 0 ac := 0])
+    (if (eq mode 4) (with base [ab := 1 ac := -1 bc := 1])
+    (if (eq mode 5) (with base [a := 3 c := 4 ab := 1 ac := 0 bc := 1])
+    (if (or (eq mode 0) (eq mode 1)) base (with base [a := 0]))))))
+  give (make R.Input [graph := g paused := (eq mode 0) dt := dt])
+end
+
+op Inputs
+  in [a:I32 x:F32 b:I32 y:F32 c:I32 z:F32] read [] edit [] fx [] out R.Tape
+  give (make R.Tape [first := (Command a x) second := (Command b y) third := (Command c z)])
+end
+
+proc RecordDemo
+  in [tape:R.Tape] read [] edit [] fx [] out R.Recording
+  do
+    var scene:C.Scene := (C.Empty)
+    run created:Option<E.Id> := (C.Create [] [] [scene])
+    let id:E.Id := (UnwrapId created)
+    run addedP:Bool := (C.AttachPosition [id (make M.Position [x := 10.0 y := 2.0])] [] [scene])
+    run addedV:Bool := (C.AttachVelocity [id (make M.Velocity [x := 4.0 y := -2.0])] [] [scene])
+    run recording:R.Recording := (R.Capture [scene tape] [] [])
+  give recording
+end
+
+pub record Playback [firstDifference:I32 history:R.History] end
+
+pub proc ReplayFrames
+  in [a:I32 x:F32 b:I32 y:F32 c:I32 z:F32] read [] edit [] fx [] out Playback
+  do
+    run saved:R.Recording := (RecordDemo [(Inputs a x b y c z)] [] [])
+    run diff:I32 := (R.Verify [saved] [] [])
+  give (make Playback [firstDifference := diff history := (get saved history)])
+end
+
+pub proc CompareReplay
+  in [a:I32 x:F32 b:I32 y:F32 c:I32 z:F32 d:I32 u:F32 e:I32 v:F32 f:I32 w:F32]
+  read [] edit [] fx [] out I32
+  do
+    run saved:R.Recording := (RecordDemo [(Inputs a x b y c z)] [] [])
+    let changed:R.Recording := (with saved [tape := (Inputs d u e v f w)])
+    run diff:I32 := (R.Verify [changed] [] [])
+  give diff
+end
+
+pub record RollbackResult [code:I32 firstDifference:I32 mismatch:I32 history:R.History] end
+
+pub proc RollbackFrames
+  in [point:I32 a:I32 x:F32 b:I32 y:F32 c:I32 z:F32 d:I32 u:F32 e:I32 v:F32 f:I32 w:F32]
+  read [] edit [] fx [] out RollbackResult
+  do
+    run saved:R.Recording := (RecordDemo [(Inputs a x b y c z)] [] [])
+    run result:R.Branch := (R.Rollback [saved point (Inputs d u e v f w)] [] [])
+  give (make RollbackResult [code := (get result code) firstDifference := (get result firstDifference)
+    mismatch := (get result mismatch) history := (get (get result recording) history)])
+end
+
+pub record ChainResult [code:I32 firstDifference:I32 mismatch:I32 left:R.History right:R.History] end
+
+pub proc ChainFrames
+  in [frame:I32 mode:I32 dt:F32 a:I32 x:F32 b:I32 y:F32 c:I32 z:F32 d:I32 u:F32 e:I32 v:F32 f:I32 w:F32]
+  read [] edit [] fx [] out ChainResult
+  do
+    run left:R.Recording := (RecordDemo [(Inputs a x b y c z)] [] [])
+    run saved:R.Chain := (R.Extend [left (Inputs d u e v f w)] [] [])
+    run result:R.Revision := (R.Revise [saved frame (Command mode dt)] [] [])
+    let pair:R.Chain := (get result chain)
+  give (make ChainResult [code := (get result code) firstDifference := (get result firstDifference)
+    mismatch := (get result mismatch) left := (get (get pair left) history) right := (get (get pair right) history)])
+end
+
+pub record RollingResult [code:I32 first:U64 last:U64 selected:Option<C.Scene> latest:C.Scene] end
+
+proc HistoryDemo
+  in [single:Bool shifts:I32 frame:U64 change:Bool mode:I32 dt:F32] read [] edit [] fx [] out RollingResult
+  do
+    let tape:R.Tape := (Inputs 1 0.5 0 1.0 2 0.5)
+    run demo:R.Recording := (RecordDemo [tape] [] [])
+    run pair:R.Chain := (R.Extend [demo tape] [] [])
+    var window:H.Window := (make H.Window [last := 6 chain := pair])
+    var status:I32 := 0
+    when (or (lt shifts 0) (gt shifts (if single 96 32))) do set status := -5 end
+    when (eq status 0) do
+      for i from 0 until shifts do
+        when (eq status 0) do
+          when single do
+            let index:I32 := (rem i 3)
+            let item:R.Input := (if (eq index 0) (get tape first)
+              (if (eq index 1) (get tape second) (get tape third)))
+            run stepped:I32 := (H.Step [item] [] [window])
+            set status := stepped
+          end
+          when (not single) do
+            run pushed:I32 := (H.Push [tape] [] [window])
+            set status := pushed
+          end
+        end
+      end
+    end
+    when (and (eq status 0) change) do
+      run revised:I32 := (H.Revise [frame (Command mode dt)] [] [window])
+      set status := revised
+    end
+    var chosen:C.Scene := (C.Empty)
+    when (eq status 0) do
+      run restored:I32 := (H.Restore [frame window] [] [chosen])
+      set status := restored
+    end
+    let last:U64 := (get window last)
+    let right:R.Recording := (get (get window chain) right)
+    let latest:C.Scene := (get (get (get right history) third) scene)
+  give (make RollingResult [code := status first := (sub last 5) last := last
+    selected := (if (eq status 0) (tag Option<C.Scene> Some chosen) (tag Option<C.Scene> None))
+    latest := latest])
+end
+
+pub proc RollingFrames
+  in [shifts:I32 frame:U64 change:Bool mode:I32 dt:F32] read [] edit [] fx [] out RollingResult
+  do
+    run result:RollingResult := (HistoryDemo [false shifts frame change mode dt] [] [])
+  give result
+end
+
+pub proc StepFrames
+  in [steps:I32 frame:U64 change:Bool mode:I32 dt:F32] read [] edit [] fx [] out RollingResult
+  do
+    run result:RollingResult := (HistoryDemo [true steps frame change mode dt] [] [])
+  give result
+end

@@ -1,0 +1,27 @@
+module Output
+use std.fs as Fs
+
+pub proc CopyFile
+  in [source:Text path:Text] read [] edit [] fx [fs.read fs.write] out Result<Unit,IoError>
+  do
+    try payload:Bytes := (Fs.ReadAll [(take source) 8388608] [] [])
+    run saved:Result<Unit,IoError> := (Fs.WriteAll [(take path) (take payload)] [] [])
+  give (take saved)
+end
+
+proc Encode
+  in [items:List<U64>] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+  give (match (toBytes items)
+    [Some [buf] (tag Result<Bytes,IoError> Ok (take buf))]
+    [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 34]))])
+end
+
+pub proc SavePair
+  in [path:Text a:U64 b:U64] read [] edit [] fx [fs.write] out Result<Unit,IoError>
+  do
+    let items:List<U64> := (append (append (list<U64>) a) b)
+    try payload:Bytes := (Encode [(take items)] [] [])
+    run saved:Result<Unit,IoError> := (Fs.WriteAll [(take path) (take payload)] [] [])
+  give (take saved)
+end

@@ -1,0 +1,77 @@
+module Partial
+use std.file as F
+use std.bytes as B
+use Resource as R
+use Texture as T
+use Loading as L
+
+pub record Info [id:U64 width:U64 height:U64] end
+record Position [code:I32 offset:U64] end
+
+op Number
+  in [n:Option<U64>] read [] edit [] fx [] out U64
+  give (match n [Some [v] v] [None [] 0])
+end
+
+# The SLAS length is U32. The 12-byte RGBA prefix precedes all pixels.
+op Dimensions
+  in [id:U64 size:U64 w:U64 h:U64] read [] edit [] fx [] out L.State<Info>
+  give (if (or (eq w 0) (eq h 0)) (tag L.State<Info> Failed -13)
+    (if (gt w (div 1073741820 h)) (tag L.State<Info> Failed -13)
+      (if (ne (sub size 12) (mul (mul w h) 4)) (tag L.State<Info> Failed -14)
+        (tag L.State<Info> Ready (make Info [id := id width := w height := h])))))
+end
+
+pub op Parse
+  in [total:U64] read [head:Bytes] edit [] fx [] out L.State<Info>
+  give (match (R.CheckPrefix total head)
+    [Reject [code] (tag L.State<Info> Failed code)]
+    [Pass [id kind size]
+      (if (ne kind 2) (tag L.State<Info> Failed -10)
+        (if (or (lt size 12) (lt (byteLength head) 28)) (tag L.State<Info> Failed -11)
+          (if (ne (Number (B.ReadU32BE 16 head)) 1380401729) (tag L.State<Info> Failed -12)
+            (Dimensions id size (Number (B.ReadU32LE 20 head)) (Number (B.ReadU32LE 24 head))))))])
+end
+
+pub proc Inspect
+  in [] read [file:FileReader] edit [] fx [fs.read] out Result<L.State<Info>,IoError>
+  do
+    try total:U64 := (F.Size [] [file] [])
+    try head:Bytes := (F.ReadAt [0 (min total 28)] [file] [])
+  give (tag Result<L.State<Info>,IoError> Ok (Parse total head))
+end
+
+op Locate
+  in [x:U64 y:U64 meta:L.State<Info>] read [] edit [] fx [] out Position
+  give (match meta
+    [Failed [n] (make Position [code := n offset := 0])]
+    [Pending [] (make Position [code := 1 offset := 0])]
+    [Ready [info]
+      (if (or (ge x (get info width)) (ge y (get info height)))
+        (make Position [code := -15 offset := 0])
+        (make Position [code := 0 offset := (add 28 (mul 4 (add x (mul y (get info width)))))]))])
+end
+
+pub proc Metadata
+  in [path:Text] read [] edit [] fx [fs.read] out Result<L.State<Info>,IoError>
+  do
+    try file:FileReader := (F.Open [(take path)] [] [])
+    run r:Result<L.State<Info>,IoError> := (Inspect [] [file] [])
+  give r
+end
+
+pub proc Fetch
+  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out Result<L.State<T.Color>,IoError>
+  do
+    try file:FileReader := (F.Open [(take path)] [] [])
+    try meta:L.State<Info> := (Inspect [] [file] [])
+    let pos:Position := (Locate x y meta)
+    when (eq (get pos code) 1) do
+      return (tag Result<L.State<T.Color>,IoError> Ok (tag L.State<T.Color> Pending))
+    end
+    when (ne (get pos code) 0) do
+      return (tag Result<L.State<T.Color>,IoError> Ok (tag L.State<T.Color> Failed (get pos code)))
+    end
+    try pixel:Bytes := (F.ReadAt [(get pos offset) 4] [file] [])
+  give (tag Result<L.State<T.Color>,IoError> Ok (T.Pixel 0 0 1 1 pixel))
+end

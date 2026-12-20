@@ -1,0 +1,81 @@
+module Resource
+use std.bytes as B
+use std.fs as Fs
+
+pub variant Decoded [
+  Valid [id:U64 kind:U64 payload:Bytes]
+  ShortHeader []
+  BadMagic []
+  BadVersion []
+  BadKind []
+  BadFlags []
+  BadId []
+  BadLength []
+] end
+
+# Required fields are read only after the 16-byte header check.
+op Number
+  in [item:Option<U64>] read [] edit [] fx [] out U64
+  give (match item [Some [n] n] [None [] 0])
+end
+
+op Body
+  in [id:U64 kind:U64 size:U64] read [data:Bytes] edit [] fx [] out Decoded
+  give (match (B.Slice 16 size data)
+    [Some [part] (tag Decoded Valid id kind (take part))]
+    [None [] (tag Decoded BadLength)])
+end
+
+pub variant Checked [Pass [id:U64 kind:U64 size:U64] Reject [code:I32]] end
+
+op Header
+  in [total:U64] read [data:Bytes] edit [] fx [] out Checked
+  let magic:U64 := (Number (B.ReadU32BE 0 data))
+  let version:U64 := (Number (B.At 4 data))
+  let kind:U64 := (Number (B.At 5 data))
+  let flags:U64 := (Number (B.ReadU16LE 6 data))
+  let size:U64 := (Number (B.ReadU32LE 8 data))
+  let id:U64 := (Number (B.ReadU32BE 12 data))
+  # 0x534c4153 = ASCII SLAS
+  give (if (ne magic 1397506387) (tag Checked Reject -3)
+    (if (ne version 1) (tag Checked Reject -4)
+    (if (or (lt kind 1) (gt kind 3)) (tag Checked Reject -5)
+    (if (ne flags 0) (tag Checked Reject -6)
+    (if (eq id 0) (tag Checked Reject -7)
+    (if (ne size (sub total 16)) (tag Checked Reject -8)
+      (tag Checked Pass id kind size)))))))
+end
+
+pub op CheckPrefix
+  in [total:U64] read [data:Bytes] edit [] fx [] out Checked
+  give (if (or (lt total 16) (lt (byteLength data) 16)) (tag Checked Reject -2) (Header total data))
+end
+
+pub op Check
+  in [] read [data:Bytes] edit [] fx [] out Checked
+  give (CheckPrefix (byteLength data) data)
+end
+
+op Problem
+  in [code:I32] read [] edit [] fx [] out Decoded
+  give (if (eq code -2) (tag Decoded ShortHeader)
+    (if (eq code -3) (tag Decoded BadMagic)
+    (if (eq code -4) (tag Decoded BadVersion)
+    (if (eq code -5) (tag Decoded BadKind)
+    (if (eq code -6) (tag Decoded BadFlags)
+    (if (eq code -7) (tag Decoded BadId) (tag Decoded BadLength)))))))
+end
+
+pub op Decode
+  in [] read [data:Bytes] edit [] fx [] out Decoded
+  give (match (Check data)
+    [Reject [code] (Problem code)]
+    [Pass [id kind size] (Body id kind size data)])
+end
+
+pub proc Inspect
+  in [path:Text] read [] edit [] fx [fs.read] out Result<Decoded,IoError>
+  do
+    try data:Bytes := (Fs.ReadAll [(take path) 1048576] [] [])
+  give (tag Result<Decoded,IoError> Ok (Decode data))
+end

@@ -1,0 +1,6 @@
+format 1
+name GenericDemo
+kind app
+edition 0.4
+source src
+module App

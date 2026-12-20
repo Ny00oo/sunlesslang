@@ -1,0 +1,12 @@
+module Game
+use Engine.Types as T
+use Engine.Physics as Physics
+
+pub proc Step
+  in [dt:F32 start:T.Position speed:T.Velocity] read [] edit [] fx []
+  out T.Position
+  do
+    var p:T.Position := start
+    run done:Unit := (Physics.Integrate [dt] [speed] [p])
+  give p
+end

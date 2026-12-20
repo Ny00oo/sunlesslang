@@ -1,0 +1,16 @@
+module Ratio
+
+op Divide
+  in [total:I32 count:I32] read [] edit [] fx [] out I32
+  give (div total count)
+end
+
+op Average
+  in [count:I32] read [] edit [] fx [] out I32
+  give (Divide 84 count)
+end
+
+pub op Score
+  in [count:I32] read [] edit [] fx [] out I32
+  give (Average count)
+end

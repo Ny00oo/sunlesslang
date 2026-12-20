@@ -1,0 +1,75 @@
+{
+  "schema": "sunless.regression.v1",
+  "limits": {
+    "instructions": {
+      "max": 11,
+      "max_delta": 0
+    },
+    "calls": {
+      "max": 1
+    },
+    "memory.peak_bytes": {
+      "max": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "negative",
+      "entry": "Score",
+      "args": [
+        "-7"
+      ],
+      "stdout": "-28\n"
+    },
+    {
+      "id": "zero",
+      "entry": "Score",
+      "args": [
+        "0"
+      ],
+      "stdout": "0\n"
+    },
+    {
+      "id": "positive",
+      "entry": "Score",
+      "args": [
+        "7"
+      ],
+      "stdout": "28\n"
+    },
+    {
+      "id": "low",
+      "entry": "Score",
+      "args": [
+        "-536870912"
+      ],
+      "stdout": "-2147483648\n"
+    },
+    {
+      "id": "high",
+      "entry": "Score",
+      "args": [
+        "536870911"
+      ],
+      "stdout": "2147483644\n"
+    },
+    {
+      "id": "overflow",
+      "entry": "Score",
+      "args": [
+        "536870912"
+      ],
+      "stdout": "",
+      "trap": "SL-R001"
+    },
+    {
+      "id": "underflow",
+      "entry": "Score",
+      "args": [
+        "-536870913"
+      ],
+      "stdout": "",
+      "trap": "SL-R001"
+    }
+  ]
+}

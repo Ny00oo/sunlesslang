@@ -1,0 +1,29 @@
+module App
+use Assets as Assets
+use std.console as Console
+
+pub proc Main
+  in [] read [] edit [] fx [fs.read console.write]
+  out I32
+  do
+    run size:Result<U64,IoError> := (Assets.Size ["sample.bin"] [] [])
+    let valid:Bool := (match size [Ok [n] (eq n 8)] [Err [e] false])
+    run log:Result<Unit,IoError> := (Console.Write [(if valid "Asset size OK\n" "Asset size error\n")] [] [])
+  give (match log [Ok [done] (if valid 0 1)] [Err [reason] 2])
+end
+
+pub proc Range
+  in [path:Text offset:U64 count:U64] read [] edit [] fx [fs.read]
+  out Result<Bytes,IoError>
+  do
+    run block:Result<Bytes,IoError> := (Assets.Range [(take path) offset count] [] [])
+  give (take block)
+end
+
+pub proc RangeSize
+  in [path:Text offset:U64 count:U64] read [] edit [] fx [fs.read]
+  out Result<U64,IoError>
+  do
+    try block:Bytes := (Range [(take path) offset count] [] [])
+  give (tag Result<U64,IoError> Ok (byteLength block))
+end

@@ -1,0 +1,30 @@
+module App
+use Loading as L
+
+pub record Size types [T requires [Integer]] [width:T height:T] end
+
+pub op Texture
+  in [status:I32] read [] edit [] fx [] out L.State<Size<I32>>
+  give (if (eq status 0)
+    (tag L.State<Size<I32>> Pending)
+    (if (eq status 1)
+      (tag L.State<Size<I32>> Ready (make Size<I32> [width := 1024 height := 512]))
+      (tag L.State<Size<I32>> Failed status)))
+end
+
+pub op Width
+  in [status:I32] read [] edit [] fx [] out I32
+  let fallback:Size<I32> := (make Size<I32> [width := 0 height := 0])
+  give (get (L.ValueOr<Size<I32>> (Texture status) fallback) width)
+end
+
+pub op Label
+  in [name:Text] read [] edit [] fx [] out L.State<Text>
+  give (tag L.State<Text> Ready (take name))
+end
+
+pub proc Main
+  in [] read [] edit [] fx [] out I32
+  do
+  give (if (and (eq (Width 1) 1024) (and (eq (Width 0) 0) (eq (Width 404) 0))) 0 1)
+end

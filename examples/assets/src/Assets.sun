@@ -1,0 +1,35 @@
+module Assets
+use std.fs as Fs
+
+pub proc Size
+  in [path:Text] read [] edit [] fx [fs.read]
+  out Result<U64,IoError>
+  do
+    try data:Bytes := (Fs.ReadAll [(take path) 1048576] [] [])
+  give (tag Result<U64,IoError> Ok (byteLength data))
+end
+
+pub proc Load
+  in [path:Text limit:U64] read [] edit [] fx [fs.read]
+  out Result<Bytes,IoError>
+  do
+    run r:Result<Bytes,IoError> := (Fs.ReadAll [(take path) limit] [] [])
+  give (take r)
+end
+
+pub proc Same
+  in [a:Text b:Text] read [] edit [] fx [fs.read]
+  out Result<Bool,IoError>
+  do
+    try x:Bytes := (Fs.ReadAll [(take a) 1048576] [] [])
+    try y:Bytes := (Fs.ReadAll [(take b) 1048576] [] [])
+  give (tag Result<Bool,IoError> Ok (eq x y))
+end
+
+pub proc Range
+  in [path:Text offset:U64 count:U64] read [] edit [] fx [fs.read]
+  out Result<Bytes,IoError>
+  do
+    run block:Result<Bytes,IoError> := (Fs.ReadRange [(take path) offset count] [] [])
+  give (take block)
+end

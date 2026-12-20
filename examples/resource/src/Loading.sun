@@ -1,0 +1,15 @@
+module Loading
+
+pub variant State types [T] [
+  Pending []
+  Ready [item:T]
+  Failed [code:I32]
+] end
+
+pub op ValueOr types [T requires [Copy]]
+  in [state:State<T> fallback:T] read [] edit [] fx [] out T
+  give (match state
+    [Pending [] fallback]
+    [Ready [item] item]
+    [Failed [_] fallback])
+end

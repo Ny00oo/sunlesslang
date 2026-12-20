@@ -1,0 +1,8 @@
+module Example
+op Double in [x:I32] read [] edit [] fx [] out I32
+  give (add x x)
+end
+op Score in [x:I32] read [] edit [] fx [] out I32
+  let doubled:I32 := (Double x)
+  give (add doubled doubled)
+end

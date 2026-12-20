@@ -1,0 +1,18 @@
+module Tokens
+pub record Token [kind:I32 offset:U64] end
+
+pub op First types [T requires [Copy]]
+  in [] read [items:List<T>] edit [] fx [] out Option<T>
+  give (at items 0)
+end
+
+pub proc ScanProbe
+  in [count:I32 index:U64] read [] edit [] fx [] out Option<Token>
+  do
+    var tokens:List<Token> := (list<Token>)
+    for i from 0 until count do
+      let token:Token := (make Token [kind := i offset := (length tokens)])
+      set tokens := (append (take tokens) token)
+    end
+  give (if (eq index 0) (First<Token> tokens) (at tokens index))
+end

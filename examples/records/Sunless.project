@@ -1,0 +1,6 @@
+format 1
+name RecordDemo
+kind app
+edition 0.4
+source src
+module App

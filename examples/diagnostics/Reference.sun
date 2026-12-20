@@ -1,0 +1,9 @@
+module Reference
+use std.console as Console
+
+pub proc Main
+  in [] read [] edit [] fx [console.write] out I32
+  do
+    run status:Result<Unit,IoError> := (Console.Write ["Sunless\nSzín: kék\n"] [] [])
+  give (match status [Ok [done] 0] [Err [reason] 1])
+end

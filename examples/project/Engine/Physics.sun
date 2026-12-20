@@ -1,0 +1,14 @@
+module Engine.Physics
+use Engine.Types as T
+use Engine.Math as Math
+
+pub system Integrate
+  in [dt:F32] read [v:T.Velocity] edit [p:T.Position] fx []
+  next [
+    p := (make T.Position [
+      x := (Math.Advance (get p x) (get v x) dt)
+      y := (Math.Advance (get p y) (get v y) dt)
+      z := (Math.Advance (get p z) (get v z) dt)
+    ])
+  ]
+end

@@ -1,0 +1,16 @@
+module Motion
+
+pub op Unchanged
+  in [x:I32 v:I32 dt:I32]
+  read [] edit [] fx []
+  out Bool
+  let future:I32 := (Advance x v dt)
+  give (eq future x)
+end
+
+op Advance
+  in [x:I32 v:I32 dt:I32]
+  read [] edit [] fx []
+  out I32
+  give (add x (mul v dt))
+end

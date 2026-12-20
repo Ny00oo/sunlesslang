@@ -1,0 +1,154 @@
+{
+  "schema": "sunless.regression.v1",
+  "limits": {
+    "files.direct_bytes": {
+      "max": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "start",
+      "entry": "StepFrames",
+      "args": [
+        "0",
+        "1",
+        "false",
+        "0",
+        "0"
+      ],
+      "stdout": "{\"code\":0,\"first\":1,\"last\":6,\"selected\":{\"tag\":\"Some\",\"values\":[{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}]},\"latest\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":4}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":24,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}\n"
+    },
+    {
+      "id": "oldest",
+      "entry": "StepFrames",
+      "args": [
+        "1",
+        "2",
+        "false",
+        "0",
+        "0"
+      ],
+      "stdout": "{\"code\":0,\"first\":2,\"last\":7,\"selected\":{\"tag\":\"Some\",\"values\":[{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}]},\"latest\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2.5,\"ui\":4.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":28.5,\"y\":-3}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":9,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}\n"
+    },
+    {
+      "id": "latest",
+      "entry": "StepFrames",
+      "args": [
+        "1",
+        "7",
+        "false",
+        "0",
+        "0"
+      ],
+      "stdout": "{\"code\":0,\"first\":2,\"last\":7,\"selected\":{\"tag\":\"Some\",\"values\":[{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2.5,\"ui\":4.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":28.5,\"y\":-3}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":9,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}]},\"latest\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2.5,\"ui\":4.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":28.5,\"y\":-3}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":9,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}\n"
+    },
+    {
+      "id": "expired",
+      "entry": "StepFrames",
+      "args": [
+        "1",
+        "1",
+        "true",
+        "1",
+        "1"
+      ],
+      "stdout": "{\"code\":-1,\"first\":2,\"last\":7,\"selected\":{\"tag\":\"None\",\"values\":[]},\"latest\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2.5,\"ui\":4.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":28.5,\"y\":-3}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":9,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}\n"
+    },
+    {
+      "id": "future",
+      "entry": "StepFrames",
+      "args": [
+        "1",
+        "8",
+        "false",
+        "0",
+        "0"
+      ],
+      "stdout": "{\"code\":-2,\"first\":2,\"last\":7,\"selected\":{\"tag\":\"None\",\"values\":[]},\"latest\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2.5,\"ui\":4.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":28.5,\"y\":-3}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":9,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}\n"
+    },
+    {
+      "id": "earlyEdit",
+      "entry": "StepFrames",
+      "args": [
+        "2",
+        "3",
+        "true",
+        "0",
+        "1"
+      ],
+      "stdout": "{\"code\":0,\"first\":3,\"last\":8,\"selected\":{\"tag\":\"Some\",\"values\":[{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":2.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}]},\"latest\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":6}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":24.5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}\n"
+    },
+    {
+      "id": "lastEdit",
+      "entry": "StepFrames",
+      "args": [
+        "2",
+        "8",
+        "true",
+        "1",
+        "1"
+      ],
+      "stdout": "{\"code\":0,\"first\":3,\"last\":8,\"selected\":{\"tag\":\"Some\",\"values\":[{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":3.5,\"ui\":5.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":37.5,\"y\":-5}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":11,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}]},\"latest\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":3.5,\"ui\":5.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":37.5,\"y\":-5}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":11,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}\n"
+    },
+    {
+      "id": "overflow",
+      "entry": "StepFrames",
+      "args": [
+        "2",
+        "7",
+        "true",
+        "5",
+        "2e38"
+      ],
+      "stdout": "{\"code\":0,\"first\":3,\"last\":8,\"selected\":{\"tag\":\"Some\",\"values\":[{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":4}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":24,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}]},\"latest\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":24,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}\n"
+    },
+    {
+      "id": "conflict",
+      "entry": "StepFrames",
+      "args": [
+        "1",
+        "6",
+        "true",
+        "3",
+        "1"
+      ],
+      "stdout": "{\"code\":0,\"first\":2,\"last\":7,\"selected\":{\"tag\":\"Some\",\"values\":[{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":3.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}]},\"latest\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":4}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":24.5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}\n"
+    },
+    {
+      "id": "long",
+      "entry": "StepFrames",
+      "args": [
+        "96",
+        "97",
+        "false",
+        "0",
+        "0"
+      ],
+      "stdout": "{\"code\":0,\"first\":97,\"last\":102,\"selected\":{\"tag\":\"Some\",\"values\":[{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":32.5,\"ui\":64.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":298.5,\"y\":-63}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":69,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}]},\"latest\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":34,\"ui\":68}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":312,\"y\":-66}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":72,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}\n"
+    },
+    {
+      "id": "batch",
+      "entry": "StepFrames",
+      "args": [
+        "3",
+        "9",
+        "false",
+        "0",
+        "0"
+      ],
+      "stdout": "{\"code\":0,\"first\":4,\"last\":9,\"selected\":{\"tag\":\"Some\",\"values\":[{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":3,\"ui\":6}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":33,\"y\":-4}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":10,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}]},\"latest\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":3,\"ui\":6}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":33,\"y\":-4}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":10,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}\n"
+    },
+    {
+      "id": "limit",
+      "entry": "StepFrames",
+      "args": [
+        "97",
+        "1",
+        "false",
+        "0",
+        "0"
+      ],
+      "stdout": "{\"code\":-5,\"first\":1,\"last\":6,\"selected\":{\"tag\":\"None\",\"values\":[]},\"latest\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":4}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":24,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}\n"
+    }
+  ]
+}

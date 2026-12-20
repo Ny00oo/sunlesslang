@@ -1,0 +1,67 @@
+module Engine.Motion
+pub record Position [x:F32 y:F32 z:F32] end
+pub record Velocity [x:F32 y:F32 z:F32] end
+pub variant Contact [Miss [] Hit [distance:F32]] end
+
+pub system Integrate
+  in [dt:F32]
+  read [v:Velocity]
+  edit [p:Position]
+  fx []
+  next [
+    p := (make Position [
+      x := (add (get p x) (mul (get v x) dt))
+      y := (add (get p y) (mul (get v y) dt))
+      z := (add (get p z) (mul (get v z) dt))
+    ])
+  ]
+end
+
+pub op Precision
+  in [x:F64 dt:F64] read [] edit [] fx []
+  out F64
+  give (add x (mul dt 0.125))
+end
+
+pub op Distance
+  in [found:Bool] read [] edit [] fx []
+  out F32
+  let hit:Contact := (if found (tag Contact Hit 2.5) (tag Contact Miss))
+  give (match hit [Miss [] -1.0] [Hit [d] d])
+end
+
+pub op Default
+  in [found:Bool] read [] edit [] fx []
+  out I32
+  let item:Option<I32> := (if found (tag Option<I32> Some 42) (tag Option<I32> None))
+  give (match item [None [] -1] [Some [n] n])
+end
+
+proc Validate
+  in [ok:Bool] read [] edit [] fx []
+  out Result<I32,Text>
+  do
+  give (if ok (tag Result<I32,Text> Ok 21) (tag Result<I32,Text> Err "hiányzó adat"))
+end
+
+pub proc Checked
+  in [ok:Bool] read [] edit [] fx []
+  out Result<I32,Text>
+  do
+    let scratch:Text := "ideiglenes"
+    try n:I32 := (Validate [ok] [] [])
+  give (tag Result<I32,Text> Ok (mul n 2))
+end
+
+pub op Size
+  in [] read [s:Text] edit [] fx []
+  out U64
+  give (byteLength s)
+end
+
+pub op Transfer
+  in [s:Text] read [] edit [] fx []
+  out U64
+  let moved:Text := (take s)
+  give (Size moved)
+end

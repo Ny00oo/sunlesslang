@@ -1,0 +1,23 @@
+module App
+use Utility as U
+pub record Point [x:I32 y:I32] end
+
+pub op Move
+  in [start:Point target:Point ready:Bool] read [] edit [] fx [] out Point
+  give (U.Choose<Point> ready target start)
+end
+
+pub op Score
+  in [x:I32] read [] edit [] fx [] out I32
+  give (add (U.Twice<I32> x) (U.FourTimes<I32> x))
+end
+
+pub proc Main
+  in [] read [] edit [] fx [] out I32
+  do
+    let p:Point := (make Point [x := 1 y := 2])
+    let q:Point := (make Point [x := 8 y := 9])
+    let r:Point := (Move p q true)
+    let scale:F32 := (U.Twice<F32> 1.25)
+  give (if (and (eq (get r x) 8) (and (eq (Score 7) 42) (eq scale 2.5))) 0 1)
+end

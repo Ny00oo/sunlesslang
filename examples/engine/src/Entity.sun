@@ -1,0 +1,129 @@
+module Entity
+use Motion as M
+use World as W
+
+pub record Id [index:I32 generation:U64] end
+pub variant Slot [Free [generation:U64] Live [generation:U64 body:M.Body] Bare [generation:U64] Retired []] end
+pub record Store [first:Slot second:Slot clocks:W.Clocks] end
+
+pub op Empty
+  in [] read [] edit [] fx [] out Store
+  let slot:Slot := (tag Slot Free 1)
+  give (make Store [first := slot second := slot
+    clocks := (make W.Clocks [simulation := 0.0 ui := 0.0])])
+end
+
+# Zero is never issued. Invalid, occupied and retired slots are unavailable.
+op Available
+  in [slot:Slot] read [] edit [] fx [] out U64
+  give (match slot [Free [g] g] [Live [_ _] 0] [Bare [_] 0] [Retired [] 0])
+end
+
+op Occupy
+  in [g:U64 payload:Option<M.Body>] read [] edit [] fx [] out Slot
+  give (match payload [None [] (tag Slot Bare g)] [Some [body] (tag Slot Live g body)])
+end
+
+proc Allocate
+  in [payload:Option<M.Body>] read [] edit [store:Store] fx [] out Option<Id>
+  do
+    let a:U64 := (Available (get store first))
+    when (ne a 0) do
+      set store := (with store [first := (Occupy a payload)])
+      return (tag Option<Id> Some (make Id [index := 0 generation := a]))
+    end
+    let b:U64 := (Available (get store second))
+    when (eq b 0) do return (tag Option<Id> None) end
+    set store := (with store [second := (Occupy b payload)])
+  give (tag Option<Id> Some (make Id [index := 1 generation := b]))
+end
+
+pub proc Spawn
+  in [body:M.Body] read [] edit [store:Store] fx [] out Option<Id>
+  do
+    when (not (M.Valid body)) do return (tag Option<Id> None) end
+    run result:Option<Id> := (Allocate [(tag Option<M.Body> Some body)] [] [store])
+  give result
+end
+
+pub proc Reserve
+  in [] read [] edit [store:Store] fx [] out Option<Id>
+  do
+    run result:Option<Id> := (Allocate [(tag Option<M.Body> None)] [] [store])
+  give result
+end
+
+pub op Generation
+  in [i:I32 store:Store] read [] edit [] fx [] out U64
+  let slot:Slot := (if (eq i 0) (get store first)
+    (if (eq i 1) (get store second) (tag Slot Retired)))
+  give (match slot [Live [g _] g] [Bare [g] g] [Free [_] 0] [Retired [] 0])
+end
+
+pub op Active
+  in [id:Id store:Store] read [] edit [] fx [] out Bool
+  let g:U64 := (get id generation)
+  give (and (ne g 0) (eq g (Generation (get id index) store)))
+end
+
+pub op Find
+  in [id:Id store:Store] read [] edit [] fx [] out Option<M.Body>
+  let i:I32 := (get id index)
+  let g:U64 := (get id generation)
+  let slot:Slot := (if (eq i 0) (get store first)
+    (if (eq i 1) (get store second) (tag Slot Retired)))
+  give (match slot
+    [Live [current body] (if (and (ne g 0) (eq current g))
+      (tag Option<M.Body> Some body) (tag Option<M.Body> None))]
+    [Bare [_] (tag Option<M.Body> None)]
+    [Free [_] (tag Option<M.Body> None)]
+    [Retired [] (tag Option<M.Body> None)])
+end
+
+pub proc Destroy
+  in [id:Id] read [] edit [store:Store] fx [] out Bool
+  do
+    let exists:Bool := (Active id store)
+    when (not exists) do return false end
+    let g:U64 := (get id generation)
+    let vacant:Slot := (if (eq g 18446744073709551615)
+      (tag Slot Retired) (tag Slot Free (add g 1)))
+    set store := (if (eq (get id index) 0)
+      (with store [first := vacant]) (with store [second := vacant]))
+  give true
+end
+
+op MoveSlot
+  in [slot:Slot dt:F32] read [] edit [] fx [] out Slot
+  give (match slot
+    [Live [g body] (tag Slot Live g (M.Integrate body dt))]
+    [Bare [_] slot]
+    [Free [_] slot]
+    [Retired [] slot])
+end
+
+op Valid
+  in [slot:Slot] read [] edit [] fx [] out Bool
+  give (match slot
+    [Live [g body] (and (ne g 0) (M.Valid body))]
+    [Bare [g] (ne g 0)]
+    [Free [g] (ne g 0)]
+    [Retired [] true])
+end
+
+pub proc Step
+  in [paused:Bool dt:F32] read [] edit [store:Store] fx [] out Bool
+  do
+    when (or (lt dt 0.0) (not (M.Finite dt))) do return false end
+    let a:Slot := (get store first)
+    let b:Slot := (get store second)
+    let left:Slot := (if paused a (MoveSlot a dt))
+    let right:Slot := (if paused b (MoveSlot b dt))
+    let time:W.Clocks := (W.Time (get store clocks) paused dt)
+    when (not (and (Valid left) (Valid right))) do return false end
+    when (not (and (M.Finite (get time simulation)) (M.Finite (get time ui)))) do
+      return false
+    end
+    set store := (make Store [first := left second := right clocks := time])
+  give true
+end

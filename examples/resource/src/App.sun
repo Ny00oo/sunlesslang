@@ -1,0 +1,112 @@
+module App
+use Rows as Rows
+use Partial as P
+use std.file as F
+use Texture as T
+use Asset as A
+use Loading as L
+use std.console as Console
+
+pub proc Load
+  in [path:Text] read [] edit [] fx [fs.read] out L.State<A.Asset>
+  do
+    run state:L.State<A.Asset> := (A.Load [(take path)] [] [])
+  give (take state)
+end
+
+pub proc ReadPayload
+  in [path:Text] read [] edit [] fx [fs.read] out L.State<Bytes>
+  do
+    run state:L.State<A.Asset> := (Load [(take path)] [] [])
+  give (A.Payload (take state))
+end
+
+pub proc Main
+  in [] read [] edit [] fx [fs.read console.write] out I32
+  do
+    run state:L.State<A.Asset> := (Load ["sample.slas"] [] [])
+    let status:I32 := (match (take state)
+      [Pending [] 10]
+      [Ready [_] 0]
+      [Failed [code] (if (lt code 0) (neg code) 1)])
+    run log:Result<Unit,IoError> := (Console.Write [(if (eq status 0) "SLAS accepted\n" "SLAS rejected\n")] [] [])
+  give (match log [Ok [done] status] [Err [failure] 9])
+end
+
+pub proc LoadTexture
+  in [path:Text] read [] edit [] fx [fs.read] out L.State<T.Texture>
+  do
+    run texture:L.State<T.Texture> := (T.Load [(take path)] [] [])
+  give (take texture)
+end
+
+pub proc SampleOwned
+  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out L.State<T.Color>
+  do
+    run texture:L.State<T.Texture> := (LoadTexture [(take path)] [] [])
+  give (T.Sample (take texture) x y)
+end
+
+pub proc Sample
+  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out L.State<T.Color>
+  do
+    run color:L.State<T.Color> := (T.SamplePath [(take path) x y] [] [])
+  give color
+end
+
+pub proc FileSize
+  in [path:Text] read [] edit [] fx [fs.read] out Result<U64,IoError>
+  do
+    try file:FileReader := (F.Open [(take path)] [] [])
+    run size:Result<U64,IoError> := (F.Size [] [file] [])
+  give size
+end
+
+pub proc TextureInfo
+  in [path:Text] read [] edit [] fx [fs.read] out L.State<P.Info>
+  do
+    run r:Result<L.State<P.Info>,IoError> := (P.Metadata [(take path)] [] [])
+  give (match r [Ok [meta] meta] [Err [io] (tag L.State<P.Info> Failed (get io code))])
+end
+
+pub proc SamplePartial
+  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out L.State<T.Color>
+  do
+    run r:Result<L.State<T.Color>,IoError> := (P.Fetch [(take path) x y] [] [])
+  give (match r [Ok [color] color] [Err [io] (tag L.State<T.Color> Failed (get io code))])
+end
+
+pub proc ReadRow
+  in [path:Text y:U64] read [] edit [] fx [fs.read] out L.State<Bytes>
+  do
+    run row:L.State<Bytes> := (Rows.Read [(take path) y (tag Rows.Request Full)] [] [])
+  give (take row)
+end
+
+pub proc ReadSpan
+  in [path:Text y:U64 x:U64 count:U64] read [] edit [] fx [fs.read] out L.State<Bytes>
+  do
+    run row:L.State<Bytes> := (Rows.Read [(take path) y (tag Rows.Request Span x count)] [] [])
+  give (take row)
+end
+
+pub proc SampleRow
+  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>
+  do
+    run colors:L.State<T.Triple> := (Rows.Sample [(take path) y a b c] [] [])
+  give colors
+end
+
+pub proc SampleAdaptive
+  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>
+  do
+    run colors:L.State<T.Triple> := (Rows.Adaptive [(take path) y a b c] [] [])
+  give colors
+end
+
+pub proc SampleBalanced
+  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>
+  do
+    run colors:L.State<T.Triple> := (Rows.Balanced [(take path) y a b c] [] [])
+  give colors
+end

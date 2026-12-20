@@ -1,0 +1,6 @@
+module MathOps
+
+pub op Divide
+  in [total:I32 count:I32] read [] edit [] fx [] out I32
+  give (div total count)
+end

@@ -1,0 +1,111 @@
+module Scheduler
+use Components as C
+use Entity as E
+
+# Task kinds: 1 integrate, 2 accelerate, 3 shift, 4 validate velocity.
+# Edge +1 puts the first slot before the second, -1 reverses it.
+pub record Graph [a:I32 b:I32 c:I32 ab:I32 ac:I32 bc:I32] end
+pub record Plan [code:I32 first:I32 second:I32 third:I32 pair:I32 resource:I32 failedSlot:I32] end
+record Access [position:I32 velocity:I32] end
+
+# 0 no access, 1 read, 2 read and write.
+op Uses
+  in [kind:I32] read [] edit [] fx [] out Access
+  give (make Access [
+    position := (if (or (eq kind 1) (eq kind 3)) 2 0)
+    velocity := (if (eq kind 2) 2 (if (eq kind 3) 0 1))
+  ])
+end
+
+op Clash
+  in [x:I32 y:I32] read [] edit [] fx [] out Bool
+  give (and (gt (min x y) 0) (eq (max x y) 2))
+end
+
+op Conflict
+  in [x:Access y:Access] read [] edit [] fx [] out I32
+  give (if (Clash (get x position) (get y position)) 1
+    (if (Clash (get x velocity) (get y velocity)) 2 0))
+end
+
+op Reject
+  in [code:I32 pair:I32 resource:I32] read [] edit [] fx [] out Plan
+  give (make Plan [code := code first := 0 second := 0 third := 0 pair := pair resource := resource failedSlot := 0])
+end
+
+# Pick the lowest ready slot, then respect the remaining edge.
+op Sort
+  in [ab:I32 ac:I32 bc:I32] read [] edit [] fx [] out Plan
+  let first:I32 := (if (and (ge ab 0) (ge ac 0)) 1
+    (if (and (le ab 0) (ge bc 0)) 2 3))
+  let second:I32 := (if (eq first 1) (if (lt bc 0) 3 2)
+    (if (eq first 2) (if (lt ac 0) 3 1) (if (lt ab 0) 2 1)))
+  give (make Plan [code := 0 first := first second := second
+    third := (sub 6 (add first second)) pair := 0 resource := 0 failedSlot := 0])
+end
+
+pub proc Schedule
+  in [graph:Graph] read [] edit [] fx [] out Plan
+  do
+    let a:I32 := (get graph a)
+    let b:I32 := (get graph b)
+    let c:I32 := (get graph c)
+    let ab:I32 := (get graph ab)
+    let ac:I32 := (get graph ac)
+    let bc:I32 := (get graph bc)
+    when (or (lt (min a (min b c)) 1) (gt (max a (max b c)) 4)) do
+      return (Reject -1 0 0)
+    end
+    when (or (lt (min ab (min ac bc)) -1) (gt (max ab (max ac bc)) 1)) do
+      return (Reject -2 0 0)
+    end
+    when (and (ne ab 0) (and (eq ab bc) (eq ac (neg ab)))) do
+      return (Reject -3 0 0)
+    end
+    let x:Access := (Uses a)
+    let y:Access := (Uses b)
+    let z:Access := (Uses c)
+    # With three vertices, an indirect path has exactly two edges.
+    when (and (eq ab 0) (ne (mul ac bc) -1)) do
+      let r:I32 := (Conflict x y)
+      when (ne r 0) do return (Reject -4 12 r) end
+    end
+    when (and (eq ac 0) (ne (mul ab bc) 1)) do
+      let s:I32 := (Conflict x z)
+      when (ne s 0) do return (Reject -4 13 s) end
+    end
+    when (and (eq bc 0) (ne (mul ab ac) -1)) do
+      let t:I32 := (Conflict y z)
+      when (ne t 0) do return (Reject -4 23 t) end
+    end
+  give (Sort ab ac bc)
+end
+
+op Kind
+  in [g:Graph slot:I32] read [] edit [] fx [] out I32
+  give (if (eq slot 1) (get g a) (if (eq slot 2) (get g b) (get g c)))
+end
+
+pub proc Frame
+  in [graph:Graph paused:Bool dt:F32] read [] edit [scene:C.Scene] fx [] out Plan
+  do
+    run plan:Plan := (Schedule [graph] [] [])
+    when (ne (get plan code) 0) do return plan end
+    var store:E.Store := (get scene registry)
+    run ok:Bool := (E.Step [paused dt] [] [store])
+    when (not ok) do return (Reject -5 0 0) end
+    var pending:C.Scene := (with scene [registry := store])
+    when (not paused) do
+      let i:I32 := (get plan first)
+      let j:I32 := (get plan second)
+      let k:I32 := (get plan third)
+      run one:Bool := (C.Apply [(Kind graph i) dt] [] [pending])
+      when (not one) do return (with plan [code := -6 failedSlot := i]) end
+      run two:Bool := (C.Apply [(Kind graph j) dt] [] [pending])
+      when (not two) do return (with plan [code := -6 failedSlot := j]) end
+      run three:Bool := (C.Apply [(Kind graph k) dt] [] [pending])
+      when (not three) do return (with plan [code := -6 failedSlot := k]) end
+    end
+    set scene := pending
+  give plan
+end

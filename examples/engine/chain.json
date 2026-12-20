@@ -1,0 +1,274 @@
+{
+  "schema": "sunless.regression.v1",
+  "limits": {
+    "files.direct_bytes": {
+      "max": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "same",
+      "entry": "ChainFrames",
+      "args": [
+        "2",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "2",
+        "0.5"
+      ],
+      "stdout": "{\"code\":0,\"firstDifference\":0,\"mismatch\":0,\"left\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}},\"right\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":2.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20.5,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":3.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20.5,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":4}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":24.5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}}}\n"
+    },
+    {
+      "id": "restart",
+      "entry": "ChainFrames",
+      "args": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "2",
+        "0.5"
+      ],
+      "stdout": "{\"code\":0,\"firstDifference\":1,\"mismatch\":0,\"left\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0,\"ui\":1}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":10,\"y\":2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":4,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":10,\"y\":2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":4,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":2.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}},\"right\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":3}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":4}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":4.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}}}\n"
+    },
+    {
+      "id": "propagate",
+      "entry": "ChainFrames",
+      "args": [
+        "2",
+        "2",
+        "0.5",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "2",
+        "0.5"
+      ],
+      "stdout": "{\"code\":0,\"firstDifference\":2,\"mismatch\":0,\"left\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":1}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}},\"right\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":24.5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":3}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":24.5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2.5,\"ui\":3.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":29,\"y\":-3}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":9,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}}}\n"
+    },
+    {
+      "id": "leftEnd",
+      "entry": "ChainFrames",
+      "args": [
+        "3",
+        "2",
+        "1",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "2",
+        "0.5"
+      ],
+      "stdout": "{\"code\":0,\"firstDifference\":3,\"mismatch\":0,\"left\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":2.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":19,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}},\"right\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":3}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":23.5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":4}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":23.5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2.5,\"ui\":4.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":28,\"y\":-3}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":9,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}}}\n"
+    },
+    {
+      "id": "rightStart",
+      "entry": "ChainFrames",
+      "args": [
+        "4",
+        "2",
+        "1",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "2",
+        "0.5"
+      ],
+      "stdout": "{\"code\":0,\"firstDifference\":4,\"mismatch\":0,\"left\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}},\"right\":{\"first\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":3}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":23.5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":4}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":23.5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2.5,\"ui\":4.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":28,\"y\":-3}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":9,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}}}\n"
+    },
+    {
+      "id": "pause",
+      "entry": "ChainFrames",
+      "args": [
+        "5",
+        "0",
+        "2",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "2",
+        "0.5"
+      ],
+      "stdout": "{\"code\":0,\"firstDifference\":5,\"mismatch\":0,\"left\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}},\"right\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":2.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20.5,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":4.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20.5,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":24.5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}}}\n"
+    },
+    {
+      "id": "last",
+      "entry": "ChainFrames",
+      "args": [
+        "6",
+        "1",
+        "1",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "2",
+        "0.5"
+      ],
+      "stdout": "{\"code\":0,\"firstDifference\":6,\"mismatch\":0,\"left\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}},\"right\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":2.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20.5,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":3.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20.5,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2.5,\"ui\":4.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":29.5,\"y\":-3}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":9,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}}}\n"
+    },
+    {
+      "id": "overflow",
+      "entry": "ChainFrames",
+      "args": [
+        "3",
+        "5",
+        "2e38",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "2",
+        "0.5"
+      ],
+      "stdout": "{\"code\":0,\"firstDifference\":3,\"mismatch\":0,\"left\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":-6,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":2},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}},\"right\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":3}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":3.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}}}\n"
+    },
+    {
+      "id": "conflict",
+      "entry": "ChainFrames",
+      "args": [
+        "4",
+        "3",
+        "1",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "2",
+        "0.5"
+      ],
+      "stdout": "{\"code\":0,\"firstDifference\":4,\"mismatch\":0,\"left\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}},\"right\":{\"first\":{\"plan\":{\"code\":-4,\"first\":0,\"second\":0,\"third\":0,\"pair\":12,\"resource\":2,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":3}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":3.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}}}\n"
+    },
+    {
+      "id": "planOnly",
+      "entry": "ChainFrames",
+      "args": [
+        "4",
+        "4",
+        "1",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "3",
+        "0.5",
+        "0",
+        "1",
+        "2",
+        "0.5"
+      ],
+      "stdout": "{\"code\":0,\"firstDifference\":4,\"mismatch\":0,\"left\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}},\"right\":{\"first\":{\"plan\":{\"code\":-3,\"first\":0,\"second\":0,\"third\":0,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":3}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":3.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}}}\n"
+    },
+    {
+      "id": "low",
+      "entry": "ChainFrames",
+      "args": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "2",
+        "0.5"
+      ],
+      "stdout": "{\"code\":-1,\"firstDifference\":0,\"mismatch\":0,\"left\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}},\"right\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":2.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20.5,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":3.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20.5,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":4}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":24.5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}}}\n"
+    },
+    {
+      "id": "high",
+      "entry": "ChainFrames",
+      "args": [
+        "7",
+        "1",
+        "1",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "1",
+        "0.5",
+        "1",
+        "0.5",
+        "0",
+        "1",
+        "2",
+        "0.5"
+      ],
+      "stdout": "{\"code\":-1,\"firstDifference\":0,\"mismatch\":0,\"left\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":0.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":0.5,\"ui\":1.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":13,\"y\":1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1,\"ui\":2}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":16.5,\"y\":0}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":6,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}},\"right\":{\"first\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":2.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20.5,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"second\":{\"plan\":{\"code\":0,\"first\":2,\"second\":1,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":1.5,\"ui\":3.5}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":20.5,\"y\":-1}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":7,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}},\"third\":{\"plan\":{\"code\":0,\"first\":1,\"second\":2,\"third\":3,\"pair\":0,\"resource\":0,\"failedSlot\":0},\"scene\":{\"registry\":{\"first\":{\"tag\":\"Bare\",\"values\":[1]},\"second\":{\"tag\":\"Free\",\"values\":[1]},\"clocks\":{\"simulation\":2,\"ui\":4}},\"positions\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":24.5,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}},\"velocities\":{\"first\":{\"tag\":\"Some\",\"values\":[{\"x\":8,\"y\":-2}]},\"second\":{\"tag\":\"None\",\"values\":[]}}}}}}\n"
+    }
+  ]
+}

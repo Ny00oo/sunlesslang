@@ -1,0 +1,173 @@
+module Replay
+use Scheduler as S
+use Components as C
+
+pub record Input [graph:S.Graph paused:Bool dt:F32] end
+pub record Tape [first:Input second:Input third:Input] end
+pub record Checkpoint [plan:S.Plan scene:C.Scene] end
+pub record History [first:Checkpoint second:Checkpoint third:Checkpoint] end
+pub record Recording [initial:C.Scene tape:Tape history:History] end
+
+pub proc Advance
+  in [item:Input] read [] edit [scene:C.Scene] fx [] out Checkpoint
+  do
+    run p:S.Plan := (S.Frame [(get item graph) (get item paused) (get item dt)] [] [scene])
+  give (make Checkpoint [plan := p scene := scene])
+end
+
+pub proc Play
+  in [initial:C.Scene tape:Tape] read [] edit [] fx [] out History
+  do
+    var pending:C.Scene := initial
+    run a:Checkpoint := (Advance [(get tape first)] [] [pending])
+    run b:Checkpoint := (Advance [(get tape second)] [] [pending])
+    run c:Checkpoint := (Advance [(get tape third)] [] [pending])
+  give (make History [first := a second := b third := c])
+end
+
+pub proc Capture
+  in [initial:C.Scene tape:Tape] read [] edit [] fx [] out Recording
+  do
+    run history:History := (Play [initial tape] [] [])
+  give (make Recording [initial := initial tape := tape history := history])
+end
+
+pub op Difference
+  in [a:History b:History] read [] edit [] fx [] out I32
+  give (if (ne (get a first) (get b first)) 1
+    (if (ne (get a second) (get b second)) 2
+      (if (ne (get a third) (get b third)) 3 0)))
+end
+
+pub proc Verify
+  in [recording:Recording] read [] edit [] fx [] out I32
+  do
+    run actual:History := (Play [(get recording initial) (get recording tape)] [] [])
+  give (Difference (get recording history) actual)
+end
+
+# Point zero selects the initial scene. Later points include that frame.
+pub proc Restore
+  in [saved:Recording point:I32] read [] edit [scene:C.Scene] fx [] out Bool
+  do
+    when (or (lt point 0) (gt point 3)) do return false end
+    let h:History := (get saved history)
+    set scene := (if (eq point 0) (get saved initial)
+      (if (eq point 1) (get (get h first) scene)
+        (if (eq point 2) (get (get h second) scene) (get (get h third) scene))))
+  give true
+end
+
+pub record Branch [code:I32 firstDifference:I32 mismatch:I32 recording:Recording] end
+
+# An unchecked scene is local to this procedure until verification succeeds.
+proc Resume
+  in [saved:Recording point:I32 replacement:Tape initialScene:C.Scene]
+  read [] edit [] fx [] out Recording
+  do
+    var pending:C.Scene := initialScene
+    var tape:Tape := (get saved tape)
+    var h:History := (get saved history)
+    when (lt point 1) do
+      let x:Input := (get replacement first)
+      run a:Checkpoint := (Advance [x] [] [pending])
+      set tape := (with tape [first := x])
+      set h := (with h [first := a])
+    end
+    when (lt point 2) do
+      let y:Input := (get replacement second)
+      run b:Checkpoint := (Advance [y] [] [pending])
+      set tape := (with tape [second := y])
+      set h := (with h [second := b])
+    end
+    when (lt point 3) do
+      let z:Input := (get replacement third)
+      run c:Checkpoint := (Advance [z] [] [pending])
+      set tape := (with tape [third := z])
+      set h := (with h [third := c])
+    end
+  give (with saved [tape := tape history := h])
+end
+
+pub proc Rollback
+  in [saved:Recording point:I32 replacement:Tape] read [] edit [] fx [] out Branch
+  do
+    var scene:C.Scene := (get saved initial)
+    run ok:Bool := (Restore [saved point] [] [scene])
+    let rejected:Branch := (make Branch [code := -1 firstDifference := 0 mismatch := 0 recording := saved])
+    when (not ok) do return rejected end
+    run candidate:Recording := (Resume [saved point replacement scene] [] [])
+    run mismatch:I32 := (Verify [candidate] [] [])
+    when (ne mismatch 0) do return (with rejected [code := -2 mismatch := mismatch]) end
+    let diff:I32 := (Difference (get saved history) (get candidate history))
+  give (make Branch [code := 0 firstDifference := diff mismatch := 0 recording := candidate])
+end
+
+pub record Chain [left:Recording right:Recording] end
+pub record Revision [code:I32 firstDifference:I32 mismatch:I32 chain:Chain] end
+
+op FinalScene
+  in [saved:Recording] read [] edit [] fx [] out C.Scene
+  give (get (get (get saved history) third) scene)
+end
+
+pub proc Extend
+  in [left:Recording nextTape:Tape] read [] edit [] fx [] out Chain
+  do
+    run right:Recording := (Capture [(FinalScene left) nextTape] [] [])
+  give (make Chain [left := left right := right])
+end
+
+# -1 means the shared scene differs. Positive values are global frame numbers.
+pub proc CheckChain
+  in [pair:Chain] read [] edit [] fx [] out I32
+  do
+    let left:Recording := (get pair left)
+    let right:Recording := (get pair right)
+    when (ne (FinalScene left) (get right initial)) do return -1 end
+    run a:I32 := (Verify [left] [] [])
+    when (ne a 0) do return a end
+    run b:I32 := (Verify [right] [] [])
+  give (if (eq b 0) 0 (add 3 b))
+end
+
+proc ReplaceInput
+  in [saved:Recording frame:I32 item:Input] read [] edit [] fx [] out Recording
+  do
+    let tape:Tape := (get saved tape)
+    let changed:Tape := (if (eq frame 1) (with tape [first := item])
+      (if (eq frame 2) (with tape [second := item]) (with tape [third := item])))
+    let point:I32 := (sub frame 1)
+    var scene:C.Scene := (get saved initial)
+    run ok:Bool := (Restore [saved point] [] [scene])
+    run updated:Recording := (Resume [saved point changed scene] [] [])
+  give updated
+end
+
+pub proc Revise
+  in [saved:Chain frame:I32 item:Input] read [] edit [] fx [] out Revision
+  do
+    let rejected:Revision := (make Revision [code := -1 firstDifference := 0 mismatch := 0 chain := saved])
+    when (or (lt frame 1) (gt frame 6)) do return rejected end
+    run source:I32 := (CheckChain [saved] [] [])
+    when (eq source -1) do return (with rejected [code := -2]) end
+    when (ne source 0) do return (with rejected [code := -3 mismatch := source]) end
+    let left:Recording := (get saved left)
+    let right:Recording := (get saved right)
+    var candidate:Chain := saved
+    when (le frame 3) do
+      run a:Recording := (ReplaceInput [left frame item] [] [])
+      run linked:Chain := (Extend [a (get right tape)] [] [])
+      set candidate := linked
+    end
+    when (gt frame 3) do
+      run b:Recording := (ReplaceInput [right (sub frame 3) item] [] [])
+      set candidate := (with saved [right := b])
+    end
+    run check:I32 := (CheckChain [candidate] [] [])
+    when (ne check 0) do return (with rejected [code := -4 mismatch := check]) end
+    let x:I32 := (Difference (get left history) (get (get candidate left) history))
+    let y:I32 := (Difference (get right history) (get (get candidate right) history))
+    let diff:I32 := (if (ne x 0) x (if (eq y 0) 0 (add 3 y)))
+  give (make Revision [code := 0 firstDifference := diff mismatch := 0 chain := candidate])
+end

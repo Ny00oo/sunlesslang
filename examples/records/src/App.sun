@@ -1,0 +1,37 @@
+module App
+use Geometry as G
+
+pub op Translate
+  in [p:G.Vector3<F32> delta:G.Vector3<F32>] read [] edit [] fx []
+  out G.Vector3<F32>
+  give (G.Add<F32> p delta)
+end
+
+pub op Grid
+  in [a:G.Vector3<I32> b:G.Vector3<I32>] read [] edit [] fx []
+  out G.Vector3<I32>
+  give (G.Add<I32> a b)
+end
+
+pub op Endpoints
+  in [a:G.Vector3<I32> b:G.Vector3<I32>] read [] edit [] fx []
+  out G.Pair<G.Vector3<I32>>
+  give (make G.Pair<G.Vector3<I32>> [left := a right := b])
+end
+
+pub op Labels
+  in [a:Text b:Text] read [] edit [] fx []
+  out G.Pair<Text>
+  give (make G.Pair<Text> [left := (take a) right := (take b)])
+end
+
+pub proc Main
+  in [] read [] edit [] fx [] out I32
+  do
+    let a:G.Vector3<I32> := (make G.Vector3<I32> [x := 1 y := 2 z := 3])
+    let b:G.Vector3<I32> := (make G.Vector3<I32> [x := 4 y := 5 z := 6])
+    let pair:G.Pair<G.Vector3<I32>> := (Endpoints a (Grid a b))
+    let start:G.Vector3<I32> := (G.First<G.Vector3<I32>> pair)
+    let finish:G.Vector3<I32> := (get pair right)
+  give (if (and (eq a start) (eq (get finish z) 9)) 0 1)
+end
