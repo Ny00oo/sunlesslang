@@ -1,0 +1,9 @@
+(* M4.8 uses params from m4-generics and reference from m4-modules. *)
+generic_variant = [ "pub" ], "variant", name, params,
+                  "[", arm, { arm }, "]", "end" ;
+arm = name, "[", { name, ":", type }, "]" ;
+variant_instance = reference, "<", type, { ",", type }, ">" ;
+(* Extend type with variant_instance. Tag payloads follow declaration order. *)
+variant_tag = "(", "tag", variant_instance, name, { expr }, ")" ;
+variant_match = "(", "match", expr, branch, { branch }, ")" ;
+branch = "[", name, "[", { name | "_" }, "]", expr, "]" ;

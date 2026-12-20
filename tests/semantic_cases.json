@@ -1,0 +1,1035 @@
+[
+  {
+    "origin": "bootstrap.py",
+    "code": "SL-T001",
+    "source": "module Lists\npub op F in [] read [] edit [] fx [] out U64 let xs:List<U64> := (list<U64>) give (at (list<I32>) -1) end",
+    "deps": {}
+  },
+  {
+    "origin": "bootstrap.py",
+    "code": "SL-T001",
+    "source": "module Lists\npub op F in [] read [] edit [] fx [] out U64 let xs:List<U64> := (list<U64>) give (at (list<Text>) 0) end",
+    "deps": {}
+  },
+  {
+    "origin": "bootstrap.py",
+    "code": "SL-T001",
+    "source": "module Lists\npub op F in [] read [] edit [] fx [] out U64 let xs:List<U64> := (list<U64>) give (length (append (list<I32>) true)) end",
+    "deps": {}
+  },
+  {
+    "origin": "bootstrap.py",
+    "code": "SL-M001",
+    "source": "module Lists\npub op F in [] read [] edit [] fx [] out U64 let xs:List<U64> := (list<U64>) give (length (append (take xs) (length xs))) end",
+    "deps": {}
+  },
+  {
+    "origin": "bootstrap.py",
+    "code": "SL-M003",
+    "source": "module Lists\npub op F in [] read [] edit [] fx [] out U64 let xs:List<U64> := (list<U64>) give (length (append xs 1)) end",
+    "deps": {}
+  },
+  {
+    "origin": "bootstrap.py",
+    "code": "SL-M004",
+    "source": "module Lists\npub op F in [] read [] edit [] fx [] out U64 let xs:List<U64> := (list<U64>) give (length (list<ByteView>)) end",
+    "deps": {}
+  },
+  {
+    "origin": "bootstrap.py",
+    "code": "SL-T001",
+    "source": "module Lists\npub op F in [] read [] edit [] fx [] out U64 let xs:List<U64> := (list<U64>) give (length 1) end",
+    "deps": {}
+  },
+  {
+    "origin": "bootstrap.py",
+    "code": "SL-F001",
+    "source": "module Output\nuse std.fs as Fs\n\npub proc CopyFile\n  in [source:Text path:Text] read [] edit [] fx [fs.read fs.write] out Result<Unit,IoError>\n  do\n    try payload:Bytes := (Fs.ReadAll [(take source) 8388608] [] [])\n    run saved:Result<Unit,IoError> := (Fs.WriteAll [(take path) (take payload)] [] [])\n  give (take saved)\nend\n\nproc Encode\n  in [items:List<U64>] read [] edit [] fx [] out Result<Bytes,IoError>\n  do\n  give (match (toBytes items)\n    [Some [buf] (tag Result<Bytes,IoError> Ok (take buf))]\n    [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 34]))])\nend\n\npub proc SavePair\n  in [path:Text a:U64 b:U64] read [] edit [] fx [] out Result<Unit,IoError>\n  do\n    let items:List<U64> := (append (append (list<U64>) a) b)\n    try payload:Bytes := (Encode [(take items)] [] [])\n    run saved:Result<Unit,IoError> := (Fs.WriteAll [(take path) (take payload)] [] [])\n  give (take saved)\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "bootstrap.py",
+    "code": "SL-F001",
+    "source": "module Output\nuse std.fs as Fs\n\npub proc CopyFile\n  in [source:Text path:Text] read [] edit [] fx [fs.read fs.write] out Result<Unit,IoError>\n  do\n    try payload:Bytes := (Fs.ReadAll [(take source) 8388608] [] [])\n    run saved:Result<Unit,IoError> := (Fs.WriteAll [(take path) (take payload)] [] [])\n  give (take saved)\nend\n\nproc Encode\n  in [items:List<U64>] read [] edit [] fx [] out Result<Bytes,IoError>\n  do\n  give (match (toBytes items)\n    [Some [buf] (tag Result<Bytes,IoError> Ok (take buf))]\n    [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 34]))])\nend\n\npub proc SavePair\n  in [path:Text a:U64 b:U64] read [] edit [] fx [fs.read] out Result<Unit,IoError>\n  do\n    let items:List<U64> := (append (append (list<U64>) a) b)\n    try payload:Bytes := (Encode [(take items)] [] [])\n    run saved:Result<Unit,IoError> := (Fs.WriteAll [(take path) (take payload)] [] [])\n  give (take saved)\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "bootstrap.py",
+    "code": "SL-F001",
+    "source": "module Output\nuse std.fs as Fs\n\npub proc CopyFile\n  in [source:Text path:Text] read [] edit [] fx [fs.read fs.write] out Result<Unit,IoError>\n  do\n    try payload:Bytes := (Fs.ReadAll [(take source) 8388608] [] [])\n    run saved:Result<Unit,IoError> := (Fs.WriteAll [(take path) (take payload)] [] [])\n  give (take saved)\nend\n\nproc Encode\n  in [items:List<U64>] read [] edit [] fx [] out Result<Bytes,IoError>\n  do\n  give (match (toBytes items)\n    [Some [buf] (tag Result<Bytes,IoError> Ok (take buf))]\n    [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 34]))])\nend\n\npub proc SavePair\n  in [path:Text a:U64 b:U64] read [] edit [] fx [fs.write fs.write] out Result<Unit,IoError>\n  do\n    let items:List<U64> := (append (append (list<U64>) a) b)\n    try payload:Bytes := (Encode [(take items)] [] [])\n    run saved:Result<Unit,IoError> := (Fs.WriteAll [(take path) (take payload)] [] [])\n  give (take saved)\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "bytes_ops.py",
+    "code": "SL-T001",
+    "source": "module Probe use std.bytes as B\npub op X in [buf:Bytes t:Text] read [] edit [] fx [] out Option<U64> give (B.At -1 buf) end",
+    "deps": {}
+  },
+  {
+    "origin": "bytes_ops.py",
+    "code": "SL-M002",
+    "source": "module Probe use std.bytes as B\npub op X in [buf:Bytes t:Text] read [] edit [] fx [] out Option<U64> give (B.At 0 (take buf)) end",
+    "deps": {}
+  },
+  {
+    "origin": "bytes_ops.py",
+    "code": "SL-T001",
+    "source": "module Probe use std.bytes as B\npub op X in [buf:Bytes t:Text] read [] edit [] fx [] out Option<U64> give (B.At 0 t) end",
+    "deps": {}
+  },
+  {
+    "origin": "bytes_ops.py",
+    "code": "SL-T002",
+    "source": "module Probe use std.bytes as B\npub op X in [buf:Bytes t:Text] read [] edit [] fx [] out Option<U64> give (B.At buf) end",
+    "deps": {}
+  },
+  {
+    "origin": "effects.py",
+    "code": "SL-F001",
+    "source": "module App\npub op F in [] read [] edit [] fx [console.write] out I32 give 1 end",
+    "deps": {}
+  },
+  {
+    "origin": "effects.py",
+    "code": "SL-F001",
+    "source": "module App\nuse Log as L\npub proc Main in [] read [] edit [] fx [] out I32\ndo run status:I32 := (L.Main [] [] [])\ngive status end",
+    "deps": {
+      "Log": "module Log\nuse std.console as Console\n\npub proc Main\n  in [] read [] edit []\n  fx [console.write]\n  out I32\n  do\n    run status:Result<Unit,IoError> := (Console.Write [\"Sunless Engine\\n\"] [] [])\n  give (match status [Ok [done] 0] [Err [reason] 1])\nend\n"
+    }
+  },
+  {
+    "origin": "effects.py",
+    "code": "SL-F001",
+    "source": "module App\nuse std.console as Console\n\npub proc Main\n  in [] read [] edit []\n  fx []\n  out I32\n  do\n    run status:Result<Unit,IoError> := (Console.Write [\"Sunless Engine\\n\"] [] [])\n  give (match status [Ok [done] 0] [Err [reason] 1])\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "effects.py",
+    "code": "SL-F001",
+    "source": "module App\nuse std.console as Console\n\npub proc Main\n  in [] read [] edit []\n  fx [console.read]\n  out I32\n  do\n    run status:Result<Unit,IoError> := (Console.Write [\"Sunless Engine\\n\"] [] [])\n  give (match status [Ok [done] 0] [Err [reason] 1])\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "effects.py",
+    "code": "SL-F001",
+    "source": "module App\nuse std.console as Console\n\npub proc Main\n  in [] read [] edit []\n  fx [console.write console.write]\n  out I32\n  do\n    run status:Result<Unit,IoError> := (Console.Write [\"Sunless Engine\\n\"] [] [])\n  give (match status [Ok [done] 0] [Err [reason] 1])\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "effects.py",
+    "code": "SL-T004",
+    "source": "module App\nuse std.console as Console\n\npub proc Main\n  in [] read [] edit []\n  fx [console.write]\n  out I32\n  do\n    run status:Result<Unit,IoError> := (Console.Write [\"Sunless Engine\\n\"] [] [])\n  give 0 end",
+    "deps": {}
+  },
+  {
+    "origin": "effects.py",
+    "code": "SL-T001",
+    "source": "module App\nuse std.console as Console\n\npub proc Main\n  in [] read [] edit []\n  fx [console.write]\n  out I32\n  do\n    run status:Result<Unit,IoError> := (Console.Write [false] [] [])\n  give (match status [Ok [done] 0] [Err [reason] 1])\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "effects.py",
+    "code": "SL-F001",
+    "source": "module App\nuse std.console as Console\n\npub proc Main\n  in [] read [] edit []\n  fx [fs.write]\n  out I32\n  do\n    run status:Result<Unit,IoError> := (Console.Write [\"Sunless Engine\\n\"] [] [])\n  give (match status [Ok [done] 0] [Err [reason] 1])\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "files.py",
+    "code": "SL-M003",
+    "source": "module Assets\npub op F in [a:Bytes] read [] edit [] fx [] out Bytes give a end",
+    "deps": {}
+  },
+  {
+    "origin": "files.py",
+    "code": "SL-M001",
+    "source": "module Assets\npub op F in [a:Bytes] read [] edit [] fx [] out Bytes let b:Bytes := (take a) give (take a) end",
+    "deps": {}
+  },
+  {
+    "origin": "files.py",
+    "code": "SL-F001",
+    "source": "module Assets\nuse std.fs as Fs\n\npub proc Size\n  in [path:Text] read [] edit [] fx []\n  out Result<U64,IoError>\n  do\n    try data:Bytes := (Fs.ReadAll [(take path) 1048576] [] [])\n  give (tag Result<U64,IoError> Ok (byteLength data))\nend\n\npub proc Load\n  in [path:Text limit:U64] read [] edit [] fx [fs.read]\n  out Result<Bytes,IoError>\n  do\n    run r:Result<Bytes,IoError> := (Fs.ReadAll [(take path) limit] [] [])\n  give (take r)\nend\n\npub proc Same\n  in [a:Text b:Text] read [] edit [] fx [fs.read]\n  out Result<Bool,IoError>\n  do\n    try x:Bytes := (Fs.ReadAll [(take a) 1048576] [] [])\n    try y:Bytes := (Fs.ReadAll [(take b) 1048576] [] [])\n  give (tag Result<Bool,IoError> Ok (eq x y))\nend\n\npub proc Range\n  in [path:Text offset:U64 count:U64] read [] edit [] fx [fs.read]\n  out Result<Bytes,IoError>\n  do\n    run block:Result<Bytes,IoError> := (Fs.ReadRange [(take path) offset count] [] [])\n  give (take block)\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "files.py",
+    "code": "SL-F001",
+    "source": "module Assets\nuse std.fs as Fs\n\npub proc Size\n  in [path:Text] read [] edit [] fx [console.write]\n  out Result<U64,IoError>\n  do\n    try data:Bytes := (Fs.ReadAll [(take path) 1048576] [] [])\n  give (tag Result<U64,IoError> Ok (byteLength data))\nend\n\npub proc Load\n  in [path:Text limit:U64] read [] edit [] fx [fs.read]\n  out Result<Bytes,IoError>\n  do\n    run r:Result<Bytes,IoError> := (Fs.ReadAll [(take path) limit] [] [])\n  give (take r)\nend\n\npub proc Same\n  in [a:Text b:Text] read [] edit [] fx [fs.read]\n  out Result<Bool,IoError>\n  do\n    try x:Bytes := (Fs.ReadAll [(take a) 1048576] [] [])\n    try y:Bytes := (Fs.ReadAll [(take b) 1048576] [] [])\n  give (tag Result<Bool,IoError> Ok (eq x y))\nend\n\npub proc Range\n  in [path:Text offset:U64 count:U64] read [] edit [] fx [fs.read]\n  out Result<Bytes,IoError>\n  do\n    run block:Result<Bytes,IoError> := (Fs.ReadRange [(take path) offset count] [] [])\n  give (take block)\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "files.py",
+    "code": "SL-F001",
+    "source": "module Assets\nuse std.fs as Fs\n\npub proc Size\n  in [path:Text] read [] edit [] fx [fs.read fs.read]\n  out Result<U64,IoError>\n  do\n    try data:Bytes := (Fs.ReadAll [(take path) 1048576] [] [])\n  give (tag Result<U64,IoError> Ok (byteLength data))\nend\n\npub proc Load\n  in [path:Text limit:U64] read [] edit [] fx [fs.read]\n  out Result<Bytes,IoError>\n  do\n    run r:Result<Bytes,IoError> := (Fs.ReadAll [(take path) limit] [] [])\n  give (take r)\nend\n\npub proc Same\n  in [a:Text b:Text] read [] edit [] fx [fs.read]\n  out Result<Bool,IoError>\n  do\n    try x:Bytes := (Fs.ReadAll [(take a) 1048576] [] [])\n    try y:Bytes := (Fs.ReadAll [(take b) 1048576] [] [])\n  give (tag Result<Bool,IoError> Ok (eq x y))\nend\n\npub proc Range\n  in [path:Text offset:U64 count:U64] read [] edit [] fx [fs.read]\n  out Result<Bytes,IoError>\n  do\n    run block:Result<Bytes,IoError> := (Fs.ReadRange [(take path) offset count] [] [])\n  give (take block)\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "files.py",
+    "code": "SL-M003",
+    "source": "module Assets\nuse std.fs as Fs\n\npub proc Size\n  in [path:Text] read [] edit [] fx [fs.read]\n  out Result<U64,IoError>\n  do\n    try data:Bytes := (Fs.ReadAll [path 1048576] [] [])\n  give (tag Result<U64,IoError> Ok (byteLength data))\nend\n\npub proc Load\n  in [path:Text limit:U64] read [] edit [] fx [fs.read]\n  out Result<Bytes,IoError>\n  do\n    run r:Result<Bytes,IoError> := (Fs.ReadAll [(take path) limit] [] [])\n  give (take r)\nend\n\npub proc Same\n  in [a:Text b:Text] read [] edit [] fx [fs.read]\n  out Result<Bool,IoError>\n  do\n    try x:Bytes := (Fs.ReadAll [(take a) 1048576] [] [])\n    try y:Bytes := (Fs.ReadAll [(take b) 1048576] [] [])\n  give (tag Result<Bool,IoError> Ok (eq x y))\nend\n\npub proc Range\n  in [path:Text offset:U64 count:U64] read [] edit [] fx [fs.read]\n  out Result<Bytes,IoError>\n  do\n    run block:Result<Bytes,IoError> := (Fs.ReadRange [(take path) offset count] [] [])\n  give (take block)\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G002",
+    "source": "module Demo\nop Mod types [T requires [Integer]] in [a:T b:T] read [] edit [] fx [] out T give (rem a b) end\npub op Test in [] read [] edit [] fx [] out F64 give (Mod<F64> 5.0 2.0) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G003",
+    "source": "module Demo\nop Same types [A] in [] read [x:A y:A] edit [] fx [] out Bool give (eq x y) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G001",
+    "source": "module Demo\npub op F in [] read [] edit [] fx [] out I32 give 2 end\npub op Test in [] read [] edit [] fx [] out I32 give (F<I32>) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G003",
+    "source": "module Demo\npub op Id types [T T] in [x:T] read [] edit [] fx [] out T give (take x) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G003",
+    "source": "module Demo\npub op Id types [T requires [Bogus]] in [x:T] read [] edit [] fx [] out T give (take x) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G003",
+    "source": "module Demo\npub op Id types [T requires [Copy Copy]] in [x:T] read [] edit [] fx [] out T give (take x) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G003",
+    "source": "module Demo\npub op Id types [T requires []] in [x:T] read [] edit [] fx [] out T give (take x) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-N001",
+    "source": "module Demo\npub op Id types [T] in [x:T] read [] edit [] fx [] out T give (Unknown x) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G003",
+    "source": "module Demo\npub op Id types [T] in [x:T] read [] edit [] fx [] out T give (add x x) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-N002",
+    "source": "module Demo\npub op Id types [T] in [x:T] read [] edit [] fx [] out T give (take x) end\npub op Id types [T] in [x:T] read [] edit [] fx [] out T give (take x) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G001",
+    "source": "module Demo\npub op Id types [T] in [x:T] read [] edit [] fx [] out T give (take x) end\npub op Test in [] read [] edit [] fx [] out I32 give (Id 7) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G001",
+    "source": "module Demo\npub op Id types [T] in [x:T] read [] edit [] fx [] out T give (take x) end\npub op Test in [] read [] edit [] fx [] out I32 give (Id<> 1) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G001",
+    "source": "module Demo\npub op Id types [T] in [x:T] read [] edit [] fx [] out T give (take x) end\npub op Test in [] read [] edit [] fx [] out I32 give (Id<I32,Bool> 7) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub op Id types [T] in [x:T] read [] edit [] fx [] out T give (take x) end\npub op Test in [] read [] edit [] fx [] out I32 give (Id<I32> true) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-M003",
+    "source": "module Demo\npub op Id types [T] in [x:T] read [] edit [] fx [] out T give x end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G003",
+    "source": "module Demo\npub proc Id types [T] in [x:T] read [] edit [] fx [] out T give (take x) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-I006",
+    "source": "module Demo\nuse Private as P\npub op Test in [] read [] edit [] fx [] out I32 give (P.Id<I32> 2) end\n",
+    "deps": {
+      "Private": "module Private\nop Id types [T] in [x:T] read [] edit [] fx [] out T give (take x) end\n"
+    }
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G002",
+    "source": "module Demo\nuse Utility as U\nop F types [T requires [Copy]] in [x:T] read [] edit [] fx [] out T give (U.Twice<T> x) end",
+    "deps": {
+      "Utility": "module Utility\n\npub op Twice types [T requires [Number Copy]]\n  in [x:T] read [] edit [] fx [] out T\n  give (add x x)\nend\n\npub op Choose types [T requires [Copy]]\n  in [first:Bool a:T b:T] read [] edit [] fx [] out T\n  give (if first a b)\nend\n\npub op FourTimes types [T requires [Number]]\n  in [x:T] read [] edit [] fx [] out T\n  give (Twice<T> (Twice<T> x))\nend\n"
+    }
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G002",
+    "source": "module Demo\nuse Utility as U\npub op Test in [] read [] edit [] fx [] out Bool give (U.Twice<Bool> true) end\n",
+    "deps": {
+      "Utility": "module Utility\n\npub op Twice types [T requires [Number Copy]]\n  in [x:T] read [] edit [] fx [] out T\n  give (add x x)\nend\n\npub op Choose types [T requires [Copy]]\n  in [first:Bool a:T b:T] read [] edit [] fx [] out T\n  give (if first a b)\nend\n\npub op FourTimes types [T requires [Number]]\n  in [x:T] read [] edit [] fx [] out T\n  give (Twice<T> (Twice<T> x))\nend\n"
+    }
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G002",
+    "source": "module Demo\nuse Utility as U\npub op Test in [] read [] edit [] fx [] out Text give (U.Choose<Text> true \"a\" \"b\") end\n",
+    "deps": {
+      "Utility": "module Utility\n\npub op Twice types [T requires [Number Copy]]\n  in [x:T] read [] edit [] fx [] out T\n  give (add x x)\nend\n\npub op Choose types [T requires [Copy]]\n  in [first:Bool a:T b:T] read [] edit [] fx [] out T\n  give (if first a b)\nend\n\npub op FourTimes types [T requires [Number]]\n  in [x:T] read [] edit [] fx [] out T\n  give (Twice<T> (Twice<T> x))\nend\n"
+    }
+  },
+  {
+    "origin": "generics.py",
+    "code": "SL-G002",
+    "source": "module Demo\nuse Utility as U\npub record P [s:Text] end\npub op Test in [a:P b:P] read [] edit [] fx [] out P give (U.Choose<P> true a b) end\n",
+    "deps": {
+      "Utility": "module Utility\n\npub op Twice types [T requires [Number Copy]]\n  in [x:T] read [] edit [] fx [] out T\n  give (add x x)\nend\n\npub op Choose types [T requires [Copy]]\n  in [first:Bool a:T b:T] read [] edit [] fx [] out T\n  give (if first a b)\nend\n\npub op FourTimes types [T requires [Number]]\n  in [x:T] read [] edit [] fx [] out T\n  give (Twice<T> (Twice<T> x))\nend\n"
+    }
+  },
+  {
+    "origin": "loading.py",
+    "code": "SL-M001",
+    "source": "module App\nuse Rows as Rows\nuse Partial as P\nuse std.file as F\nuse Texture as T\nuse Asset as A\nuse Loading as L\nuse std.console as Console\n\npub proc Load\n  in [path:Text] read [] edit [] fx [fs.read] out L.State<A.Asset>\n  do\n    run state:L.State<A.Asset> := (A.Load [(take path)] [] [])\n  give (take state)\nend\n\npub proc ReadPayload\n  in [path:Text] read [] edit [] fx [fs.read] out L.State<Bytes>\n  do\n    run state:L.State<A.Asset> := (Load [(take path)] [] [])\n    let prior:L.State<Bytes> := (A.Payload (take state))\n  give (A.Payload (take state))\nend\n\npub proc Main\n  in [] read [] edit [] fx [fs.read console.write] out I32\n  do\n    run state:L.State<A.Asset> := (Load [\"sample.slas\"] [] [])\n    let status:I32 := (match (take state)\n      [Pending [] 10]\n      [Ready [_] 0]\n      [Failed [code] (if (lt code 0) (neg code) 1)])\n    run log:Result<Unit,IoError> := (Console.Write [(if (eq status 0) \"SLAS accepted\\n\" \"SLAS rejected\\n\")] [] [])\n  give (match log [Ok [done] status] [Err [failure] 9])\nend\n\npub proc LoadTexture\n  in [path:Text] read [] edit [] fx [fs.read] out L.State<T.Texture>\n  do\n    run texture:L.State<T.Texture> := (T.Load [(take path)] [] [])\n  give (take texture)\nend\n\npub proc SampleOwned\n  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out L.State<T.Color>\n  do\n    run texture:L.State<T.Texture> := (LoadTexture [(take path)] [] [])\n  give (T.Sample (take texture) x y)\nend\n\npub proc Sample\n  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out L.State<T.Color>\n  do\n    run color:L.State<T.Color> := (T.SamplePath [(take path) x y] [] [])\n  give color\nend\n\npub proc FileSize\n  in [path:Text] read [] edit [] fx [fs.read] out Result<U64,IoError>\n  do\n    try file:FileReader := (F.Open [(take path)] [] [])\n    run size:Result<U64,IoError> := (F.Size [] [file] [])\n  give size\nend\n\npub proc TextureInfo\n  in [path:Text] read [] edit [] fx [fs.read] out L.State<P.Info>\n  do\n    run r:Result<L.State<P.Info>,IoError> := (P.Metadata [(take path)] [] [])\n  give (match r [Ok [meta] meta] [Err [io] (tag L.State<P.Info> Failed (get io code))])\nend\n\npub proc SamplePartial\n  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out L.State<T.Color>\n  do\n    run r:Result<L.State<T.Color>,IoError> := (P.Fetch [(take path) x y] [] [])\n  give (match r [Ok [color] color] [Err [io] (tag L.State<T.Color> Failed (get io code))])\nend\n\npub proc ReadRow\n  in [path:Text y:U64] read [] edit [] fx [fs.read] out L.State<Bytes>\n  do\n    run row:L.State<Bytes> := (Rows.Read [(take path) y (tag Rows.Request Full)] [] [])\n  give (take row)\nend\n\npub proc ReadSpan\n  in [path:Text y:U64 x:U64 count:U64] read [] edit [] fx [fs.read] out L.State<Bytes>\n  do\n    run row:L.State<Bytes> := (Rows.Read [(take path) y (tag Rows.Request Span x count)] [] [])\n  give (take row)\nend\n\npub proc SampleRow\n  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    run colors:L.State<T.Triple> := (Rows.Sample [(take path) y a b c] [] [])\n  give colors\nend\n\npub proc SampleAdaptive\n  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    run colors:L.State<T.Triple> := (Rows.Adaptive [(take path) y a b c] [] [])\n  give colors\nend\n\npub proc SampleBalanced\n  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    run colors:L.State<T.Triple> := (Rows.Balanced [(take path) y a b c] [] [])\n  give colors\nend\n",
+    "deps": {
+      "Rows": "module Rows\nuse std.file as F\nuse Partial as P\nuse Texture as T\nuse Loading as L\n\npub variant Request [Full [] Span [start:U64 count:U64] Between [lo:U64 hi:U64]] end\nrecord Block [code:I32 offset:U64 byteCount:U64] end\n\nop Reject\n  in [code:I32] read [] edit [] fx [] out Block\n  give (make Block [code := code offset := 0 byteCount := 0])\nend\n\n# Width and height have already passed the SLAS size check in P.Inspect.\nop Interval\n  in [y:U64 w:U64 x:U64 n:U64] read [] edit [] fx [] out Block\n  give (if (gt x w) (Reject -15)\n    (if (gt n (sub w x)) (Reject -15)\n      (if (gt n 2097152) (Reject -16)\n        (make Block [\n          code := 0\n          offset := (add 28 (mul 4 (add (mul y w) x)))\n          byteCount := (mul n 4)\n        ]))))\nend\n\nop Locate\n  in [y:U64 w:U64 request:Request] read [] edit [] fx [] out Block\n  give (match request\n    [Full [] (Interval y w 0 w)]\n    [Span [x n] (Interval y w x n)]\n    [Between [lo hi] (if (or (gt lo hi) (ge hi w)) (Reject -15)\n      (Interval y w lo (add (sub hi lo) 1)))])\nend\n\nop Plan\n  in [y:U64 request:Request meta:L.State<P.Info>] read [] edit [] fx [] out Block\n  give (match meta\n    [Failed [n] (Reject n)]\n    [Pending [] (Reject 1)]\n    [Ready [info] (if (ge y (get info height)) (Reject -15)\n      (Locate y (get info width) request))])\nend\n\nproc Fetch\n  in [path:Text y:U64 request:Request] read [] edit [] fx [fs.read] out Result<L.State<Bytes>,IoError>\n  do\n    try file:FileReader := (F.Open [(take path)] [] [])\n    try meta:L.State<P.Info> := (P.Inspect [] [file] [])\n    let block:Block := (Plan y request meta)\n    when (eq (get block code) 1) do\n      return (tag Result<L.State<Bytes>,IoError> Ok (tag L.State<Bytes> Pending))\n    end\n    when (ne (get block code) 0) do\n      return (tag Result<L.State<Bytes>,IoError> Ok (tag L.State<Bytes> Failed (get block code)))\n    end\n    try pixels:Bytes := (F.ReadAt [(get block offset) (get block byteCount)] [file] [])\n  give (tag Result<L.State<Bytes>,IoError> Ok (tag L.State<Bytes> Ready (take pixels)))\nend\n\npub proc Read\n  in [path:Text y:U64 request:Request] read [] edit [] fx [fs.read] out L.State<Bytes>\n  do\n    run r:Result<L.State<Bytes>,IoError> := (Fetch [(take path) y request] [] [])\n  give (match (take r)\n    [Ok [state] (take state)]\n    [Err [io] (tag L.State<Bytes> Failed (get io code))])\nend\n\npub proc Sample\n  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    let lo:U64 := (min a (min b c))\n    let hi:U64 := (max a (max b c))\n    run row:L.State<Bytes> := (Read [(take path) y (tag Request Between lo hi)] [] [])\n  give (match (take row)\n    [Pending [] (tag L.State<T.Triple> Pending)]\n    [Failed [n] (tag L.State<T.Triple> Failed n)]\n    [Ready [pixels] (T.SampleBuffer (sub a lo) (sub b lo) (sub c lo) pixels)])\nend\n\nrecord Order [lo:U64 mid:U64 hi:U64 a:U64 b:U64 c:U64] end\n\nop Pick\n  in [x:U64 order:Order low:T.Color middle:T.Color high:T.Color] read [] edit [] fx [] out T.Color\n  give (if (eq x (get order lo)) low (if (eq x (get order hi)) high middle))\nend\n\nop Arrange\n  in [order:Order left:L.State<T.Color> center:L.State<T.Color> right:L.State<T.Color>] read [] edit [] fx [] out L.State<T.Triple>\n  give (match left\n    [Pending [] (tag L.State<T.Triple> Pending)]\n    [Failed [n] (tag L.State<T.Triple> Failed n)]\n    [Ready [low] (match center\n      [Pending [] (tag L.State<T.Triple> Pending)]\n      [Failed [m] (tag L.State<T.Triple> Failed m)]\n      [Ready [middle] (match right\n        [Pending [] (tag L.State<T.Triple> Pending)]\n        [Failed [k] (tag L.State<T.Triple> Failed k)]\n        [Ready [high] (tag L.State<T.Triple> Ready (make T.Triple [\n          first := (Pick (get order a) order low middle high)\n          second := (Pick (get order b) order low middle high)\n          third := (Pick (get order c) order low middle high)\n        ]))])])])\nend\n\n# Only called for disconnected runs. At most one end can include the middle.\nproc Split\n  in [path:Text y:U64 order:Order joinLeft:Bool joinRight:Bool] read [] edit [] fx [fs.read] out Result<L.State<T.Triple>,IoError>\n  do\n    try file:FileReader := (F.Open [(take path)] [] [])\n    try meta:L.State<P.Info> := (P.Inspect [] [file] [])\n    let lo:U64 := (get order lo)\n    let mid:U64 := (get order mid)\n    let hi:U64 := (get order hi)\n    let last:Block := (Plan y (tag Request Span hi 1) meta)\n    when (eq (get last code) 1) do\n      return (tag Result<L.State<T.Triple>,IoError> Ok (tag L.State<T.Triple> Pending))\n    end\n    when (ne (get last code) 0) do\n      return (tag Result<L.State<T.Triple>,IoError> Ok (tag L.State<T.Triple> Failed (get last code)))\n    end\n    let base:U64 := (sub (get last offset) (mul hi 4))\n    let dl:U64 := (sub mid lo)\n    let dr:U64 := (sub hi mid)\n    let nl:U64 := (if joinLeft (add dl 1) 1)\n    let nr:U64 := (if joinRight (add dr 1) 1)\n    try left:Bytes := (F.ReadAt [(add base (mul lo 4)) (mul nl 4)] [file] [])\n    let low:L.State<T.Color> := (T.Pixel 0 0 nl 1 left)\n    try right:Bytes := (F.ReadAt [(sub (get last offset) (mul (sub nr 1) 4)) (mul nr 4)] [file] [])\n    let high:L.State<T.Color> := (T.Pixel (sub nr 1) 0 nr 1 right)\n    when (not (or joinLeft joinRight)) do\n      try center:Bytes := (F.ReadAt [(add base (mul mid 4)) 4] [file] [])\n      return (tag Result<L.State<T.Triple>,IoError> Ok (Arrange order low (T.Pixel 0 0 1 1 center) high))\n    end\n    let middle:L.State<T.Color> := (if joinLeft (T.Pixel dl 0 nl 1 left) (T.Pixel 0 0 nr 1 right))\n  give (tag Result<L.State<T.Triple>,IoError> Ok (Arrange order low middle high))\nend\n\nproc SelectRanges\n  in [path:Text y:U64 a:U64 b:U64 c:U64 balanced:Bool] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    let lo:U64 := (min a (min b c))\n    let mid:U64 := (max (min a b) (min (max a b) c))\n    let hi:U64 := (max a (max b c))\n    # A skipped ReadAt pays for eight gap pixels at two points per byte.\n    # If both joins exceed the payload cap, keep the smaller gap (left on ties).\n    let dl:U64 := (sub mid lo)\n    let dr:U64 := (sub hi mid)\n    let limit:U64 := (if balanced 9 1)\n    let fits:Bool := (lt (sub hi lo) 16)\n    let joinLeft:Bool := (and (le dl limit) (or fits (le dl dr)))\n    let joinRight:Bool := (and (le dr limit) (or fits (lt dr dl)))\n    when (and joinLeft joinRight) do\n      run colors:L.State<T.Triple> := (Sample [(take path) y a b c] [] [])\n      return colors\n    end\n    let order:Order := (make Order [lo := lo mid := mid hi := hi a := a b := b c := c])\n    run result:Result<L.State<T.Triple>,IoError> := (Split [(take path) y order joinLeft joinRight] [] [])\n  give (match result\n    [Err [io] (tag L.State<T.Triple> Failed (get io code))]\n    [Ok [state] state])\nend\n\npub proc Adaptive\n  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    run colors:L.State<T.Triple> := (SelectRanges [(take path) y a b c false] [] [])\n  give colors\nend\n\npub proc Balanced\n  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    run colors:L.State<T.Triple> := (SelectRanges [(take path) y a b c true] [] [])\n  give colors\nend\n",
+      "Partial": "module Partial\nuse std.file as F\nuse std.bytes as B\nuse Resource as R\nuse Texture as T\nuse Loading as L\n\npub record Info [id:U64 width:U64 height:U64] end\nrecord Position [code:I32 offset:U64] end\n\nop Number\n  in [n:Option<U64>] read [] edit [] fx [] out U64\n  give (match n [Some [v] v] [None [] 0])\nend\n\n# The SLAS length is U32. The 12-byte RGBA prefix precedes all pixels.\nop Dimensions\n  in [id:U64 size:U64 w:U64 h:U64] read [] edit [] fx [] out L.State<Info>\n  give (if (or (eq w 0) (eq h 0)) (tag L.State<Info> Failed -13)\n    (if (gt w (div 1073741820 h)) (tag L.State<Info> Failed -13)\n      (if (ne (sub size 12) (mul (mul w h) 4)) (tag L.State<Info> Failed -14)\n        (tag L.State<Info> Ready (make Info [id := id width := w height := h])))))\nend\n\npub op Parse\n  in [total:U64] read [head:Bytes] edit [] fx [] out L.State<Info>\n  give (match (R.CheckPrefix total head)\n    [Reject [code] (tag L.State<Info> Failed code)]\n    [Pass [id kind size]\n      (if (ne kind 2) (tag L.State<Info> Failed -10)\n        (if (or (lt size 12) (lt (byteLength head) 28)) (tag L.State<Info> Failed -11)\n          (if (ne (Number (B.ReadU32BE 16 head)) 1380401729) (tag L.State<Info> Failed -12)\n            (Dimensions id size (Number (B.ReadU32LE 20 head)) (Number (B.ReadU32LE 24 head))))))])\nend\n\npub proc Inspect\n  in [] read [file:FileReader] edit [] fx [fs.read] out Result<L.State<Info>,IoError>\n  do\n    try total:U64 := (F.Size [] [file] [])\n    try head:Bytes := (F.ReadAt [0 (min total 28)] [file] [])\n  give (tag Result<L.State<Info>,IoError> Ok (Parse total head))\nend\n\nop Locate\n  in [x:U64 y:U64 meta:L.State<Info>] read [] edit [] fx [] out Position\n  give (match meta\n    [Failed [n] (make Position [code := n offset := 0])]\n    [Pending [] (make Position [code := 1 offset := 0])]\n    [Ready [info]\n      (if (or (ge x (get info width)) (ge y (get info height)))\n        (make Position [code := -15 offset := 0])\n        (make Position [code := 0 offset := (add 28 (mul 4 (add x (mul y (get info width)))))]))])\nend\n\npub proc Metadata\n  in [path:Text] read [] edit [] fx [fs.read] out Result<L.State<Info>,IoError>\n  do\n    try file:FileReader := (F.Open [(take path)] [] [])\n    run r:Result<L.State<Info>,IoError> := (Inspect [] [file] [])\n  give r\nend\n\npub proc Fetch\n  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out Result<L.State<T.Color>,IoError>\n  do\n    try file:FileReader := (F.Open [(take path)] [] [])\n    try meta:L.State<Info> := (Inspect [] [file] [])\n    let pos:Position := (Locate x y meta)\n    when (eq (get pos code) 1) do\n      return (tag Result<L.State<T.Color>,IoError> Ok (tag L.State<T.Color> Pending))\n    end\n    when (ne (get pos code) 0) do\n      return (tag Result<L.State<T.Color>,IoError> Ok (tag L.State<T.Color> Failed (get pos code)))\n    end\n    try pixel:Bytes := (F.ReadAt [(get pos offset) 4] [file] [])\n  give (tag Result<L.State<T.Color>,IoError> Ok (T.Pixel 0 0 1 1 pixel))\nend\n",
+      "Resource": "module Resource\nuse std.bytes as B\nuse std.fs as Fs\n\npub variant Decoded [\n  Valid [id:U64 kind:U64 payload:Bytes]\n  ShortHeader []\n  BadMagic []\n  BadVersion []\n  BadKind []\n  BadFlags []\n  BadId []\n  BadLength []\n] end\n\n# Required fields are read only after the 16-byte header check.\nop Number\n  in [item:Option<U64>] read [] edit [] fx [] out U64\n  give (match item [Some [n] n] [None [] 0])\nend\n\nop Body\n  in [id:U64 kind:U64 size:U64] read [data:Bytes] edit [] fx [] out Decoded\n  give (match (B.Slice 16 size data)\n    [Some [part] (tag Decoded Valid id kind (take part))]\n    [None [] (tag Decoded BadLength)])\nend\n\npub variant Checked [Pass [id:U64 kind:U64 size:U64] Reject [code:I32]] end\n\nop Header\n  in [total:U64] read [data:Bytes] edit [] fx [] out Checked\n  let magic:U64 := (Number (B.ReadU32BE 0 data))\n  let version:U64 := (Number (B.At 4 data))\n  let kind:U64 := (Number (B.At 5 data))\n  let flags:U64 := (Number (B.ReadU16LE 6 data))\n  let size:U64 := (Number (B.ReadU32LE 8 data))\n  let id:U64 := (Number (B.ReadU32BE 12 data))\n  # 0x534c4153 = ASCII SLAS\n  give (if (ne magic 1397506387) (tag Checked Reject -3)\n    (if (ne version 1) (tag Checked Reject -4)\n    (if (or (lt kind 1) (gt kind 3)) (tag Checked Reject -5)\n    (if (ne flags 0) (tag Checked Reject -6)\n    (if (eq id 0) (tag Checked Reject -7)\n    (if (ne size (sub total 16)) (tag Checked Reject -8)\n      (tag Checked Pass id kind size)))))))\nend\n\npub op CheckPrefix\n  in [total:U64] read [data:Bytes] edit [] fx [] out Checked\n  give (if (or (lt total 16) (lt (byteLength data) 16)) (tag Checked Reject -2) (Header total data))\nend\n\npub op Check\n  in [] read [data:Bytes] edit [] fx [] out Checked\n  give (CheckPrefix (byteLength data) data)\nend\n\nop Problem\n  in [code:I32] read [] edit [] fx [] out Decoded\n  give (if (eq code -2) (tag Decoded ShortHeader)\n    (if (eq code -3) (tag Decoded BadMagic)\n    (if (eq code -4) (tag Decoded BadVersion)\n    (if (eq code -5) (tag Decoded BadKind)\n    (if (eq code -6) (tag Decoded BadFlags)\n    (if (eq code -7) (tag Decoded BadId) (tag Decoded BadLength)))))))\nend\n\npub op Decode\n  in [] read [data:Bytes] edit [] fx [] out Decoded\n  give (match (Check data)\n    [Reject [code] (Problem code)]\n    [Pass [id kind size] (Body id kind size data)])\nend\n\npub proc Inspect\n  in [path:Text] read [] edit [] fx [fs.read] out Result<Decoded,IoError>\n  do\n    try data:Bytes := (Fs.ReadAll [(take path) 1048576] [] [])\n  give (tag Result<Decoded,IoError> Ok (Decode data))\nend\n",
+      "Texture": "module Texture\nuse Asset as A\nuse Loading as L\nuse std.bytes as B\nuse std.view as V\nuse std.fs as Fs\nuse Resource as R\n\npub variant Texture [RGBA8 [id:U64 width:U64 height:U64 pixels:Bytes]] end\npub record Color [r:U64 g:U64 b:U64 a:U64] end\n\n# 1 MiB less the 16-byte SLAS and 12-byte RGBA headers.\nop Fits\n  in [w:U64 h:U64] read [] edit [] fx [] out Bool\n  give (if (or (eq w 0) (eq h 0)) false (le w (div 262137 h)))\nend\n\n# Only called after checking the bytes needed for the read.\nop Unwrap\n  in [n:Option<U64>] read [] edit [] fx [] out U64\n  give (match n [Some [v] v] [None [] 0])\nend\n\nop Extract\n  in [id:U64 w:U64 h:U64] read [data:Bytes] edit [] fx [] out L.State<Texture>\n  let size:U64 := (mul (mul w h) 4)\n  give (if (ne (byteLength data) (add size 12)) (tag L.State<Texture> Failed -14)\n    (match (B.Slice 12 size data)\n      [Some [pixels] (tag L.State<Texture> Ready (tag Texture RGBA8 id w h (take pixels)))]\n      [None [] (tag L.State<Texture> Failed -14)]))\nend\n\nop CheckDimensions\n  in [magic:U64 w:U64 h:U64] read [] edit [] fx [] out I32\n  give (if (ne magic 1380401729) -12 (if (Fits w h) 0 -13))\nend\n\nop Header\n  in [id:U64] read [data:Bytes] edit [] fx [] out L.State<Texture>\n  let magic:U64 := (Unwrap (B.ReadU32BE 0 data))\n  let w:U64 := (Unwrap (B.ReadU32LE 4 data))\n  let h:U64 := (Unwrap (B.ReadU32LE 8 data))\n  let code:I32 := (CheckDimensions magic w h)\n  give (if (eq code 0) (Extract id w h data) (tag L.State<Texture> Failed code))\nend\n\npub op Decode\n  in [state:L.State<A.Asset>] read [] edit [] fx [] out L.State<Texture>\n  give (match (take state)\n    [Pending [] (tag L.State<Texture> Pending)]\n    [Failed [code] (tag L.State<Texture> Failed code)]\n    [Ready [asset] (match (take asset)\n      [Blob [id kind data]\n        (if (ne kind 2) (tag L.State<Texture> Failed -10)\n          (if (lt (byteLength data) 12) (tag L.State<Texture> Failed -11)\n            (Header id data)))])])\nend\n\npub proc Load\n  in [path:Text] read [] edit [] fx [fs.read] out L.State<Texture>\n  do\n    run state:L.State<A.Asset> := (A.Load [(take path)] [] [])\n  give (Decode (take state))\nend\n\nop Channels\n  in [offset:U64] read [pixels:ByteView] edit [] fx [] out Color\n  give (make Color [\n    r := (Unwrap (V.At offset pixels))\n    g := (Unwrap (V.At (add offset 1) pixels))\n    b := (Unwrap (V.At (add offset 2) pixels))\n    a := (Unwrap (V.At (add offset 3) pixels))\n  ])\nend\n\n# Callers can sample the same borrowed buffer repeatedly.\nop PixelView\n  in [x:U64 y:U64 w:U64 h:U64] read [pixels:ByteView] edit [] fx [] out L.State<Color>\n  give (if (not (Fits w h)) (tag L.State<Color> Failed -13)\n    (if (ne (byteLength pixels) (mul (mul w h) 4)) (tag L.State<Color> Failed -14)\n      (if (or (ge x w) (ge y h)) (tag L.State<Color> Failed -15)\n        (tag L.State<Color> Ready (Channels (mul (add (mul y w) x) 4) pixels)))))\nend\n\npub op Pixel\n  in [x:U64 y:U64 w:U64 h:U64] read [pixels:Bytes] edit [] fx [] out L.State<Color>\n  give (match (V.Open 0 (byteLength pixels) pixels)\n    [Some [v] (PixelView x y w h v)]\n    [None [] (tag L.State<Color> Failed -14)])\nend\n\npub op Sample\n  in [state:L.State<Texture> x:U64 y:U64] read [] edit [] fx [] out L.State<Color>\n  give (match (take state)\n    [Pending [] (tag L.State<Color> Pending)]\n    [Failed [code] (tag L.State<Color> Failed code)]\n    [Ready [tex] (match (take tex)\n      [RGBA8 [_ w h pixels] (Pixel x y w h pixels)])])\nend\n\n# This route samples directly from the file buffer.\nop ReadGrid\n  in [x:U64 y:U64] read [body:ByteView] edit [] fx [] out L.State<Color>\n  let magic:U64 := (Unwrap (V.ReadU32BE 0 body))\n  let w:U64 := (Unwrap (V.ReadU32LE 4 body))\n  let h:U64 := (Unwrap (V.ReadU32LE 8 body))\n  let code:I32 := (CheckDimensions magic w h)\n  give (if (ne code 0) (tag L.State<Color> Failed code)\n    (match (V.Sub 12 (sub (byteLength body) 12) body)\n      [Some [pixels] (PixelView x y w h pixels)]\n      [None [] (tag L.State<Color> Failed -14)]))\nend\n\npub op SampleFile\n  in [x:U64 y:U64] read [data:Bytes] edit [] fx [] out L.State<Color>\n  give (match (R.Check data)\n    [Reject [code] (tag L.State<Color> Failed code)]\n    [Pass [_ kind size]\n      (if (ne kind 2) (tag L.State<Color> Failed -10)\n        (if (lt size 12) (tag L.State<Color> Failed -11)\n          (match (V.Open 16 size data)\n            [Some [body] (ReadGrid x y body)]\n            [None [] (tag L.State<Color> Failed -8)])))])\nend\n\npub proc SamplePath\n  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out L.State<Color>\n  do\n    run r:Result<Bytes,IoError> := (Fs.ReadAll [(take path) 1048576] [] [])\n  give (match (take r)\n    [Err [io] (tag L.State<Color> Failed (get io code))]\n    [Ok [data] (SampleFile x y data)])\nend\n\npub record Triple [first:Color second:Color third:Color] end\n\n# Indices are local to the borrowed row buffer. Avoid the full-image size cap.\nop SampleView\n  in [a:U64 b:U64 c:U64] read [pixels:ByteView] edit [] fx [] out L.State<Triple>\n  let size:U64 := (byteLength pixels)\n  let last:U64 := (max a (max b c))\n  give (if (ne (rem size 4) 0) (tag L.State<Triple> Failed -14)\n    (if (ge last (div size 4)) (tag L.State<Triple> Failed -15)\n      (tag L.State<Triple> Ready (make Triple [\n        first := (Channels (mul a 4) pixels)\n        second := (Channels (mul b 4) pixels)\n        third := (Channels (mul c 4) pixels)\n      ]))))\nend\n\npub op SampleBuffer\n  in [a:U64 b:U64 c:U64] read [pixels:Bytes] edit [] fx [] out L.State<Triple>\n  give (match (V.Open 0 (byteLength pixels) pixels)\n    [Some [v] (SampleView a b c v)]\n    [None [] (tag L.State<Triple> Failed -14)])\nend\n",
+      "Asset": "module Asset\nuse Loading as L\nuse Resource as R\n\n# Blob can be destructured to transfer the owned payload.\npub variant Asset [Blob [id:U64 kind:U64 payload:Bytes]] end\n\nop Convert\n  in [decoded:R.Decoded] read [] edit [] fx [] out L.State<Asset>\n  give (match (take decoded)\n    [Valid [id kind payload] (tag L.State<Asset> Ready (tag Asset Blob id kind (take payload)))]\n    [ShortHeader [] (tag L.State<Asset> Failed -2)]\n    [BadMagic [] (tag L.State<Asset> Failed -3)]\n    [BadVersion [] (tag L.State<Asset> Failed -4)]\n    [BadKind [] (tag L.State<Asset> Failed -5)]\n    [BadFlags [] (tag L.State<Asset> Failed -6)]\n    [BadId [] (tag L.State<Asset> Failed -7)]\n    [BadLength [] (tag L.State<Asset> Failed -8)])\nend\n\npub proc Load\n  in [path:Text] read [] edit [] fx [fs.read] out L.State<Asset>\n  do\n    run r:Result<R.Decoded,IoError> := (R.Inspect [(take path)] [] [])\n  give (match (take r)\n    [Err [io] (tag L.State<Asset> Failed (get io code))]\n    [Ok [decoded] (Convert (take decoded))])\nend\n\npub op Payload\n  in [state:L.State<Asset>] read [] edit [] fx [] out L.State<Bytes>\n  give (match (take state)\n    [Pending [] (tag L.State<Bytes> Pending)]\n    [Failed [code] (tag L.State<Bytes> Failed code)]\n    [Ready [asset] (match (take asset)\n      [Blob [_ _ payload] (tag L.State<Bytes> Ready (take payload))])])\nend\n",
+      "Loading": "module Loading\n\npub variant State types [T] [\n  Pending []\n  Ready [item:T]\n  Failed [code:I32]\n] end\n\npub op ValueOr types [T requires [Copy]]\n  in [state:State<T> fallback:T] read [] edit [] fx [] out T\n  give (match state\n    [Pending [] fallback]\n    [Ready [item] item]\n    [Failed [_] fallback])\nend\n"
+    }
+  },
+  {
+    "origin": "m2.py",
+    "code": "SL-M002",
+    "source": "module Tests\nop F in [] read [] edit [] fx [] out I32 give (Read 1) end op Read in [] read [n:I32] edit [] fx [] out I32 give n end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m2.py",
+    "code": "SL-T001",
+    "source": "module Tests\nop F in [] read [] edit [] fx [] out I32 give (if 1 2 3) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m2.py",
+    "code": "SL-T001",
+    "source": "module Tests\nop F in [] read [] edit [] fx [] out I32 give (if true 2 false) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m2.py",
+    "code": "SL-S003",
+    "source": "module Tests\nproc F in [] read [] edit [] fx [] out I32 do let a:I32 := 1 set a := 2 give 0 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m2.py",
+    "code": "SL-M002",
+    "source": "module Tests\nproc F in [] read [] edit [] fx [] out I32 do var a:I32 := 0 let b:I32 := 3 run u:Unit := (S [2] [a] [a]) give a end system S in [n:I32] read [y:I32] edit [x:I32] fx [] next [x := (add n y)] end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m2.py",
+    "code": "SL-N001",
+    "source": "module Tests\nproc F in [] read [] edit [] fx [] out I32 do when true do var i:I32 := 0 end give i end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m2.py",
+    "code": "SL-S002",
+    "source": "module Tests\nsystem S in [] read [] edit [a:I32 b:I32] fx [] next [a := a b := b b := a] end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m2.py",
+    "code": "SL-S003",
+    "source": "module Tests\nsystem S in [] read [] edit [a:I32 b:I32] fx [] next [a := a b := b c := 0] end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m2.py",
+    "code": "SL-S001",
+    "source": "module Tests\nsystem S in [] read [] edit [a:I32 b:I32] fx [] next [a := b] end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-T001",
+    "source": "module Tests\nop Test in [] read [] edit [] fx [] out I32  give 2147483648 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-T004",
+    "source": "module Tests\nop Test in [] read [] edit [] fx [] out I32 let r:Result<I32,Bool> := (tag Result<I32,Bool> Ok 1) give 0 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-T001",
+    "source": "module Tests\nop Test in [] read [] edit [] fx [] out U64  give 18446744073709551616 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-M002",
+    "source": "module Tests\nop Test in [] read [s:Text] edit [] fx [] out Text give (take s) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-T004",
+    "source": "module Tests\nop Test in [r:Result<I32,I32>] read [] edit [] fx [] out I32  give (match r [Ok [_] 0] [Err [_] 0]) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-T003",
+    "source": "module Tests\nop Test in [r:Result<I32,I32>] read [] edit [] fx [] out I32  give (match r [Ok [x] x]) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-M003",
+    "source": "module Tests\nop Test in [s:Text] read [] edit [] fx [] out Text  give s end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-M001",
+    "source": "module Tests\nop Test in [s:Text] read [] edit [] fx [] out Text let b:Text := (take s) give (take s) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-T001",
+    "source": "module Tests\nop Test in [x:F32 y:F64] read [] edit [] fx [] out F32  give (mul x y) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-T001",
+    "source": "module Tests\nproc Fail in [] read [] edit [] fx [] out Result<I32,Text> do give (tag Result<I32,Text> Err \"bad\") end proc Test in [] read [] edit [] fx [] out I32 do try r:I32 := (Fail [] [] []) give r end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-M002",
+    "source": "module Tests\nproc Helper in [] read [x:Text] edit [y:Text] fx [] out Unit do give unit end proc Test in [] read [] edit [] fx [] out I32 do var a:Text := \"x\" run u:Unit := (Helper [] [a] [a]) give 0 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-M001",
+    "source": "module Tests\nproc Test in [] read [] edit [] fx [] out I32 do let s:Text := \"a\" for i from 0 until 3 do let t:Text := (take s) end give 0 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-M001",
+    "source": "module Tests\nproc Test in [] read [] edit [] fx [] out Text do let a:Text := \"a\" when true do let s:Text := (take a) end give (take a) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-T001",
+    "source": "module Tests\nrecord A [v:F32] end record B [v:F32] end op Test in [] read [] edit [] fx [] out A  give (make A []) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-T001",
+    "source": "module Tests\nrecord A [v:F32] end record B [v:F32] end op Test in [] read [] edit [] fx [] out A  give (make A [v := 2.0 v := 1.0]) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-T001",
+    "source": "module Tests\nrecord A [v:F32] end record B [v:F32] end op Test in [] read [] edit [] fx [] out A  give (make B [v := 1.0]) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "m3.py",
+    "code": "SL-T001",
+    "source": "module Tests\nrecord A [v:F32] end record B [v:F32] end op Test in [a:A] read [] edit [] fx [] out F32  give (get a wrong) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "modules.py",
+    "code": "SL-I009",
+    "source": "module Game\nrecord Hidden [i:I32] end\npub record Box [item:Option<Hidden>] end",
+    "deps": {}
+  },
+  {
+    "origin": "modules.py",
+    "code": "SL-I006",
+    "source": "module Game\nuse Engine.Lib as L\npub op Main in [] read [] edit [] fx [] out I32 give (L.Hidden) end\n",
+    "deps": {
+      "Engine.Lib": "module Engine.Lib\nop Hidden in [] read [] edit [] fx [] out I32 give 42 end\n"
+    }
+  },
+  {
+    "origin": "modules.py",
+    "code": "SL-I006",
+    "source": "module Game\nuse Lib as L\nrecord X [i:L.Hidden] end",
+    "deps": {
+      "Lib": "module Lib\nrecord Hidden [i:I32] end"
+    }
+  },
+  {
+    "origin": "modules.py",
+    "code": "SL-N001",
+    "source": "module Game\nuse One as A\npub op Main in [] read [] edit [] fx [] out I32 give (F) end\n",
+    "deps": {
+      "One": "module One\npub op F in [] read [] edit [] fx [] out I32 give 1 end\n"
+    }
+  },
+  {
+    "origin": "modules.py",
+    "code": "SL-T001",
+    "source": "module Game\nuse One as A use Two as B\nop F in [p:A.P] read [] edit [] fx [] out B.P give p end",
+    "deps": {
+      "One": "module One\npub record P [x:I32] end",
+      "Two": "module Two\npub record P [x:I32] end"
+    }
+  },
+  {
+    "origin": "partial.py",
+    "code": "SL-M002",
+    "source": "module App\nuse std.file as F\nop Bad in [] read [f:FileReader] edit [] fx [] out FileReader give (take f) end",
+    "deps": {}
+  },
+  {
+    "origin": "partial.py",
+    "code": "SL-M003",
+    "source": "module App\nuse std.file as F\nop Bad in [f:FileReader] read [] edit [] fx [] out FileReader give f end",
+    "deps": {}
+  },
+  {
+    "origin": "partial.py",
+    "code": "SL-M001",
+    "source": "module App\nuse std.file as F\nop Bad in [f:FileReader] read [] edit [] fx [] out FileReader let g:FileReader := (take f) give (take f) end",
+    "deps": {}
+  },
+  {
+    "origin": "partial.py",
+    "code": "SL-F001",
+    "source": "module App\nuse std.file as F\nproc Bad in [p:Text] read [] edit [] fx [] out Result<FileReader,IoError> do run r:Result<FileReader,IoError> := (F.Open [(take p)] [] []) give (take r) end",
+    "deps": {}
+  },
+  {
+    "origin": "ranges.py",
+    "code": "SL-F001",
+    "source": "module Bad\nuse std.fs as Fs\npub proc Test in [path:Text] read [] edit [] fx [] out Result<Bytes,IoError>\n  do\n    run r:Result<Bytes,IoError> := (Fs.ReadRange [(take path) 0 1] [] [])\n  give (take r)\nend",
+    "deps": {}
+  },
+  {
+    "origin": "ranges.py",
+    "code": "SL-T001",
+    "source": "module Bad\nuse std.fs as Fs\npub proc Test in [path:Text] read [] edit [] fx [fs.read] out Result<Bytes,IoError>\n  do\n    run r:Result<Bytes,IoError> := (Fs.ReadRange [(take path) true 1] [] [])\n  give (take r)\nend",
+    "deps": {}
+  },
+  {
+    "origin": "ranges.py",
+    "code": "SL-M003",
+    "source": "module Bad\nuse std.fs as Fs\npub proc Test in [path:Text] read [] edit [] fx [fs.read] out Result<Bytes,IoError>\n  do\n    run r:Result<Bytes,IoError> := (Fs.ReadRange [path 0 1] [] [])\n  give (take r)\nend",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-G003",
+    "source": "module Demo\npub record Box types [T T] [item:T] end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-G004",
+    "source": "module Demo\npub record Box types [T] [item:Box<T>] end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-G004",
+    "source": "module Demo\npub record Box types [T] [item:Option<Box<T>>] end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-N002",
+    "source": "module Demo\npub record Box types [T] [item:T item:T] end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-G002",
+    "source": "module Demo\npub record Box types [T] [item:T] end\npub op Clone types [T requires [Copy]] in [x:T] read [] edit [] fx [] out T give x end\npub op Test in [x:Box<Text>] read [] edit [] fx [] out Box<Text>  give (Clone<Box<Text>> x) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub record Box types [T] [item:T] end\npub op Test in [] read [] edit [] fx [] out Box<I32>  give (make Box<I32> []) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub record Box types [T] [item:T] end\npub op Test in [] read [] edit [] fx [] out Box<I32>  give (make Box<I32> [item := 1 item := 2]) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub record Box types [T] [item:T] end\npub op Test in [] read [] edit [] fx [] out Box<I32>  give (make Box<I32> [item := true]) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub record Box types [T] [item:T] end\npub op Test in [] read [] edit [] fx [] out Box<I32>  give (make Box<I32> [x := 1]) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub record Box types [T] [item:T] end\npub op Test in [a:Box<I32>] read [] edit [] fx [] out Box<Bool>  give a end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-G001",
+    "source": "module Demo\npub record Box types [T] [item:T] end\npub op Test in [x:Box<>] read [] edit [] fx [] out I32  give 0 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-G001",
+    "source": "module Demo\npub record Box types [T] [item:T] end\npub op Test in [x:Box<I32,Bool>] read [] edit [] fx [] out I32  give 0 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-M003",
+    "source": "module Demo\npub record Box types [T] [item:T] end\npub op Test in [x:Box<Text>] read [] edit [] fx [] out Box<Text>  give x end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-M001",
+    "source": "module Demo\npub record Box types [T] [item:T] end\npub op Test in [x:Box<Text>] read [] edit [] fx [] out Box<Text> let y:Box<Text> := (take x) give (take x) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub record Box types [T] [item:T] end\npub op Test in [x:Box<Text>] read [] edit [] fx [] out Text  give (get x item) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-G001",
+    "source": "module Demo\npub record Box types [T] [item:T] end\npub op Test in [x:Box] read [] edit [] fx [] out I32  give 0 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-N002",
+    "source": "module Demo\npub record Box types [T] [item:T] end\npub record Box types [T] [item:T] end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-N002",
+    "source": "module Demo\npub record Box types [T] [item:T] end\nrecord Box [item:I32] end",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-I009",
+    "source": "module Demo\npub record Box types [T] [item:T] end\nrecord Hidden [i:I32] end\npub op Test in [x:Box<Hidden>] read [] edit [] fx [] out I32  give 0 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-G002",
+    "source": "module Demo\npub record Vector3 types [T requires [Number]] [x:T y:T z:T] end\npub op Test in [v:Vector3<Text>] read [] edit [] fx [] out I32  give 0 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-G002",
+    "source": "module Demo\npub record Vector3 types [T requires [Number]] [x:T y:T z:T] end\npub record Cell types [T] [v:Vector3<T>] end",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-G001",
+    "source": "module Demo\nrecord Fixed [x:I32] end\npub op Test in [x:Fixed<I32>] read [] edit [] fx [] out I32  give 0 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-I009",
+    "source": "module Demo\nrecord H [i:I32] end\npub record P types [T] [s:H x:T] end",
+    "deps": {}
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-T001",
+    "source": "module Demo\nuse A as X use B as Y\npub op Test in [a:X.Box<I32>] read [] edit [] fx [] out Y.Box<I32>  give a end\n",
+    "deps": {
+      "A": "module A\npub record Box types [T] [item:T] end\n",
+      "B": "module B\npub record Box types [T] [item:T] end\n"
+    }
+  },
+  {
+    "origin": "records.py",
+    "code": "SL-I006",
+    "source": "module Demo\nuse Lib as L\npub op Test in [x:L.Box<I32>] read [] edit [] fx [] out I32  give 0 end\n",
+    "deps": {
+      "Lib": "module Lib\nrecord Box types [T] [item:T] end\n"
+    }
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-T001",
+    "source": "module Motion\n\npub op Unchanged\n  in [x:I32 v:I32 dt:I32]\n  read [] edit [] fx []\n  out Bool\n  let future:I32 := (Advance x true dt)\n  give (eq future x)\nend\n\nop Advance\n  in [x:I32 v:I32 dt:I32]\n  read [] edit [] fx []\n  out I32\n  give (add x (mul v dt))\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-T001",
+    "source": "module Motion\n\npub op Unchanged\n  in [x:I32 v:I32 dt:I32]\n  read [] edit [] fx []\n  out Bool\n  let future:I32 := (Advance x v dt)\n  give (eq future x)\nend\n\nop Advance\n  in [x:I32 v:I32 dt:I32]\n  read [] edit [] fx []\n  out I32\n  give (add x (mul true dt))\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-N001",
+    "source": "module Motion\n\npub op Unchanged\n  in [x:I32 v:I32 dt:I32]\n  read [] edit [] fx []\n  out Bool\n  let future:I32 := (Advance x v dt)\n  give (eq future x)\nend\n\nop Advance\n  in [x:I32 v:I32 dt:I32]\n  read [] edit [] fx []\n  out I32\n  give (add x (mul v # dt))\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-T002",
+    "source": "module Motion\n\npub op Unchanged\n  in [x:I32 v:I32 dt:I32]\n  read [] edit [] fx []\n  out Bool\n  let future:I32 := (Advance x v dt)\n  give (eq future x)\nend\n\nop Advance\n  in [x:I32 v:I32 dt:I32]\n  read [] edit [] fx []\n  out I32\n  give (add x (mul v dt dt))\nend\n",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-N002",
+    "source": "module X op F in [x:I32 x:I32] read [] edit [] fx [] out I32 give x end",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-T001",
+    "source": "module X op F in [x:I32] read [] edit [] fx [] out Bool give (eq 1 false) end",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-T002",
+    "source": "module X op F in [x:I32] read [] edit [] fx [] out I32 give (F 1 2) end",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-N001",
+    "source": "module X op F in [x:I32] read [] edit [] fx [] out I32 give (add a b) end",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-T002",
+    "source": "module X op F in [x:I32] read [] edit [] fx [] out I32 give (add x) end",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-T001",
+    "source": "module X op F in [x:I32] read [] edit [] fx [] out I32 give -2147483649 end",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-T001",
+    "source": "module X op F in [x:I32] read [] edit [] fx [] out I32 give 2147483648 end",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-T001",
+    "source": "module X op F in [x:I32] read [] edit [] fx [] out I32 give 99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999 end",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-T001",
+    "source": "module X op F in [x:I32] read [] edit [] fx [] out I32 give true end",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-N002",
+    "source": "module X op F in [x:I32] read [] edit [] fx [] out I32 give x end op F in [x:I32] read [] edit [] fx [] out I32 give x end",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-N001",
+    "source": "module X op F in [x:I32] read [] edit [] fx [] out I32 let a:I32 := a give x end",
+    "deps": {}
+  },
+  {
+    "origin": "test.py",
+    "code": "SL-N001",
+    "source": "﻿module X # árvíztűrő 🌑\nop F in [x:I32] read [] edit [] fx [] out I32 give (add missing 1) end",
+    "deps": {}
+  },
+  {
+    "origin": "texture.py",
+    "code": "SL-M001",
+    "source": "module App\nuse Rows as Rows\nuse Partial as P\nuse std.file as F\nuse Texture as T\nuse Asset as A\nuse Loading as L\nuse std.console as Console\n\npub proc Load\n  in [path:Text] read [] edit [] fx [fs.read] out L.State<A.Asset>\n  do\n    run state:L.State<A.Asset> := (A.Load [(take path)] [] [])\n  give (take state)\nend\n\npub proc ReadPayload\n  in [path:Text] read [] edit [] fx [fs.read] out L.State<Bytes>\n  do\n    run state:L.State<A.Asset> := (Load [(take path)] [] [])\n  give (A.Payload (take state))\nend\n\npub proc Main\n  in [] read [] edit [] fx [fs.read console.write] out I32\n  do\n    run state:L.State<A.Asset> := (Load [\"sample.slas\"] [] [])\n    let status:I32 := (match (take state)\n      [Pending [] 10]\n      [Ready [_] 0]\n      [Failed [code] (if (lt code 0) (neg code) 1)])\n    run log:Result<Unit,IoError> := (Console.Write [(if (eq status 0) \"SLAS accepted\\n\" \"SLAS rejected\\n\")] [] [])\n  give (match log [Ok [done] status] [Err [failure] 9])\nend\n\npub proc LoadTexture\n  in [path:Text] read [] edit [] fx [fs.read] out L.State<T.Texture>\n  do\n    run texture:L.State<T.Texture> := (T.Load [(take path)] [] [])\n  give (take texture)\nend\n\npub proc SampleOwned\n  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out L.State<T.Color>\n  do\n    run texture:L.State<T.Texture> := (LoadTexture [(take path)] [] [])\n    let prior:L.State<T.Color> := (T.Sample (take texture) x y)\n  give (T.Sample (take texture) x y)\nend\n\npub proc Sample\n  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out L.State<T.Color>\n  do\n    run color:L.State<T.Color> := (T.SamplePath [(take path) x y] [] [])\n  give color\nend\n\npub proc FileSize\n  in [path:Text] read [] edit [] fx [fs.read] out Result<U64,IoError>\n  do\n    try file:FileReader := (F.Open [(take path)] [] [])\n    run size:Result<U64,IoError> := (F.Size [] [file] [])\n  give size\nend\n\npub proc TextureInfo\n  in [path:Text] read [] edit [] fx [fs.read] out L.State<P.Info>\n  do\n    run r:Result<L.State<P.Info>,IoError> := (P.Metadata [(take path)] [] [])\n  give (match r [Ok [meta] meta] [Err [io] (tag L.State<P.Info> Failed (get io code))])\nend\n\npub proc SamplePartial\n  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out L.State<T.Color>\n  do\n    run r:Result<L.State<T.Color>,IoError> := (P.Fetch [(take path) x y] [] [])\n  give (match r [Ok [color] color] [Err [io] (tag L.State<T.Color> Failed (get io code))])\nend\n\npub proc ReadRow\n  in [path:Text y:U64] read [] edit [] fx [fs.read] out L.State<Bytes>\n  do\n    run row:L.State<Bytes> := (Rows.Read [(take path) y (tag Rows.Request Full)] [] [])\n  give (take row)\nend\n\npub proc ReadSpan\n  in [path:Text y:U64 x:U64 count:U64] read [] edit [] fx [fs.read] out L.State<Bytes>\n  do\n    run row:L.State<Bytes> := (Rows.Read [(take path) y (tag Rows.Request Span x count)] [] [])\n  give (take row)\nend\n\npub proc SampleRow\n  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    run colors:L.State<T.Triple> := (Rows.Sample [(take path) y a b c] [] [])\n  give colors\nend\n\npub proc SampleAdaptive\n  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    run colors:L.State<T.Triple> := (Rows.Adaptive [(take path) y a b c] [] [])\n  give colors\nend\n\npub proc SampleBalanced\n  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    run colors:L.State<T.Triple> := (Rows.Balanced [(take path) y a b c] [] [])\n  give colors\nend\n",
+    "deps": {
+      "Rows": "module Rows\nuse std.file as F\nuse Partial as P\nuse Texture as T\nuse Loading as L\n\npub variant Request [Full [] Span [start:U64 count:U64] Between [lo:U64 hi:U64]] end\nrecord Block [code:I32 offset:U64 byteCount:U64] end\n\nop Reject\n  in [code:I32] read [] edit [] fx [] out Block\n  give (make Block [code := code offset := 0 byteCount := 0])\nend\n\n# Width and height have already passed the SLAS size check in P.Inspect.\nop Interval\n  in [y:U64 w:U64 x:U64 n:U64] read [] edit [] fx [] out Block\n  give (if (gt x w) (Reject -15)\n    (if (gt n (sub w x)) (Reject -15)\n      (if (gt n 2097152) (Reject -16)\n        (make Block [\n          code := 0\n          offset := (add 28 (mul 4 (add (mul y w) x)))\n          byteCount := (mul n 4)\n        ]))))\nend\n\nop Locate\n  in [y:U64 w:U64 request:Request] read [] edit [] fx [] out Block\n  give (match request\n    [Full [] (Interval y w 0 w)]\n    [Span [x n] (Interval y w x n)]\n    [Between [lo hi] (if (or (gt lo hi) (ge hi w)) (Reject -15)\n      (Interval y w lo (add (sub hi lo) 1)))])\nend\n\nop Plan\n  in [y:U64 request:Request meta:L.State<P.Info>] read [] edit [] fx [] out Block\n  give (match meta\n    [Failed [n] (Reject n)]\n    [Pending [] (Reject 1)]\n    [Ready [info] (if (ge y (get info height)) (Reject -15)\n      (Locate y (get info width) request))])\nend\n\nproc Fetch\n  in [path:Text y:U64 request:Request] read [] edit [] fx [fs.read] out Result<L.State<Bytes>,IoError>\n  do\n    try file:FileReader := (F.Open [(take path)] [] [])\n    try meta:L.State<P.Info> := (P.Inspect [] [file] [])\n    let block:Block := (Plan y request meta)\n    when (eq (get block code) 1) do\n      return (tag Result<L.State<Bytes>,IoError> Ok (tag L.State<Bytes> Pending))\n    end\n    when (ne (get block code) 0) do\n      return (tag Result<L.State<Bytes>,IoError> Ok (tag L.State<Bytes> Failed (get block code)))\n    end\n    try pixels:Bytes := (F.ReadAt [(get block offset) (get block byteCount)] [file] [])\n  give (tag Result<L.State<Bytes>,IoError> Ok (tag L.State<Bytes> Ready (take pixels)))\nend\n\npub proc Read\n  in [path:Text y:U64 request:Request] read [] edit [] fx [fs.read] out L.State<Bytes>\n  do\n    run r:Result<L.State<Bytes>,IoError> := (Fetch [(take path) y request] [] [])\n  give (match (take r)\n    [Ok [state] (take state)]\n    [Err [io] (tag L.State<Bytes> Failed (get io code))])\nend\n\npub proc Sample\n  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    let lo:U64 := (min a (min b c))\n    let hi:U64 := (max a (max b c))\n    run row:L.State<Bytes> := (Read [(take path) y (tag Request Between lo hi)] [] [])\n  give (match (take row)\n    [Pending [] (tag L.State<T.Triple> Pending)]\n    [Failed [n] (tag L.State<T.Triple> Failed n)]\n    [Ready [pixels] (T.SampleBuffer (sub a lo) (sub b lo) (sub c lo) pixels)])\nend\n\nrecord Order [lo:U64 mid:U64 hi:U64 a:U64 b:U64 c:U64] end\n\nop Pick\n  in [x:U64 order:Order low:T.Color middle:T.Color high:T.Color] read [] edit [] fx [] out T.Color\n  give (if (eq x (get order lo)) low (if (eq x (get order hi)) high middle))\nend\n\nop Arrange\n  in [order:Order left:L.State<T.Color> center:L.State<T.Color> right:L.State<T.Color>] read [] edit [] fx [] out L.State<T.Triple>\n  give (match left\n    [Pending [] (tag L.State<T.Triple> Pending)]\n    [Failed [n] (tag L.State<T.Triple> Failed n)]\n    [Ready [low] (match center\n      [Pending [] (tag L.State<T.Triple> Pending)]\n      [Failed [m] (tag L.State<T.Triple> Failed m)]\n      [Ready [middle] (match right\n        [Pending [] (tag L.State<T.Triple> Pending)]\n        [Failed [k] (tag L.State<T.Triple> Failed k)]\n        [Ready [high] (tag L.State<T.Triple> Ready (make T.Triple [\n          first := (Pick (get order a) order low middle high)\n          second := (Pick (get order b) order low middle high)\n          third := (Pick (get order c) order low middle high)\n        ]))])])])\nend\n\n# Only called for disconnected runs. At most one end can include the middle.\nproc Split\n  in [path:Text y:U64 order:Order joinLeft:Bool joinRight:Bool] read [] edit [] fx [fs.read] out Result<L.State<T.Triple>,IoError>\n  do\n    try file:FileReader := (F.Open [(take path)] [] [])\n    try meta:L.State<P.Info> := (P.Inspect [] [file] [])\n    let lo:U64 := (get order lo)\n    let mid:U64 := (get order mid)\n    let hi:U64 := (get order hi)\n    let last:Block := (Plan y (tag Request Span hi 1) meta)\n    when (eq (get last code) 1) do\n      return (tag Result<L.State<T.Triple>,IoError> Ok (tag L.State<T.Triple> Pending))\n    end\n    when (ne (get last code) 0) do\n      return (tag Result<L.State<T.Triple>,IoError> Ok (tag L.State<T.Triple> Failed (get last code)))\n    end\n    let base:U64 := (sub (get last offset) (mul hi 4))\n    let dl:U64 := (sub mid lo)\n    let dr:U64 := (sub hi mid)\n    let nl:U64 := (if joinLeft (add dl 1) 1)\n    let nr:U64 := (if joinRight (add dr 1) 1)\n    try left:Bytes := (F.ReadAt [(add base (mul lo 4)) (mul nl 4)] [file] [])\n    let low:L.State<T.Color> := (T.Pixel 0 0 nl 1 left)\n    try right:Bytes := (F.ReadAt [(sub (get last offset) (mul (sub nr 1) 4)) (mul nr 4)] [file] [])\n    let high:L.State<T.Color> := (T.Pixel (sub nr 1) 0 nr 1 right)\n    when (not (or joinLeft joinRight)) do\n      try center:Bytes := (F.ReadAt [(add base (mul mid 4)) 4] [file] [])\n      return (tag Result<L.State<T.Triple>,IoError> Ok (Arrange order low (T.Pixel 0 0 1 1 center) high))\n    end\n    let middle:L.State<T.Color> := (if joinLeft (T.Pixel dl 0 nl 1 left) (T.Pixel 0 0 nr 1 right))\n  give (tag Result<L.State<T.Triple>,IoError> Ok (Arrange order low middle high))\nend\n\nproc SelectRanges\n  in [path:Text y:U64 a:U64 b:U64 c:U64 balanced:Bool] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    let lo:U64 := (min a (min b c))\n    let mid:U64 := (max (min a b) (min (max a b) c))\n    let hi:U64 := (max a (max b c))\n    # A skipped ReadAt pays for eight gap pixels at two points per byte.\n    # If both joins exceed the payload cap, keep the smaller gap (left on ties).\n    let dl:U64 := (sub mid lo)\n    let dr:U64 := (sub hi mid)\n    let limit:U64 := (if balanced 9 1)\n    let fits:Bool := (lt (sub hi lo) 16)\n    let joinLeft:Bool := (and (le dl limit) (or fits (le dl dr)))\n    let joinRight:Bool := (and (le dr limit) (or fits (lt dr dl)))\n    when (and joinLeft joinRight) do\n      run colors:L.State<T.Triple> := (Sample [(take path) y a b c] [] [])\n      return colors\n    end\n    let order:Order := (make Order [lo := lo mid := mid hi := hi a := a b := b c := c])\n    run result:Result<L.State<T.Triple>,IoError> := (Split [(take path) y order joinLeft joinRight] [] [])\n  give (match result\n    [Err [io] (tag L.State<T.Triple> Failed (get io code))]\n    [Ok [state] state])\nend\n\npub proc Adaptive\n  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    run colors:L.State<T.Triple> := (SelectRanges [(take path) y a b c false] [] [])\n  give colors\nend\n\npub proc Balanced\n  in [path:Text y:U64 a:U64 b:U64 c:U64] read [] edit [] fx [fs.read] out L.State<T.Triple>\n  do\n    run colors:L.State<T.Triple> := (SelectRanges [(take path) y a b c true] [] [])\n  give colors\nend\n",
+      "Partial": "module Partial\nuse std.file as F\nuse std.bytes as B\nuse Resource as R\nuse Texture as T\nuse Loading as L\n\npub record Info [id:U64 width:U64 height:U64] end\nrecord Position [code:I32 offset:U64] end\n\nop Number\n  in [n:Option<U64>] read [] edit [] fx [] out U64\n  give (match n [Some [v] v] [None [] 0])\nend\n\n# The SLAS length is U32. The 12-byte RGBA prefix precedes all pixels.\nop Dimensions\n  in [id:U64 size:U64 w:U64 h:U64] read [] edit [] fx [] out L.State<Info>\n  give (if (or (eq w 0) (eq h 0)) (tag L.State<Info> Failed -13)\n    (if (gt w (div 1073741820 h)) (tag L.State<Info> Failed -13)\n      (if (ne (sub size 12) (mul (mul w h) 4)) (tag L.State<Info> Failed -14)\n        (tag L.State<Info> Ready (make Info [id := id width := w height := h])))))\nend\n\npub op Parse\n  in [total:U64] read [head:Bytes] edit [] fx [] out L.State<Info>\n  give (match (R.CheckPrefix total head)\n    [Reject [code] (tag L.State<Info> Failed code)]\n    [Pass [id kind size]\n      (if (ne kind 2) (tag L.State<Info> Failed -10)\n        (if (or (lt size 12) (lt (byteLength head) 28)) (tag L.State<Info> Failed -11)\n          (if (ne (Number (B.ReadU32BE 16 head)) 1380401729) (tag L.State<Info> Failed -12)\n            (Dimensions id size (Number (B.ReadU32LE 20 head)) (Number (B.ReadU32LE 24 head))))))])\nend\n\npub proc Inspect\n  in [] read [file:FileReader] edit [] fx [fs.read] out Result<L.State<Info>,IoError>\n  do\n    try total:U64 := (F.Size [] [file] [])\n    try head:Bytes := (F.ReadAt [0 (min total 28)] [file] [])\n  give (tag Result<L.State<Info>,IoError> Ok (Parse total head))\nend\n\nop Locate\n  in [x:U64 y:U64 meta:L.State<Info>] read [] edit [] fx [] out Position\n  give (match meta\n    [Failed [n] (make Position [code := n offset := 0])]\n    [Pending [] (make Position [code := 1 offset := 0])]\n    [Ready [info]\n      (if (or (ge x (get info width)) (ge y (get info height)))\n        (make Position [code := -15 offset := 0])\n        (make Position [code := 0 offset := (add 28 (mul 4 (add x (mul y (get info width)))))]))])\nend\n\npub proc Metadata\n  in [path:Text] read [] edit [] fx [fs.read] out Result<L.State<Info>,IoError>\n  do\n    try file:FileReader := (F.Open [(take path)] [] [])\n    run r:Result<L.State<Info>,IoError> := (Inspect [] [file] [])\n  give r\nend\n\npub proc Fetch\n  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out Result<L.State<T.Color>,IoError>\n  do\n    try file:FileReader := (F.Open [(take path)] [] [])\n    try meta:L.State<Info> := (Inspect [] [file] [])\n    let pos:Position := (Locate x y meta)\n    when (eq (get pos code) 1) do\n      return (tag Result<L.State<T.Color>,IoError> Ok (tag L.State<T.Color> Pending))\n    end\n    when (ne (get pos code) 0) do\n      return (tag Result<L.State<T.Color>,IoError> Ok (tag L.State<T.Color> Failed (get pos code)))\n    end\n    try pixel:Bytes := (F.ReadAt [(get pos offset) 4] [file] [])\n  give (tag Result<L.State<T.Color>,IoError> Ok (T.Pixel 0 0 1 1 pixel))\nend\n",
+      "Resource": "module Resource\nuse std.bytes as B\nuse std.fs as Fs\n\npub variant Decoded [\n  Valid [id:U64 kind:U64 payload:Bytes]\n  ShortHeader []\n  BadMagic []\n  BadVersion []\n  BadKind []\n  BadFlags []\n  BadId []\n  BadLength []\n] end\n\n# Required fields are read only after the 16-byte header check.\nop Number\n  in [item:Option<U64>] read [] edit [] fx [] out U64\n  give (match item [Some [n] n] [None [] 0])\nend\n\nop Body\n  in [id:U64 kind:U64 size:U64] read [data:Bytes] edit [] fx [] out Decoded\n  give (match (B.Slice 16 size data)\n    [Some [part] (tag Decoded Valid id kind (take part))]\n    [None [] (tag Decoded BadLength)])\nend\n\npub variant Checked [Pass [id:U64 kind:U64 size:U64] Reject [code:I32]] end\n\nop Header\n  in [total:U64] read [data:Bytes] edit [] fx [] out Checked\n  let magic:U64 := (Number (B.ReadU32BE 0 data))\n  let version:U64 := (Number (B.At 4 data))\n  let kind:U64 := (Number (B.At 5 data))\n  let flags:U64 := (Number (B.ReadU16LE 6 data))\n  let size:U64 := (Number (B.ReadU32LE 8 data))\n  let id:U64 := (Number (B.ReadU32BE 12 data))\n  # 0x534c4153 = ASCII SLAS\n  give (if (ne magic 1397506387) (tag Checked Reject -3)\n    (if (ne version 1) (tag Checked Reject -4)\n    (if (or (lt kind 1) (gt kind 3)) (tag Checked Reject -5)\n    (if (ne flags 0) (tag Checked Reject -6)\n    (if (eq id 0) (tag Checked Reject -7)\n    (if (ne size (sub total 16)) (tag Checked Reject -8)\n      (tag Checked Pass id kind size)))))))\nend\n\npub op CheckPrefix\n  in [total:U64] read [data:Bytes] edit [] fx [] out Checked\n  give (if (or (lt total 16) (lt (byteLength data) 16)) (tag Checked Reject -2) (Header total data))\nend\n\npub op Check\n  in [] read [data:Bytes] edit [] fx [] out Checked\n  give (CheckPrefix (byteLength data) data)\nend\n\nop Problem\n  in [code:I32] read [] edit [] fx [] out Decoded\n  give (if (eq code -2) (tag Decoded ShortHeader)\n    (if (eq code -3) (tag Decoded BadMagic)\n    (if (eq code -4) (tag Decoded BadVersion)\n    (if (eq code -5) (tag Decoded BadKind)\n    (if (eq code -6) (tag Decoded BadFlags)\n    (if (eq code -7) (tag Decoded BadId) (tag Decoded BadLength)))))))\nend\n\npub op Decode\n  in [] read [data:Bytes] edit [] fx [] out Decoded\n  give (match (Check data)\n    [Reject [code] (Problem code)]\n    [Pass [id kind size] (Body id kind size data)])\nend\n\npub proc Inspect\n  in [path:Text] read [] edit [] fx [fs.read] out Result<Decoded,IoError>\n  do\n    try data:Bytes := (Fs.ReadAll [(take path) 1048576] [] [])\n  give (tag Result<Decoded,IoError> Ok (Decode data))\nend\n",
+      "Texture": "module Texture\nuse Asset as A\nuse Loading as L\nuse std.bytes as B\nuse std.view as V\nuse std.fs as Fs\nuse Resource as R\n\npub variant Texture [RGBA8 [id:U64 width:U64 height:U64 pixels:Bytes]] end\npub record Color [r:U64 g:U64 b:U64 a:U64] end\n\n# 1 MiB less the 16-byte SLAS and 12-byte RGBA headers.\nop Fits\n  in [w:U64 h:U64] read [] edit [] fx [] out Bool\n  give (if (or (eq w 0) (eq h 0)) false (le w (div 262137 h)))\nend\n\n# Only called after checking the bytes needed for the read.\nop Unwrap\n  in [n:Option<U64>] read [] edit [] fx [] out U64\n  give (match n [Some [v] v] [None [] 0])\nend\n\nop Extract\n  in [id:U64 w:U64 h:U64] read [data:Bytes] edit [] fx [] out L.State<Texture>\n  let size:U64 := (mul (mul w h) 4)\n  give (if (ne (byteLength data) (add size 12)) (tag L.State<Texture> Failed -14)\n    (match (B.Slice 12 size data)\n      [Some [pixels] (tag L.State<Texture> Ready (tag Texture RGBA8 id w h (take pixels)))]\n      [None [] (tag L.State<Texture> Failed -14)]))\nend\n\nop CheckDimensions\n  in [magic:U64 w:U64 h:U64] read [] edit [] fx [] out I32\n  give (if (ne magic 1380401729) -12 (if (Fits w h) 0 -13))\nend\n\nop Header\n  in [id:U64] read [data:Bytes] edit [] fx [] out L.State<Texture>\n  let magic:U64 := (Unwrap (B.ReadU32BE 0 data))\n  let w:U64 := (Unwrap (B.ReadU32LE 4 data))\n  let h:U64 := (Unwrap (B.ReadU32LE 8 data))\n  let code:I32 := (CheckDimensions magic w h)\n  give (if (eq code 0) (Extract id w h data) (tag L.State<Texture> Failed code))\nend\n\npub op Decode\n  in [state:L.State<A.Asset>] read [] edit [] fx [] out L.State<Texture>\n  give (match (take state)\n    [Pending [] (tag L.State<Texture> Pending)]\n    [Failed [code] (tag L.State<Texture> Failed code)]\n    [Ready [asset] (match (take asset)\n      [Blob [id kind data]\n        (if (ne kind 2) (tag L.State<Texture> Failed -10)\n          (if (lt (byteLength data) 12) (tag L.State<Texture> Failed -11)\n            (Header id data)))])])\nend\n\npub proc Load\n  in [path:Text] read [] edit [] fx [fs.read] out L.State<Texture>\n  do\n    run state:L.State<A.Asset> := (A.Load [(take path)] [] [])\n  give (Decode (take state))\nend\n\nop Channels\n  in [offset:U64] read [pixels:ByteView] edit [] fx [] out Color\n  give (make Color [\n    r := (Unwrap (V.At offset pixels))\n    g := (Unwrap (V.At (add offset 1) pixels))\n    b := (Unwrap (V.At (add offset 2) pixels))\n    a := (Unwrap (V.At (add offset 3) pixels))\n  ])\nend\n\n# Callers can sample the same borrowed buffer repeatedly.\nop PixelView\n  in [x:U64 y:U64 w:U64 h:U64] read [pixels:ByteView] edit [] fx [] out L.State<Color>\n  give (if (not (Fits w h)) (tag L.State<Color> Failed -13)\n    (if (ne (byteLength pixels) (mul (mul w h) 4)) (tag L.State<Color> Failed -14)\n      (if (or (ge x w) (ge y h)) (tag L.State<Color> Failed -15)\n        (tag L.State<Color> Ready (Channels (mul (add (mul y w) x) 4) pixels)))))\nend\n\npub op Pixel\n  in [x:U64 y:U64 w:U64 h:U64] read [pixels:Bytes] edit [] fx [] out L.State<Color>\n  give (match (V.Open 0 (byteLength pixels) pixels)\n    [Some [v] (PixelView x y w h v)]\n    [None [] (tag L.State<Color> Failed -14)])\nend\n\npub op Sample\n  in [state:L.State<Texture> x:U64 y:U64] read [] edit [] fx [] out L.State<Color>\n  give (match (take state)\n    [Pending [] (tag L.State<Color> Pending)]\n    [Failed [code] (tag L.State<Color> Failed code)]\n    [Ready [tex] (match (take tex)\n      [RGBA8 [_ w h pixels] (Pixel x y w h pixels)])])\nend\n\n# This route samples directly from the file buffer.\nop ReadGrid\n  in [x:U64 y:U64] read [body:ByteView] edit [] fx [] out L.State<Color>\n  let magic:U64 := (Unwrap (V.ReadU32BE 0 body))\n  let w:U64 := (Unwrap (V.ReadU32LE 4 body))\n  let h:U64 := (Unwrap (V.ReadU32LE 8 body))\n  let code:I32 := (CheckDimensions magic w h)\n  give (if (ne code 0) (tag L.State<Color> Failed code)\n    (match (V.Sub 12 (sub (byteLength body) 12) body)\n      [Some [pixels] (PixelView x y w h pixels)]\n      [None [] (tag L.State<Color> Failed -14)]))\nend\n\npub op SampleFile\n  in [x:U64 y:U64] read [data:Bytes] edit [] fx [] out L.State<Color>\n  give (match (R.Check data)\n    [Reject [code] (tag L.State<Color> Failed code)]\n    [Pass [_ kind size]\n      (if (ne kind 2) (tag L.State<Color> Failed -10)\n        (if (lt size 12) (tag L.State<Color> Failed -11)\n          (match (V.Open 16 size data)\n            [Some [body] (ReadGrid x y body)]\n            [None [] (tag L.State<Color> Failed -8)])))])\nend\n\npub proc SamplePath\n  in [path:Text x:U64 y:U64] read [] edit [] fx [fs.read] out L.State<Color>\n  do\n    run r:Result<Bytes,IoError> := (Fs.ReadAll [(take path) 1048576] [] [])\n  give (match (take r)\n    [Err [io] (tag L.State<Color> Failed (get io code))]\n    [Ok [data] (SampleFile x y data)])\nend\n\npub record Triple [first:Color second:Color third:Color] end\n\n# Indices are local to the borrowed row buffer. Avoid the full-image size cap.\nop SampleView\n  in [a:U64 b:U64 c:U64] read [pixels:ByteView] edit [] fx [] out L.State<Triple>\n  let size:U64 := (byteLength pixels)\n  let last:U64 := (max a (max b c))\n  give (if (ne (rem size 4) 0) (tag L.State<Triple> Failed -14)\n    (if (ge last (div size 4)) (tag L.State<Triple> Failed -15)\n      (tag L.State<Triple> Ready (make Triple [\n        first := (Channels (mul a 4) pixels)\n        second := (Channels (mul b 4) pixels)\n        third := (Channels (mul c 4) pixels)\n      ]))))\nend\n\npub op SampleBuffer\n  in [a:U64 b:U64 c:U64] read [pixels:Bytes] edit [] fx [] out L.State<Triple>\n  give (match (V.Open 0 (byteLength pixels) pixels)\n    [Some [v] (SampleView a b c v)]\n    [None [] (tag L.State<Triple> Failed -14)])\nend\n",
+      "Asset": "module Asset\nuse Loading as L\nuse Resource as R\n\n# Blob can be destructured to transfer the owned payload.\npub variant Asset [Blob [id:U64 kind:U64 payload:Bytes]] end\n\nop Convert\n  in [decoded:R.Decoded] read [] edit [] fx [] out L.State<Asset>\n  give (match (take decoded)\n    [Valid [id kind payload] (tag L.State<Asset> Ready (tag Asset Blob id kind (take payload)))]\n    [ShortHeader [] (tag L.State<Asset> Failed -2)]\n    [BadMagic [] (tag L.State<Asset> Failed -3)]\n    [BadVersion [] (tag L.State<Asset> Failed -4)]\n    [BadKind [] (tag L.State<Asset> Failed -5)]\n    [BadFlags [] (tag L.State<Asset> Failed -6)]\n    [BadId [] (tag L.State<Asset> Failed -7)]\n    [BadLength [] (tag L.State<Asset> Failed -8)])\nend\n\npub proc Load\n  in [path:Text] read [] edit [] fx [fs.read] out L.State<Asset>\n  do\n    run r:Result<R.Decoded,IoError> := (R.Inspect [(take path)] [] [])\n  give (match (take r)\n    [Err [io] (tag L.State<Asset> Failed (get io code))]\n    [Ok [decoded] (Convert (take decoded))])\nend\n\npub op Payload\n  in [state:L.State<Asset>] read [] edit [] fx [] out L.State<Bytes>\n  give (match (take state)\n    [Pending [] (tag L.State<Bytes> Pending)]\n    [Failed [code] (tag L.State<Bytes> Failed code)]\n    [Ready [asset] (match (take asset)\n      [Blob [_ _ payload] (tag L.State<Bytes> Ready (take payload))])])\nend\n",
+      "Loading": "module Loading\n\npub variant State types [T] [\n  Pending []\n  Ready [item:T]\n  Failed [code:I32]\n] end\n\npub op ValueOr types [T requires [Copy]]\n  in [state:State<T> fallback:T] read [] edit [] fx [] out T\n  give (match state\n    [Pending [] fallback]\n    [Ready [item] item]\n    [Failed [_] fallback])\nend\n"
+    }
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-G002",
+    "source": "module Demo\npub variant State types [T requires [Integer]] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [s:State<Text>] read [] edit [] fx [] out I32  give 0 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-G004",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:State<T>] Failed [code:I32]] end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-N002",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T item:T] Failed [code:I32]] end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [] read [] edit [] fx [] out State<I32>  give (tag State<I32> Failed true) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [] read [] edit [] fx [] out State<I32>  give (tag State<I32> Pending 1) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [] read [] edit [] fx [] out State<I32>  give (tag State<I32> Ready 1 2) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [] read [] edit [] fx [] out State<I32>  give (tag State<I32> Ready true) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [] read [] edit [] fx [] out State<I32>  give (tag State<I32> Ready) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [] read [] edit [] fx [] out State<I32>  give (tag State<I32> Unknown) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-G001",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [s:State<I32,Bool>] read [] edit [] fx [] out I32  give 0 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-T003",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [s:State<I32>] read [] edit [] fx [] out I32  give (match s [Ready [x] x]  [Failed [n] n]) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [s:State<I32>] read [] edit [] fx [] out I32  give (match s [Ready [x] x] [Pending [] true] [Failed [n] n]) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [s:State<I32>] read [] edit [] fx [] out I32  give (match s [Ready [x] x] [Pending [x] x] [Failed [n] n]) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [s:State<I32>] read [] edit [] fx [] out I32  give (match s [Ready [x] x] [Ready [y] y] [Failed [n] n]) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [s:State<I32>] read [] edit [] fx [] out I32  give (match s [Ready [x] x] [Unknown [] 0] [Failed [n] n]) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-M001",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Test in [s:State<Text>] read [] edit [] fx [] out State<Text> let a:State<Text> := (take s) give (take s) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-T001",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub op Wrap types [T requires [Copy]] in [a:T] read [] edit [] fx [] out State<T> give (tag State<T> Ready 1) end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-G002",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\npub record Box types [T requires [Copy]] [item:T] end\npub op Test in [s:Box<State<Text>>] read [] edit [] fx [] out I32  give 1 end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-N002",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\nrecord State [x:I32] end",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-N002",
+    "source": "module Demo\npub variant State types [T] [Pending [] Ready [item:T] Ready [code:I32]] end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-I009",
+    "source": "module Demo\nrecord Hidden [i:I32] end\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:Hidden]] end\n",
+    "deps": {}
+  },
+  {
+    "origin": "variants.py",
+    "code": "SL-T001",
+    "source": "module Demo\nuse A as X use B as Y\npub op Test in [s:X.State<I32>] read [] edit [] fx [] out Y.State<I32>  give s end\n",
+    "deps": {
+      "A": "module A\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\n",
+      "B": "module B\npub variant State types [T] [Pending [] Ready [item:T] Failed [code:I32]] end\n"
+    }
+  },
+  {
+    "origin": "views.py",
+    "code": "SL-M004",
+    "source": "module Loan\nuse std.view as V\nuse std.fs as Fs\nop Bad in [] read [] edit [] fx [] out I32 let v:ByteView := 1 give 0 end",
+    "deps": {}
+  },
+  {
+    "origin": "views.py",
+    "code": "SL-M004",
+    "source": "module Loan\nuse std.view as V\nuse std.fs as Fs\nop Bad in [] read [v:ByteView] edit [] fx [] out ByteView give v end",
+    "deps": {}
+  },
+  {
+    "origin": "views.py",
+    "code": "SL-M004",
+    "source": "module Loan\nuse std.view as V\nuse std.fs as Fs\nop Bad in [] read [v:Option<ByteView>] edit [] fx [] out I32 give 0 end",
+    "deps": {}
+  },
+  {
+    "origin": "views.py",
+    "code": "SL-M004",
+    "source": "module Loan\nuse std.view as V\nuse std.fs as Fs\nop Bad in [b:Bytes] read [] edit [] fx [] out Bool give (eq (V.Open 0 0 b) (V.Open 0 0 b)) end",
+    "deps": {}
+  },
+  {
+    "origin": "views.py",
+    "code": "SL-M004",
+    "source": "module Loan\nuse std.view as V\nuse std.fs as Fs\nop Bad in [b:Bytes] read [] edit [] fx [] out Option<ByteView> give (V.Open 0 1 b) end",
+    "deps": {}
+  },
+  {
+    "origin": "views.py",
+    "code": "SL-M004",
+    "source": "module Loan\nuse std.view as V\nuse std.fs as Fs\nop Bad in [b:Bytes] read [] edit [] fx [] out U64 give (match (V.Open 0 1 b) [Some [v] (byteLength (take b))] [None [] 0]) end",
+    "deps": {}
+  },
+  {
+    "origin": "views.py",
+    "code": "SL-M004",
+    "source": "module Loan\nuse std.view as V\nuse std.fs as Fs\nop Bad in [b:Bytes] read [] edit [] fx [] out U64 give (match (V.Open 0 1 b) [Some [v] (byteLength (take v))] [None [] 0]) end",
+    "deps": {}
+  },
+  {
+    "origin": "views.py",
+    "code": "SL-M004",
+    "source": "module Loan\nuse std.view as V\nuse std.fs as Fs\nop Bad in [b:Bytes] read [] edit [] fx [] out U64 give (match (V.Open 0 1 b) [Some [v] (match (V.Sub 0 0 v) [Some [p] (byteLength (take b))] [None [] 0])] [None [] 0]) end",
+    "deps": {}
+  },
+  {
+    "origin": "views.py",
+    "code": "SL-M004",
+    "source": "module Loan\nuse std.view as V\nuse std.fs as Fs\nop Bad in [b:Bytes] read [] edit [] fx [] out U64 give (match (if true (V.Open 0 0 b) (V.Open 0 1 b)) [Some [v] (byteLength v)] [None [] 0]) end",
+    "deps": {}
+  },
+  {
+    "origin": "views.py",
+    "code": "SL-M002",
+    "source": "module Loan\nuse std.view as V\nuse std.fs as Fs\nop Bad in [b:Bytes] read [] edit [] fx [] out U64 let c:Bytes := (take b) give (match (V.Open 0 1 b) [Some [v] (byteLength v)] [None [] 0]) end",
+    "deps": {}
+  },
+  {
+    "origin": "views.py",
+    "code": "SL-M004",
+    "source": "module Loan\nuse std.view as V\nuse std.fs as Fs\nop Bad in [v:ByteView] read [] edit [] fx [] out U64 give 0 end",
+    "deps": {}
+  },
+  {
+    "origin": "views.py",
+    "code": "SL-M004",
+    "source": "module Loan\nuse std.view as V\nuse std.fs as Fs\nrecord Bad [v:ByteView] end",
+    "deps": {}
+  },
+  {
+    "origin": "views.py",
+    "code": "SL-M004",
+    "source": "module Loan\nuse std.view as V\nuse std.fs as Fs\nvariant Bad [A [v:ByteView]] end",
+    "deps": {}
+  }
+]

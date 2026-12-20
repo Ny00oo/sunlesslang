@@ -1,0 +1,109 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "sunless.sourcemap.v1"
+    },
+    "module_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "snapshot": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "module": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_][a-zA-Z_0-9]*(\\.[a-zA-Z_][a-zA-Z_0-9]*)*$"
+          },
+          "file": {
+            "type": "string",
+            "maxLength": 196
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "builtin": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "module",
+          "file",
+          "sha256",
+          "builtin"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 128
+    },
+    "functions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 127
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "stop": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65536
+          }
+        },
+        "required": [
+          "name",
+          "source",
+          "start",
+          "stop"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 1024
+    },
+    "positions": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 1,
+      "maxItems": 65536
+    }
+  },
+  "required": [
+    "schema",
+    "module_sha256",
+    "snapshot",
+    "sources",
+    "functions",
+    "positions"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

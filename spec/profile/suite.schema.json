@@ -1,0 +1,95 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "cases"
+  ],
+  "properties": {
+    "schema": {
+      "const": "sunless.regression.v1"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "entry",
+          "args",
+          "stdout"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z_0-9.-]*$",
+            "maxLength": 128
+          },
+          "entry": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z_0-9.-]*$",
+            "maxLength": 128
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[^\\u0000]*$"
+            }
+          },
+          "stdout": {
+            "type": "string"
+          },
+          "trap": {
+            "type": "string",
+            "pattern": "^SL-[A-Z][0-9]{3}$"
+          },
+          "limits": {
+            "$ref": "#/$defs/limits"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "limits": {
+      "$ref": "#/$defs/limits"
+    }
+  },
+  "$defs": {
+    "limits": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "instructions",
+          "calls",
+          "max_depth",
+          "memory.peak_bytes",
+          "memory.allocations",
+          "memory.slice_bytes",
+          "files.read_at_calls",
+          "files.direct_bytes",
+          "files.probe_bytes",
+          "files.readers_opened",
+          "files.file_resizes"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "max": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_delta": {
+            "type": "integer"
+          }
+        },
+        "minProperties": 1
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

@@ -1,0 +1,37 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "type":"object","additionalProperties":false,
+ "required":["schema","profile","source","snapshotId","ok","diagnostics"],
+ "properties":{
+   "schema":{"const":1},"profile":{"enum":["M1","M2","M3","M4.1","M4.2"]},"source":{"type":"string"},
+   "snapshotId":{"type":"string","pattern":"^[0-9a-f]{64}$"},"ok":{"type":"boolean"},
+   "diagnostics":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/diagnostic"}},
+   "warnings":{"type":"array","items":{"type":"object","required":["code","message","span"],
+     "properties":{"code":{"const":"SL-F003"},"message":{"type":"string"},"span":{"$ref":"#/$defs/span"}}}},
+   "operations":{"type":"array","items":{"$ref":"#/$defs/op"}}
+ },
+ "if":{"properties":{"ok":{"const":true}}},
+ "then":{"properties":{"diagnostics":{"maxItems":0}}},
+ "else":{"properties":{"diagnostics":{"minItems":1}}},
+ "$defs":{
+   "offset":{"type":"integer","minimum":0},
+   "type":{"enum":["I32","Bool","unknown"]},
+   "span":{"type":"object","required":["start","end","line","column"],
+     "properties":{"source":{"type":"string"},"start":{"$ref":"#/$defs/offset"},"end":{"$ref":"#/$defs/offset"},
+      "line":{"type":"integer","minimum":1},"column":{"type":"integer","minimum":1}}},
+   "diagnostic":{"type":"object","required":["phase","severity","code","message","span"],
+     "properties":{"phase":{"enum":["profile","project","imports","lexer","parser","resolve","types","access"]},
+       "severity":{"const":"error"},"code":{"pattern":"^SL-[GJILPNTVSFM][0-9]{3}$","type":"string"},
+       "message":{"type":"string"},"span":{"$ref":"#/$defs/span"},
+       "related":{"$ref":"#/$defs/span"},"expected":{"type":"string"},"actual":{"type":"string"}}},
+   "op":{"type":"object","required":["name","public","out","fields","give"],
+     "properties":{"name":{"type":"string"},"public":{"type":"boolean"},"out":{"$ref":"#/$defs/type"},
+       "fields":{"type":"array","items":{"type":"object","required":["name","type"],
+         "properties":{"name":{"type":"string"},"type":{"$ref":"#/$defs/type"},"let":{"$ref":"#/$defs/node"}}}},
+       "give":{"$ref":"#/$defs/node"}}},
+   "node":{"type":"object","required":["kind","value","type","start","end","args"],
+     "properties":{"kind":{"enum":["name","integer","boolean","call"]},"value":{"type":"string"},
+       "type":{"$ref":"#/$defs/type"},"start":{"$ref":"#/$defs/offset"},"end":{"$ref":"#/$defs/offset"},
+       "args":{"type":"array","items":{"$ref":"#/$defs/node"}}}}
+ }
+}

@@ -1,0 +1,7 @@
+(* M4.1 extension. declaration and name follow the M3 source profile. *)
+file = "module", path, { import }, declaration, { declaration } ;
+path = name, { ".", name } ;
+import = "use", path, "as", name ;
+(* User-defined type names, call heads and run/try targets. *)
+reference = [ alias, "." ], name ;
+alias = name ;

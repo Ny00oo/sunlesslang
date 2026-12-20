@@ -1,0 +1,251 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "entry",
+    "args_sha256",
+    "input_sha256",
+    "before",
+    "after",
+    "metrics",
+    "functions",
+    "increases",
+    "decreases",
+    "result"
+  ],
+  "properties": {
+    "schema": {
+      "const": "sunless.vm.compare.v1"
+    },
+    "entry": {
+      "type": "string",
+      "minLength": 1
+    },
+    "args_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "input_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "before": {
+      "$ref": "#/$defs/run"
+    },
+    "after": {
+      "$ref": "#/$defs/run"
+    },
+    "metrics": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "instructions",
+            "calls",
+            "max_depth",
+            "memory.peak_bytes",
+            "memory.allocations",
+            "memory.slice_bytes",
+            "files.read_at_calls",
+            "files.direct_bytes",
+            "files.probe_bytes",
+            "files.readers_opened",
+            "files.file_resizes"
+          ],
+          "properties": {
+            "instructions": {
+              "$ref": "#/$defs/change"
+            },
+            "calls": {
+              "$ref": "#/$defs/change"
+            },
+            "max_depth": {
+              "$ref": "#/$defs/change"
+            },
+            "memory.peak_bytes": {
+              "$ref": "#/$defs/change"
+            },
+            "memory.allocations": {
+              "$ref": "#/$defs/change"
+            },
+            "memory.slice_bytes": {
+              "$ref": "#/$defs/change"
+            },
+            "files.read_at_calls": {
+              "$ref": "#/$defs/change"
+            },
+            "files.direct_bytes": {
+              "$ref": "#/$defs/change"
+            },
+            "files.probe_bytes": {
+              "$ref": "#/$defs/change"
+            },
+            "files.readers_opened": {
+              "$ref": "#/$defs/change"
+            },
+            "files.file_resizes": {
+              "$ref": "#/$defs/change"
+            }
+          }
+        }
+      ]
+    },
+    "functions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "state",
+          "entries",
+          "instructions"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "enum": [
+              "entered",
+              "absent",
+              "changed"
+            ]
+          },
+          "entries": {
+            "$ref": "#/$defs/change"
+          },
+          "instructions": {
+            "$ref": "#/$defs/change"
+          }
+        }
+      }
+    },
+    "increases": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "instructions",
+          "calls",
+          "max_depth",
+          "memory.peak_bytes",
+          "memory.allocations",
+          "memory.slice_bytes",
+          "files.read_at_calls",
+          "files.direct_bytes",
+          "files.probe_bytes",
+          "files.readers_opened",
+          "files.file_resizes"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "decreases": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "instructions",
+          "calls",
+          "max_depth",
+          "memory.peak_bytes",
+          "memory.allocations",
+          "memory.slice_bytes",
+          "files.read_at_calls",
+          "files.direct_bytes",
+          "files.probe_bytes",
+          "files.readers_opened",
+          "files.file_resizes"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "result": {
+      "enum": [
+        "behavior_changed",
+        "trapped",
+        "mixed",
+        "increased",
+        "decreased",
+        "unchanged",
+        "redistributed"
+      ]
+    }
+  },
+  "$defs": {
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "before",
+        "after",
+        "delta"
+      ],
+      "properties": {
+        "before": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "after": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "delta": {
+          "type": "integer"
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "module_sha256",
+        "stdout_sha256",
+        "status",
+        "trapped",
+        "error"
+      ],
+      "properties": {
+        "module_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "stdout_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "status": {
+          "enum": [
+            0,
+            4
+          ]
+        },
+        "trapped": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

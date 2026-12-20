@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile",
+    "snapshotId",
+    "name",
+    "kind",
+    "public",
+    "line",
+    "out",
+    "params",
+    "calls",
+    "fx",
+    "contract"
+  ],
+  "properties": {
+    "profile": {
+      "enum": [
+        "M2",
+        "M3",
+        "M4.1"
+      ]
+    },
+    "typeArguments":{"type":"array","items":{"type":"string"}},
+    "instances":{"type":"array","uniqueItems":true,"items":{"type":"string"}},
+    "typeParameters":{"type":"array","items":{"type":"object","required":["name","requires"],
+      "properties":{"name":{"type":"string"},"requires":{"type":"array","items":{"enum":["Copy","Number","Integer","Equatable"]}}}}},
+    "module": {"type":"string"},
+    "snapshotId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "op",
+        "proc",
+        "system"
+      ]
+    },
+    "public": {
+      "type": "boolean"
+    },
+    "line": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "out": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fx": {
+      "enum": [[],["console.write"],["fs.read"],["console.write","fs.read"],["fs.write"],["console.write","fs.write"],["fs.read","fs.write"],["console.write","fs.read","fs.write"]]
+    },
+    "params": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "mode",
+          "type"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "in",
+              "read",
+              "edit"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "calls": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "contract": {
+      "type": "object",
+      "required": [
+        "rule",
+        "id",
+        "tests"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "layouts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "kind",
+          "copy",
+          "arms"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "record",
+              "variant", "bytes", "view", "reader", "list"
+            ]
+          },
+          "typeArguments":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"string"}},
+          "copy": {
+            "type": "boolean"
+          },
+          "arms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "fields"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "type"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

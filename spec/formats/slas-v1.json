@@ -1,0 +1,19 @@
+{
+  "name":"SLAS",
+  "status":"experimental",
+  "version":1,
+  "headerBytes":16,
+  "fields":[
+    {"name":"magic","offset":0,"bytes":4,"encoding":"ascii","equals":"SLAS","error":"BadMagic"},
+    {"name":"version","offset":4,"bytes":1,"encoding":"uint","equals":1,"error":"BadVersion"},
+    {"name":"kind","offset":5,"bytes":1,"encoding":"uint","allowed":[1,2,3],"error":"BadKind"},
+    {"name":"flags","offset":6,"bytes":2,"encoding":"uint-le","equals":0,"error":"BadFlags"},
+    {"name":"payloadBytes","offset":8,"bytes":4,"encoding":"uint-le","equals":"fileBytes - 16","error":"BadLength"},
+    {"name":"id","offset":12,"bytes":4,"encoding":"uint-be","minimum":1,"error":"BadId"}
+  ],
+  "payload":{"offset":16,"lengthField":"payloadBytes","opaque":true,"trailingBytes":false},
+  "validationOrder":["ShortHeader","BadMagic","BadVersion","BadKind","BadFlags","BadId","BadLength"],
+  "sample":{"path":"examples/resource/data/sample.slas","id":16909060,"kind":1,"payloadHex":"534c00ff80000a01"},
+  "decoder":"examples/resource/src/Resource.sun",
+  "inspectLimitBytes":1048576
+}

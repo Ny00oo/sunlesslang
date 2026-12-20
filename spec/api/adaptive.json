@@ -1,0 +1,13 @@
+{
+  "entry": "App.SampleAdaptive",
+  "implementation": "Rows.Adaptive",
+  "baseline": "App.SampleRow",
+  "channels": "RGBA8",
+  "headerBytes": 28,
+  "pixelBytes": 4,
+  "samples": 3,
+  "policy": "merge adjacent and duplicate columns only",
+  "maxSpanApplies": false,
+  "coordinateError": -15,
+  "examples": [[1,1,1],[2,0,1],[2,0,2],[0,1,8],[8,0,4]]
+}

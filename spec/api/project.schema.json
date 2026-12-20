@@ -1,0 +1,20 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "type":"object","additionalProperties":false,
+  "required":["profile","name","kind","edition","source","module","entryPoint","output","graph"],
+  "properties":{
+    "profile":{"const":"M4.2"},
+    "name":{"type":"string","pattern":"^[A-Za-z_][A-Za-z_0-9]{0,62}$"},
+    "kind":{"enum":["app","lib"]},
+    "edition":{"const":"0.4"},
+    "source":{"type":"string","minLength":1},
+    "module":{"type":"string","minLength":1},
+    "entryEffects":{"enum":[[],["console.write"],["fs.read"],["console.write","fs.read"],["fs.write"],["console.write","fs.write"],["fs.read","fs.write"],["console.write","fs.read","fs.write"]]},
+    "entryPoint":{"enum":["Main",null]},
+    "output":{"type":["string","null"],"pattern":"^build/[A-Za-z_][A-Za-z_0-9]*-[0-9a-f]{64}\\.slb$"},
+    "graph":{"$ref":"graph.schema.json"}
+  },
+  "if":{"properties":{"kind":{"const":"app"}}},
+  "then":{"properties":{"entryPoint":{"const":"Main"},"output":{"type":"string"}}},
+  "else":{"properties":{"entryPoint":{"type":"null"}}}
+}

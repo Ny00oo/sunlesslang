@@ -1,0 +1,5 @@
+{
+  "op":{"id":"OP-01","rule":"Egyetlen tiszta eredmény, üres edit és fx lista. A kifejezésekben csak op hívható.","tests":["test_01_advance","test_02_lazy"]},
+  "proc":{"id":"PROC-01","rule":"Az utasítások sorrendben futnak. A let nem írható, a var módosítható. A return korán kilép.","tests":["test_06_for","test_branches","test_run_and_scope"]},
+  "system":{"id":"SYS-01","rule":"Minden edit célhoz pontosan egy next érték tartozik. A jobb oldalak a belépési állapotot látják. Hibánál nincs részleges eredmény.","tests":["test_03_swap","test_04_failure","test_05_targets","test_clock_g0"]}
+}

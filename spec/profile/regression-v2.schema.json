@@ -1,0 +1,447 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "suite_sha256",
+    "candidate_sha256",
+    "baseline_sha256",
+    "input_sha256",
+    "counts",
+    "cases"
+  ],
+  "properties": {
+    "schema": {
+      "const": "sunless.regression.report.v2"
+    },
+    "suite_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "candidate_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "baseline_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "input_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pass",
+        "mismatch",
+        "limit",
+        "error"
+      ],
+      "properties": {
+        "pass": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mismatch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "error": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "result",
+          "candidate",
+          "baseline",
+          "metrics",
+          "violations",
+          "error"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z_0-9.-]*$",
+            "maxLength": 128
+          },
+          "result": {
+            "enum": [
+              "pass",
+              "mismatch",
+              "limit",
+              "error"
+            ]
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/observation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/observation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metrics": {
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "instructions",
+                "calls",
+                "max_depth",
+                "memory.peak_bytes",
+                "memory.allocations",
+                "memory.slice_bytes",
+                "files.read_at_calls",
+                "files.direct_bytes",
+                "files.probe_bytes",
+                "files.readers_opened",
+                "files.file_resizes"
+              ]
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "actual",
+                "baseline",
+                "delta"
+              ],
+              "properties": {
+                "actual": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "baseline": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "delta": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "metric",
+                "kind",
+                "actual",
+                "limit"
+              ],
+              "properties": {
+                "metric": {
+                  "enum": [
+                    "instructions",
+                    "calls",
+                    "max_depth",
+                    "memory.peak_bytes",
+                    "memory.allocations",
+                    "memory.slice_bytes",
+                    "files.read_at_calls",
+                    "files.direct_bytes",
+                    "files.probe_bytes",
+                    "files.readers_opened",
+                    "files.file_resizes"
+                  ]
+                },
+                "kind": {
+                  "enum": [
+                    "max",
+                    "max_delta"
+                  ]
+                },
+                "actual": {
+                  "type": "integer"
+                },
+                "limit": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stdout_sha256",
+        "trap",
+        "status",
+        "matched",
+        "diagnostic"
+      ],
+      "properties": {
+        "stdout_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "trap": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "matched": {
+          "type": "boolean"
+        },
+        "diagnostic": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "stdout": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "byte_offset": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "line": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "column": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "expected_bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "actual_bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "kind": {
+                          "enum": [
+                            "different",
+                            "shorter",
+                            "longer"
+                          ]
+                        },
+                        "excerpt": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "expected": {
+                                  "type": "string",
+                                  "maxLength": 33
+                                },
+                                "actual": {
+                                  "type": "string",
+                                  "maxLength": 33
+                                },
+                                "focus": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "left_clipped": {
+                                  "type": "boolean"
+                                },
+                                "expected_clipped": {
+                                  "type": "boolean"
+                                },
+                                "actual_clipped": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "expected",
+                                "actual",
+                                "focus",
+                                "left_clipped",
+                                "expected_clipped",
+                                "actual_clipped"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "byte_offset",
+                        "line",
+                        "column",
+                        "expected_bytes",
+                        "actual_bytes",
+                        "kind",
+                        "excerpt"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "trap": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "expected": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "actual": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "expected",
+                        "actual"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "stdout",
+                "trap"
+              ],
+              "not": {
+                "properties": {
+                  "stdout": {
+                    "type": "null"
+                  },
+                  "trap": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "matched": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "diagnostic": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "diagnostic": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

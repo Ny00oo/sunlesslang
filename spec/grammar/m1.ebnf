@@ -1,0 +1,7 @@
+file = "module" name ("." name)* op+
+op = "pub"? "op" name "in" "[" field* "]" "read" "[" "]" "edit" "[" "]" "fx" "[" "]" "out" type binding* "give" expr "end"
+field = name ":" type
+type = "I32" | "Bool"
+binding = "let" field ":=" expr
+expr = integer | "true" | "false" | name | "(" target expr* ")"
+target = name | "add" | "sub" | "mul" | "eq"

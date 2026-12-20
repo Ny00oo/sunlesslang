@@ -1,0 +1,6 @@
+(* M4.7 uses reference from m4-modules and params from m4-generics. *)
+generic_record = [ "pub" ], "record", name, params,
+                 "[", { name, ":", type }, "]", "end" ;
+record_instance = reference, "<", type, { ",", type }, ">" ;
+(* Extend type with record_instance. A field type can contain an in-scope
+   parameter. References to record templates require all arguments. *)

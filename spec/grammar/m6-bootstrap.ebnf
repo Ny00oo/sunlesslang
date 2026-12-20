@@ -1,0 +1,7 @@
+list_type = "List" "<" type ">"
+list_new = "(" "list" "<" type ">" ")"
+list_append = "(" "append" expr expr ")"
+list_length = "(" "length" expr ")"
+list_at = "(" "at" expr expr ")"
+list_bytes = "(" "toBytes" expr ")"
+file_effect = "fs" "." ("read" | "write")

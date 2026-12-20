@@ -1,0 +1,16 @@
+{
+  "name":"Sunless RGBA8",
+  "version":1,
+  "status":"experimental",
+  "container":"spec/formats/slas-v1.json",
+  "kind":2,
+  "offsetBase":"payload",
+  "fields":[
+    {"name":"magic","offset":0,"bytes":4,"equals":"RGBA","encoding":"ascii"},
+    {"name":"width","offset":4,"bytes":4,"encoding":"u32le","minimum":1},
+    {"name":"height","offset":8,"bytes":4,"encoding":"u32le","minimum":1}
+  ],
+  "pixels":{"offset":12,"order":"row-major","origin":"top-left","channels":["r","g","b","a"],"bitsPerChannel":8,"alpha":"straight","paddingBytes":0,"maxCount":262137,"maxCountScope":"full LoadTexture and Sample","partialMaxCount":1073741820},
+  "errors":{"-10":"WrongKind","-11":"ShortHeader","-12":"BadMagic","-13":"BadDimensions","-14":"BadLength","-15":"OutOfBounds"},
+  "sample":{"path":"examples/resource/data/grid.slas","id":42,"width":3,"height":2,"rgbaHex":"ff0000ff00ff00800000ff000102030410203040ffffffff"}
+}

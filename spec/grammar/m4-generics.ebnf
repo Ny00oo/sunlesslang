@@ -1,0 +1,9 @@
+(* M4.6 extension of the project profile. Type arguments are explicit. *)
+generic_op = [ "pub" ], "op", name, params, header, "out", type,
+             { binding }, "give", expr, "end" ;
+params = "types", "[", param, { param }, "]" ;
+param = name, [ "requires", "[", constraint, { constraint }, "]" ] ;
+constraint = "Copy" | "Integer" | "Number" | "Equatable" ;
+generic_call = "(", reference, "<", type, { ",", type }, ">", { expr }, ")" ;
+(* In a template a type may also reference an in-scope parameter.
+   Nested arguments to Option and Result use the same type grammar. *)
