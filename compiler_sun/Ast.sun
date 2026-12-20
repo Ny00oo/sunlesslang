@@ -1,0 +1,17 @@
+module Ast
+
+# Zero-based half-open spans in the original UTF-8 source.
+pub record Token [code:I32 startByte:U64 endByte:U64] end
+# Postorder arena. Subtree i occupies [base, i]. Last child is i-1.
+# first and limit delimit the original tokens, including delimiters.
+pub record Node [kind:I32 base:U64 first:U64 limit:U64] end
+pub record Diagnostic [
+  code:Text startByte:U64 endByte:U64 expected:Text
+  openStart:U64 openEnd:U64
+] end
+# Bundle links use token indices. Import targets point at the module name,
+# qualified references at the exported declaration name.
+pub record Link [site:U64 target:U64] end
+pub record Tree [tokens:List<Token> nodes:List<Node> links:List<Link>] end
+pub variant Outcome [Parsed [tree:Tree] Failed [problem:Diagnostic]] end
+

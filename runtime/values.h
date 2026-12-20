@@ -1,0 +1,46 @@
+#ifndef VALUES_H
+#define VALUES_H
+#include "vm.h"
+typedef struct Object Object;
+typedef struct {
+    Type type;
+    union { uint64_t u; int64_t i; double real; Object *obj; };
+} Value;
+struct Object {
+    size_t refs,bytes;
+    int count,tag;
+    Value values[];
+};
+Value hold(Value v);
+void drop(Value v);
+void clear(Value *v);
+void replace(Value *slot,Value v);
+bool argument(const char *text,Type type,Value *v);
+void display(Value v);
+extern const char *value_error;
+bool evaluate(int id,Value *stack,int *sp);
+void audit(void);
+void profile_resources_json(void);
+void profile_files_json(void);
+bool byte_operation(int op,Type result,Value *stack,int *sp);
+// Only resize a private, unpublished Bytes object during a file read.
+unsigned char *resize_file_bytes(Value *buffer,Type type,size_t length);
+typedef struct { bool range; uint64_t offset,count; } FileRead;
+int read_asset(const char *name,FileRead request,Type type,Value *out);
+#ifdef _WIN32
+typedef void *FileHandle;
+#else
+typedef int FileHandle;
+#endif
+typedef struct { FileHandle fd; uint64_t size; int64_t sec,nsec; } Reader;
+int reader_open(const char *name,Reader *r);
+void reader_close(const Reader *r);
+int reader_check(const Reader *r);
+int reader_at(const Reader *r,uint64_t offset,uint64_t count,Type type,Value *out);
+bool reader_call(int op,Value *args,Type result);
+void profile_file_reads(void);
+bool read_file(Value *args,Type result,bool range);
+int write_asset(const char *name,const unsigned char *data,size_t size);
+bool write_file(Value *args,Type result);
+bool write_text(Value *slot,Type result);
+#endif

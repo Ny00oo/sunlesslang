@@ -1,0 +1,263 @@
+module Lexer
+use std.bytes as B
+
+# 0 End, 1 Word, 2 Num, 3 Sym, 4 Decimal, 5 String.
+# Negative kinds are internal first-error identifiers.
+pub record Cursor [pos:U64 line:I32 column:I32] end
+pub record Span [kind:I32 startByte:U64 endByte:U64 line:I32 column:I32] end
+pub record Token [kind:I32 text:Bytes startByte:U64 endByte:U64 line:I32 column:I32] end
+pub record Diagnostic [code:Text message:Text startByte:U64 endByte:U64 line:I32 column:I32] end
+pub record Report [tokens:List<Token> diagnostic:Option<Diagnostic>] end
+
+# 256 is distinct from every byte, including NUL.
+op Byte
+  in [p:U64] read [buf:Bytes] edit [] fx [] out U64
+  give (match (B.At p buf) [Some [v] v] [None [] 256])
+end
+
+op Between
+  in [c:U64 lo:U64 hi:U64] read [] edit [] fx [] out Bool
+  give (and (ge c lo) (le c hi))
+end
+
+op Letter
+  in [c:U64] read [] edit [] fx [] out Bool
+  give (or (eq c 95) (or (Between c 65 90) (Between c 97 122)))
+end
+
+op Digit
+  in [c:U64] read [] edit [] fx [] out Bool
+  give (Between c 48 57)
+end
+
+op Punctuation
+  in [c:U64] read [] edit [] fx [] out Bool
+  give (or (Between c 40 41) (or (eq c 91) (or (eq c 93)
+    (or (eq c 58) (or (eq c 46) (or (eq c 60) (or (eq c 62) (eq c 44))))))))
+end
+
+op Width
+  in [p:U64 c:U64] read [buf:Bytes] edit [] fx [] out U64
+  let d:U64 := (if (ge c 194) (Byte (add p 1) buf) 256)
+  let valid:Bool := (and (Between d 128 191)
+    (and (or (ne c 224) (ge d 160)) (and (or (ne c 237) (lt d 160))
+    (and (or (ne c 240) (ge d 144)) (or (ne c 244) (lt d 144))))))
+  give (if (Between c 1 127) 1
+    (if (or (not valid) (not (Between c 194 244))) 0
+    (if (lt c 224) 2
+    (if (not (Between (Byte (add p 2) buf) 128 191)) 0
+    (if (lt c 240) 3 (if (Between (Byte (add p 3) buf) 128 191) 4 0))))))
+end
+
+op Hex
+  in [c:U64] read [] edit [] fx [] out U64
+  give (if (Digit c) (sub c 48) (if (Between c 65 70) (sub c 55)
+    (if (Between c 97 102) (sub c 87) 16)))
+end
+
+proc Escape
+  in [p:U64 strict:Bool] read [buf:Bytes] edit [] fx [] out I32
+  do
+    let c:U64 := (Byte (add p 1) buf)
+    when (or (eq c 92) (or (eq c 34) (or (eq c 110) (or (eq c 114) (eq c 116))))) do
+      return 2
+    end
+    when (or (not strict) (or (ne c 117) (ne (Byte (add p 2) buf) 123))) do return 0 end
+    var i:U64 := (add p 3)
+    var scalar:U64 := 0
+    for j from 0 until 7 do
+      let ch:U64 := (Byte i buf)
+      when (eq ch 125) do
+        when (or (eq j 0) (or (gt scalar 1114111) (Between scalar 55296 57343))) do return 0 end
+        return (add j 4)
+      end
+      let h:U64 := (Hex ch)
+      when (eq h 16) do return 0 end
+      set scalar := (add (mul scalar 16) h)
+      set i := (add i 1)
+    end
+  give 0
+end
+
+op Mark
+  in [kind:I32 a:U64 b:U64 row:I32 col:I32] read [] edit [] fx [] out Span
+  give (make Span [kind := kind startByte := a endByte := b line := row column := col])
+end
+
+proc Quoted
+  in [a:U64 row:I32 col:I32 strict:Bool] read [buf:Bytes] edit [cursor:Cursor] fx [] out Span
+  do
+    var p:U64 := (add a 1)
+    var column:I32 := (add col 1)
+    var origin:I32 := col
+    while (lt p (byteLength buf)) do
+      let c:U64 := (Byte p buf)
+      when (eq c 34) do
+        set p := (add p 1)
+        set cursor := (make Cursor [pos := p line := row column := (add column 1)])
+        return (Mark 5 a p row origin)
+      end
+      let w:U64 := (Width p c buf)
+      when (or (eq w 0) (or (lt c 32) (and strict
+        (or (eq c 127) (and (eq c 194) (lt (Byte (add p 1) buf) 160)))))) do
+        return (Mark -6 p (add p 1) row column)
+      end
+      when (eq c 92) do
+        run n:I32 := (Escape [p strict] [buf] [])
+        when (eq n 0) do return (Mark -7 p (add p 1) row column) end
+        for k from 0 until n do set p := (add p 1) end
+        set column := (add column n)
+      else
+        when (not strict) do
+          set origin := (sub origin (if (eq w 1) 0 (if (eq w 2) 1 (if (eq w 3) 2 3))))
+        end
+        set p := (add p w)
+        set column := (add column 1)
+      end
+    end
+  give (Mark -8 a (add a 1) row col)
+end
+
+pub op Begin
+  in [] read [buf:Bytes] edit [] fx [] out Cursor
+  let bom:Bool := (and (eq (Byte 0 buf) 239) (and (eq (Byte 1 buf) 187) (eq (Byte 2 buf) 191)))
+  give (make Cursor [pos := (if bom 3 0) line := 1 column := 1])
+end
+
+# The parser can request an individual Copy span without building a token list.
+pub proc Next
+  in [strict:Bool count:U64] read [buf:Bytes] edit [cursor:Cursor] fx [] out Span
+  do
+    var p:U64 := (get cursor pos)
+    var row:I32 := (get cursor line)
+    var col:I32 := (get cursor column)
+    var comment:Bool := false
+    while (lt p (byteLength buf)) do
+      let c:U64 := (Byte p buf)
+      let w:U64 := (Width p c buf)
+      when (eq w 0) do return (Mark -1 p (add p 1) row col) end
+      when (or (eq c 13) (eq c 10)) do
+        when (and (eq c 13) (ne (Byte (add p 1) buf) 10)) do
+          return (Mark -2 p (add p 1) row col)
+        end
+        set p := (add p (if (eq c 13) 2 1))
+        set row := (add row 1)
+        set col := 1
+        set comment := false
+      else
+        when (eq c 35) do set comment := true end
+        when (or comment (or (eq c 32) (eq c 9))) do
+          set p := (add p w)
+          set col := (add col 1)
+        else
+          when (ge count 32768) do return (Mark -10 p (add p w) row col) end
+          let a:U64 := p
+          var kind:I32 := 3
+          var finish:I32 := col
+          when (Letter c) do
+            set kind := 1
+            var ch:U64 := c
+            while (or (Letter ch) (Digit ch)) do
+              set p := (add p 1)
+              set finish := (add finish 1)
+              set ch := (Byte p buf)
+            end
+          else
+            when (or (Digit c) (and (eq c 45) (Digit (Byte (add p 1) buf)))) do
+              set kind := 2
+              when (eq c 45) do
+                set p := (add p 1)
+                set finish := (add finish 1)
+              end
+              let start:U64 := p
+              var d:U64 := (Byte p buf)
+              let zero:Bool := (eq d 48)
+              while (Digit d) do
+                set p := (add p 1)
+                set finish := (add finish 1)
+                set d := (Byte p buf)
+              end
+              when (or (and zero (gt (sub p start) 1)) (Letter d)) do
+                return (Mark -3 a p row col)
+              end
+              when (eq d 46) do
+                set kind := 4
+                set p := (add p 1)
+                set finish := (add finish 1)
+                set d := (Byte p buf)
+                when (not (Digit d)) do return (Mark -4 a p row col) end
+                while (Digit d) do
+                  set p := (add p 1)
+                  set finish := (add finish 1)
+                  set d := (Byte p buf)
+                end
+                when (Letter d) do return (Mark -5 a p row col) end
+              end
+            else
+              when (eq c 34) do
+                run quoted:Span := (Quoted [a row col strict] [buf] [cursor])
+                return quoted
+              end
+              when (not (Punctuation c)) do return (Mark -9 p (add p w) row col) end
+              let assign:Bool := (and (eq c 58) (eq (Byte (add p 1) buf) 61))
+              set p := (add p (if assign 2 1))
+              set finish := (add finish (if assign 2 1))
+            end
+          end
+          set cursor := (make Cursor [pos := p line := row column := finish])
+          return (Mark kind a p row col)
+        end
+      end
+    end
+    set cursor := (make Cursor [pos := p line := row column := col])
+  give (Mark 0 p p row col)
+end
+
+op Message
+  in [k:I32] read [] edit [] fx [] out Text
+  give (if (eq k -1) "Invalid UTF-8 or NUL"
+    (if (eq k -2) "Bare CR"
+    (if (eq k -3) "Invalid integer"
+    (if (eq k -4) "Missing decimal digits"
+    (if (eq k -5) "Invalid decimal"
+    (if (eq k -6) "Invalid text"
+    (if (eq k -7) "Invalid escape"
+    (if (eq k -8) "Unclosed string"
+    (if (eq k -9) "Invalid character" "Token limit exceeded")))))))))
+end
+
+op Fail
+  in [s:Span] read [] edit [] fx [] out Diagnostic
+  let k:I32 := (get s kind)
+  give (make Diagnostic [code := (if (eq k -10) "SL-V001" "SL-L001") message := (Message k)
+    startByte := (get s startByte) endByte := (get s endByte) line := (get s line) column := (get s column)])
+end
+
+pub proc Scan
+  in [strict:Bool] read [buf:Bytes] edit [] fx [] out Report
+  do
+    var cursor:Cursor := (Begin buf)
+    var tokens:List<Token> := (list<Token>)
+    var done:Bool := false
+    while (not done) do
+      run s:Span := (Next [strict (length tokens)] [buf] [cursor])
+      when (lt (get s kind) 0) do
+        return (make Report [tokens := (take tokens) diagnostic := (tag Option<Diagnostic> Some (Fail s))])
+      end
+      let a:U64 := (get s startByte)
+      let b:U64 := (get s endByte)
+      let raw:Option<Bytes> := (B.Slice a (sub b a) buf)
+      let prior:U64 := (length tokens)
+      set tokens := (match (take raw)
+        [Some [lexeme] (append (take tokens) (make Token [kind := (get s kind) text := (take lexeme)
+          startByte := a endByte := b line := (get s line) column := (get s column)]))]
+        [None [] (take tokens)])
+      when (eq (length tokens) prior) do
+        return (make Report [tokens := (take tokens) diagnostic := (tag Option<Diagnostic> Some
+          (make Diagnostic [code := "SL-B001" message := "Invalid token span"
+            startByte := a endByte := b line := (get s line) column := (get s column)]))])
+      end
+      set done := (eq (get s kind) 0)
+    end
+  give (make Report [tokens := (take tokens) diagnostic := (tag Option<Diagnostic> None)])
+end

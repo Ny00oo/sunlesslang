@@ -1,0 +1,83 @@
+module Check
+use Ast as A
+use Lexer as L
+use Parser as P
+use Graph as G
+use Resolve as R
+use Types as T
+use std.fs as Fs
+
+pub record Error [code:Text category:Text startByte:U64 endByte:U64] end
+pub variant Outcome [Checked [facts:List<R.Fact> tree:A.Tree] Failed [problem:Error]] end
+
+op Code
+  in [n:I32] read [] edit [] fx [] out Text
+  give (if (eq n 101) "SL-N001" (if (eq n 102) "SL-N002"
+    (if (eq n 201) "SL-T001" (if (eq n 202) "SL-T002" (if (eq n 203) "SL-T003" (if (eq n 204) "SL-T004"
+    (if (eq n 301) "SL-M001" (if (eq n 302) "SL-M002" (if (eq n 303) "SL-M003" (if (eq n 304) "SL-M004"
+    (if (eq n 401) "SL-F001" (if (eq n 501) "SL-G001" (if (eq n 502) "SL-G002"
+    (if (eq n 503) "SL-G003" (if (eq n 504) "SL-G004" (if (eq n 601) "SL-S001"
+    (if (eq n 602) "SL-S002" (if (eq n 603) "SL-S003" (if (eq n 709) "SL-I009"
+    "SL-V001")))))))))))))))))))
+end
+
+op Failed
+  in [code:Text a:U64 b:U64] read [ts:List<A.Token>] edit [] fx [] out Outcome
+  let start:U64 := (match (at ts a) [Some [v] (get v startByte)] [None [] 0])
+  let stop:U64 := (match (at ts b) [Some [v] (get v endByte)] [None [] 0])
+  let visibility:Bool := (or (eq code "SL-I006") (eq code "SL-I009"))
+  give (tag Outcome Failed (make Error [code := (take code) category := (if visibility "SL-N003" "")
+    startByte := start endByte := stop]))
+end
+
+pub proc Analyze
+  in [] read [buf:Bytes] edit [] fx [] out Outcome
+  do
+    var fault:L.Span := (make L.Span [kind := 0 startByte := 0 endByte := 0 line := 1 column := 1])
+    run ts:List<A.Token> := (P.Tokens [false true] [buf] [fault])
+    when (lt (get fault kind) 0) do
+      return (tag Outcome Failed (make Error [code := (if (eq (get fault kind) -10) "SL-V001" "SL-L001")
+        category := "" startByte := (get fault startByte) endByte := (get fault endByte)]))
+    end
+    # The reference classifies empty type/constraint lists and generic
+    # procedures before parsing the body. Preserve that diagnostic ordering.
+    var j:U64 := 0
+    while (lt j (length ts)) do
+      let c:I32 := (P.TokenCode j ts)
+      let after:U64 := (add j 1)
+      when (and (eq c 60) (eq (P.TokenCode after ts) 62)) do
+        return (Failed "SL-G001" after after ts)
+      end
+      when (and (eq c 112) (eq (P.TokenCode (add j 2) ts) 93)) do
+        return (Failed "SL-G003" (add j 2) (add j 2) ts)
+      end
+      when (and (eq c 109) (eq (P.TokenCode (add j 2) ts) 111)) do
+        return (Failed "SL-G003" (add j 3) (add j 3) ts)
+      end
+      set j := after
+    end
+    var parse:P.State := (make P.State [i := 0 fault := 0 opening := 0 nesting := 0])
+    run ns:List<A.Node> := (P.Forest [true] [ts] [parse])
+    when (ne (get parse fault) 0) do
+      return (Failed (if (eq (get parse fault) 900) "SL-V001" "SL-P001") (get parse i) (get parse i) ts)
+    end
+    var issue:G.Issue := (make G.Issue [number := 0 site := 0])
+    run links:List<A.Link> := (G.Bind [] [ns ts buf] [issue])
+    when (ne (get issue number) 0) do
+      return (Failed (G.Code (get issue number)) (get issue site) (get issue site) ts)
+    end
+    run ss:List<R.Symbol> := (R.Symbols [] [ts links buf] [])
+    var st:R.State := (make R.State [err := 0 a := 0 b := 0 typesHead := 0 scope := 0 moves := 0 ty := 0 owner := 0 output := 0 exits := false loans := 0 emit := false actual := 0])
+    run ds:List<R.Decl> := (R.Index [] [ss ns] [st])
+    run facts:List<R.Fact> := (T.Analyze [] [ds ss ns buf] [st])
+    when (ne (get st err) 0) do return (Failed (Code (get st err)) (get st a) (get st b) ts) end
+  give (tag Outcome Checked (take facts) (make A.Tree [tokens := (take ts) nodes := (take ns) links := (take links)]))
+end
+
+pub proc Check
+  in [path:Text] read [] edit [] fx [fs.read] out Result<Outcome,IoError>
+  do
+    try buf:Bytes := (Fs.ReadAll [(take path) 1048576] [] [])
+    run report:Outcome := (Analyze [] [buf] [])
+  give (tag Result<Outcome,IoError> Ok (take report))
+end

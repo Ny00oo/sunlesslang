@@ -1,0 +1,186 @@
+module Graph
+use Ast as A
+use std.bytes as B
+
+pub record Issue [number:I32 site:U64] end
+
+op Tok
+  in [i:U64] read [ts:List<A.Token>] edit [] fx [] out A.Token
+  give (match (at ts i) [Some [v] v] [None [] (make A.Token [code := 0 startByte := 0 endByte := 0])])
+end
+
+op Node
+  in [i:U64] read [ns:List<A.Node>] edit [] fx [] out A.Node
+  give (match (at ns i) [Some [v] v] [None [] (make A.Node [kind := 0 base := 0 first := 0 limit := 0])])
+end
+
+# Compare paths token by token, excluding intervening whitespace and comments.
+proc Same
+  in [left:U64 right:U64 count:U64] read [ts:List<A.Token> buf:Bytes] edit [] fx [] out Bool
+  do
+    var i:U64 := 0
+    while (lt i count) do
+      let a:A.Token := (Tok (add left i) ts)
+      let b:A.Token := (Tok (add right i) ts)
+      let size:U64 := (sub (get a endByte) (get a startByte))
+      when (or (eq size 0) (ne size (sub (get b endByte) (get b startByte)))) do return false end
+      var j:U64 := 0
+      while (lt j size) do
+        let x:U64 := (match (B.At (add (get a startByte) j) buf) [Some [v] v] [None [] 256])
+        let y:U64 := (match (B.At (add (get b startByte) j) buf) [Some [v] v] [None [] 257])
+        when (ne x y) do return false end
+        set j := (add j 1)
+      end
+      set i := (add i 1)
+    end
+  give true
+end
+
+proc FindModule
+  in [edge:A.Node] read [ns:List<A.Node> ts:List<A.Token> buf:Bytes] edit [] fx [] out U64
+  do
+    let path:U64 := (add (get edge first) 1)
+    let count:U64 := (sub (sub (get edge limit) 2) path)
+    var i:U64 := (length ns)
+    while (gt i 0) do
+      let file:A.Node := (Node (sub i 1) ns)
+      let header:A.Node := (Node (get file base) ns)
+      let other:U64 := (add (get header first) 1)
+      when (eq (sub (get header limit) other) count) do
+        run same:Bool := (Same [path other count] [ts buf] [])
+        when same do return (get file base) end
+      end
+      set i := (get file base)
+    end
+  give (length ns)
+end
+
+# An enter event has target 1 and a leave event has target 2.
+op Event
+  in [log:List<A.Link> site:U64 target:U64] read [] edit [] fx [] out List<A.Link>
+  give (append (take log) (make A.Link [site := site target := target]))
+end
+
+pub proc Visit
+  in [history:List<A.Link> root:U64 via:U64 depth:I32]
+  read [ns:List<A.Node> ts:List<A.Token> buf:Bytes] edit [err:Issue] fx [] out List<A.Link>
+  do
+    var log:List<A.Link> := (take history)
+    var j:U64 := (length log)
+    while (gt j 0) do
+      set j := (sub j 1)
+      let e:A.Link := (match (at log j) [Some [v] v] [None [] (make A.Link [site := 0 target := 0])])
+      when (eq (get e site) root) do
+        when (eq (get e target) 1) do set err := (make Issue [number := 3 site := via]) end
+        return (take log)
+      end
+    end
+    when (gt depth 110) do
+      set err := (make Issue [number := 9 site := via])
+      return (take log)
+    end
+    set log := (Event (take log) root 1)
+    var i:U64 := (add root 1)
+    while (eq (get (Node i ns) kind) 202) do
+      let edge:A.Node := (Node i ns)
+      let site:U64 := (add (get edge first) 1)
+      let alias:U64 := (sub (get edge limit) 1)
+      var prev:U64 := (add root 1)
+      while (lt prev i) do
+        run duplicate:Bool := (Same [alias (sub (get (Node prev ns) limit) 1) 1] [ts buf] [])
+        when duplicate do
+          set err := (make Issue [number := 4 site := alias])
+          return (take log)
+        end
+        set prev := (add prev 1)
+      end
+      run target:U64 := (FindModule [edge] [ns ts buf] [])
+      when (eq target (length ns)) do
+        set err := (make Issue [number := 1 site := site])
+        return (take log)
+      end
+      run more:List<A.Link> := (Visit [(take log) target site (add depth 1)] [ns ts buf] [err])
+      set log := (take more)
+      when (ne (get err number) 0) do return (take log) end
+      set i := (add i 1)
+    end
+  give (Event (take log) root 2)
+end
+
+proc Resolve
+  in [root:U64 alias:U64 isType:Bool]
+  read [ns:List<A.Node> ts:List<A.Token> buf:Bytes] edit [err:Issue] fx [] out U64
+  do
+    var i:U64 := (add root 1)
+    let member:U64 := (add alias 2)
+    while (eq (get (Node i ns) kind) 202) do
+      let edge:A.Node := (Node i ns)
+      run found:Bool := (Same [alias (sub (get edge limit) 1) 1] [ts buf] [])
+      when found do
+        run target:U64 := (FindModule [edge] [ns ts buf] [])
+        var j:U64 := (add target 1)
+        while (and (lt j (length ns)) (ne (get (Node j ns) kind) 200)) do
+          let node:A.Node := (Node j ns)
+          let k:I32 := (get node kind)
+          when (and (and (ge k 104) (le k 109)) (eq isType (le k 105))) do
+            let a:U64 := (get node first)
+            let visible:Bool := (eq (get (Tok a ts) code) 103)
+            let decl:U64 := (if visible (add a 1) a)
+            let label:U64 := (if (eq (get (Tok decl ts) code) 110) (add decl 2) (add decl 1))
+            run matchName:Bool := (Same [label member 1] [ts buf] [])
+            when matchName do
+              when (not visible) do set err := (make Issue [number := 6 site := member]) end
+              return label
+            end
+          end
+          set j := (add j 1)
+        end
+        set err := (make Issue [number := 7 site := member])
+        return 0
+      end
+      set i := (add i 1)
+    end
+    set err := (make Issue [number := 5 site := alias])
+  give 0
+end
+
+pub proc Bind
+  in [] read [ns:List<A.Node> ts:List<A.Token> buf:Bytes] edit [err:Issue] fx [] out List<A.Link>
+  do
+    run order:List<A.Link> := (Visit [(list<A.Link>) 0 0 1] [ns ts buf] [err])
+    var links:List<A.Link> := (list<A.Link>)
+    var j:U64 := 0
+    while (and (eq (get err number) 0) (lt j (length order))) do
+      let e:A.Link := (match (at order j) [Some [v] v] [None [] (make A.Link [site := 0 target := 0])])
+      when (eq (get e target) 2) do
+        let root:U64 := (get e site)
+        var i:U64 := (add root 1)
+        while (and (lt i (length ns)) (ne (get (Node i ns) kind) 200)) do
+          let node:A.Node := (Node i ns)
+          let k:I32 := (get node kind)
+          let a:U64 := (get node first)
+          when (eq k 202) do
+            run dest:U64 := (FindModule [node] [ns ts buf] [])
+            set links := (Event (take links) (add a 1) (add (get (Node dest ns) first) 1))
+          end
+          when (or (eq k 203) (or (eq k 207) (eq k 211))) do
+            let alias:U64 := (if (eq k 203) a (add a 1))
+            when (eq (get (Tok (add alias 1) ts) code) 46) do
+              run label:U64 := (Resolve [root alias (eq k 203)] [ns ts buf] [err])
+              when (ne (get err number) 0) do return (take links) end
+              set links := (Event (take links) (add alias 2) label)
+            end
+          end
+          set i := (add i 1)
+        end
+      end
+      set j := (add j 1)
+    end
+  give (take links)
+end
+
+pub op Code
+  in [n:I32] read [] edit [] fx [] out Text
+  give (if (eq n 1) "SL-I001" (if (eq n 3) "SL-I003" (if (eq n 4) "SL-I004"
+    (if (eq n 5) "SL-I005" (if (eq n 6) "SL-I006" (if (eq n 7) "SL-N001" "SL-V001"))))))
+end

@@ -1,0 +1,954 @@
+module Emit
+use Ast as A
+use Resolve as R
+use Types as T
+use Sha256 as S
+use std.bytes as B
+use std.fs as Fs
+
+# All indices on the wire are zero based. Each specialization has its
+# own fact interval. Generic record fields use the template plus actuals.
+record Fn [node:U64 args:U64 lo:U64 hi:U64] end
+record Ins [opId:U64 arg:U64 site:U64 aux:U64] end
+
+op AtFn in [i:U64] read [fs:List<Fn>] edit [] fx [] out Fn
+  give (match (at fs i) [Some [v] v] [None [] (make Fn [node := 0 args := 0 lo := 0 hi := 0])])
+end
+proc Range in [n:U64 args:U64] read [xs:List<R.Fact>] edit [] fx [] out Fn
+  do
+    var i:U64 := (length xs)
+    while (gt i 0) do
+      let f:R.Fact := (R.FactAt i xs)
+      when (and (eq (get f tagId) 9) (and (eq (get f site) n) (eq (get f extra) args))) do
+        return (make Fn [node := n args := args lo := (get f ty) hi := i])
+      end
+      set i := (sub i 1)
+    end
+  give (make Fn [node := n args := args lo := 0 hi := 0])
+end
+proc Find in [fn:Fn tagId:I32 site:U64] read [xs:List<R.Fact>] edit [] fx [] out R.Fact
+  do
+    var i:U64 := (get fn hi)
+    while (gt i (get fn lo)) do
+      let f:R.Fact := (R.FactAt i xs)
+      when (and (eq (get f site) site) (eq (get f tagId) tagId)) do return f end
+      set i := (sub i 1)
+    end
+  give (R.FactAt 0 xs)
+end
+proc Cell in [head:U64 item:U64 tail:U64] read [xs:List<R.Fact>] edit [] fx [] out U64
+  do
+    var i:U64 := (length xs)
+    while (gt i 0) do
+      let f:R.Fact := (R.FactAt i xs)
+      when (and (eq (get f site) head) (and (le (get f tagId) 1)
+          (and (eq (get f ty) item) (eq (get f extra) tail)))) do return (add i 32) end
+      set i := (sub i 1)
+    end
+  give 0
+end
+proc Subst in [fn:Fn t:U64] read [xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol>] edit [] fx [] out U64
+  do
+    var args:U64 := (get fn args)
+    when (or (eq args 0) (le t 32)) do return t end
+    when (ge t 1000000) do
+      run params:U64 := (R.Child [(get fn node) 0] [ns] [])
+      var p:U64 := (add (R.First params ns) 2)
+      while (ne args 0) do
+        when (eq (add p 1000000) t) do return (R.Arg args xs) end
+        run after:U64 := (T.NextParam [p] [ss] [])
+        set p := after
+        set args := (R.Tail args xs)
+      end
+      return 0
+    end
+    run a:U64 := (Subst [fn (R.Arg t xs)] [xs ns ss] [])
+    run b:U64 := (Subst [fn (R.Tail t xs)] [xs ns ss] [])
+    run id:U64 := (Cell [(R.Head t xs) a b] [xs] [])
+  give id
+end
+proc Ty in [fn:Fn k:I32 site:U64] read [xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol>] edit [] fx [] out U64
+  do
+    run f:R.Fact := (Find [fn k site] [xs] [])
+    when (ge (R.Kind (get fn node) ns) 107) do return (get f ty) end
+    run id:U64 := (Subst [fn (get f ty)] [xs ns ss] [])
+  give id
+end
+
+proc Index in [t:U64] read [table:List<U64>] edit [] fx [] out U64
+  do
+    var i:U64 := 0
+    while (lt i (length table)) do
+      when (eq (S.Item i table) t) do return i end
+      set i := (add i 1)
+    end
+  give i
+end
+proc Number in [n:U64 args:U64] read [fs:List<Fn>] edit [] fx [] out U64
+  do
+    var i:U64 := 0
+    while (lt i (length fs)) do
+      let f:Fn := (AtFn i fs)
+      when (and (eq (get f node) n) (eq (get f args) args)) do return i end
+      set i := (add i 1)
+    end
+  give i
+end
+
+# DFS leave order matches declaration order in the reference module loader.
+proc Functions in [] read [order:List<A.Link> ds:List<R.Decl> xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol>] edit [] fx [] out List<Fn>
+  do
+    var fs:List<Fn> := (list<Fn>)
+    var j:U64 := 0
+    while (lt j (length order)) do
+      let edge:A.Link := (match (at order j) [Some [v] v] [None [] (make A.Link [site := 0 target := 0])])
+      when (eq (get edge target) 2) do
+        let file:U64 := (R.First (add (get edge site) 1) ns)
+        var i:U64 := 0
+        while (lt i (length ds)) do
+          let d:R.Decl := (R.DeclAt i ds)
+          when (eq file (get (R.Sym (get d site) ss) file)) do
+            run f:Fn := (Range [(get d node) 0] [xs] [])
+            set fs := (append (take fs) f)
+          end
+          set i := (add i 1)
+        end
+      end
+      set j := (add j 1)
+    end
+    set j := 0
+    while (lt j (length fs)) do
+      let fn:Fn := (AtFn j fs)
+      run def:R.Decl := (T.ByNode [(get fn node)] [ds] [])
+      when (or (eq (get def params) 0) (ne (get fn args) 0)) do
+        var p:U64 := (get fn lo)
+        while (lt p (get fn hi)) do
+          set p := (add p 1)
+          let call:R.Fact := (R.FactAt p xs)
+          when (and (eq (get call tagId) 7) (ne (get call extra) 0)) do
+            let args:U64 := (get call extra)
+            run idx:U64 := (Number [(get call ty) args] [fs] [])
+            when (eq idx (length fs)) do
+              run spec:Fn := (Range [(get call ty) args] [xs] [])
+              set fs := (append (take fs) spec)
+            end
+          end
+        end
+      end
+      set j := (add j 1)
+    end
+  give (take fs)
+end
+proc Concrete in [] read [all:List<Fn> ds:List<R.Decl> ns:List<A.Node>] edit [] fx [] out List<Fn>
+  do
+    var fs:List<Fn> := (list<Fn>)
+    var j:U64 := 0
+    while (lt j (length all)) do
+      let f:Fn := (AtFn j all)
+      run d:R.Decl := (T.ByNode [(get f node)] [ds] [])
+      when (and (ge (R.Kind (get f node) ns) 107) (or (eq (get d params) 0) (ne (get f args) 0))) do
+        set fs := (append (take fs) f)
+      end
+      set j := (add j 1)
+    end
+  give (take fs)
+end
+
+proc Include in [table:List<U64> t:U64] read [xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol>] edit [] fx [] out List<U64>
+  do
+    run idx:U64 := (Index [t] [table] [])
+    when (or (lt idx (length table)) (ge t 1000000)) do return (take table) end
+    var ids:List<U64> := (take table)
+    var args:U64 := (R.Arg t xs)
+    while (ne args 0) do
+      let a:U64 := (R.Arg args xs)
+      run more:List<U64> := (Include [(take ids) a] [xs ns ss] [])
+      set ids := (take more)
+      run found:U64 := (Index [a] [ids] [])
+      when (eq found (length ids)) do return (take ids) end
+      set args := (R.Tail args xs)
+    end
+    # A generic record may contain a type absent from its arguments,
+    # for example Box<I32> with an Option<I32> field.
+    let h:U64 := (R.Head t xs)
+    when (and (gt h 100) (ne (R.Arg t xs) 0)) do
+      let n:U64 := (sub h 100)
+      run template:Fn := (Range [n 0] [xs] [])
+      let fn:Fn := (with template [args := (R.Arg t xs)])
+      var i:U64 := (get (R.Node n ns) base)
+      while (lt i n) do
+        set i := (add i 1)
+        when (eq (R.Kind i ns) 204) do
+          run ty:U64 := (Ty [fn 6 (R.Last i ns)] [xs ns ss] [])
+          run fields:List<U64> := (Include [(take ids) ty] [xs ns ss] [])
+          set ids := (take fields)
+        end
+      end
+    end
+  give (append (take ids) t)
+end
+proc Layout in [] read [all:List<Fn> ds:List<R.Decl> xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol>] edit [] fx [] out List<U64>
+  do
+    var ids:List<U64> := (append (append (append (append (append (append (append (append (list<U64>) 0) 1) 5) 6) 3) 4) 7) 2)
+    for pass from 0 until 2 do
+      var j:U64 := 0
+      while (lt j (length all)) do
+        let fn:Fn := (AtFn j all)
+        let n:U64 := (get fn node)
+        run d:R.Decl := (T.ByNode [n] [ds] [])
+        var i:U64 := (get (R.Node n ns) base)
+        while (lt i n) do
+          set i := (add i 1)
+          let k:I32 := (R.Kind i ns)
+          var t:U64 := 0
+          when (eq pass 0) do
+            when (eq k 203) do
+              run ty:U64 := (Ty [fn 6 i] [xs ns ss] [])
+              set t := ty
+            end
+            when (and (eq i n) (and (le k 105) (eq (get d params) 0))) do
+              run rec:U64 := (Cell [(add n 100) 0 0] [xs] [])
+              set t := rec
+            end
+          end
+          when (and (eq k 211) (or (eq pass 1) (eq (R.Key (add (R.First i ns) 1) ss) 228227572))) do
+            run expr:U64 := (Ty [fn 4 (R.First i ns)] [xs ns ss] [])
+            set t := expr
+          end
+          when (ne t 0) do
+            run added:List<U64> := (Include [(take ids) t] [xs ns ss] [])
+            set ids := (take added)
+          end
+        end
+        set j := (add j 1)
+      end
+    end
+  give (take ids)
+end
+op Word in [outBytes:List<U64> x:U64] read [] edit [] fx [] out List<U64>
+  give (append (append (append (append (take outBytes) (rem x 256)) (rem (div x 256) 256))
+    (rem (div x 65536) 256)) (rem (div x 16777216) 256))
+end
+op Byte in [p:U64] read [buf:Bytes] edit [] fx [] out U64
+  give (match (B.At p buf) [Some [v] v] [None [] 0])
+end
+proc Packed in [dst:List<U64> key:U64] read [] edit [] fx [] out List<U64>
+  do
+    var b:List<U64> := (take dst)
+    when (ge key 128) do
+      run prefix:List<U64> := (Packed [(take b) (div key 128)] [] [])
+      set b := (take prefix)
+    end
+  give (append (take b) (rem key 128))
+end
+proc Join in [dst:List<U64>] read [src:List<U64>] edit [] fx [] out List<U64>
+  do
+    var b:List<U64> := (take dst)
+    var i:U64 := 0
+    while (lt i (length src)) do
+      set b := (append (take b) (S.Item i src))
+      set i := (add i 1)
+    end
+  give (take b)
+end
+proc Name in [dst:List<U64> site:U64 full:Bool] read [ss:List<R.Symbol> buf:Bytes] edit [] fx [] out List<U64>
+  do
+    var b:List<U64> := (take dst)
+    let file:U64 := (get (R.Sym site ss) file)
+    var p:U64 := (if (and full (ne file 0)) (add file 1) site)
+    while (le p site) do
+      let sym:R.Symbol := (R.Sym p ss)
+      var i:U64 := (get sym startByte)
+      while (lt i (get sym endByte)) do
+        set b := (append (take b) (Byte i buf))
+        set i := (add i 1)
+      end
+      when (eq p site) do return (take b) end
+      set b := (append (take b) 46)
+      set p := (if (eq (R.Code (add p 1) ss) 46) (add p 2) site)
+    end
+  give (take b)
+end
+proc Label in [dst:List<U64> site:U64 args:U64] read [xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol> buf:Bytes] edit [] fx [] out List<U64>
+  do
+    var b:List<U64> := (take dst)
+    when (gt site 0) do
+      run prefix:List<U64> := (Name [(take b) site true] [ss buf] [])
+      set b := (take prefix)
+    end
+    var a:U64 := args
+    while (ne a 0) do
+      set b := (append (take b) (if (eq a args) 60 44))
+      run arg:List<U64> := (TypeName [(take b) (R.Arg a xs)] [xs ns ss buf] [])
+      set b := (take arg)
+      set a := (R.Tail a xs)
+    end
+    when (ne args 0) do set b := (append (take b) 62) end
+  give (take b)
+end
+proc TypeName in [dst:List<U64> t:U64] read [xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol> buf:Bytes] edit [] fx [] out List<U64>
+  do
+    let h:U64 := (R.Head t xs)
+    var b:List<U64> := (take dst)
+    var site:U64 := 0
+    when (gt h 100) do
+      let a:U64 := (R.First (sub h 100) ns)
+      set site := (add a (if (eq (R.Code a ss) 103) 2 1))
+    else
+      when (eq h 10) do
+        run file:List<U64> := (Packed [(take b) 148534885] [] [])
+        set b := (take file)
+      end
+      let key:U64 := (if (eq h 1) 1202610 (if (eq h 2) 1399604 (if (eq h 3) 1153458 (if (eq h 4) 1153844
+        (if (eq h 5) 140244972 (if (eq h 6) 180073716 (if (eq h 7) 177831028 (if (eq h 8) 17972409075
+        (if (eq h 9) 324890089273330 (if (eq h 10) 2844815602418 (if (eq h 11) 2744729106414 (if (eq h 12) 2844853630580
+        (if (eq h 13) 161118708 37690873577370359)))))))))))))
+      run text:List<U64> := (Packed [(take b) key] [] [])
+      set b := (take text)
+    end
+    run name:List<U64> := (Label [(take b) site (R.Arg t xs)] [xs ns ss buf] [])
+  give (take name)
+end
+proc TextAt in [dst:List<U64> site:U64] read [ss:List<R.Symbol> buf:Bytes] edit [] fx [] out List<U64>
+  do
+    let s:R.Symbol := (R.Sym site ss)
+    run text:List<U64> := (Name [(Word (take dst) (sub (get s endByte) (get s startByte))) site false] [ss buf] [])
+  give (take text)
+end
+proc Types in [] read [ids:List<U64> xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol> buf:Bytes] edit [] fx [] out List<U64>
+  do
+    var b:List<U64> := (Word (list<U64>) (length ids))
+    var i:U64 := 8
+    while (lt i (length ids)) do
+      let t:U64 := (S.Item i ids)
+      let h:U64 := (R.Head t xs)
+      run label:List<U64> := (TypeName [(list<U64>) t] [xs ns ss buf] [])
+      when (ge (length label) 96) do return (list<U64>) end
+      run named:List<U64> := (Join [(Word (take b) (length label))] [label] [])
+      set b := (take named)
+      when (gt h 100) do
+        let n:U64 := (sub h 100)
+        run template:Fn := (Range [n 0] [xs] [])
+        let fn:Fn := (with template [args := (R.Arg t xs)])
+        let rec:Bool := (eq (R.Kind n ns) 104)
+        run count:I32 := (R.Count [n] [ns] [])
+        let start:I32 := (if (eq (get fn args) 0) 0 1)
+        set b := (Word (Word (take b) (if rec 1 0)) (Nat (sub count start)))
+        for j from start until count do
+          run arm:U64 := (R.Child [n j] [ns] [])
+          let fields:U64 := (if rec arm (R.Last arm ns))
+          when rec do set b := (Word (take b) 0) else
+            run title:List<U64> := (TextAt [(take b) (R.First arm ns)] [ss buf] [])
+            set b := (take title)
+          end
+          run size:I32 := (R.Count [fields] [ns] [])
+          set b := (Word (take b) (Nat size))
+          for m from 0 until size do
+            run field:U64 := (R.Child [fields m] [ns] [])
+            run text:List<U64> := (TextAt [(take b) (R.First field ns)] [ss buf] [])
+            run ty:U64 := (Ty [fn 6 (R.Last field ns)] [xs ns ss] [])
+            run idx:U64 := (Index [ty] [ids] [])
+            when (or (eq idx 0) (ge idx i)) do return (list<U64>) end
+            set b := (Word (take text) idx)
+          end
+        end
+      else
+        when (eq h 9) do
+          run code:List<U64> := (Packed [(Word (Word (Word (Word (Word (take b) 1) 1) 0) 1) 4) 209449573] [] [])
+          set b := (Word (take code) 1)
+        else
+          when (or (eq h 11) (eq h 12)) do
+            let opt:Bool := (eq h 11)
+            set b := (Word (Word (take b) (if opt 0 2)) 2)
+            for j from 0 until 2 do
+              let first:Bool := (eq j 0)
+              let key:U64 := (if opt (if first 175896293 165410661) (if first 10219 1145202))
+              run arm:List<U64> := (Packed [(Word (take b) (if opt 4 (if first 2 3))) key] [] [])
+              when (and opt (not first)) do set b := (Word (take arm) 0) else
+                run idx:U64 := (Index [(if first (R.A1 t xs) (R.A2 t xs))] [ids] [])
+                set b := (Word (Word (Word (take arm) 1) 0) idx)
+              end
+            end
+          else
+            set b := (Word (Word (take b) (if (eq h 8) 3 (if (eq h 14) 4 (if (eq h 10) 5 6)))) 0)
+          end
+        end
+      end
+      set i := (add i 1)
+    end
+  give (take b)
+end
+
+pub op Nat in [x:I32] read [] edit [] fx [] out U64
+  give (if (le x 0) 0 (add (if (eq (rem x 2) 1) 1 0) (mul 2 (Nat (div x 2)))))
+end
+
+# The parser allocates regular locals first, then pattern payloads.
+proc Slots in [fn:Fn] read [xs:List<R.Fact> ss:List<R.Symbol>] edit [] fx [] out List<U64>
+  do
+    var slots:List<U64> := (list<U64>)
+    for pass from 0 until 2 do
+      var i:U64 := (get fn lo)
+      while (lt i (get fn hi)) do
+        set i := (add i 1)
+        let f:R.Fact := (R.FactAt i xs)
+        when (or (eq (get f tagId) 2) (eq (get f tagId) 8)) do
+          let p:U64 := (get f site)
+          let c:I32 := (R.Code (add p 1) ss)
+          when (eq (eq pass 0) (or (eq c 58) (eq c 132))) do
+            set slots := (append (take slots) p)
+            when (eq c 132) do set slots := (append (take slots) 0) end
+          end
+        end
+      end
+    end
+  give (take slots)
+end
+proc Member in [t:U64 site:U64] read [xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol>] edit [] fx [] out U64
+  do
+    let h:U64 := (R.Head t xs)
+    let key:U64 := (R.Key site ss)
+    when (le h 100) do return (if (or (eq key 165410661) (eq key 1145202)) 1 0) end
+    let n:U64 := (sub h 100)
+    let groupNode:U64 := (if (eq (R.Kind n ns) 104) (R.Last n ns) n)
+    run count:I32 := (R.Count [groupNode] [ns] [])
+    var idx:U64 := 0
+    for i from 0 until count do
+      run part:U64 := (R.Child [groupNode i] [ns] [])
+      when (ne (R.Kind part ns) 209) do
+        when (eq (R.Key (R.First part ns) ss) key) do return idx end
+        set idx := (add idx 1)
+      end
+    end
+  give idx
+end
+# Pseudo-op 99 binds a label, 51 is an immediate ICON for range loops.
+# 24 carries an expression node and 28 a pattern. Its aux packs first*1024
+# plus count, both bounded by the 512-slot frame limit.
+op Put in [code:List<Ins> id:U64 arg:U64 site:U64] read [] edit [] fx [] out List<Ins>
+  give (append (take code) (make Ins [opId := id arg := arg site := site aux := 0]))
+end
+# Resolve.Key packs ASCII in base 128. IDs 5..19 follow runtime/vm.h
+# (add through not), 34..43 select VALUE descriptors (make through toBytes).
+op Opcode in [key:U64] read [] edit [] fx [] out U64
+  give (if (eq key 1602148) 5 (if (eq key 1899234) 6 (if (eq key 1800940) 7 (if (eq key 1651958) 8
+    (if (eq key 1880813) 9 (if (eq key 1815271) 10 (if (eq key 1799406) 11 (if (eq key 1798392) 12
+    (if (eq key 13041) 13 (if (eq key 14181) 14 (if (eq key 13940) 15 (if (eq key 13925) 16
+    (if (eq key 13300) 17 (if (eq key 13285) 18 (if (eq key 1816564) 19 (if (eq key 230192613) 34 (if (eq key 251296360) 35 (if (eq key 1913063) 36
+    (if (eq key 1700596) 37 (if (eq key 90000000000000001) 38 (if (eq key 228227572) 39 (if (eq key 3363195942756) 40
+    (if (eq key 3738196114024) 41 (if (eq key 12532) 42 (if (eq key 514005298655987) 43 0)))))))))))))))))))))))))
+end
+proc Lower in [code:List<Ins> fn:Fn n:U64 atSite:U64]
+  read [slots:List<U64> fs:List<Fn> ids:List<U64> xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol>] edit [] fx [] out List<Ins>
+  do
+    var z:List<Ins> := (take code)
+    let a:U64 := (R.First n ns)
+    let k:I32 := (R.Kind n ns)
+    let h:U64 := (if (eq k 210) a (T.HeadSite (add a 1) ss))
+    let key:U64 := (R.Key h ss)
+    let last:U64 := (R.Last n ns)
+    run first:U64 := (R.Child [n 0] [ns] [])
+    run count:I32 := (R.Count [n] [ns] [])
+    let done:U64 := (mul n 3)
+    let alt:U64 := (add done 1)
+    let loop:U64 := (add done 2)
+    when (or (eq k 210) (eq k 143)) do
+      let c:I32 := (R.Code a ss)
+      run leaf:R.Fact := (Find [fn 4 (if (eq k 210) a (R.First first ns))] [xs] [])
+      when (or (eq k 143) (eq c 1)) do
+        run slot:U64 := (Index [(get leaf prev)] [slots] [])
+        let t:U64 := (get leaf ty)
+        run caps:I32 := (R.Caps [t] [ss xs] [])
+        return (Put (take z) (if (or (eq k 210) (R.Has caps 1)) 3 25) slot h)
+      end
+      when (ge c 145) do return (Put (take z) (if (eq c 147) 2 1) (if (eq c 145) 1 0) a) end
+      return (Put (take z) (if (eq (get leaf ty) 1) 0 24) n a)
+    end
+    when (or (and (ge k 121) (le k 125)) (eq k 134)) do
+      run part0:List<Ins> := (Lower [(take z) fn last a] [slots fs ids xs ns ss] [])
+      set z := (take part0)
+      when (eq k 134) do return (Put (take z) 23 0 a) end
+      when (eq k 125) do
+        set z := (Put (Put (Put (Put (take z) 27 0 a) 20 alt a) 29 0 a) 21 done a)
+        set z := (Put (Put (Put (Put (take z) 99 alt a) 30 0 a) 23 0 a) 99 done a)
+      end
+      run ref:R.Fact := (Find [fn 10 (add a 1)] [xs] [])
+      let name:U64 := (if (eq k 123) (get ref ty) (add a 1))
+      run slot:U64 := (Index [name] [slots] [])
+      return (Put (take z) 4 slot (if (eq (R.Kind (get fn node) ns) 109) a name))
+    end
+    when (or (eq k 128) (or (eq k 130) (eq k 131))) do
+      let range:Bool := (eq k 131)
+      run slot:U64 := (Index [(add a 1)] [slots] [])
+      when range do
+        run part1:List<Ins> := (Lower [(take z) fn first a] [slots fs ids xs ns ss] [])
+        set z := (take part1)
+        set z := (Put (take z) 4 slot a)
+        run bound:U64 := (R.Child [n 1] [ns] [])
+        run part2:List<Ins> := (Lower [(take z) fn bound a] [slots fs ids xs ns ss] [])
+        set z := (take part2)
+        set z := (Put (take z) 4 (add slot 1) a)
+      end
+      set z := (Put (take z) 99 loop a)
+      when range do
+        set z := (Put (Put (Put (take z) 3 slot a) 3 (add slot 1) a) 15 0 a)
+      else
+        run part3:List<Ins> := (Lower [(take z) fn first a] [slots fs ids xs ns ss] [])
+        set z := (take part3)
+      end
+      set z := (Put (take z) 20 alt a)
+      var cursor:I32 := (if range 2 1)
+      for side from 0 until 2 do
+        let start:I32 := cursor
+        var active:Bool := true
+        while (and active (lt cursor count)) do
+          run child:U64 := (R.Child [n cursor] [ns] [])
+          when (and (eq side 0) (eq (R.Code (sub (R.First child ns) 1) ss) 129)) do
+            set active := false
+          else
+            run part4:List<Ins> := (Lower [(take z) fn child a] [slots fs ids xs ns ss] [])
+            set z := (take part4)
+            set cursor := (add cursor 1)
+          end
+        end
+        for j from start until cursor do
+          run local:U64 := (R.Child [n (sub (sub (add cursor start) j) 1)] [ns] [])
+          let kind:I32 := (R.Kind local ns)
+          when (and (and (ge kind 121) (le kind 125)) (ne kind 123)) do
+            let site:U64 := (R.First local ns)
+            run index:U64 := (Index [(add site 1)] [slots] [])
+            set z := (Put (take z) 26 index site)
+          end
+        end
+        when (eq side 0) do
+          when range do set z := (Put (Put (Put (Put (take z) 3 slot a) 51 1 a) 5 0 a) 4 slot a) end
+          when (ne k 128) do set z := (Put (take z) 21 loop a) end
+          when (lt cursor count) do set z := (Put (take z) 21 done a) end
+          set z := (Put (take z) 99 alt a)
+        end
+      end
+      return (Put (take z) 99 done a)
+    end
+    when (or (eq k 137) (or (eq key 1603428) (eq key 14322))) do
+      run part5:List<Ins> := (Lower [(take z) fn first h] [slots fs ids xs ns ss] [])
+      set z := (take part5)
+      set z := (Put (take z) 20 alt h)
+      run yes:U64 := (R.Child [n 1] [ns] [])
+      when (eq key 14322) do set z := (Put (take z) 1 1 h) else
+        run part6:List<Ins> := (Lower [(take z) fn yes h] [slots fs ids xs ns ss] [])
+        set z := (take part6)
+      end
+      set z := (Put (Put (take z) 21 done h) 99 alt h)
+      when (eq key 1603428) do set z := (Put (take z) 1 0 h) else
+        run part7:List<Ins> := (Lower [(take z) fn last h] [slots fs ids xs ns ss] [])
+        set z := (take part7)
+      end
+      return (Put (take z) 99 done h)
+    end
+    when (eq k 141) do
+      run part8:List<Ins> := (Lower [(take z) fn first h] [slots fs ids xs ns ss] [])
+      set z := (take part8)
+      run t:U64 := (Ty [fn 4 (R.First first ns)] [xs ns ss] [])
+      for j from 1 until count do
+        run arm:U64 := (R.Child [n j] [ns] [])
+        let label:U64 := (add (R.First arm ns) 1)
+        run idx:U64 := (Member [t label] [xs ns ss] [])
+        let skip:U64 := (mul arm 3)
+        when (ne arm last) do set z := (Put (Put (take z) 27 idx label) 20 skip label) end
+        var size:U64 := 0
+        while (ne (R.Code (add (add label 2) size) ss) 93) do set size := (add size 1) end
+        var base:U64 := (length slots)
+        var scanning:Bool := true
+        while (and scanning (gt base 0)) do
+          let place:U64 := (S.Item (sub base 1) slots)
+          let c:I32 := (R.Code (add place 1) ss)
+          set scanning := (and (gt place label) (and (ne c 58) (ne c 132)))
+          when scanning do set base := (sub base 1) end
+        end
+        set z := (append (take z) (make Ins [opId := 28 arg := idx site := label aux := (add (mul base 1024) size)]))
+        run part9:List<Ins> := (Lower [(take z) fn (R.Last arm ns) label] [slots fs ids xs ns ss] [])
+        set z := (take part9)
+        when (gt size 0) do
+          run begin:U64 := (Index [(add label 2)] [slots] [])
+          while (gt size 0) do
+            set size := (sub size 1)
+            set z := (Put (take z) 26 (add begin size) label)
+          end
+        end
+        when (ne arm last) do set z := (Put (Put (take z) 21 done label) 99 skip label) end
+      end
+      return (Put (take z) 99 done h)
+    end
+    for j from 0 until count do
+      run arg:U64 := (R.Child [n j] [ns] [])
+      let kind:I32 := (R.Kind arg ns)
+      when (ne kind 203) do
+        run part10:List<Ins> := (Lower [(take z) fn (if (eq kind 206) (R.Last arg ns) arg) h] [slots fs ids xs ns ss] [])
+        set z := (take part10)
+      end
+    end
+    let opId:U64 := (Opcode key)
+    when (eq opId 0) do
+      run call:R.Fact := (Find [fn 7 a] [xs] [])
+      let args:U64 := (get call extra)
+      run target:U64 := (Number [(get call ty) args] [fs] [])
+      set z := (Put (take z) 22 target (if (eq k 207) atSite h))
+      when (eq k 207) do
+        run edits:U64 := (R.Child [(get call ty) 2] [ns] [])
+        run size:I32 := (R.Count [edits] [ns] [])
+        for j from 0 until size do
+          run arg:U64 := (R.Child [n (sub (sub count j) 1)] [ns] [])
+          run ref:R.Fact := (Find [fn 4 (R.First arg ns)] [xs] [])
+          run slot:U64 := (Index [(get ref prev)] [slots] [])
+          set z := (Put (take z) 4 slot atSite)
+        end
+      end
+      return (take z)
+    end
+    run input:U64 := (Ty [fn 4 (R.First first ns)] [xs ns ss] [])
+    run id:U64 := (Index [input] [ids] [])
+    when (and (lt opId 32) (le id 3)) do return (Put (take z) opId 0 h) end
+  give (Put (take z) 24 n h)
+end
+
+# Decimal digits, least significant first. Exact shifts retain the guard
+# and sticky bits for ties-to-even, including at the subnormal boundary.
+proc Float in [sym:R.Symbol wide:Bool] read [buf:Bytes] edit [] fx [] out U64
+  do
+    var p:U64 := (get sym endByte)
+    var digits:List<U64> := (list<U64>)
+    var point:U64 := 0
+    var sign:U64 := 0
+    var len:U64 := 0
+    while (gt p (get sym startByte)) do
+      set p := (sub p 1)
+      let c:U64 := (Byte p buf)
+      when (eq c 45) do set sign := (if wide 9223372036854775808 2147483648) else
+        when (eq c 46) do set point := (length digits) else
+          set digits := (append (take digits) (sub c 48))
+          when (ne c 48) do set len := (length digits) end
+        end
+      end
+    end
+    when (eq len 0) do return sign end
+    let scale:U64 := (if wide 4503599627370496 8388608)
+    var exp:U64 := (if wide 1023 127)
+    var bits:U64 := 0
+    var started:Bool := false
+    var remaining:I32 := (if wide 53 24)
+    while (ge remaining 0) do
+      let divide:Bool := (gt len point)
+      var work:List<U64> := (list<U64>)
+      var carry:U64 := 0
+      var i:U64 := 0
+      var used:U64 := 0
+      while (lt i len) do
+        let v:U64 := (add (mul (S.Item i digits) (if divide 5 2)) carry)
+        set carry := (div v 10)
+        set work := (append (take work) (rem v 10))
+        set i := (add i 1)
+        when (ne (rem v 10) 0) do set used := i end
+      end
+      when divide do
+        set point := (add point 1)
+        set exp := (add exp 1)
+      end
+      when (and (ne carry 0) (or divide (lt i point))) do
+        set work := (append (take work) carry)
+        set used := (add i 1)
+        set carry := 0
+      end
+      set digits := (take work)
+      set len := used
+      when (not divide) do
+        when (not started) do
+          set exp := (sub exp 1)
+          set started := (or (ne carry 0) (eq exp 1))
+        end
+        when started do
+          when (eq remaining 0) do
+            when (and (eq carry 1) (or (ne len 0) (eq (rem bits 2) 1))) do set bits := (add bits 1) end
+          else set bits := (add (mul bits 2) carry) end
+          set remaining := (sub remaining 1)
+        end
+      end
+    end
+  give (add sign (add (mul (sub exp 1) scale) bits))
+end
+proc Integer in [sym:R.Symbol] read [buf:Bytes] edit [] fx [] out U64
+  do
+    var i:U64 := (get sym startByte)
+    let negative:Bool := (eq (Byte i buf) 45)
+    when negative do set i := (add i 1) end
+    var x:U64 := 0
+    while (lt i (get sym endByte)) do
+      set x := (add (mul x 10) (sub (Byte i buf) 48))
+      set i := (add i 1)
+    end
+  give (if negative (sub 4294967296 x) x)
+end
+proc Extra in [dst:List<U64> fn:Fn n:U64 h:U64]
+  read [ids:List<U64> xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol> buf:Bytes] edit [] fx [] out List<U64>
+  do
+    let a:U64 := (R.First n ns)
+    run t:U64 := (Ty [fn 4 a] [xs ns ss] [])
+    run idx:U64 := (Index [t] [ids] [])
+    when (eq a h) do
+      let sym:R.Symbol := (R.Sym h ss)
+      let text:Bool := (eq t 7)
+      var prefix:List<U64> := (Word (Word (Word (Word (take dst) (if text 33 32)) idx) 0) 0)
+      when text do
+        var tmp:List<U64> := (list<U64>)
+        var i:U64 := (add (get sym startByte) 1)
+        while (lt (add i 1) (get sym endByte)) do
+          var c:U64 := (Byte i buf)
+          when (eq c 92) do
+            set i := (add i 1)
+            let escape:U64 := (Byte i buf)
+            set c := (if (eq escape 110) 10 (if (eq escape 114) 13 (if (eq escape 116) 9 escape)))
+          end
+          set tmp := (append (take tmp) c)
+          set i := (add i 1)
+        end
+        run result:List<U64> := (Join [(Word (take prefix) (length tmp))] [tmp] [])
+        return (take result)
+      end
+      var bits:U64 := 0
+      when (eq t 2) do
+        run num:U64 := (Integer [sym] [buf] [])
+        set bits := num
+      else
+        run real:U64 := (Float [sym (eq t 4)] [buf] [])
+        set bits := real
+      end
+      return (Word (Word (take prefix) bits) (div bits 4294967296))
+    end
+    let opId:U64 := (Opcode (R.Key h ss))
+    run count:I32 := (R.Count [n] [ns] [])
+    run first:U64 := (R.Child [n 0] [ns] [])
+    let start:I32 := (if (eq (R.Kind first ns) 203) 1 0)
+    var slot:U64 := 0
+    when (eq opId 36) do
+      run tagNo:U64 := (Member [t (R.Limit first ns)] [xs ns ss] [])
+      set slot := tagNo
+    end
+    when (eq opId 37) do
+      run base:U64 := (Ty [fn 4 (R.First first ns)] [xs ns ss] [])
+      run pos:U64 := (Member [base (sub (R.Limit n ns) 2)] [xs ns ss] [])
+      set slot := pos
+    end
+    var b:List<U64> := (Word (Word (Word (Word (take dst) opId) idx) slot) (Nat (sub count start)))
+    for j from start until count do
+      run arg:U64 := (R.Child [n j] [ns] [])
+      let field:Bool := (eq (R.Kind arg ns) 206)
+      var number:U64 := 0
+      when field do
+        run member:U64 := (Member [t (R.First arg ns)] [xs ns ss] [])
+        set number := member
+      end
+      run ty:U64 := (Ty [fn 4 (R.First (if field (R.Last arg ns) arg) ns)] [xs ns ss] [])
+      run input:U64 := (Index [ty] [ids] [])
+      set b := (Word (Word (take b) input) number)
+    end
+  give (take b)
+end
+# Only the embedded std interfaces have host instructions. Their declaration
+# order is part of the target profile (std.bytes and std.view in particular).
+proc Host in [site:U64] read [ss:List<R.Symbol>] edit [] fx [] out U64
+  do
+    let file:U64 := (get (R.Sym site ss) file)
+    when (ne (R.Key (add file 1) ss) 1899108) do return 0 end
+    let path:U64 := (R.Key (add file 3) ss)
+    when (eq path 439250306463333) do return 31 end
+    when (eq path 13171) do
+      let key:U64 := (R.Key site ss)
+      return (if (eq key 364136396519020) 32 (if (eq key 49481662373852780) 50 46))
+    end
+    when (eq path 244939892) do return 0 end
+    var i:U64 := (add file 4)
+    var id:U64 := (if (eq path 26562343667) 33 (if (eq path 249197303) 41 47))
+    while (lt i (sub site 2)) do
+      when (eq (R.Code i ss) 103) do set id := (add id 1) end
+      set i := (add i 1)
+    end
+  give id
+end
+
+proc Body in [fn:Fn d:R.Decl reads:U64 params:U64 result:U64]
+  read [slots:List<U64> fs:List<Fn> ids:List<U64> xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol>] edit [] fx [] out List<Ins>
+  do
+    let n:U64 := (get fn node)
+    let site:U64 := (get d site)
+    var z:List<Ins> := (list<Ins>)
+    run host:U64 := (Host [site] [ss] [])
+    when (ne host 0) do
+      var i:U64 := 0
+      while (lt i params) do
+        let move:Bool := (or (eq host 50) (and (eq i 0) (or (le host 32) (or (eq host 46) (eq host 47)))))
+        set z := (Put (take z) (if move 25 3) i site)
+        set i := (add i 1)
+      end
+      return (Put (Put (take z) host result site) 23 0 site)
+    end
+    run count:I32 := (R.Count [n] [ns] [])
+    for j from (get d body) until count do
+      run child:U64 := (R.Child [n j] [ns] [])
+      when (ne (R.Kind child ns) 206) do
+        run part:List<Ins> := (Lower [(take z) fn child site] [slots fs ids xs ns ss] [])
+        set z := (take part)
+      end
+    end
+    when (eq (R.Kind n ns) 108) do
+      var i:U64 := reads
+      while (lt i params) do
+        let key:U64 := (R.Key (S.Item i slots) ss)
+        for j from (get d body) until count do
+          run child:U64 := (R.Child [n j] [ns] [])
+          when (and (eq (R.Kind child ns) 206) (eq (R.Key (R.First child ns) ss) key)) do
+            run part:List<Ins> := (Lower [(take z) fn (R.Last child ns) site] [slots fs ids xs ns ss] [])
+            set z := (take part)
+          end
+        end
+        set i := (add i 1)
+      end
+      while (gt i reads) do
+        set i := (sub i 1)
+        set z := (Put (take z) 4 i (S.Item i slots))
+      end
+      set z := (Put (take z) 2 0 site)
+    end
+  give (Put (take z) 23 0 site)
+end
+
+op Instruction in [i:U64] read [z:List<Ins>] edit [] fx [] out Ins
+  give (match (at z i) [Some [v] v] [None [] (make Ins [opId := 0 arg := 0 site := 0 aux := 0])])
+end
+proc Address in [pc:U64 label:U64] read [z:List<Ins>] edit [] fx [] out U64
+  do
+    var i:U64 := 0
+    var pos:U64 := pc
+    while (lt i (length z)) do
+      let ins:Ins := (Instruction i z)
+      when (eq (get ins opId) 99) do
+        when (eq (get ins arg) label) do return pos end
+      else set pos := (add pos 1) end
+      set i := (add i 1)
+    end
+  give pos
+end
+proc Code in [dst:List<U64> fn:Fn]
+  read [z:List<Ins> positions:List<A.Link> ids:List<U64> xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol> buf:Bytes]
+  edit [pc:U64] fx [] out List<U64>
+  do
+    var b:List<U64> := (take dst)
+    let start:U64 := pc
+    var i:U64 := 0
+    while (lt i (length z)) do
+      let ins:Ins := (Instruction i z)
+      let opId:U64 := (get ins opId)
+      let site:U64 := (get ins site)
+      let arg:U64 := (get ins arg)
+      when (ne opId 99) do
+        var operand:U64 := arg
+        when (or (eq opId 20) (eq opId 21)) do
+          run addr:U64 := (Address [start arg] [z] [])
+          set operand := addr
+        end
+        when (eq opId 0) do
+          run x:U64 := (Integer [(R.Sym site ss)] [buf] [])
+          set operand := x
+        end
+        when (or (eq opId 24) (eq opId 28)) do set operand := pc end
+        let loc:A.Link := (match (at positions site) [Some [v] v] [None [] (make A.Link [site := 0 target := 0])])
+        set b := (Word (Word (Word (Word (take b) (if (eq opId 51) 0 opId)) operand) (get loc site)) (get loc target))
+        when (eq opId 28) do
+          set b := (Word (Word (Word (take b) (div (get ins aux) 1024)) (rem (get ins aux) 1024)) arg)
+        end
+        when (eq opId 24) do
+          run extra:List<U64> := (Extra [(take b) fn arg site] [ids xs ns ss buf] [])
+          set b := (take extra)
+        end
+        set pc := (add pc 1)
+      end
+      set i := (add i 1)
+    end
+  give (take b)
+end
+
+proc Encode in [items:List<U64>] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+  give (match (toBytes items)
+    [Some [buf] (tag Result<Bytes,IoError> Ok (take buf))]
+    [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 34]))])
+end
+
+pub proc Write in [path:Text]
+  read [order:List<A.Link> positions:List<A.Link> ds:List<R.Decl> xs:List<R.Fact> ns:List<A.Node> ss:List<R.Symbol> buf:Bytes]
+  edit [] fx [fs.write] out Result<Unit,IoError>
+  do
+    run all:List<Fn> := (Functions [] [order ds xs ns ss] [])
+    var check:U64 := 0
+    while (lt check (length ds)) do
+      when (eq (R.Kind (get (R.DeclAt check ds) node) ns) 106) do
+        return (tag Result<Unit,IoError> Err (make IoError [code := 901]))
+      end
+      set check := (add check 1)
+    end
+    run fs:List<Fn> := (Concrete [] [all ds ns] [])
+    run ids:List<U64> := (Layout [] [all ds xs ns ss] [])
+    when (or (eq (length fs) 0) (or (gt (length fs) 1024) (gt (length ids) 128))) do
+      return (tag Result<Unit,IoError> Err (make IoError [code := 34]))
+    end
+    run typesData:List<U64> := (Types [] [ids xs ns ss buf] [])
+    when (eq (length typesData) 0) do return (tag Result<Unit,IoError> Err (make IoError [code := 34])) end
+    var b:List<U64> := (take typesData)
+    var stream:List<U64> := (list<U64>)
+    var pc:U64 := 0
+    var i:U64 := 0
+    while (lt i (length fs)) do
+      let fn:Fn := (AtFn i fs)
+      run d:R.Decl := (T.ByNode [(get fn node)] [ds] [])
+      run slots:List<U64> := (Slots [fn] [xs ss] [])
+      run ins:I32 := (R.Count [(get d inputs)] [ns] [])
+      run readCount:I32 := (R.Count [(get d reads)] [ns] [])
+      run edits:I32 := (R.Count [(get d edits)] [ns] [])
+      let reads:U64 := (Nat (add ins readCount))
+      let params:U64 := (add reads (Nat edits))
+      run t:U64 := (Ty [fn 6 (get d result)] [xs ns ss] [])
+      run result:U64 := (Index [(if (eq (get d result) 0) 6 t)] [ids] [])
+      run z:List<Ins> := (Body [fn d reads params result] [slots fs ids xs ns ss] [])
+      run code:List<U64> := (Code [(take stream) fn] [z positions ids xs ns ss buf] [pc])
+      set stream := (take code)
+      run name:List<U64> := (Label [(list<U64>) (get d site) (get fn args)] [xs ns ss buf] [])
+      run header:List<U64> := (Join [(Word (take b) (length name))] [name] [])
+      when (or (gt (length slots) 512) (ge (length name) 256)) do
+        return (tag Result<Unit,IoError> Err (make IoError [code := 34]))
+      end
+      let mask:I32 := (get d mask)
+      let effects:U64 := (add (if (R.Has mask 1) 2 0) (add (if (R.Has mask 2) 4 0) (if (R.Has mask 4) 1 0)))
+      set b := (Word (Word (Word (Word (Word (Word (take header) pc) params) reads) (length slots)) result) effects)
+      var j:U64 := 0
+      while (lt j (length slots)) do
+        let site:U64 := (S.Item j slots)
+        run ty:U64 := (Ty [fn (if (eq (R.Code site ss) 148) 8 2) site] [xs ns ss] [])
+        run index:U64 := (Index [(if (eq site 0) 1 ty)] [ids] [])
+        when (or (eq index 0) (ge index (length ids))) do return (tag Result<Unit,IoError> Err (make IoError [code := 34])) end
+        set b := (Word (take b) index)
+        set j := (add j 1)
+      end
+      set j := reads
+      while (lt j params) do
+        run text:List<U64> := (TextAt [(take b) (S.Item j slots)] [ss buf] [])
+        set b := (take text)
+        set j := (add j 1)
+      end
+      set i := (add i 1)
+    end
+    when (gt pc 65536) do return (tag Result<Unit,IoError> Err (make IoError [code := 34])) end
+    run head:List<U64> := (Join [(Word (Word (Word (list<U64>) 876760147) (length fs)) pc)] [b] [])
+    run raw:List<U64> := (Join [(take head)] [stream] [])
+    run sealed:List<U64> := (S.Seal [(take raw)] [] [])
+    try payload:Bytes := (Encode [(take sealed)] [] [])
+    run saved:Result<Unit,IoError> := (Fs.WriteAll [(take path) (take payload)] [] [])
+  give (take saved)
+end

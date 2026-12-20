@@ -1,0 +1,291 @@
+#include "values.h"
+#include <errno.h>
+#include <signal.h>
+#include <inttypes.h>
+
+typedef struct {
+    Function *fn;
+    int pc,sp;
+    Value locals[LOCALS],stack[STACK];
+} Frame;
+static Frame frames[FRAMES];
+
+uint64_t instruction_limit=STEPS;
+// The opt-in compiler budget also applies to the profiling counters.
+typedef struct { uint64_t entries,instructions; } FunctionStats;
+static struct {
+    bool enabled,json,trapped,trace;
+    int frame_count;
+    const char *failure;
+    struct { int fn,pc; } active[FRAMES];
+    uint64_t instructions,calls;
+    int max_depth;
+    FunctionStats by_fn[OPS];
+} profile;
+
+static void report_failure(void){
+    if(!profile.trapped){
+        fputs(",\"failure\":null",stderr);
+        return;
+    }
+    // Error codes are VM constants. Only the code, never the diagnostic text.
+    fprintf(stderr,",\"failure\":{\"code\":\"%.*s\",\"instructions\":%" PRIu64 ","
+            "\"max_depth\":%d,\"frames\":[",(int)strcspn(profile.failure," "),
+            profile.failure,profile.instructions,profile.max_depth);
+    for(int j=profile.frame_count-1;j>=0;j--){
+        int pc=profile.active[j].pc;
+        Ins ins=code[pc];
+        fprintf(stderr,"%s{\"function\":\"%s\",\"pc\":%d,\"line\":%d,\"column\":%d}",
+                j==profile.frame_count-1?"":",",functions[profile.active[j].fn].name,
+                pc,ins.line,ins.col);
+    }
+    fputs("]}",stderr);
+}
+
+static void report_profile(int status){
+    if(!profile.enabled || !profile.max_depth) return;
+    if(!profile.json){
+        fprintf(stderr,"instructions=%" PRIu64 " calls=%" PRIu64 " max_depth=%d\n",
+                profile.instructions,profile.calls,profile.max_depth);
+        return;
+    }
+    // Function names follow the verified specialized-name grammar (no escapes).
+    fprintf(stderr,"{\"schema\":\"sunless.vm.profile.v%d\",\"entry\":\"%s\","
+            "\"status\":%d,\"trapped\":%s,\"instructions\":%" PRIu64 ",\"calls\":%" PRIu64 ","
+            "\"max_depth\":%d,\"functions\":[",profile.trace?2:1,frames[0].fn->name,status,
+            profile.trapped?"true":"false",profile.instructions,profile.calls,profile.max_depth);
+    bool comma=false;
+    for(int i=0;i<nfn;i++){
+        FunctionStats row=profile.by_fn[i];
+        if(!row.entries) continue;
+        fprintf(stderr,"%s{\"name\":\"%s\",\"entries\":%" PRIu64 ",\"instructions\":%" PRIu64 "}",
+                comma?",":"",functions[i].name,row.entries,row.instructions);
+        comma=true;
+    }
+    fputs("],",stderr);
+    profile_resources_json();
+    if(profile.trace) report_failure();
+    fputs("}\n",stderr);
+}
+
+static void release_frame(Frame *f){
+    while(f->sp) drop(f->stack[--f->sp]);
+    for(int j=f->fn->count-1;j>=0;j--) clear(f->locals+j);
+}
+static void finish(int depth){
+    for(int j=depth;j>=0;j--) release_frame(frames+j);
+    if(!profile.json) audit();
+}
+static int trap(int depth,const char *msg){
+    profile.trapped=true;
+    profile.failure=msg;
+    profile.frame_count=depth+1;
+    fprintf(stderr,"%s\n",msg);
+    for(int j=depth;j>=0;j--){
+        Frame *f=&frames[j];
+        // The fetch loop advances pc before dispatch, including on budget exhaustion.
+        if(profile.trace){
+            profile.active[j].fn=(int)(f->fn-functions);
+            profile.active[j].pc=f->pc-1;
+        }
+        Ins i=code[f->pc-1];
+        fprintf(stderr,"  at %s %d:%d\n",f->fn->name,i.line,i.col);
+    }
+    finish(depth);return 4;
+}
+// The verifier establishes operand types and frame-local stack bounds.
+static int invoke(int argc,char **argv,bool app){
+    if(!argc) return 2;
+    if(strpbrk(argv[0],".<")){fputs("SL-I006 use a root entry point\n",stderr);return 2;}
+    Function *entry=NULL;
+    for(int i=0;i<nfn;i++) if(!strcmp(argv[0],functions[i].name)) entry=functions+i;
+    if(!entry||argc!=entry->params+1){fputs("Unknown entry or wrong arity\n",stderr);return 2;}
+    if((entry->fx&FX_WRITE)&&!write_allowed()){
+        fputs("SL-F002 host denied fs.write\n",stderr);
+        return 5;
+    }
+    if((entry->fx&FX_READ)&&!read_allowed()){
+        fputs("SL-F002 host denied fs.read\n",stderr);
+        return 5;
+    }
+    if((entry->fx&FX_CONSOLE)&&!allow_console){
+        fputs("SL-F002 host denied console.write\n",stderr);
+        return 5;
+    }
+#ifndef _WIN32
+    if((entry->fx&FX_CONSOLE)&&signal(SIGPIPE,SIG_IGN)==SIG_ERR) return 4;
+#endif
+    frames[0].fn=entry; frames[0].pc=entry->start;
+    for(int i=0;i<entry->params;i++){
+        if(!argument(argv[i+1],(Type)entry->types[i],&frames[0].locals[i])){
+            fprintf(stderr,"Expected %s at argument %d\n",type_name(entry->types[i]),i+1); finish(0);return 2;
+        }
+    }
+    if(profile.enabled){
+        profile.max_depth=1;
+        profile.by_fn[entry-functions].entries=1;
+    }
+    int depth=0;
+    for(uint64_t steps=0;;steps++){
+        Frame *f=frames+depth;
+        Ins ins=code[f->pc++];
+        if(steps>=instruction_limit) return trap(depth,"SL-R003 instruction budget exceeded");
+        if(profile.enabled){
+            profile.instructions=steps+1;
+            if(profile.json) profile.by_fn[f->fn-functions].instructions++;
+        }
+        int a=ins.arg;
+        Value *s=f->stack;
+        int64_t x,y,z;
+        if(ins.code>=BYTE_AT&&ins.code<=VIEW_U32BE){
+            if(!byte_operation(ins.code,(Type)a,s,&f->sp)) return trap(depth,"SL-R005 allocation failed");
+            continue;
+        }
+        switch(ins.code){
+            case ICON: case BCON: case UCON:
+                s[f->sp++]=(Value){.type=ins.code==ICON?Int:ins.code==BCON?Bool:Unit,.i=a};
+                break;
+            case LOAD: s[f->sp++]=hold(f->locals[a]); break;
+            case STORE: replace(f->locals+a,s[--f->sp]); break;
+            case CLEAR: clear(f->locals+a); break;
+            case MOVE: s[f->sp++]=f->locals[a];f->locals[a]=(Value){0};break;
+            case FILE_OPEN: case FILE_SIZE: case FILE_READ_AT:{
+                if(!read_allowed()) return trap(depth,"SL-F002 host denied fs.read");
+                int count=ins.code==FILE_READ_AT?3:1;
+                if(!reader_call(ins.code,s+f->sp-count,(Type)a)) return trap(depth,"SL-R005 allocation failed");
+                f->sp-=count-1;
+                break;
+            }
+            case READ_ALL: case READ_RANGE:{
+                if(!read_allowed()) return trap(depth,"SL-F002 host denied fs.read");
+                bool range=ins.code==READ_RANGE;
+                int count=range?3:2;
+                if(!read_file(s+f->sp-count,(Type)a,range)) return trap(depth,"SL-R005 allocation failed");
+                f->sp-=count-1;
+                break;
+            }
+            case WRITE_ALL:
+                if(!write_allowed()) return trap(depth,"SL-F002 host denied fs.write");
+                if(!write_file(s+f->sp-2,(Type)a)) return trap(depth,"SL-R005 allocation failed");
+                f->sp--;
+                break;
+            case WRITE_TEXT:
+                if(!allow_console) return trap(depth,"SL-F002 host denied console.write");
+                if(!write_text(s+f->sp-1,(Type)a)) return trap(depth,"SL-R005 allocation failed");
+                break;
+            case VALUE:
+                if(!evaluate(a,s,&f->sp)) return trap(depth,value_error);
+                break;
+            case ISTAG:{
+                bool yes=s[f->sp-1].obj->tag==a;
+                s[f->sp++]=(Value){.type=Bool,.i=yes};
+                break;
+            }
+            case UNPACK:{
+                Pattern b=patterns[a];
+                if(s[f->sp-1].obj->tag!=b.index) return trap(depth,"SL-B001 tag mismatch");
+                Value v=s[--f->sp];
+                for(int j=0;j<b.count;j++) replace(f->locals+b.first+j,hold(v.obj->values[j]));
+                drop(v);break;
+            }
+            case TRYERR:
+                if(s[f->sp-1].obj->tag!=1) return trap(depth,"SL-B001 expected Err");
+                s[f->sp-1].type=(Type)f->fn->out;break;
+            case TRYOK:{
+                if(s[f->sp-1].obj->tag!=0) return trap(depth,"SL-B001 expected Ok");
+                Value v=s[f->sp-1];
+                s[f->sp-1]=hold(v.obj->values[0]);drop(v);break;
+            }
+            case JMP: f->pc=a; break;
+            case JZ: if(!s[--f->sp].i) f->pc=a; break;
+            case CALL:{
+                if(depth+1==FRAMES) return trap(depth,"SL-R004 call depth exceeded");
+                Frame *g=frames+(++depth);
+                if(profile.enabled){
+                    profile.calls++;
+                    if(depth+1>profile.max_depth) profile.max_depth=depth+1;
+                    if(profile.json) profile.by_fn[a].entries++;
+                }
+                // Only live locals own values. The verified operand stack starts
+                // empty and every parameter is overwritten by the copy below.
+                g->sp=0;
+                memset(g->locals+functions[a].params,0,
+                       (size_t)(functions[a].count-functions[a].params)*sizeof(Value));
+                g->fn=functions+a; g->pc=g->fn->start;
+                f->sp-=g->fn->params;
+                memcpy(g->locals,s+f->sp,(size_t)g->fn->params*sizeof *s);
+                break;
+            }
+            case RET:{
+                if(!depth){
+                    if(app){
+                        int64_t status=s[0].i;
+                        finish(depth);
+                        if(status>=0&&status<=255) return (int)status;
+                        fputs("SL-J006 Main result outside 0..255\n",stderr);
+                        return 1;
+                    }
+                    if(entry->params==entry->reads){if(entry->out==Unit) printf("unit");else display(s[0]);}
+                    else{
+                        printf("{\"result\":");
+                        if(entry->out==Unit) printf("null"); else display(s[0]);
+                        printf(",\"edit\":{");
+                        for(int j=entry->reads;j<entry->params;j++){
+                            printf("%s\"%s\":",j==entry->reads?"":",",entry->edits[j]);
+                            if(entry->types[j]==Unit) printf("null"); else display(f->locals[j]);
+                        }
+                        printf("}}");
+                    }
+                    puts("");finish(depth);return 0;
+                }
+                Frame *caller=frames+(--depth);
+                caller->stack[caller->sp++]=hold(s[0]);
+                for(int j=f->fn->reads;j<f->fn->params;j++) caller->stack[caller->sp++]=hold(f->locals[j]);
+                release_frame(f);
+                break;
+            }
+            case NOT: s[f->sp-1].i=!s[f->sp-1].i; break;
+            default:
+                y=s[--f->sp].i; x=ins.code==NEG?0:s[--f->sp].i;
+                if((ins.code==DIV||ins.code==REM)&&y==0) return trap(depth,"SL-R002 division by zero");
+                if((ins.code==DIV||ins.code==REM)&&x==INT32_MIN&&y==-1)
+                    return trap(depth,"SL-R001 I32 overflow");
+                switch(ins.code){
+                    case ADD:z=x+y;break;
+                    case NEG:case SUB:z=x-y;break;
+                    case MUL:z=x*y;break;
+                    case DIV:z=x/y;break;
+                    case REM:z=x%y;break;
+                    case MIN:z=x<y?x:y;break;
+                    case MAX:z=x>y?x:y;break;
+                    case EQ:z=x==y;break;
+                    case NE:z=x!=y;break;
+                    case LT:z=x<y;break;
+                    case LE:z=x<=y;break;
+                    case GT:z=x>y;break;
+                    case GE:z=x>=y;break;
+                    default:return trap(depth,"SL-B001 Invalid opcode");
+                }
+                if(z<INT32_MIN||z>INT32_MAX) return trap(depth,"SL-R001 I32 overflow");
+                s[f->sp++]=(Value){.type=ins.code>=EQ?Bool:Int,.i=z};
+        }
+    }
+}
+
+static int run_vm(int argc,char **argv,bool app){
+    const char *mode=getenv("SUNLESS_PROFILE");
+    if(mode){
+        memset(&profile,0,sizeof profile);
+        profile.enabled=true;
+        profile.trace=!strcmp(mode,"json-v2");
+        profile.json=profile.trace||!strcmp(mode,"json");
+    }else profile.enabled=profile.json=profile.trace=false;
+    int status=invoke(argc,argv,app);
+    report_profile(status);
+    return status;
+}
+int execute(int argc,char **argv){return run_vm(argc,argv,false);}
+int execute_main(void){
+    char *args[]={"Main"};
+    return run_vm(1,args,true);
+}

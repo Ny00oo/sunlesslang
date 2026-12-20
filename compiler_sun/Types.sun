@@ -1,0 +1,1153 @@
+module Types
+use Ast as A
+use Resolve as R
+use Ownership as O
+use std.bytes as B
+
+op Primitive
+  in [key:U64] read [] edit [] fx [] out U64
+  give (if (eq key 1202610) 1 (if (eq key 1399604) 2 (if (eq key 1153458) 3 (if (eq key 1153844) 4
+    (if (eq key 140244972) 5 (if (eq key 180073716) 6 (if (eq key 177831028) 7 (if (eq key 17972409075) 8
+    (if (eq key 324890089273330) 9 (if (eq key 90000000000000002) 10
+    (if (eq key 2744729106414) 11 (if (eq key 2844853630580) 12 (if (eq key 161118708) 13
+    (if (eq key 37690873577370359) 14 0))))))))))))))
+end
+
+pub op HeadSite
+  in [a:U64] read [ss:List<R.Symbol>] edit [] fx [] out U64
+  give (if (eq (R.Code (add a 1) ss) 46) (add a 2) a)
+end
+
+proc Intern
+  in [log:List<R.Fact> key:U64 args:U64 tail:U64 copy:Bool] read [ds:List<R.Decl> ss:List<R.Symbol> ns:List<A.Node> buf:Bytes] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    var xs:List<R.Fact> := (take log)
+    var i:U64 := (get st typesHead)
+    while (gt i 0) do
+      let f:R.Fact := (R.FactAt i xs)
+      when (and (eq (get f site) key) (and (eq (get f ty) args) (eq (get f extra) tail))) do
+        set st := (with st [ty := (add i 32)])
+        return (take xs)
+      end
+      set i := (get f prev)
+    end
+    let prev:U64 := (get st typesHead)
+    let id:U64 := (add (length xs) 1)
+    set st := (with st [typesHead := id ty := (add id 32)])
+  give (R.Put (take xs) (if copy 1 -1) key args tail prev)
+end
+
+# Skip the optional requires list after a formal parameter.
+pub proc NextParam
+  in [pos:U64] read [ss:List<R.Symbol>] edit [] fx [] out U64
+  do
+    var j:U64 := (add pos 1)
+    when (eq (R.Code j ss) 112) do
+      set j := (add j 2)
+      while (eq (R.Code j ss) 1) do set j := (add j 1) end
+      set j := (add j 1)
+    end
+  give j
+end
+
+pub proc ByNode
+  in [node:U64] read [ds:List<R.Decl>] edit [] fx [] out R.Decl
+  do
+    var j:U64 := 0
+    while (lt j (length ds)) do
+      let d:R.Decl := (R.DeclAt j ds)
+      when (eq (get d node) node) do return d end
+      set j := (add j 1)
+    end
+  give (R.DeclAt j ds)
+end
+
+proc Constraints
+  in [d:R.Decl args:U64 site:U64 actual:U64] read [ss:List<R.Symbol> ns:List<A.Node> xs:List<R.Fact>] edit [st:R.State] fx [] out Unit
+  do
+    let params:U64 := (get d params)
+    var arg:U64 := args
+    var index:I32 := 0
+    when (ne params 0) do
+      var j:U64 := (add (R.First params ns) 2)
+      while (and (eq (get st err) 0) (eq (R.Code j ss) 1)) do
+        when (eq arg 0) do
+          run err1:Unit := (R.Fail [501 site site] [] [st])
+          return unit
+        end
+        run bits:I32 := (R.Rules [j] [ss] [])
+        run cap:I32 := (R.Caps [(R.Arg arg xs)] [ss xs] [])
+        when (or (and (R.Has bits 1) (not (R.Has cap 1)))
+          (or (and (R.Has bits 2) (not (R.Has cap 2)))
+          (or (and (R.Has bits 4) (not (R.Has cap 4))) (and (R.Has bits 8) (not (R.Has cap 8)))))) do
+          run atNode:U64 := (R.Child [actual index] [ns] [])
+          let bad:U64 := (R.First atNode ns)
+          run err3:Unit := (R.Fail [502 bad bad] [] [st])
+        end
+        run nextPos:U64 := (NextParam [j] [ss] [])
+        set j := nextPos
+        set index := (add index 1)
+        set arg := (R.Tail arg xs)
+      end
+    end
+    when (ne arg 0) do
+      run err4:Unit := (R.Fail [501 site site] [] [st])
+    end
+  give unit
+end
+
+# Resolve a type in its declaration context, substituting explicit arguments.
+proc TypeOf
+  in [log:List<R.Fact> n:U64 ctx:R.Decl actual:U64 depth:I32] read [ds:List<R.Decl> ss:List<R.Symbol> ns:List<A.Node> buf:Bytes] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    run typed:List<R.Fact> := (ResolveType [(take log) n ctx actual depth] [ds ss ns buf] [st])
+    when (and (get st emit) (eq actual (get st actual))) do
+      return (R.Put (take typed) 6 n (get st ty) 0 0)
+    end
+  give (take typed)
+end
+
+proc ResolveType
+  in [log:List<R.Fact> n:U64 ctx:R.Decl actual:U64 depth:I32] read [ds:List<R.Decl> ss:List<R.Symbol> ns:List<A.Node> buf:Bytes] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    var xs:List<R.Fact> := (take log)
+    when (not (eq (get st err) 0)) do return (take xs) end
+    let a:U64 := (R.First n ns)
+    let h:U64 := (HeadSite a ss)
+    let key:U64 := (R.Key h ss)
+    when (gt depth 16) do
+      run err5:Unit := (R.Fail [504 h h] [] [st])
+      return (take xs)
+    end
+    let params:U64 := (get ctx params)
+    when (and (ne params 0) (eq h a)) do
+      var p:U64 := (add (R.First params ns) 2)
+      var arg:U64 := actual
+      while (eq (R.Code p ss) 1) do
+        when (eq (R.Key p ss) key) do
+          set st := (with st [ty := (if (eq arg 0) (add p 1000000) (R.Arg arg xs))])
+          return (take xs)
+        end
+        run later:U64 := (NextParam [p] [ss] [])
+        set p := later
+        set arg := (R.Tail arg xs)
+      end
+    end
+    run count:I32 := (R.Count [n] [ns] [])
+    var args:U64 := 0
+    var copy:Bool := true
+    for j from 0 until count do
+      run child:U64 := (R.Child [n (sub (sub count j) 1)] [ns] [])
+      run part8:List<R.Fact> := (TypeOf [(take xs) child ctx actual (add depth 1)] [ds ss ns buf] [st])
+      set xs := (take part8)
+      run cap:I32 := (R.Caps [(get st ty)] [ss xs] [])
+      set copy := (and copy (R.Has cap 1))
+      run part9:List<R.Fact> := (Intern [(take xs) 0 (get st ty) args false] [ds ss ns buf] [st])
+      set xs := (take part9)
+      set args := (get st ty)
+    end
+    let prim:U64 := (if (eq h a) (Primitive key) 0)
+    when (eq prim 14) do
+      let reads:U64 := (get ctx reads)
+      let file:U64 := (get (R.Sym (get ctx site) ss) file)
+      let standard:Bool := (and (eq (R.Key (add file 1) ss) 1899108) (eq (R.Key (add file 3) ss) 249197303))
+      let direct:Bool := (and (and (gt a (R.First reads ns)) (lt a (R.Limit reads ns))) (eq (R.Code (sub a 1) ss) 58))
+      when (not (or standard direct)) do
+        run err10:Unit := (R.Fail [304 h h] [] [st])
+      end
+    end
+    when (gt prim 0) do
+      let arity:I32 := (if (eq prim 12) 2 (if (or (eq prim 11) (eq prim 13)) 1 0))
+      when (ne count arity) do
+        run err11:Unit := (R.Fail [501 h h] [] [st])
+      end
+      when (eq arity 0) do
+        set st := (with st [ty := prim])
+        return (take xs)
+      end
+      run part12:List<R.Fact> := (Intern [(take xs) prim args 0 (and copy (ne prim 13))] [ds ss ns buf] [st])
+      set xs := (take part12)
+      return (take xs)
+    end
+    run d:R.Decl := (R.Find [h true] [ds ss ns] [])
+    let node:U64 := (get d node)
+    when (eq node 0) do
+      run err14:Unit := (R.Fail [101 h h] [] [st])
+      return (take xs)
+    end
+    when (eq node (get ctx node)) do
+      run err15:Unit := (R.Fail [504 h h] [] [st])
+      return (take xs)
+    end
+    when (and (eq (get d params) 0) (gt count 0)) do
+      let angle:U64 := (add h 1)
+      run err16:Unit := (R.Fail [501 angle angle] [] [st])
+    end
+    run valid:Unit := (Constraints [d args h n] [ss ns xs] [st])
+    let constructor:U64 := (add node 100)
+    var prior:U64 := (get st typesHead)
+    while (gt prior 0) do
+      let f:R.Fact := (R.FactAt prior xs)
+      when (and (eq (get f site) constructor) (eq (get f ty) args)) do
+        set st := (with st [ty := (add prior 32)])
+        return (take xs)
+      end
+      set prior := (get f prev)
+    end
+    set copy := true
+    var i:U64 := (get (R.Node node ns) base)
+    while (and (eq (get st err) 0) (lt i node)) do
+      set i := (add i 1)
+      when (eq (R.Kind i ns) 204) do
+        run part17:List<R.Fact> := (TypeOf [(take xs) (R.Last i ns) d args (add depth 1)] [ds ss ns buf] [st])
+        set xs := (take part17)
+        run flags:I32 := (R.Caps [(get st ty)] [ss xs] [])
+        set copy := (and copy (R.Has flags 1))
+      end
+    end
+    run part18:List<R.Fact> := (Intern [(take xs) constructor args 0 copy] [ds ss ns buf] [st])
+    set xs := (take part18)
+  give (take xs)
+end
+
+proc Construct
+  in [log:List<R.Fact> key:U64 item:U64] read [ds:List<R.Decl> ss:List<R.Symbol> ns:List<A.Node> buf:Bytes] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    var xs:List<R.Fact> := (take log)
+    run cap:I32 := (R.Caps [item] [ss xs] [])
+    run part19:List<R.Fact> := (Intern [(take xs) 0 item 0 false] [ds ss ns buf] [st])
+    set xs := (take part19)
+    run part20:List<R.Fact> := (Intern [(take xs) key (get st ty) 0 (and (ne key 13) (R.Has cap 1))] [ds ss ns buf] [st])
+    set xs := (take part20)
+  give (take xs)
+end
+
+proc FieldType
+  in [log:List<R.Fact> t:U64 label:U64] read [ds:List<R.Decl> ss:List<R.Symbol> ns:List<A.Node> buf:Bytes] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    var xs:List<R.Fact> := (take log)
+    let head:U64 := (R.Head t xs)
+    when (and (eq head 9) (eq (R.Key label ss) 209449573)) do
+      set st := (with st [ty := 1])
+      return (take xs)
+    end
+    when (and (gt head 100) (lt head 1000000)) do
+      let node:U64 := (sub head 100)
+      run d:R.Decl := (ByNode [node] [ds] [])
+      let fields:U64 := (R.Last node ns)
+      run count:I32 := (R.Count [fields] [ns] [])
+      for j from 0 until count do
+        run f:U64 := (R.Child [fields j] [ns] [])
+        when (eq (R.Key (R.First f ns) ss) (R.Key label ss)) do
+          let actual:U64 := (R.Arg t xs)
+          run part23:List<R.Fact> := (TypeOf [(take xs) (R.Last f ns) d actual 1] [ds ss ns buf] [st])
+          set xs := (take part23)
+          return (take xs)
+        end
+      end
+    end
+    run err24:Unit := (R.Fail [201 label label] [] [st])
+  give (take xs)
+end
+
+# Return the matching variant payload list, or the built-in Option/Result arm.
+pub record Arm [fields:U64 count:I32 ty:U64 total:I32] end
+proc ArmOf
+  in [t:U64 label:U64] read [xs:List<R.Fact> ss:List<R.Symbol> ns:List<A.Node>] edit [] fx [] out Arm
+  do
+    let head:U64 := (R.Head t xs)
+    let key:U64 := (R.Key label ss)
+    when (or (eq head 11) (eq head 12)) do
+      let option:Bool := (eq head 11)
+      when (eq key (if option 175896293 10219)) do
+        return (make Arm [fields := 0 count := 1 ty := (R.A1 t xs) total := 2])
+      end
+      when (eq key (if option 165410661 1145202)) do
+        return (make Arm [fields := 0 count := (if option 0 1) ty := (R.A2 t xs) total := 2])
+      end
+    end
+    when (and (gt head 100) (lt head 1000000)) do
+      let node:U64 := (sub head 100)
+      run count:I32 := (R.Count [node] [ns] [])
+      run first:U64 := (R.Child [node 0] [ns] [])
+      let start:I32 := (if (eq (R.Kind first ns) 209) 1 0)
+      for j from start until count do
+        run arm:U64 := (R.Child [node j] [ns] [])
+        when (and (eq (R.Kind arm ns) 212) (eq (R.Key (R.First arm ns) ss) key)) do
+          run size:I32 := (R.Count [(R.Last arm ns)] [ns] [])
+          return (make Arm [fields := (R.Last arm ns) count := size ty := 0 total := (sub count start)])
+        end
+      end
+    end
+  give (make Arm [fields := 0 count := -1 ty := 0 total := 0])
+end
+
+proc Payload
+  in [log:List<R.Fact> t:U64 arm:Arm j:I32] read [ds:List<R.Decl> ss:List<R.Symbol> ns:List<A.Node> buf:Bytes] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    var xs:List<R.Fact> := (take log)
+    when (eq (get arm fields) 0) do
+      set st := (with st [ty := (get arm ty)])
+      return (take xs)
+    end
+    run d:R.Decl := (ByNode [(sub (R.Head t xs) 100)] [ds] [])
+    run field:U64 := (R.Child [(get arm fields) j] [ns] [])
+    let actual:U64 := (R.Arg t xs)
+    run part30:List<R.Fact> := (TypeOf [(take xs) (R.Last field ns) d actual 1] [ds ss ns buf] [st])
+    set xs := (take part30)
+  give (take xs)
+end
+
+op Byte
+  in [i:U64] read [buf:Bytes] edit [] fx [] out U64
+  give (match (B.At i buf) [Some [v] v] [None [] 0])
+end
+
+proc Fits
+  in [s:R.Symbol t:U64] read [buf:Bytes] edit [] fx [] out Bool
+  do
+    var i:U64 := (get s startByte)
+    let negative:Bool := (eq (Byte i buf) 45)
+    when negative do
+      when (eq t 2) do return false end
+      set i := (add i 1)
+    end
+    let upper:U64 := (if (eq t 2) 18446744073709551615 (if negative 2147483648 2147483647))
+    var num:U64 := 0
+    while (lt i (get s endByte)) do
+      let digit:U64 := (sub (Byte i buf) 48)
+      when (gt num (div (sub upper digit) 10)) do return false end
+      set num := (add (mul num 10) digit)
+      set i := (add i 1)
+    end
+  give true
+end
+
+# Decimal tokens have no exponent. Compare the integral digits with the
+# exact round-to-nearest overflow midpoint in chunks of at most 18 digits.
+proc Finite
+  in [s:R.Symbol wide:Bool] read [buf:Bytes] edit [] fx [] out Bool
+  do
+    let a:U64 := (get s startByte)
+    let start:U64 := (if (eq (Byte a buf) 45) (add a 1) a)
+    var pos:U64 := start
+    while (and (lt pos (get s endByte)) (ne (Byte pos buf) 46)) do set pos := (add pos 1) end
+    let digits:U64 := (sub pos start)
+    let bound:U64 := (if wide 309 39)
+    when (ne digits bound) do return (lt digits bound) end
+    var i:U64 := 0
+    while (lt i digits) do
+      var chunk:U64 := 0
+      let stop:U64 := (min digits (add i 18))
+      while (lt i stop) do
+        set chunk := (add (mul chunk 10) (sub (Byte (add start i) buf) 48))
+        set i := (add i 1)
+      end
+      var limit:U64 := 0
+      when wide do
+        when (eq i 18) do set limit := 179769313486231580 end
+        when (eq i 36) do set limit := 793728971405303415 end
+        when (eq i 54) do set limit := 79934132710037826 end
+        when (eq i 72) do set limit := 936173778980444968 end
+        when (eq i 90) do set limit := 292764750946649017 end
+        when (eq i 108) do set limit := 977587207096330286 end
+        when (eq i 126) do set limit := 416692887910946555 end
+        when (eq i 144) do set limit := 547851940402630657 end
+        when (eq i 162) do set limit := 488671505820681908 end
+        when (eq i 180) do set limit := 902000708383676273 end
+        when (eq i 198) do set limit := 854845817711531764 end
+        when (eq i 216) do set limit := 475730270069855571 end
+        when (eq i 234) do set limit := 366959622842914819 end
+        when (eq i 252) do set limit := 860834936475292719 end
+        when (eq i 270) do set limit := 74168444365510704 end
+        when (eq i 288) do set limit := 342711559699508093 end
+        when (eq i 306) do set limit := 42880177904174497 end
+        when (eq i 309) do set limit := 792 end
+      else
+        when (eq i 18) do set limit := 340282356779733661 end
+        when (eq i 36) do set limit := 637539395458142568 end
+        when (eq i 39) do set limit := 448 end
+      end
+      when (ne chunk limit) do return (lt chunk limit) end
+    end
+  give false
+end
+
+proc Leaf
+  in [log:List<R.Fact> a:U64 want:U64 mode:I32] read [ds:List<R.Decl> ss:List<R.Symbol> ns:List<A.Node> buf:Bytes] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    var xs:List<R.Fact> := (take log)
+    let c:I32 := (R.Code a ss)
+    var t:U64 := 0
+    when (eq c 1) do
+      run slot:U64 := (O.Lookup [(get st scope) a] [ss xs] [])
+      when (eq slot 0) do
+        run constant:R.Decl := (R.Find [a false] [ds ss ns] [])
+        let decl:U64 := (get constant node)
+        when (eq (R.Kind decl ns) 106) do
+          run part32:List<R.Fact> := (TypeOf [(take xs) (get constant result) constant 0 1] [ds ss ns buf] [st])
+          set xs := (take part32)
+          return (take xs)
+        end
+        run err33:Unit := (R.Fail [101 a a] [] [st])
+      else
+        set t := (get (R.FactAt slot xs) ty)
+        run flow34:List<R.Fact> := (O.Use [(take xs) slot a mode] [ss] [st])
+        set xs := (take flow34)
+      end
+    end
+    when (eq c 2) do
+      set t := (if (eq want 2) 2 1)
+      run ok:Bool := (Fits [(R.Sym a ss) t] [buf] [])
+      when (not ok) do
+        run err35:Unit := (R.Fail [201 a a] [] [st])
+      end
+    end
+    when (eq c 4) do
+      set t := (if (eq want 4) 4 3)
+      run finite:Bool := (Finite [(R.Sym a ss) (eq t 4)] [buf] [])
+      when (not finite) do
+        run err36:Unit := (R.Fail [201 a a] [] [st])
+      end
+    end
+    when (eq c 5) do set t := 7 end
+    when (ge c 145) do set t := (if (eq c 147) 6 5) end
+    set st := (with st [ty := t])
+  give (take xs)
+end
+
+proc Duplicate
+  in [node:U64 start:I32 index:I32 site:U64 skip:U64] read [ss:List<R.Symbol> ns:List<A.Node>] edit [] fx [] out Bool
+  do
+    for j from start until index do
+      run other:U64 := (R.Child [node j] [ns] [])
+      when (eq (R.Key (add (R.First other ns) skip) ss) (R.Key site ss)) do return true end
+    end
+  give false
+end
+
+op Builtin
+  in [key:U64] read [] edit [] fx [] out I32
+  give (if (or (eq key 13041) (eq key 14181)) 1
+    (if (or (or (eq key 13940) (eq key 13925)) (or (eq key 13300) (eq key 13285))) 2
+    (if (or (or (eq key 1603428) (eq key 14322)) (eq key 1816564)) 3
+    (if (or (or (eq key 1602148) (eq key 1899234)) (or (eq key 1800940) (eq key 1651958))) 4
+    (if (or (or (eq key 1799406) (eq key 1798392)) (or (eq key 1880813) (eq key 1815271))) 4
+    (if (or (eq key 3738196114024) (or (eq key 3363195942756) (or (eq key 12532) (eq key 514005298655987)))) 5
+    (if (eq key 90000000000000001) 6 0)))))))
+end
+
+# Modes 0 owned, 1 read, 2 explicit move, 3 direct match selector.
+# Add 4 when the expected type is only a literal inference hint.
+proc Expr
+  in [log:List<R.Fact> n:U64 want:U64 mode:I32 depth:I32] read [ds:List<R.Decl> ss:List<R.Symbol> ns:List<A.Node> buf:Bytes] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    var xs:List<R.Fact> := (take log)
+    when (not (eq (get st err) 0)) do return (take xs) end
+    let a:U64 := (R.First n ns)
+    let k:I32 := (R.Kind n ns)
+    let h:U64 := (if (eq k 210) a (HeadSite (add a 1) ss))
+    let key:U64 := (R.Key h ss)
+    let owner:R.Decl := (R.DeclAt (get st owner) ds)
+    let deep:I32 := (add depth 1)
+    when (or (eq n 0) (gt depth 82)) do
+      run err38:Unit := (R.Fail [901 h h] [] [st])
+      return (take xs)
+    end
+    run count:I32 := (R.Count [n] [ns] [])
+    run first:U64 := (R.Child [n 0] [ns] [])
+    let last:U64 := (R.Last n ns)
+    var t:U64 := 0
+    when (eq k 210) do
+      run part41:List<R.Fact> := (Leaf [(take xs) a want (rem mode 4)] [ds ss ns buf] [st])
+      set xs := (take part41)
+      set t := (get st ty)
+    end
+    when (eq k 143) do
+      run part42:List<R.Fact> := (Expr [(take xs) first 0 2 deep] [ds ss ns buf] [st])
+      set xs := (take part42)
+      set t := (get st ty)
+    end
+    when (eq k 137) do
+      run part43:List<R.Fact> := (Expr [(take xs) first 5 0 deep] [ds ss ns buf] [st])
+      set xs := (take part43)
+      let saved:U64 := (get st moves)
+      run yes:U64 := (R.Child [n 1] [ns] [])
+      run part45:List<R.Fact> := (Expr [(take xs) yes want (if (eq mode 3) 7 4) deep] [ds ss ns buf] [st])
+      set xs := (take part45)
+      set t := (get st ty)
+      let branch:U64 := (get st moves)
+      set st := (with st [moves := saved])
+      run part46:List<R.Fact> := (Expr [(take xs) last t (if (eq mode 3) 3 0) deep] [ds ss ns buf] [st])
+      set xs := (take part46)
+      run flow47:List<R.Fact> := (O.Merge [(take xs) branch false] [] [st])
+      set xs := (take flow47)
+    end
+    when (and (ge k 138) (le k 140)) do
+      when (eq k 138) do
+        run part48:List<R.Fact> := (TypeOf [(take xs) first owner (get st actual) 1] [ds ss ns buf] [st])
+        set xs := (take part48)
+      else
+        run part49:List<R.Fact> := (Expr [(take xs) first 0 (if (eq k 139) 1 0) deep] [ds ss ns buf] [st])
+        set xs := (take part49)
+      end
+      set t := (get st ty)
+      let head:U64 := (R.Head t xs)
+      let recordNode:U64 := (if (gt head 100) (sub head 100) 0)
+      when (and (ne head 9) (ne (R.Kind recordNode ns) 104)) do
+        run err50:Unit := (R.Fail [201 h h] [] [st])
+      end
+      when (eq k 139) do
+        let label:U64 := (sub (R.Limit n ns) 2)
+        run part51:List<R.Fact> := (FieldType [(take xs) t label] [ds ss ns buf] [st])
+        set xs := (take part51)
+        set t := (get st ty)
+        run cap:I32 := (R.Caps [t] [ss xs] [])
+        when (not (R.Has cap 1)) do
+          run err52:Unit := (R.Fail [201 h h] [] [st])
+        end
+      else
+        for j from 1 until count do
+          run field:U64 := (R.Child [n j] [ns] [])
+          let label:U64 := (R.First field ns)
+          run duplicate:Bool := (Duplicate [n 1 j label 0] [ss ns] [])
+          when duplicate do
+            run err54:Unit := (R.Fail [201 label label] [] [st])
+          end
+          run part55:List<R.Fact> := (FieldType [(take xs) t label] [ds ss ns buf] [st])
+          set xs := (take part55)
+          run part56:List<R.Fact> := (Expr [(take xs) (R.Last field ns) (get st ty) 0 deep] [ds ss ns buf] [st])
+          set xs := (take part56)
+        end
+        run size:I32 := (R.Count [(R.Last recordNode ns)] [ns] [])
+        when (and (eq k 138) (ne (sub count 1) (if (eq head 9) 1 size))) do
+          run err58:Unit := (R.Fail [201 h h] [] [st])
+        end
+      end
+    end
+    when (eq k 142) do
+      run part59:List<R.Fact> := (TypeOf [(take xs) first owner (get st actual) 1] [ds ss ns buf] [st])
+      set xs := (take part59)
+      set t := (get st ty)
+      let label:U64 := (R.Limit first ns)
+      run arm:Arm := (ArmOf [t label] [xs ss ns] [])
+      when (ne (get arm count) (sub count 1)) do
+        run err60:Unit := (R.Fail [201 h h] [] [st])
+      else
+        for j from 1 until count do
+          run item:U64 := (R.Child [n j] [ns] [])
+          run part62:List<R.Fact> := (Payload [(take xs) t arm (sub j 1)] [ds ss ns buf] [st])
+          set xs := (take part62)
+          run part63:List<R.Fact> := (Expr [(take xs) item (get st ty) 0 deep] [ds ss ns buf] [st])
+          set xs := (take part63)
+        end
+      end
+    end
+    when (eq k 141) do
+      run part64:List<R.Fact> := (Expr [(take xs) first 0 3 deep] [ds ss ns buf] [st])
+      set xs := (take part64)
+      let selector:U64 := (get st ty)
+      let view:Bool := (and (eq (R.Head selector xs) 11) (eq (R.A1 selector xs) 14))
+      let originalLoans:U64 := (get st loans)
+      when (and view (ne (R.Kind first ns) 211)) do
+        run err65:Unit := (R.Fail [304 h h] [] [st])
+      end
+      let initial:U64 := (get st moves)
+      let outer:U64 := (get st scope)
+      var joined:U64 := initial
+      var total:I32 := 0
+      var ignored:Bool := true
+      for j from 1 until count do
+        set st := (with st [moves := initial])
+        run branch:U64 := (R.Child [n j] [ns] [])
+        let label:U64 := (add (R.First branch ns) 1)
+        run duplicate:Bool := (Duplicate [n 1 j label 1] [ss ns] [])
+        run arm:Arm := (ArmOf [selector label] [xs ss ns] [])
+        set total := (get arm total)
+        var p:U64 := (add label 2)
+        when (or duplicate (lt (get arm count) 0)) do
+          run err67:Unit := (R.Fail [201 label label] [] [st])
+          return (take xs)
+        end
+        for m from 0 until (get arm count) do
+          when (eq (R.Code p ss) 93) do
+            run err68:Unit := (R.Fail [201 label label] [] [st])
+            return (take xs)
+          end
+          when (or (get st emit) (ne (R.Code p ss) 148)) do
+            run part69:List<R.Fact> := (Payload [(take xs) selector arm m] [ds ss ns buf] [st])
+            set xs := (take part69)
+            when (eq (R.Code p ss) 148) do
+              set xs := (R.Put (take xs) 8 p (get st ty) 0 0)
+            else
+              set ignored := false
+              run flow70:List<R.Fact> := (O.Bind [(take xs) p (get st ty) 0] [ss] [st])
+              set xs := (take flow70)
+            end
+          end
+          set p := (add p 1)
+        end
+        when (ne (R.Code p ss) 93) do
+          run err71:Unit := (R.Fail [201 label label] [] [st])
+        end
+        when (and view (eq (R.Key label ss) 175896293)) do
+          run loan:U64 := (O.Lookup [outer (R.First (R.Last first ns) ns)] [ss xs] [])
+          set xs := (R.Put (take xs) 5 label loan 0 originalLoans)
+          set st := (with st [loans := (length xs)])
+        end
+        run part72:List<R.Fact> := (Expr [(take xs) (R.Last branch ns) (if (eq j 1) want t) 0 deep] [ds ss ns buf] [st])
+        set xs := (take part72)
+        set t := (get st ty)
+        run ok73:Unit := (O.Pending [outer] [xs] [st])
+        set st := (with st [scope := outer loans := originalLoans])
+        when (gt j 1) do
+          run flow74:List<R.Fact> := (O.Merge [(take xs) joined false] [] [st])
+          set xs := (take flow74)
+        end
+        set joined := (get st moves)
+      end
+      when (ne (sub count 1) total) do
+        run err75:Unit := (R.Fail [203 h h] [] [st])
+      end
+      when (and ignored (eq (R.Head selector xs) 12)) do
+        run err76:Unit := (R.Fail [204 h h] [] [st])
+      end
+    end
+    when (or (eq k 211) (eq k 207)) do
+      let builtin:I32 := (Builtin key)
+      when (eq key 228227572) do
+        when (or (ne count 1) (ne (R.Kind first ns) 203)) do
+          run err77:Unit := (R.Fail [201 h h] [] [st])
+          return (take xs)
+        end
+        run part78:List<R.Fact> := (TypeOf [(take xs) first owner (get st actual) 1] [ds ss ns buf] [st])
+        set xs := (take part78)
+        run part79:List<R.Fact> := (Construct [(take xs) 13 (get st ty)] [ds ss ns buf] [st])
+        set xs := (take part79)
+        set t := (get st ty)
+      else
+        when (ne builtin 0) do
+          let unary:Bool := (or (or (eq key 1816564) (eq key 1815271)) (or (eq builtin 6) (or (eq key 3738196114024) (eq key 514005298655987))))
+          when (ne count (if unary 1 2)) do
+            run err80:Unit := (R.Fail [202 h h] [] [st])
+            return (take xs)
+          end
+          let borrow:I32 := (if (or (eq builtin 1) (and (ge builtin 5) (ne key 3363195942756))) 1 0)
+          var hint:U64 := (if (eq builtin 3) 5 (if (eq builtin 4) want 0))
+          let left:I32 := (R.Code (R.First first ns) ss)
+          let reverse:Bool := (and (and (le builtin 4) (ne builtin 3)) (and (or (eq left 2) (eq left 4)) (ne left (R.Code (R.First last ns) ss))))
+          when reverse do
+            run part81:List<R.Fact> := (Expr [(take xs) last hint (add borrow 4) deep] [ds ss ns buf] [st])
+            set xs := (take part81)
+            set hint := (get st ty)
+          end
+          run part82:List<R.Fact> := (Expr [(take xs) first hint (if (eq builtin 3) borrow (add borrow 4)) deep] [ds ss ns buf] [st])
+          set xs := (take part82)
+          when (and reverse (ne (get st ty) hint)) do
+            let bad:U64 := (R.First last ns)
+            let finish:U64 := (sub (R.Limit last ns) 1)
+            run err83:Unit := (R.Fail [201 bad finish] [] [st])
+          end
+          let input:U64 := (get st ty)
+          # Insufficient arithmetic constraints precede move checking.
+          when (and (eq (get st err) 303) (and (ge input 1000000) (eq builtin 4))) do
+            set st := (with st [err := 503 a := h b := h])
+          end
+          set t := input
+          when (eq builtin 6) do
+            when (and (ne input 7) (and (ne input 8) (ne input 14))) do
+              run err84:Unit := (R.Fail [201 h h] [] [st])
+            end
+            set t := 2
+          end
+          when (eq builtin 5) do
+            when (ne (R.Head input xs) 13) do
+              run err85:Unit := (R.Fail [201 h h] [] [st])
+            end
+            let item:U64 := (R.A1 input xs)
+            when (eq key 3738196114024) do set t := 2 end
+            when (eq key 3363195942756) do
+              run part86:List<R.Fact> := (Expr [(take xs) last item 0 deep] [ds ss ns buf] [st])
+              set xs := (take part86)
+            end
+            when (eq key 12532) do
+              run cap:I32 := (R.Caps [item] [ss xs] [])
+              when (not (R.Has cap 1)) do
+                run err87:Unit := (R.Fail [201 h h] [] [st])
+              end
+              run part88:List<R.Fact> := (Expr [(take xs) last 2 0 deep] [ds ss ns buf] [st])
+              set xs := (take part88)
+              run part89:List<R.Fact> := (Construct [(take xs) 11 item] [ds ss ns buf] [st])
+              set xs := (take part89)
+              set t := (get st ty)
+            end
+            when (eq key 514005298655987) do
+              when (ne item 2) do
+                run err90:Unit := (R.Fail [201 h h] [] [st])
+              end
+              run part91:List<R.Fact> := (Construct [(take xs) 11 8] [ds ss ns buf] [st])
+              set xs := (take part91)
+              set t := (get st ty)
+            end
+          end
+          when (le builtin 4) do
+            when (and (not unary) (not reverse)) do
+              let saved:U64 := (get st moves)
+              run part92:List<R.Fact> := (Expr [(take xs) last input borrow deep] [ds ss ns buf] [st])
+              set xs := (take part92)
+              when (eq builtin 3) do
+                run flow93:List<R.Fact> := (O.Merge [(take xs) saved false] [] [st])
+                set xs := (take flow93)
+              end
+            end
+            when (ne builtin 3) do
+              run cap:I32 := (R.Caps [input] [ss xs] [])
+              let required:I32 := (if (eq builtin 1) 8 (if (eq key 1880813) 4 2))
+              when (or (not (R.Has cap required)) (and (eq key 1815271) (or (eq input 2) (ge input 1000000)))) do
+                let error:I32 := (if (ge input 1000000) 503 201)
+                run err94:Unit := (R.Fail [error h h] [] [st])
+              end
+            end
+            when (le builtin 2) do set t := 5 end
+          end
+        else
+          run callee:R.Decl := (R.Find [h false] [ds ss ns] [])
+          let decl:U64 := (get callee node)
+          when (or (eq decl 0) (and (eq k 207) (eq (R.Kind decl ns) 107))) do
+            run err96:Unit := (R.Fail [101 h h] [] [st])
+            return (take xs)
+          end
+          when (and (eq k 211) (ne (R.Kind decl ns) 107)) do
+            run err97:Unit := (R.Fail [401 h h] [] [st])
+          end
+          let mask:I32 := (get callee mask)
+          let allowed:I32 := (get owner mask)
+          for b from 0 until 3 do
+            let bit:I32 := (if (eq b 0) 1 (if (eq b 1) 2 4))
+            when (and (R.Has mask bit) (not (R.Has allowed bit))) do
+              run err98:Unit := (R.Fail [401 h h] [] [st])
+            end
+          end
+          var skip:I32 := 0
+          var more:Bool := true
+          while (and more (lt skip count)) do
+            run arg:U64 := (R.Child [n skip] [ns] [])
+            when (eq (R.Kind arg ns) 203) do set skip := (add skip 1) else set more := false end
+          end
+          var actual:U64 := 0
+          for j from 0 until skip do
+            run typeArg:U64 := (R.Child [n (sub (sub skip j) 1)] [ns] [])
+            run part101:List<R.Fact> := (TypeOf [(take xs) typeArg owner (get st actual) 1] [ds ss ns buf] [st])
+            set xs := (take part101)
+            run part102:List<R.Fact> := (Intern [(take xs) 0 (get st ty) actual false] [ds ss ns buf] [st])
+            set xs := (take part102)
+            set actual := (get st ty)
+          end
+          when (get st emit) do
+            let concrete:Bool := (or (eq (get owner params) 0) (ne (get st actual) 0))
+            set xs := (R.Put (take xs) 7 a decl actual (if concrete 1 0))
+          end
+          run check:Unit := (Constraints [callee actual h n] [ss ns xs] [st])
+          run ins:I32 := (R.Count [(get callee inputs)] [ns] [])
+          run reads:I32 := (R.Count [(get callee reads)] [ns] [])
+          run edits:I32 := (R.Count [(get callee edits)] [ns] [])
+          let middle:I32 := (add ins reads)
+          when (ne (sub count skip) (add middle edits)) do
+            run err106:Unit := (R.Fail [202 h h] [] [st])
+            return (take xs)
+          end
+          var groupNo:I32 := 0
+          var cursor:U64 := (add h 1)
+          for j from skip until count do
+            run arg:U64 := (R.Child [n j] [ns] [])
+            let index:I32 := (sub j skip)
+            let place:U64 := (R.First arg ns)
+            let groupId:I32 := (if (lt index ins) 0 (if (lt index middle) 1 2))
+            when (eq k 207) do
+              while (lt cursor place) do
+                when (eq (R.Code cursor ss) 93) do set groupNo := (add groupNo 1) end
+                set cursor := (add cursor 1)
+              end
+              set cursor := (R.Limit arg ns)
+              when (ne groupNo groupId) do
+                run err108:Unit := (R.Fail [202 h h] [] [st])
+              end
+            end
+            let fields:U64 := (if (eq groupId 0) (get callee inputs) (if (eq groupId 1) (get callee reads) (get callee edits)))
+            run field:U64 := (R.Child [fields (sub index (if (eq groupId 0) 0 (if (eq groupId 1) ins middle)))] [ns] [])
+            run part110:List<R.Fact> := (TypeOf [(take xs) (R.Last field ns) callee actual 1] [ds ss ns buf] [st])
+            set xs := (take part110)
+            when (gt groupId 0) do
+              run slot:U64 := (O.Lookup [(get st scope) place] [ss xs] [])
+              when (or (ne (R.Kind arg ns) 210) (eq slot 0)) do
+                let bad:U64 := (if (eq (R.Kind arg ns) 210) place (add place 1))
+                run err111:Unit := (R.Fail [302 bad bad] [] [st])
+              end
+              when (eq groupId 2) do
+                let access:U64 := (get (R.FactAt slot xs) extra)
+                run seen:Bool := (Duplicate [n (add skip ins) j place 0] [ss ns] [])
+                when (or seen (and (ne access 1) (ne access 3))) do
+                  run err112:Unit := (R.Fail [302 place place] [] [st])
+                end
+              end
+            end
+            run part113:List<R.Fact> := (Expr [(take xs) arg (get st ty) (if (eq groupId 0) 0 1) deep] [ds ss ns buf] [st])
+            set xs := (take part113)
+          end
+          when (eq (R.Kind decl ns) 108) do set t := 6 else
+            run part114:List<R.Fact> := (TypeOf [(take xs) (get callee result) callee actual 1] [ds ss ns buf] [st])
+            set xs := (take part114)
+            set t := (get st ty)
+          end
+        end
+      end
+    end
+    when (and (ne (rem mode 4) 3) (and (eq (R.Head t xs) 11) (eq (R.A1 t xs) 14))) do
+      let file:U64 := (get (R.Sym h ss) file)
+      when (not (and (eq k 142) (eq (R.Key (add file 1) ss) 1899108))) do
+        run err115:Unit := (R.Fail [304 h h] [] [st])
+      end
+    end
+    let stop:U64 := (sub (R.Limit n ns) 1)
+    when (and (lt mode 4) (and (ne want 0) (ne t want))) do
+      run err116:Unit := (R.Fail [201 a stop] [] [st])
+    end
+    when (eq t 0) do
+      run err117:Unit := (R.Fail [901 h h] [] [st])
+    end
+    set st := (with st [ty := t])
+    var binding:U64 := 0
+    when (and (get st emit) (and (eq k 210) (eq (R.Code a ss) 1))) do
+      run ref:U64 := (O.Lookup [(get st scope) a] [ss xs] [])
+      set binding := (get (R.FactAt ref xs) site)
+    end
+  give (R.Put (take xs) 4 a t stop binding)
+end
+
+# Branches start from the same history. Returning paths have no successor.
+proc Statement
+  in [log:List<R.Fact> n:U64 depth:I32] read [ds:List<R.Decl> ss:List<R.Symbol> ns:List<A.Node> buf:Bytes] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    var xs:List<R.Fact> := (take log)
+    when (not (eq (get st err) 0)) do return (take xs) end
+    let a:U64 := (R.First n ns)
+    let k:I32 := (R.Kind n ns)
+    let last:U64 := (R.Last n ns)
+    let owner:R.Decl := (R.DeclAt (get st owner) ds)
+    run first:U64 := (R.Child [n 0] [ns] [])
+    when (or (eq k 121) (or (eq k 122) (or (eq k 124) (eq k 125)))) do
+      let site:U64 := (R.First first ns)
+      let typeNode:U64 := (R.Last first ns)
+      run part119:List<R.Fact> := (TypeOf [(take xs) typeNode owner (get st actual) 1] [ds ss ns buf] [st])
+      set xs := (take part119)
+      let declared:U64 := (get st ty)
+      run part120:List<R.Fact> := (Expr [(take xs) last (if (ge k 124) 0 declared) 0 depth] [ds ss ns buf] [st])
+      set xs := (take part120)
+      when (and (eq k 124) (ne (get st ty) declared)) do
+        let bad:U64 := (R.First typeNode ns)
+        run err121:Unit := (R.Fail [201 bad bad] [] [st])
+      end
+      when (eq k 125) do
+        let outType:U64 := (get st output)
+        when (or (or (ne (R.Head (get st ty) xs) 12) (ne (R.Head outType xs) 12))
+          (or (ne (R.A1 (get st ty) xs) declared) (ne (R.A2 (get st ty) xs) (R.A2 outType xs)))) do
+          run err122:Unit := (R.Fail [201 a a] [] [st])
+        end
+      end
+      run flow123:List<R.Fact> := (O.Bind [(take xs) site declared (if (eq k 122) 1 0)] [ss] [st])
+      set xs := (take flow123)
+      return (take xs)
+    end
+    when (or (eq k 123) (eq k 206)) do
+      let site:U64 := (if (eq k 123) (add a 1) a)
+      run slot:U64 := (O.Lookup [(get st scope) site] [ss xs] [])
+      when (get st emit) do
+        let origin:U64 := (get (R.FactAt slot xs) site)
+        set xs := (R.Put (take xs) 10 site origin 0 0)
+      end
+      let access:U64 := (get (R.FactAt slot xs) extra)
+      when (and (eq slot 0) (eq k 123)) do
+        run err124:Unit := (R.Fail [101 site site] [] [st])
+      end
+      when (and (ne access 3) (or (eq k 206) (ne access 1))) do
+        run err125:Unit := (R.Fail [603 site site] [] [st])
+      end
+      let t:U64 := (get (R.FactAt slot xs) ty)
+      run part126:List<R.Fact> := (Expr [(take xs) last t 0 depth] [ds ss ns buf] [st])
+      set xs := (take part126)
+      run status:R.Fact := (O.Status [(get st moves) slot] [xs] [])
+      when (and (eq k 206) (ne (get status extra) 0)) do
+        run err127:Unit := (R.Fail [602 a a] [] [st])
+      end
+      when (and (eq (R.Head t xs) 12) (eq (get status extra) 0)) do
+        run err128:Unit := (R.Fail [204 a a] [] [st])
+      end
+      run flow129:List<R.Fact> := (O.Mark [(take xs) slot (if (eq k 206) 2 0) a] [] [st])
+      set xs := (take flow129)
+      return (take xs)
+    end
+    when (eq k 134) do
+      run part130:List<R.Fact> := (Expr [(take xs) last (get st output) 0 depth] [ds ss ns buf] [st])
+      set xs := (take part130)
+      run ok131:Unit := (O.Pending [0] [xs] [st])
+      set st := (with st [exits := true])
+      return (take xs)
+    end
+    when (or (eq k 128) (or (eq k 130) (eq k 131))) do
+      let outer:U64 := (get st scope)
+      let loop:Bool := (ne k 128)
+      let priorExit:Bool := (get st exits)
+      let begin:I32 := (if (eq k 131) 2 1)
+      for j from 0 until begin do
+        run test:U64 := (R.Child [n j] [ns] [])
+        run part133:List<R.Fact> := (Expr [(take xs) test (if (eq k 131) 1 5) 0 depth] [ds ss ns buf] [st])
+        set xs := (take part133)
+      end
+      let saved:U64 := (get st moves)
+      when (eq k 131) do
+        run flow134:List<R.Fact> := (O.Bind [(take xs) (add a 1) 1 0] [ss] [st])
+        set xs := (take flow134)
+      end
+      run count:I32 := (R.Count [n] [ns] [])
+      var cursor:I32 := begin
+      var left:U64 := saved
+      var leftExit:Bool := false
+      for branch from 0 until (if loop 1 2) do
+        set st := (with st [exits := false moves := saved])
+        var active:Bool := true
+        while (and active (lt cursor count)) do
+          run child:U64 := (R.Child [n cursor] [ns] [])
+          when (and (eq branch 0) (eq (R.Code (sub (R.First child ns) 1) ss) 129)) do
+            set active := false
+          else
+            run part137:List<R.Fact> := (Statement [(take xs) child (add depth 1)] [ds ss ns buf] [st])
+            set xs := (take part137)
+            set cursor := (add cursor 1)
+          end
+        end
+        run ok138:Unit := (O.Pending [outer] [xs] [st])
+        set st := (with st [scope := outer])
+        when (eq branch 0) do
+          set left := (get st moves)
+          set leftExit := (get st exits)
+        end
+      end
+      when loop do
+        when leftExit do set st := (with st [moves := saved]) else
+          run flow139:List<R.Fact> := (O.Merge [(take xs) saved true] [] [st])
+          set xs := (take flow139)
+        end
+        set st := (with st [exits := priorExit])
+      else
+        when (not leftExit) do
+          when (get st exits) do set st := (with st [moves := left]) else
+            run flow140:List<R.Fact> := (O.Merge [(take xs) left false] [] [st])
+            set xs := (take flow140)
+          end
+        end
+        set st := (with st [exits := (or priorExit (and leftExit (get st exits)))])
+      end
+      return (take xs)
+    end
+    run err141:Unit := (R.Fail [901 a a] [] [st])
+  give (take xs)
+end
+
+proc Public
+  in [t:U64] read [ss:List<R.Symbol> ns:List<A.Node> xs:List<R.Fact>] edit [] fx [] out Bool
+  do
+    let head:U64 := (R.Head t xs)
+    when (or (ge head 1000000) (le t 32)) do return true end
+    when (gt head 100) do
+      let source:U64 := (sub head 100)
+      when (ne (R.Code (R.First source ns) ss) 103) do return false end
+    end
+    var arg:U64 := (R.Arg t xs)
+    while (ne arg 0) do
+      run ok:Bool := (Public [(R.Arg arg xs)] [ss ns xs] [])
+      when (not ok) do return false end
+      set arg := (R.Tail arg xs)
+    end
+  give true
+end
+
+proc Declaration
+  in [log:List<R.Fact> d:R.Decl] read [ds:List<R.Decl> ss:List<R.Symbol> ns:List<A.Node> buf:Bytes] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    var xs:List<R.Fact> := (take log)
+    let n:U64 := (get d node)
+    let k:I32 := (R.Kind n ns)
+    let params:U64 := (get d params)
+    let visible:Bool := (and (eq (get st actual) 0) (eq (R.Code (R.First n ns) ss) 103))
+    when (ne params 0) do
+      var p:U64 := (add (R.First params ns) 2)
+      while (eq (R.Code p ss) 1) do
+        run bits:I32 := (R.Rules [p] [ss] [])
+        when (lt bits 0) do
+          run invalid:U64 := (R.InvalidRule [p] [ss] [])
+          run err142:Unit := (R.Fail [503 invalid invalid] [] [st])
+        end
+        var prev:U64 := (add (R.First params ns) 2)
+        while (lt prev p) do
+          when (eq (R.Key prev ss) (R.Key p ss)) do
+            run err143:Unit := (R.Fail [503 p p] [] [st])
+          end
+          run after:U64 := (NextParam [prev] [ss] [])
+          set prev := after
+        end
+        run later:U64 := (NextParam [p] [ss] [])
+        set p := later
+      end
+    end
+    run count:I32 := (R.Count [n] [ns] [])
+    when (le k 105) do
+      var dataCopy:Bool := true
+      for j from (get d body) until count do
+        run part:U64 := (R.Child [n j] [ns] [])
+        let fields:U64 := (if (eq k 104) part (R.Last part ns))
+        let site:U64 := (R.First part ns)
+        run dup:Bool := (Duplicate [n (get d body) j site 0] [ss ns] [])
+        when dup do
+          let bad:U64 := (add site 1)
+          run err146:Unit := (R.Fail [102 bad bad] [] [st])
+        end
+        run size:I32 := (R.Count [fields] [ns] [])
+        for index from 0 until size do
+          run field:U64 := (R.Child [fields index] [ns] [])
+          let label:U64 := (R.First field ns)
+          run repeated:Bool := (Duplicate [fields 0 index label 0] [ss ns] [])
+          when repeated do
+            let duplicate:U64 := (add label 1)
+            run err149:Unit := (R.Fail [102 duplicate duplicate] [] [st])
+          end
+          run part150:List<R.Fact> := (TypeOf [(take xs) (R.Last field ns) d (get st actual) 1] [ds ss ns buf] [st])
+          set xs := (take part150)
+          when (get st emit) do
+            run flags:I32 := (R.Caps [(get st ty)] [ss xs] [])
+            set dataCopy := (and dataCopy (R.Has flags 1))
+          end
+          when visible do
+            run exported:Bool := (Public [(get st ty)] [ss ns xs] [])
+            when (not exported) do
+              let bad:U64 := (get d site)
+              run err151:Unit := (R.Fail [709 bad bad] [] [st])
+            end
+          end
+        end
+      end
+      when (and (get st emit) (eq params 0)) do
+        run layout:List<R.Fact> := (Intern [(take xs) (add n 100) 0 0 dataCopy] [ds ss ns buf] [st])
+        set xs := (take layout)
+      end
+      return (take xs)
+    end
+    for groupId from 0 until 3 do
+      let fields:U64 := (if (eq groupId 0) (get d inputs) (if (eq groupId 1) (get d reads) (get d edits)))
+      run size:I32 := (R.Count [fields] [ns] [])
+      for index from 0 until size do
+        run field:U64 := (R.Child [fields index] [ns] [])
+        let site:U64 := (R.First field ns)
+        run part154:List<R.Fact> := (TypeOf [(take xs) (R.Last field ns) d (get st actual) 1] [ds ss ns buf] [st])
+        set xs := (take part154)
+        when visible do
+          run exported:Bool := (Public [(get st ty)] [ss ns xs] [])
+          when (not exported) do
+            let bad:U64 := (add site 2)
+            run err155:Unit := (R.Fail [709 bad bad] [] [st])
+          end
+        end
+        when (and (eq k 108) (eq groupId 2)) do
+          run cap:I32 := (R.Caps [(get st ty)] [ss xs] [])
+          when (not (R.Has cap 1)) do
+            run err156:Unit := (R.Fail [302 site site] [] [st])
+          end
+        end
+        run flow157:List<R.Fact> := (O.Bind [(take xs) site (get st ty) (if (eq groupId 0) 4 (if (eq groupId 1) 2 3))] [ss] [st])
+        set xs := (take flow157)
+      end
+    end
+    when (ne k 108) do
+      let result:U64 := (get d result)
+      run part158:List<R.Fact> := (TypeOf [(take xs) result d (get st actual) 1] [ds ss ns buf] [st])
+      set xs := (take part158)
+      when visible do
+        run exported:Bool := (Public [(get st ty)] [ss ns xs] [])
+        when (not exported) do
+          let bad:U64 := (R.First result ns)
+          run err159:Unit := (R.Fail [709 bad bad] [] [st])
+        end
+      end
+      set st := (with st [output := (get st ty)])
+    end
+    for j from (get d body) until (if (eq k 108) count (sub count 1)) do
+      run stmt:U64 := (R.Child [n j] [ns] [])
+      run part161:List<R.Fact> := (Statement [(take xs) stmt 1] [ds ss ns buf] [st])
+      set xs := (take part161)
+    end
+    when (eq k 108) do
+      var slot:U64 := (get st scope)
+      while (gt slot 0) do
+        when (eq (get (R.FactAt slot xs) extra) 3) do
+          run status:R.Fact := (O.Status [(get st moves) slot] [xs] [])
+          when (eq (get status extra) 0) do
+            let missing:U64 := (get (R.FactAt slot xs) site)
+            run err162:Unit := (R.Fail [601 missing missing] [] [st])
+          end
+        end
+        set slot := (get (R.FactAt slot xs) prev)
+      end
+    else
+      run part163:List<R.Fact> := (Expr [(take xs) (R.Last n ns) (get st output) 0 1] [ds ss ns buf] [st])
+      set xs := (take part163)
+    end
+    run ok164:Unit := (O.Pending [0] [xs] [st])
+  give (take xs)
+end
+
+pub proc Analyze
+  in [] read [ds:List<R.Decl> ss:List<R.Symbol> ns:List<A.Node> buf:Bytes] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    var xs:List<R.Fact> := (list<R.Fact>)
+    var i:U64 := 0
+    while (and (eq (get st err) 0) (lt i (length ds))) do
+      set st := (with st [owner := i moves := 0 scope := 0 output := 0 exits := false])
+      let start:U64 := (length xs)
+      run part165:List<R.Fact> := (Declaration [(take xs) (R.DeclAt i ds)] [ds ss ns buf] [st])
+      set xs := (take part165)
+      when (get st emit) do set xs := (R.Put (take xs) 9 (get (R.DeclAt i ds) node) start 0 0) end
+      set i := (add i 1)
+    end
+    # Replay reachable generic bodies with concrete arguments. Signatures
+    # alone do not intern types that occur only in local expressions.
+    var p:U64 := 0
+    var instances:U64 := 0
+    while (and (get st emit) (and (lt p (length xs)) (eq (get st err) 0))) do
+      set p := (add p 1)
+      let call:R.Fact := (R.FactAt p xs)
+      let args:U64 := (get call extra)
+      when (and (eq (get call tagId) 7) (and (eq (get call prev) 1) (ne args 0))) do
+        let n:U64 := (get call ty)
+        var j:U64 := (length xs)
+        var fresh:Bool := true
+        while (and fresh (gt j 0)) do
+          let f:R.Fact := (R.FactAt j xs)
+          when (and (eq (get f tagId) 9) (and (eq (get f site) n) (eq (get f extra) args))) do set fresh := false end
+          set j := (sub j 1)
+        end
+        when fresh do
+          set instances := (add instances 1)
+          when (gt instances 1024) do
+            run limit:Unit := (R.Fail [901 (get call site) (get call site)] [] [st])
+            return (take xs)
+          end
+          var owner:U64 := 0
+          while (ne (get (R.DeclAt owner ds) node) n) do set owner := (add owner 1) end
+          set st := (with st [owner := owner actual := args moves := 0 scope := 0 output := 0 exits := false loans := 0])
+          let start:U64 := (length xs)
+          run expanded:List<R.Fact> := (Declaration [(take xs) (R.DeclAt owner ds)] [ds ss ns buf] [st])
+          set xs := (R.Put (take expanded) 9 n start args 0)
+        end
+      end
+    end
+  give (take xs)
+end

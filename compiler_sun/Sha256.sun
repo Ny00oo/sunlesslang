@@ -1,0 +1,210 @@
+module Sha256
+
+# U64 temporaries hold the full sums. The VM has no bitwise primitives.
+# Build XOR on nibbles once, then use x+y = (x xor y) + 2*(x and y).
+pub op Item
+  in [i:U64] read [xs:List<U64>] edit [] fx [] out U64
+  give (match (at xs i) [Some [x] x] [None [] 0])
+end
+
+proc Table
+  in [] read [] edit [] fx [] out List<U64>
+  do
+    var tab:List<U64> := (list<U64>)
+    while (lt (length tab) 256) do
+      var a:U64 := (div (length tab) 16)
+      var b:U64 := (rem (length tab) 16)
+      var mask:U64 := 1
+      var r:U64 := 0
+      for j from 0 until 4 do
+        set r := (add r (mul mask (rem (add a b) 2)))
+        set a := (div a 2)
+        set b := (div b 2)
+        set mask := (mul mask 2)
+      end
+      set tab := (append (take tab) r)
+    end
+  give (take tab)
+end
+
+op Xor
+  in [a:U64 b:U64] read [tab:List<U64>] edit [] fx [] out U64
+  let n0:U64 := (Item (add (mul (rem a 16) 16) (rem b 16)) tab)
+  let n1:U64 := (Item (add (mul (rem (div a 16) 16) 16) (rem (div b 16) 16)) tab)
+  let n2:U64 := (Item (add (mul (rem (div a 256) 16) 16) (rem (div b 256) 16)) tab)
+  let n3:U64 := (Item (add (mul (rem (div a 4096) 16) 16) (rem (div b 4096) 16)) tab)
+  let n4:U64 := (Item (add (mul (rem (div a 65536) 16) 16) (rem (div b 65536) 16)) tab)
+  let n5:U64 := (Item (add (mul (rem (div a 1048576) 16) 16) (rem (div b 1048576) 16)) tab)
+  let n6:U64 := (Item (add (mul (rem (div a 16777216) 16) 16) (rem (div b 16777216) 16)) tab)
+  let n7:U64 := (Item (add (mul (rem (div a 268435456) 16) 16) (rem (div b 268435456) 16)) tab)
+  give (add n0 (mul 16 (add n1 (mul 16 (add n2 (mul 16 (add n3 (mul 16 (add n4 (mul 16 (add n5 (mul 16 (add n6 (mul 16 n7))))))))))))))
+end
+
+op Rotate
+  in [x:U64 p:U64] read [] edit [] fx [] out U64
+  give (add (div x p) (mul (rem x p) (div 4294967296 p)))
+end
+op Low
+  in [x:U64] read [] edit [] fx [] out U64
+  give (rem x 4294967296)
+end
+op Big
+  in [xs:List<U64> x:U64] read [] edit [] fx [] out List<U64>
+  give (append (append (append (append (take xs) (div x 16777216)) (rem (div x 65536) 256))
+    (rem (div x 256) 256)) (rem x 256))
+end
+
+proc Compress
+  in [start:U64] read [msg:List<U64> tab:List<U64> constants:List<U64>]
+  edit [a:U64 b:U64 c:U64 d:U64 e:U64 f:U64 g:U64 h:U64] fx [] out Unit
+  do
+    let olda:U64 := a
+    let oldb:U64 := b
+    let oldc:U64 := c
+    let oldd:U64 := d
+    let olde:U64 := e
+    let oldf:U64 := f
+    let oldg:U64 := g
+    let oldh:U64 := h
+    var w:List<U64> := (list<U64>)
+    while (lt (length w) 64) do
+      let i:U64 := (length w)
+      var word:U64 := 0
+      when (lt i 16) do
+        var pos:U64 := (add start (mul i 4))
+        for j from 0 until 4 do
+          set word := (add (mul word 256) (Item pos msg))
+          set pos := (add pos 1)
+        end
+      else
+        let x:U64 := (Item (sub i 15) w)
+        let y:U64 := (Item (sub i 2) w)
+        let u:U64 := (Xor (Xor (Rotate x 128) (Rotate x 262144) tab) (div x 8) tab)
+        let v:U64 := (Xor (Xor (Rotate y 131072) (Rotate y 524288) tab) (div y 1024) tab)
+        set word := (Low (add (add u v) (add (Item (sub i 16) w) (Item (sub i 7) w))))
+      end
+      set w := (append (take w) word)
+      let s:U64 := (Xor (Xor (Rotate e 64) (Rotate e 2048) tab) (Rotate e 33554432) tab)
+      let r:U64 := (Xor (Xor (Rotate a 4) (Rotate a 8192) tab) (Rotate a 4194304) tab)
+      let diff:U64 := (Xor f g tab)
+      let choose:U64 := (Xor g (div (sub (add e diff) (Xor e diff tab)) 2) tab)
+      let maj:U64 := (div (sub (add a (add b c)) (Xor a (Xor b c tab) tab)) 2)
+      let t:U64 := (add (add h s) (add choose (add word (Item i constants))))
+      set h := g
+      set g := f
+      set f := e
+      set e := (Low (add d t))
+      set d := c
+      set c := b
+      set b := a
+      set a := (Low (add t (add maj r)))
+    end
+    set a := (Low (add a olda))
+    set b := (Low (add b oldb))
+    set c := (Low (add c oldc))
+    set d := (Low (add d oldd))
+    set e := (Low (add e olde))
+    set f := (Low (add f oldf))
+    set g := (Low (add g oldg))
+    set h := (Low (add h oldh))
+  give unit
+end
+
+pub proc Seal
+  in [raw:List<U64>] read [] edit [] fx [] out List<U64>
+  do
+    run tab:List<U64> := (Table [] [] [])
+    var constants:List<U64> := (list<U64>)
+    set constants := (append (take constants) 1116352408)
+    set constants := (append (take constants) 1899447441)
+    set constants := (append (take constants) 3049323471)
+    set constants := (append (take constants) 3921009573)
+    set constants := (append (take constants) 961987163)
+    set constants := (append (take constants) 1508970993)
+    set constants := (append (take constants) 2453635748)
+    set constants := (append (take constants) 2870763221)
+    set constants := (append (take constants) 3624381080)
+    set constants := (append (take constants) 310598401)
+    set constants := (append (take constants) 607225278)
+    set constants := (append (take constants) 1426881987)
+    set constants := (append (take constants) 1925078388)
+    set constants := (append (take constants) 2162078206)
+    set constants := (append (take constants) 2614888103)
+    set constants := (append (take constants) 3248222580)
+    set constants := (append (take constants) 3835390401)
+    set constants := (append (take constants) 4022224774)
+    set constants := (append (take constants) 264347078)
+    set constants := (append (take constants) 604807628)
+    set constants := (append (take constants) 770255983)
+    set constants := (append (take constants) 1249150122)
+    set constants := (append (take constants) 1555081692)
+    set constants := (append (take constants) 1996064986)
+    set constants := (append (take constants) 2554220882)
+    set constants := (append (take constants) 2821834349)
+    set constants := (append (take constants) 2952996808)
+    set constants := (append (take constants) 3210313671)
+    set constants := (append (take constants) 3336571891)
+    set constants := (append (take constants) 3584528711)
+    set constants := (append (take constants) 113926993)
+    set constants := (append (take constants) 338241895)
+    set constants := (append (take constants) 666307205)
+    set constants := (append (take constants) 773529912)
+    set constants := (append (take constants) 1294757372)
+    set constants := (append (take constants) 1396182291)
+    set constants := (append (take constants) 1695183700)
+    set constants := (append (take constants) 1986661051)
+    set constants := (append (take constants) 2177026350)
+    set constants := (append (take constants) 2456956037)
+    set constants := (append (take constants) 2730485921)
+    set constants := (append (take constants) 2820302411)
+    set constants := (append (take constants) 3259730800)
+    set constants := (append (take constants) 3345764771)
+    set constants := (append (take constants) 3516065817)
+    set constants := (append (take constants) 3600352804)
+    set constants := (append (take constants) 4094571909)
+    set constants := (append (take constants) 275423344)
+    set constants := (append (take constants) 430227734)
+    set constants := (append (take constants) 506948616)
+    set constants := (append (take constants) 659060556)
+    set constants := (append (take constants) 883997877)
+    set constants := (append (take constants) 958139571)
+    set constants := (append (take constants) 1322822218)
+    set constants := (append (take constants) 1537002063)
+    set constants := (append (take constants) 1747873779)
+    set constants := (append (take constants) 1955562222)
+    set constants := (append (take constants) 2024104815)
+    set constants := (append (take constants) 2227730452)
+    set constants := (append (take constants) 2361852424)
+    set constants := (append (take constants) 2428436474)
+    set constants := (append (take constants) 2756734187)
+    set constants := (append (take constants) 3204031479)
+    set constants := (append (take constants) 3329325298)
+    var a:U64 := 1779033703
+    var b:U64 := 3144134277
+    var c:U64 := 1013904242
+    var d:U64 := 2773480762
+    var e:U64 := 1359893119
+    var f:U64 := 2600822924
+    var g:U64 := 528734635
+    var h:U64 := 1541459225
+    let size:U64 := (length raw)
+    var pos:U64 := 0
+    while (le (add pos 64) size) do
+      run block:Unit := (Compress [pos] [raw tab constants] [a b c d e f g h])
+      set pos := (add pos 64)
+    end
+    var tail:List<U64> := (list<U64>)
+    while (lt pos size) do
+      set tail := (append (take tail) (Item pos raw))
+      set pos := (add pos 1)
+    end
+    set tail := (append (take tail) 128)
+    while (ne (rem (length tail) 64) 56) do set tail := (append (take tail) 0) end
+    set tail := (Big (Big (take tail) 0) (mul size 8))
+    set pos := 0
+    while (lt pos (length tail)) do
+      run last:Unit := (Compress [pos] [tail tab constants] [a b c d e f g h])
+      set pos := (add pos 64)
+    end
+  give (Big (Big (Big (Big (Big (Big (Big (Big (take raw) a) b) c) d) e) f) g) h)
+end

@@ -1,0 +1,20 @@
+module ParseDriver
+use Ast as A
+use Parser as P
+use std.fs as Fs
+
+pub proc Parse
+  in [path:Text strict:Bool] read [] edit [] fx [fs.read] out Result<A.Outcome,IoError>
+  do
+    try buf:Bytes := (Fs.ReadAll [(take path) 1048576] [] [])
+    run report:A.Outcome := (P.Parse [strict] [buf] [])
+  give (tag Result<A.Outcome,IoError> Ok (take report))
+end
+
+pub proc Bundle
+  in [path:Text strict:Bool] read [] edit [] fx [fs.read] out Result<A.Outcome,IoError>
+  do
+    try buf:Bytes := (Fs.ReadAll [(take path) 1048576] [] [])
+    run report:A.Outcome := (P.Analyze [strict true] [buf] [])
+  give (tag Result<A.Outcome,IoError> Ok (take report))
+end

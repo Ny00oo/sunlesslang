@@ -1,0 +1,137 @@
+module Ownership
+use Resolve as R
+
+# Immutable scope and flow snapshots share a persistent log.
+pub proc Lookup
+  in [scope:U64 site:U64] read [ss:List<R.Symbol> xs:List<R.Fact>] edit [] fx [] out U64
+  do
+    var i:U64 := scope
+    let key:U64 := (R.Key site ss)
+    while (gt i 0) do
+      let f:R.Fact := (R.FactAt i xs)
+      when (eq (R.Key (get f site) ss) key) do return i end
+      set i := (get f prev)
+    end
+  give 0
+end
+
+pub proc Status
+  in [history:U64 slot:U64] read [xs:List<R.Fact>] edit [] fx [] out R.Fact
+  do
+    var i:U64 := history
+    while (gt i 0) do
+      let f:R.Fact := (R.FactAt i xs)
+      when (eq (get f ty) slot) do return f end
+      set i := (get f prev)
+    end
+  give (R.FactAt 0 xs)
+end
+
+# Binding modes 0 local, 1 var, 2 read, 3 edit, 4 input.
+pub proc Bind
+  in [log:List<R.Fact> site:U64 t:U64 mode:U64] read [ss:List<R.Symbol>] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    run old:U64 := (Lookup [(get st scope) site] [ss log] [])
+    when (ne old 0) do
+      run err1:Unit := (R.Fail [102 site site] [] [st])
+    end
+    let prior:U64 := (get st scope)
+    set st := (with st [scope := (add (length log) 1)])
+  give (R.Put (take log) 2 site t mode prior)
+end
+
+# Status 0 initialized, 1 moved, 2 handled Result.
+pub proc Mark
+  in [log:List<R.Fact> slot:U64 status:U64 site:U64] read [] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    let prior:U64 := (get st moves)
+    set st := (with st [moves := (add (length log) 1)])
+  give (R.Put (take log) 3 site slot status prior)
+end
+
+pub proc Use
+  in [log:List<R.Fact> slot:U64 site:U64 mode:I32] read [ss:List<R.Symbol>] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    let f:R.Fact := (R.FactAt slot log)
+    let t:U64 := (get f ty)
+    let access:U64 := (get f extra)
+    run status:R.Fact := (Status [(get st moves) slot] [log] [])
+    when (eq (get status extra) 1) do
+      run err2:Unit := (R.Fail [301 site site] [] [st])
+    end
+    when (eq mode 1) do return (take log) end
+    run cap:I32 := (R.Caps [t] [ss log] [])
+    when (eq mode 2) do
+      let h:U64 := (sub site 1)
+      var loan:U64 := (get st loans)
+      while (gt loan 0) do
+        let entry:R.Fact := (R.FactAt loan log)
+        when (eq (get entry ty) slot) do
+          run err3:Unit := (R.Fail [304 h h] [] [st])
+        end
+        set loan := (get entry prev)
+      end
+      when (eq t 14) do
+        run err4:Unit := (R.Fail [304 h h] [] [st])
+      end
+      when (or (eq access 2) (eq access 3)) do
+        run err5:Unit := (R.Fail [302 h h] [] [st])
+      end
+      when (not (R.Has cap 1)) do
+        run moved:List<R.Fact> := (Mark [(take log) slot 1 h] [] [st])
+        return (take moved)
+      end
+    else
+      when (not (R.Has cap 1)) do
+        run err6:Unit := (R.Fail [303 site site] [] [st])
+      end
+    end
+    when (eq (R.Head t log) 12) do
+      run done:List<R.Fact> := (Mark [(take log) slot 2 site] [] [st])
+      return (take done)
+    end
+  give (take log)
+end
+
+pub proc Pending
+  in [stop:U64] read [xs:List<R.Fact>] edit [st:R.State] fx [] out Unit
+  do
+    var i:U64 := (get st scope)
+    while (and (ne i stop) (gt i 0)) do
+      let f:R.Fact := (R.FactAt i xs)
+      let m:U64 := (get f extra)
+      when (and (eq (R.Head (get f ty) xs) 12) (and (ne m 2) (ne m 3))) do
+        run status:R.Fact := (Status [(get st moves) i] [xs] [])
+        when (eq (get status extra) 0) do
+          let site:U64 := (get f site)
+          run err7:Unit := (R.Fail [204 site site] [] [st])
+        end
+      end
+      set i := (get f prev)
+    end
+  give unit
+end
+
+pub proc Merge
+  in [log:List<R.Fact> other:U64 loop:Bool] read [] edit [st:R.State] fx [] out List<R.Fact>
+  do
+    var xs:List<R.Fact> := (take log)
+    when (eq other (get st moves)) do return (take xs) end
+    var i:U64 := (get st scope)
+    while (gt i 0) do
+      run a:R.Fact := (Status [(get st moves) i] [xs] [])
+      run b:R.Fact := (Status [other i] [xs] [])
+      let x:U64 := (get a extra)
+      let y:U64 := (get b extra)
+      when (and loop (and (eq x 1) (ne y 1))) do
+        let site:U64 := (get a site)
+        run err8:Unit := (R.Fail [301 site site] [] [st])
+      end
+      when (or (and (eq y 1) (ne x 1)) (and (eq x 2) (eq y 0))) do
+        run joined:List<R.Fact> := (Mark [(take xs) i y (get b site)] [] [st])
+        set xs := (take joined)
+      end
+      set i := (get (R.FactAt i xs) prev)
+    end
+  give (take xs)
+end

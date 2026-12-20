@@ -1,0 +1,51 @@
+module Driver
+use Emit as E
+use Parser as P
+use Graph as G
+use Types as T
+use Resolve as R
+use Ast as A
+use Lexer as L
+use std.fs as Fs
+
+pub proc Lex
+  in [path:Text strict:Bool] read [] edit [] fx [fs.read] out Result<L.Report,IoError>
+  do
+    try buf:Bytes := (Fs.ReadAll [(take path) 1048576] [] [])
+    run report:L.Report := (L.Scan [strict] [buf] [])
+  give (tag Result<L.Report,IoError> Ok (take report))
+end
+
+# Input is the root-first UTF-8 bundle produced by tools/check_bundle.py.
+pub proc Compile
+  in [source:Text path:Text] read [] edit [] fx [fs.read fs.write] out Result<Unit,IoError>
+  do
+    try buf:Bytes := (Fs.ReadAll [(take source) 1048576] [] [])
+    var fault:L.Span := (make L.Span [kind := 0 startByte := 0 endByte := 0 line := 1 column := 1])
+    run ts:List<A.Token> := (P.Tokens [false true] [buf] [fault])
+    when (lt (get fault kind) 0) do return (tag Result<Unit,IoError> Err (make IoError [code := 1])) end
+    var parse:P.State := (make P.State [i := 0 fault := 0 opening := 0 nesting := 0])
+    run ns:List<A.Node> := (P.Forest [true] [ts] [parse])
+    when (ne (get parse fault) 0) do return (tag Result<Unit,IoError> Err (make IoError [code := 2])) end
+    var issue:G.Issue := (make G.Issue [number := 0 site := 0])
+    run links:List<A.Link> := (G.Bind [] [ns ts buf] [issue])
+    when (ne (get issue number) 0) do return (tag Result<Unit,IoError> Err (make IoError [code := 3])) end
+    run ss:List<R.Symbol> := (R.Symbols [] [ts links buf] [])
+    var st:R.State := (make R.State [err := 0 a := 0 b := 0 typesHead := 0 scope := 0 moves := 0 ty := 0 owner := 0 output := 0 exits := false loans := 0 emit := true actual := 0])
+    run ds:List<R.Decl> := (R.Index [] [ss ns] [st])
+    run xs:List<R.Fact> := (T.Analyze [] [ds ss ns buf] [st])
+    when (ne (get st err) 0) do return (tag Result<Unit,IoError> Err (make IoError [code := (get st err)])) end
+    run order:List<A.Link> := (G.Visit [(list<A.Link>) 0 0 1] [ns ts buf] [issue])
+    var positions:List<A.Link> := (list<A.Link>)
+    var cursor:L.Cursor := (L.Begin buf)
+    var base:I32 := 0
+    while (lt (length positions) (length ts)) do
+      run span:L.Span := (L.Next [false 0] [buf] [cursor])
+      when (and (ne (length positions) 0) (eq (R.Code (length positions) ss) 100)) do
+        set base := (sub (get span line) 1)
+      end
+      set positions := (append (take positions) (make A.Link [site := (E.Nat (sub (get span line) base)) target := (E.Nat (get span column))]))
+    end
+    run saved:Result<Unit,IoError> := (E.Write [(take path)] [order positions ds xs ns ss buf] [])
+  give (take saved)
+end

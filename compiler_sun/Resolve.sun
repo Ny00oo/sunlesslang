@@ -1,0 +1,326 @@
+module Resolve
+use Ast as A
+use std.bytes as B
+
+# All AST handles are one-based. Zero means absent.
+pub record Symbol [key:U64 file:U64 target:U64 code:I32 startByte:U64 endByte:U64] end
+pub record Decl [node:U64 site:U64 params:U64 inputs:U64 reads:U64 edits:U64 result:U64 body:I32 mask:I32] end
+# Persistent log. 1 = type cons, 2 = binding, 3 = ownership, 4 = expression.
+# Emission adds 6 type syntax, 7 call, 8 ignored pattern, 9 declaration
+# interval and 10 assignment target. Expression prev stores the binding site.
+pub record Fact [tagId:I32 site:U64 ty:U64 extra:U64 prev:U64] end
+pub record State [err:I32 a:U64 b:U64 typesHead:U64 scope:U64 moves:U64 ty:U64 owner:U64 output:U64 exits:Bool loans:U64 emit:Bool actual:U64] end
+
+pub op Sym
+  in [i:U64] read [ss:List<Symbol>] edit [] fx [] out Symbol
+  give (match (at ss i) [Some [v] v] [None [] (make Symbol [key := 0 file := 0 target := 0 code := 0 startByte := 0 endByte := 0])])
+end
+pub op Key
+  in [i:U64] read [ss:List<Symbol>] edit [] fx [] out U64
+  give (get (Sym i ss) key)
+end
+pub op Code
+  in [i:U64] read [ss:List<Symbol>] edit [] fx [] out I32
+  give (get (Sym i ss) code)
+end
+pub op Node
+  in [i:U64] read [ns:List<A.Node>] edit [] fx [] out A.Node
+  give (match (at ns (if (eq i 0) (length ns) (sub i 1))) [Some [v] v]
+    [None [] (make A.Node [kind := 0 base := 0 first := 0 limit := 0])])
+end
+pub op First
+  in [i:U64] read [ns:List<A.Node>] edit [] fx [] out U64
+  give (get (Node i ns) first)
+end
+pub op Limit
+  in [i:U64] read [ns:List<A.Node>] edit [] fx [] out U64
+  give (get (Node i ns) limit)
+end
+pub op Kind
+  in [i:U64] read [ns:List<A.Node>] edit [] fx [] out I32
+  give (get (Node i ns) kind)
+end
+pub op Last
+  in [i:U64] read [ns:List<A.Node>] edit [] fx [] out U64
+  give (if (gt i (add (get (Node i ns) base) 1)) (sub i 1) 0)
+end
+
+pub proc Count
+  in [i:U64] read [ns:List<A.Node>] edit [] fx [] out I32
+  do
+    var n:I32 := 0
+    var j:U64 := (Last i ns)
+    let stop:U64 := (get (Node i ns) base)
+    while (gt j stop) do
+      set j := (get (Node j ns) base)
+      set n := (add n 1)
+    end
+  give n
+end
+
+pub proc Child
+  in [i:U64 index:I32] read [ns:List<A.Node>] edit [] fx [] out U64
+  do
+    run count:I32 := (Count [i] [ns] [])
+    when (or (ge index count) (lt index 0)) do return 0 end
+    var j:U64 := (sub i 1)
+    for k from (add index 1) until count do set j := (get (Node j ns) base) end
+  give j
+end
+
+pub op FactAt
+  in [i:U64] read [xs:List<Fact>] edit [] fx [] out Fact
+  give (match (at xs (if (eq i 0) (length xs) (sub i 1))) [Some [v] v]
+    [None [] (make Fact [tagId := 0 site := 0 ty := 0 extra := 0 prev := 0])])
+end
+
+pub op Put
+  in [xs:List<Fact> k:I32 site:U64 ty:U64 extra:U64 prev:U64] read [] edit [] fx [] out List<Fact>
+  give (append (take xs) (make Fact [tagId := k site := site ty := ty extra := extra prev := prev]))
+end
+
+pub proc Fail
+  in [err:I32 a:U64 b:U64] read [] edit [st:State] fx [] out Unit
+  do
+    when (eq (get st err) 0) do set st := (with st [err := err a := a b := b]) end
+  give unit
+end
+
+# Short ASCII symbols use an injective encoding. Long names are interned
+# by exact byte equality, outside the short-symbol number space.
+pub proc Symbols
+  in [] read [ts:List<A.Token> links:List<A.Link> buf:Bytes] edit [] fx [] out List<Symbol>
+  do
+    var ss:List<Symbol> := (list<Symbol>)
+    var longs:List<A.Token> := (list<A.Token>)
+    var file:U64 := 0
+    while (lt (length ss) (length ts)) do
+      let i:U64 := (length ss)
+      let t:A.Token := (match (at ts i) [Some [v] v] [None [] (make A.Token [code := 0 startByte := 0 endByte := 0])])
+      let c:I32 := (get t code)
+      when (eq c 100) do set file := i end
+      var key:U64 := 0
+      var target:U64 := i
+      when (or (eq c 1) (ge c 100)) do
+        let a:U64 := (get t startByte)
+        let size:U64 := (sub (get t endByte) a)
+        when (le size 8) do
+          var p:U64 := a
+          while (lt p (get t endByte)) do
+            set key := (add (mul key 128) (match (B.At p buf) [Some [v] v] [None [] 0]))
+            set p := (add p 1)
+          end
+        else
+          # Only three built-ins exceed the eight-character short key.
+          when (le size 10) do
+            var prefix:U64 := 0
+            var suffix:U64 := 0
+            var p:U64 := a
+            while (lt p (get t endByte)) do
+              let ch:U64 := (match (B.At p buf) [Some [v] v] [None [] 0])
+              when (lt (sub p a) 8) do set prefix := (add (mul prefix 128) ch)
+              else set suffix := (add (mul suffix 128) ch) end
+              set p := (add p 1)
+            end
+            when (and (eq prefix 55705272065816423) (eq suffix 14952)) do set key := 90000000000000001 end
+            when (and (eq prefix 39872029760516324) (eq suffix 13042)) do set key := 90000000000000002 end
+            when (and (eq prefix 39344572414325100) (eq suffix 101)) do set key := 90000000000000003 end
+          end
+          var j:U64 := 0
+          while (and (eq key 0) (lt j (length longs))) do
+            let prev:A.Token := (match (at longs j) [Some [v] v] [None [] t])
+            when (and (eq size (sub (get prev endByte) (get prev startByte)))
+                (eq (B.Slice a size buf) (B.Slice (get prev startByte) size buf))) do
+              set key := (add 72057594037927936 j)
+            end
+            set j := (add j 1)
+          end
+          when (eq key 0) do
+            set key := (add 72057594037927936 (length longs))
+            set longs := (append (take longs) t)
+          end
+        end
+        when (and (gt i 0) (eq (Code (sub i 1) ss) 46)) do
+          var l:U64 := 0
+          while (lt l (length links)) do
+            let link:A.Link := (match (at links l) [Some [v] v] [None [] (make A.Link [site := 0 target := 0])])
+            when (eq (get link site) i) do set target := (get link target) end
+            set l := (add l 1)
+          end
+        end
+      end
+      set ss := (append (take ss) (make Symbol [key := key file := file target := target code := c startByte := (get t startByte) endByte := (get t endByte)]))
+    end
+  give (take ss)
+end
+
+pub op DeclAt
+  in [i:U64] read [ds:List<Decl>] edit [] fx [] out Decl
+  give (match (at ds i) [Some [v] v] [None [] (make Decl [node := 0 site := 0 params := 0
+    inputs := 0 reads := 0 edits := 0 result := 0 body := 0 mask := 0])])
+end
+
+pub proc Find
+  in [site:U64 data:Bool] read [ds:List<Decl> ss:List<Symbol> ns:List<A.Node>] edit [] fx [] out Decl
+  do
+    let dest:Symbol := (Sym (get (Sym site ss) target) ss)
+    var j:U64 := 0
+    while (lt j (length ds)) do
+      let d:Decl := (DeclAt j ds)
+      let s:Symbol := (Sym (get d site) ss)
+      when (and (eq (get s key) (get dest key)) (and (eq (get s file) (get dest file))
+          (eq data (le (Kind (get d node) ns) 105)))) do return d end
+      set j := (add j 1)
+    end
+  give (DeclAt j ds)
+end
+
+pub op Has
+  in [mask:I32 bit:I32] read [] edit [] fx [] out Bool
+  give (eq (rem (div mask bit) 2) 1)
+end
+
+pub proc Index
+  in [] read [ss:List<Symbol> ns:List<A.Node>] edit [st:State] fx [] out List<Decl>
+  do
+    var ds:List<Decl> := (list<Decl>)
+    var i:U64 := 0
+    while (and (lt i (length ns)) (eq (get st err) 0)) do
+      set i := (add i 1)
+      let k:I32 := (Kind i ns)
+      when (and (ge k 104) (le k 109)) do
+        let a:U64 := (First i ns)
+        let keyword:U64 := (if (eq (Code a ss) 103) (add a 1) a)
+        let site:U64 := (add keyword 1)
+        when (eq (Code keyword ss) 110) do
+          run err1:Unit := (Fail [901 keyword keyword] [] [st])
+        end
+        run prior:Decl := (Find [site (le k 105)] [ds ss ns] [])
+        when (ne (get prior node) 0) do
+          let repeated:U64 := (if (le k 105) (add site 1) site)
+          run err2:Unit := (Fail [102 repeated repeated] [] [st])
+        end
+        run head:U64 := (Child [i 0] [ns] [])
+        let params:U64 := (if (eq (Kind head ns) 209) head 0)
+        var j:I32 := (if (eq params 0) 0 1)
+        var inputs:U64 := 0
+        var reads:U64 := 0
+        var edits:U64 := 0
+        var result:U64 := 0
+        var fxMask:I32 := 0
+        when (ge k 107) do
+          run p:U64 := (Child [i j] [ns] [])
+          run r:U64 := (Child [i (add j 1)] [ns] [])
+          run e:U64 := (Child [i (add j 2)] [ns] [])
+          set inputs := p
+          set reads := r
+          set edits := e
+          set j := (add j 3)
+          when (and (eq k 108) (eq (Last e ns) 0)) do
+            let missing:U64 := (add (Limit e ns) 3)
+            run err3:Unit := (Fail [601 missing missing] [] [st])
+          end
+          when (and (eq k 107) (ne (Last e ns) 0)) do
+            run err4:Unit := (Fail [401 keyword keyword] [] [st])
+          end
+          var f:U64 := (add (Limit e ns) 2)
+          while (and (ne (Code f ss) 93) (eq (get st err) 0)) do
+            let prefix:U64 := (Key f ss)
+            let suffix:U64 := (Key (add f 2) ss)
+            var bit:I32 := 0
+            when (eq prefix 13171) do
+              set bit := (if (eq suffix 240742628) 1 (if (eq suffix 32184629861) 2 0))
+            end
+            when (and (eq prefix 439250306463333) (eq suffix 32184629861)) do set bit := 4 end
+            when (or (ne k 109) (or (eq bit 0) (Has fxMask bit))) do
+              let bad:U64 := (if (and (eq k 109) (or (eq prefix 13171) (eq prefix 439250306463333))) (add f 2) f)
+              run err5:Unit := (Fail [401 bad bad] [] [st])
+            end
+            set fxMask := (add fxMask bit)
+            set f := (add f 3)
+          end
+        end
+        when (or (eq k 106) (or (eq k 107) (eq k 109))) do
+          run outNode:U64 := (Child [i j] [ns] [])
+          set result := outNode
+          set j := (add j 1)
+        end
+        set ds := (append (take ds) (make Decl [node := i site := site params := params
+          inputs := inputs reads := reads edits := edits result := result body := j mask := fxMask]))
+      end
+    end
+  give (take ds)
+end
+
+# Primitive IDs 1..10, type constructors 11..13. Higher IDs refer
+# to interned cells. A formal parameter is 1000000 + its token offset.
+pub op Cell
+  in [t:U64] read [xs:List<Fact>] edit [] fx [] out Fact
+  give (FactAt (if (and (gt t 32) (lt t 1000000)) (sub t 32) 0) xs)
+end
+pub op Head
+  in [t:U64] read [xs:List<Fact>] edit [] fx [] out U64
+  give (if (or (le t 32) (ge t 1000000)) t (get (Cell t xs) site))
+end
+pub op Arg
+  in [t:U64] read [xs:List<Fact>] edit [] fx [] out U64
+  give (get (Cell t xs) ty)
+end
+pub op Tail
+  in [t:U64] read [xs:List<Fact>] edit [] fx [] out U64
+  give (get (Cell t xs) extra)
+end
+pub op A1
+  in [t:U64] read [xs:List<Fact>] edit [] fx [] out U64
+  give (Arg (Arg t xs) xs)
+end
+pub op A2
+  in [t:U64] read [xs:List<Fact>] edit [] fx [] out U64
+  give (Arg (Tail (Arg t xs) xs) xs)
+end
+
+pub proc Rules
+  in [site:U64] read [ss:List<Symbol>] edit [] fx [] out I32
+  do
+    when (ne (Code (add site 1) ss) 112) do return 0 end
+    var i:U64 := (add site 3)
+    var bits:I32 := 0
+    while (eq (Code i ss) 1) do
+      let k:U64 := (Key i ss)
+      let bit:I32 := (if (eq k 142342265) 1 (if (eq k 2711696749298) 2 (if (eq k 324868318556914) 4 (if (eq k 90000000000000003) 8 0))))
+      when (or (eq bit 0) (Has bits bit)) do return -1 end
+      set bits := (add bits bit)
+      set i := (add i 1)
+    end
+  give (if (Has bits 4) 15 (if (Has bits 2) 11 bits))
+end
+
+pub proc Caps
+  in [t:U64] read [ss:List<Symbol> xs:List<Fact>] edit [] fx [] out I32
+  do
+    when (ge t 1000000) do
+      run rules:I32 := (Rules [(sub t 1000000)] [ss] [])
+      return rules
+    end
+    when (le t 2) do return 15 end
+    when (le t 4) do return 11 end
+    when (le t 10) do return (if (or (le t 6) (eq t 9)) 9 8) end
+  give (if (eq (get (Cell t xs) tagId) 1) 9 8)
+end
+
+pub proc InvalidRule
+  in [site:U64] read [ss:List<Symbol>] edit [] fx [] out U64
+  do
+    var i:U64 := (add site 3)
+    while (eq (Code i ss) 1) do
+      let k:U64 := (Key i ss)
+      when (and (and (ne k 142342265) (ne k 2711696749298)) (and (ne k 324868318556914) (ne k 90000000000000003))) do return i end
+      var j:U64 := (add site 3)
+      while (lt j i) do
+        when (eq (Key j ss) k) do return i end
+        set j := (add j 1)
+      end
+      set i := (add i 1)
+    end
+  give site
+end

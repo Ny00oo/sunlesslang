@@ -1,0 +1,736 @@
+module Parser
+use Lexer as L
+use Ast as A
+use Graph as G
+use std.bytes as B
+
+pub record State [i:U64 fault:I32 opening:U64 nesting:I32] end
+
+# Identifier 1, integer 2, decimal 4, string 5. Symbols use ASCII, := uses 61.
+# ASCII words of at most eight letters pack injectively into 56 bits.
+proc Classify
+  in [s:L.Span] read [buf:Bytes] edit [] fx [] out I32
+  do
+    let a:U64 := (get s startByte)
+    let b:U64 := (get s endByte)
+    let k:I32 := (get s kind)
+    when (and (ne k 1) (ne k 3)) do return k end
+    when (gt (sub b a) 8) do return 1 end
+    var key:U64 := 0
+    var j:U64 := a
+    while (lt j b) do
+      let c:U64 := (match (B.At j buf) [Some [v] v] [None [] 0])
+      set key := (add (mul key 128) c)
+      set j := (add j 1)
+    end
+    when (eq key 3775219463781) do return 100 end # module
+    when (eq key 1931749) do return 101 end # use
+    when (eq key 12531) do return 102 end # as
+    when (eq key 1850082) do return 103 end # pub
+    when (eq key 3944331606372) do return 104 end # record
+    when (eq key 522333206378356) do return 105 end # variant
+    when (eq key 26809711092) do return 106 end # const
+    when (eq key 14320) do return 107 end # op
+    when (eq key 3984093688557) do return 108 end # system
+    when (eq key 236763107) do return 109 end # proc
+    when (eq key 26281408355) do return 110 end # async
+    when (eq key 31394116339) do return 111 end # types
+    when (eq key 64624411667116787) do return 112 end # requires
+    when (eq key 13550) do return 113 end # in
+    when (eq key 240742628) do return 114 end # read
+    when (eq key 213464308) do return 115 end # edit
+    when (eq key 13176) do return 116 end # fx
+    when (eq key 1833716) do return 117 end # out
+    when (eq key 12911) do return 118 end # do
+    when (eq key 217742181) do return 119 end # give
+    when (eq key 232356980) do return 120 end # next
+    when (eq key 1782516) do return 121 end # let
+    when (eq key 1945842) do return 122 end # var
+    when (eq key 1897204) do return 123 end # set
+    when (eq key 1882862) do return 124 end # run
+    when (eq key 1915257) do return 125 end # try
+    when (eq key 31106563054) do return 126 end # spawn
+    when (eq key 26289403124) do return 127 end # await
+    when (eq key 251278062) do return 128 end # when
+    when (eq key 213596645) do return 129 end # else
+    when (eq key 32163657317) do return 130 end # while
+    when (eq key 1685490) do return 131 end # for
+    when (eq key 215791597) do return 132 end # from
+    when (eq key 31639549164) do return 133 end # until
+    when (eq key 3944367356270) do return 134 end # return
+    when (eq key 27889761008) do return 135 end # group
+    when (eq key 1668964) do return 136 end # end
+    when (eq key 13542) do return 137 end # if
+    when (eq key 230192613) do return 138 end # make
+    when (eq key 1700596) do return 139 end # get
+    when (eq key 251296360) do return 140 end # with
+    when (eq key 29464801768) do return 141 end # match
+    when (eq key 1913063) do return 142 end # tag
+    when (eq key 244872677) do return 143 end # take
+    when (eq key 31880592101) do return 144 end # value
+    when (eq key 245152485) do return 145 end # true
+    when (eq key 27585624549) do return 146 end # false
+    when (eq key 247182580) do return 147 end # unit
+    when (eq key 95) do return 148 end # _
+    when (eq key 91) do return 91 end # [
+    when (eq key 93) do return 93 end # ]
+    when (eq key 58) do return 58 end # :
+    when (eq key 7485) do return 61 end # :=
+    when (eq key 46) do return 46 end # .
+    when (eq key 60) do return 60 end # <
+    when (eq key 62) do return 62 end # >
+    when (eq key 44) do return 44 end # ,
+    when (eq key 40) do return 40 end # (
+    when (eq key 41) do return 41 end # )
+
+  give 1
+end
+
+op TokenAt
+  in [i:U64] read [ts:List<A.Token>] edit [] fx [] out A.Token
+  give (match (at ts i) [Some [v] v] [None [] (make A.Token [code := 0 startByte := 0 endByte := 0])])
+end
+
+op Peek
+  in [st:State] read [ts:List<A.Token>] edit [] fx [] out I32
+  give (if (eq (get st fault) 0) (get (TokenAt (get st i) ts) code) -1)
+end
+
+proc Need
+  in [want:I32 opening:U64] read [ts:List<A.Token>] edit [st:State] fx [] out Unit
+  do
+    when (eq (get st fault) 0) do
+      when (eq (Peek st ts) want) do
+        set st := (with st [i := (add (get st i) 1)])
+      else
+        set st := (with st [fault := want opening := opening])
+      end
+    end
+  give unit
+end
+
+proc Path
+  in [effect:Bool] read [ts:List<A.Token>] edit [st:State] fx [] out Unit
+  do
+    run ok1:Unit := (Need [1 (get st i)] [ts] [st])
+    while (eq (Peek st ts) 46) do
+      run ok2:Unit := (Need [46 (get st i)] [ts] [st])
+      let part:I32 := (Peek st ts)
+      when (and effect (or (eq part 114) (eq part 126))) do
+        run ok3:Unit := (Need [part (get st i)] [ts] [st])
+      else
+        run ok4:Unit := (Need [1 (get st i)] [ts] [st])
+      end
+    end
+  give unit
+end
+
+op Finish
+  in [xs:List<A.Node> kind:I32 base:U64 first:U64 st:State] read [] edit [] fx [] out List<A.Node>
+  give (append (take xs) (make A.Node [kind := kind base := base first := first limit := (get st i)]))
+end
+
+proc TypeNode
+  in [arena:List<A.Node> depth:I32] read [ts:List<A.Token>] edit [st:State] fx [] out List<A.Node>
+  do
+    var xs:List<A.Node> := (take arena)
+    let first:U64 := (get st i)
+    let base:U64 := (length xs)
+    when (gt depth 16) do
+      run ok5:Unit := (Need [900 (get st i)] [ts] [st])
+      return (take xs)
+    end
+    run ok6:Unit := (Path [false] [ts] [st])
+    when (eq (Peek st ts) 60) do
+      let angle:U64 := (get st i)
+      run ok7:Unit := (Need [60 (get st i)] [ts] [st])
+      run part8:List<A.Node> := (TypeNode [(take xs) (add depth 1)] [ts] [st])
+      set xs := (take part8)
+      while (eq (Peek st ts) 44) do
+        run ok9:Unit := (Need [44 (get st i)] [ts] [st])
+        run part10:List<A.Node> := (TypeNode [(take xs) (add depth 1)] [ts] [st])
+        set xs := (take part10)
+      end
+      run ok11:Unit := (Need [62 angle] [ts] [st])
+    end
+  give (Finish (take xs) 203 base first st)
+end
+
+proc Field
+  in [arena:List<A.Node>] read [ts:List<A.Token>] edit [st:State] fx [] out List<A.Node>
+  do
+    var xs:List<A.Node> := (take arena)
+    let first:U64 := (get st i)
+    let base:U64 := (length xs)
+    run ok12:Unit := (Need [1 (get st i)] [ts] [st])
+    run ok13:Unit := (Need [58 (get st i)] [ts] [st])
+    run part14:List<A.Node> := (TypeNode [(take xs) 1] [ts] [st])
+    set xs := (take part14)
+  give (Finish (take xs) 204 base first st)
+end
+
+
+# Expressions use the head keyword, 210 for a leaf and 211 for invocation.
+op Atom
+  in [k:I32] read [] edit [] fx [] out Bool
+  give (or (and (gt k 0) (le k 5)) (and (ge k 145) (le k 147)))
+end
+
+op More
+  in [k:I32 close:I32] read [] edit [] fx [] out Bool
+  give (and (gt k 0) (ne k close))
+end
+
+proc Expr
+  in [arena:List<A.Node> depth:I32] read [ts:List<A.Token>] edit [st:State] fx [] out List<A.Node>
+  do
+    var xs:List<A.Node> := (take arena)
+    let first:U64 := (get st i)
+    let base:U64 := (length xs)
+    when (or (gt depth 96) (gt (add depth (get st nesting)) 100)) do
+      run ok15:Unit := (Need [900 (get st i)] [ts] [st])
+      return (take xs)
+    end
+    let token:I32 := (Peek st ts)
+    when (Atom token) do
+      run ok16:Unit := (Need [token (get st i)] [ts] [st])
+      return (Finish (take xs) 210 base first st)
+    end
+    when (ne (Peek st ts) 40) do
+      run ok17:Unit := (Need [901 (get st i)] [ts] [st])
+      return (take xs)
+    end
+    run ok18:Unit := (Need [40 (get st i)] [ts] [st])
+    let head:I32 := (Peek st ts)
+    let kind:I32 := (if (eq head 1) 211 head)
+    let child:I32 := (add depth 1)
+    when (eq head 1) do
+      run ok19:Unit := (Path [false] [ts] [st])
+      when (eq (Peek st ts) 60) do
+        let angle:U64 := (get st i)
+        run ok20:Unit := (Need [60 (get st i)] [ts] [st])
+        run part21:List<A.Node> := (TypeNode [(take xs) 1] [ts] [st])
+        set xs := (take part21)
+        while (eq (Peek st ts) 44) do
+          run ok22:Unit := (Need [44 (get st i)] [ts] [st])
+          run part23:List<A.Node> := (TypeNode [(take xs) 1] [ts] [st])
+          set xs := (take part23)
+        end
+        run ok24:Unit := (Need [62 angle] [ts] [st])
+      end
+    else
+      when (and (ge head 137) (le head 144)) do
+        run ok25:Unit := (Need [head (get st i)] [ts] [st])
+      else
+        run ok26:Unit := (Need [1 (get st i)] [ts] [st])
+      end
+    end
+    when (or (eq head 142) (eq head 138)) do
+      run part27:List<A.Node> := (TypeNode [(take xs) 1] [ts] [st])
+      set xs := (take part27)
+    end
+    when (eq head 142) do
+      run ok28:Unit := (Need [1 (get st i)] [ts] [st])
+    end
+    when (or (eq head 1) (eq head 142)) do
+      while (or (Atom (Peek st ts)) (eq (Peek st ts) 40)) do
+        run part29:List<A.Node> := (Expr [(take xs) child] [ts] [st])
+        set xs := (take part29)
+      end
+    end
+    when (eq head 137) do
+      run part30:List<A.Node> := (Expr [(take xs) child] [ts] [st])
+      set xs := (take part30)
+      run part31:List<A.Node> := (Expr [(take xs) child] [ts] [st])
+      set xs := (take part31)
+      run part32:List<A.Node> := (Expr [(take xs) child] [ts] [st])
+      set xs := (take part32)
+    end
+    when (eq head 143) do
+      let item:U64 := (get st i)
+      run ok33:Unit := (Need [1 (get st i)] [ts] [st])
+      set xs := (Finish (take xs) 210 base item st)
+    end
+    when (eq head 144) do
+      run ok34:Unit := (Path [false] [ts] [st])
+    end
+    when (eq head 139) do
+      run part35:List<A.Node> := (Expr [(take xs) child] [ts] [st])
+      set xs := (take part35)
+      run ok36:Unit := (Need [1 (get st i)] [ts] [st])
+    end
+    when (or (eq head 138) (eq head 140)) do
+      when (eq head 140) do
+        run part37:List<A.Node> := (Expr [(take xs) child] [ts] [st])
+        set xs := (take part37)
+      end
+      let bracket:U64 := (get st i)
+      run ok38:Unit := (Need [91 (get st i)] [ts] [st])
+      when (and (eq head 140) (eq (Peek st ts) 93)) do
+        run ok39:Unit := (Need [1 (get st i)] [ts] [st])
+      end
+      while (eq (Peek st ts) 1) do
+        let mark:U64 := (get st i)
+        let before:U64 := (length xs)
+        run ok40:Unit := (Need [1 (get st i)] [ts] [st])
+        run ok41:Unit := (Need [61 (get st i)] [ts] [st])
+        run part42:List<A.Node> := (Expr [(take xs) child] [ts] [st])
+        set xs := (take part42)
+        set xs := (Finish (take xs) 206 before mark st)
+      end
+      run ok43:Unit := (Need [93 bracket] [ts] [st])
+    end
+    when (eq head 141) do
+      run part44:List<A.Node> := (Expr [(take xs) child] [ts] [st])
+      set xs := (take part44)
+      when (ne (Peek st ts) 91) do
+        run ok45:Unit := (Need [91 (get st i)] [ts] [st])
+      end
+      while (eq (Peek st ts) 91) do
+        let branch:U64 := (get st i)
+        let offset:U64 := (length xs)
+        run ok46:Unit := (Need [91 (get st i)] [ts] [st])
+        run ok47:Unit := (Need [1 (get st i)] [ts] [st])
+        let fields:U64 := (get st i)
+        run ok48:Unit := (Need [91 (get st i)] [ts] [st])
+        while (or (eq (Peek st ts) 1) (eq (Peek st ts) 148)) do
+          let label:I32 := (Peek st ts)
+          run ok49:Unit := (Need [label (get st i)] [ts] [st])
+        end
+        run ok50:Unit := (Need [93 fields] [ts] [st])
+        run part51:List<A.Node> := (Expr [(take xs) child] [ts] [st])
+        set xs := (take part51)
+        run ok52:Unit := (Need [93 branch] [ts] [st])
+        set xs := (Finish (take xs) 205 offset branch st)
+      end
+    end
+    run ok53:Unit := (Need [41 first] [ts] [st])
+  give (Finish (take xs) kind base first st)
+end
+
+proc Call
+  in [arena:List<A.Node>] read [ts:List<A.Token>] edit [st:State] fx [] out List<A.Node>
+  do
+    var xs:List<A.Node> := (take arena)
+    let first:U64 := (get st i)
+    let base:U64 := (length xs)
+    run ok54:Unit := (Need [40 (get st i)] [ts] [st])
+    run ok55:Unit := (Path [false] [ts] [st])
+    when (eq (Peek st ts) 60) do
+      let angle:U64 := (get st i)
+      run ok56:Unit := (Need [60 (get st i)] [ts] [st])
+      run part57:List<A.Node> := (TypeNode [(take xs) 1] [ts] [st])
+      set xs := (take part57)
+      while (eq (Peek st ts) 44) do
+        run ok58:Unit := (Need [44 (get st i)] [ts] [st])
+        run part59:List<A.Node> := (TypeNode [(take xs) 1] [ts] [st])
+        set xs := (take part59)
+      end
+      run ok60:Unit := (Need [62 angle] [ts] [st])
+    end
+    for j from 0 until 3 do
+      let bracket:U64 := (get st i)
+      run ok61:Unit := (Need [91 (get st i)] [ts] [st])
+      while (or (Atom (Peek st ts)) (eq (Peek st ts) 40)) do
+        when (and (gt j 0) (ne (Peek st ts) 1)) do
+          run ok62:Unit := (Need [1 (get st i)] [ts] [st])
+        end
+        run part63:List<A.Node> := (Expr [(take xs) 1] [ts] [st])
+        set xs := (take part63)
+      end
+      run ok64:Unit := (Need [93 bracket] [ts] [st])
+    end
+    run ok65:Unit := (Need [41 first] [ts] [st])
+  give (Finish (take xs) 207 base first st)
+end
+
+proc Statement
+  in [arena:List<A.Node> depth:I32] read [ts:List<A.Token>] edit [st:State] fx [] out List<A.Node>
+  do
+    var xs:List<A.Node> := (take arena)
+    let first:U64 := (get st i)
+    let base:U64 := (length xs)
+    let saved:I32 := (get st nesting)
+    set st := (with st [nesting := depth])
+    let kind:I32 := (Peek st ts)
+    when (gt depth 96) do
+      run ok66:Unit := (Need [900 (get st i)] [ts] [st])
+      return (take xs)
+    end
+    when (or (and (ge kind 121) (le kind 128)) (or (eq kind 130) (eq kind 131))) do
+      run ok67:Unit := (Need [kind (get st i)] [ts] [st])
+    else
+      when (or (eq kind 134) (eq kind 135)) do
+        run ok68:Unit := (Need [kind (get st i)] [ts] [st])
+      else
+        run ok69:Unit := (Need [903 (get st i)] [ts] [st])
+        return (take xs)
+      end
+    end
+    when (le kind 127) do
+      when (eq kind 123) do
+        run ok70:Unit := (Need [1 (get st i)] [ts] [st])
+      else
+        run part71:List<A.Node> := (Field [(take xs)] [ts] [st])
+        set xs := (take part71)
+      end
+      run ok72:Unit := (Need [61 (get st i)] [ts] [st])
+      when (eq kind 127) do
+        run ok73:Unit := (Need [1 (get st i)] [ts] [st])
+      else
+        when (ge kind 124) do
+          run part74:List<A.Node> := (Call [(take xs)] [ts] [st])
+          set xs := (take part74)
+        else
+          run part75:List<A.Node> := (Expr [(take xs) 1] [ts] [st])
+          set xs := (take part75)
+        end
+      end
+    else
+      when (eq kind 134) do
+        run part76:List<A.Node> := (Expr [(take xs) 1] [ts] [st])
+        set xs := (take part76)
+      else
+        when (eq kind 131) do
+          run ok77:Unit := (Need [1 (get st i)] [ts] [st])
+          run ok78:Unit := (Need [132 (get st i)] [ts] [st])
+          run part79:List<A.Node> := (Expr [(take xs) 1] [ts] [st])
+          set xs := (take part79)
+          run ok80:Unit := (Need [133 (get st i)] [ts] [st])
+        end
+        when (ne kind 135) do
+          run part81:List<A.Node> := (Expr [(take xs) 1] [ts] [st])
+          set xs := (take part81)
+        end
+        run ok82:Unit := (Need [118 (get st i)] [ts] [st])
+        while (and (More (Peek st ts) 136) (and (ne (Peek st ts) 129) (ne (Peek st ts) 119))) do
+          run part83:List<A.Node> := (Statement [(take xs) (add depth 1)] [ts] [st])
+          set xs := (take part83)
+        end
+        when (and (eq kind 128) (eq (Peek st ts) 129)) do
+          run ok84:Unit := (Need [129 (get st i)] [ts] [st])
+          while (and (More (Peek st ts) 136) (ne (Peek st ts) 119)) do
+            run part85:List<A.Node> := (Statement [(take xs) (add depth 1)] [ts] [st])
+            set xs := (take part85)
+          end
+        end
+        run ok86:Unit := (Need [136 first] [ts] [st])
+      end
+    end
+    set st := (with st [nesting := saved])
+  give (Finish (take xs) kind base first st)
+end
+
+proc Fields
+  in [arena:List<A.Node>] read [ts:List<A.Token>] edit [st:State] fx [] out List<A.Node>
+  do
+    var xs:List<A.Node> := (take arena)
+    let first:U64 := (get st i)
+    let base:U64 := (length xs)
+    run ok87:Unit := (Need [91 (get st i)] [ts] [st])
+    while (eq (Peek st ts) 1) do
+      run part88:List<A.Node> := (Field [(take xs)] [ts] [st])
+      set xs := (take part88)
+    end
+    run ok89:Unit := (Need [93 first] [ts] [st])
+  give (Finish (take xs) 208 base first st)
+end
+
+proc Params
+  in [arena:List<A.Node>] read [ts:List<A.Token>] edit [st:State] fx [] out List<A.Node>
+  do
+    var xs:List<A.Node> := (take arena)
+    let first:U64 := (get st i)
+    let base:U64 := (length xs)
+    run ok90:Unit := (Need [111 (get st i)] [ts] [st])
+    let bracket:U64 := (get st i)
+    run ok91:Unit := (Need [91 (get st i)] [ts] [st])
+    when (ne (Peek st ts) 1) do
+      run ok92:Unit := (Need [1 (get st i)] [ts] [st])
+    end
+    while (eq (Peek st ts) 1) do
+      run ok93:Unit := (Need [1 (get st i)] [ts] [st])
+      when (eq (Peek st ts) 112) do
+        run ok94:Unit := (Need [112 (get st i)] [ts] [st])
+        let constraints:U64 := (get st i)
+        run ok95:Unit := (Need [91 (get st i)] [ts] [st])
+        run ok96:Unit := (Path [false] [ts] [st])
+        while (eq (Peek st ts) 1) do
+          run ok97:Unit := (Path [false] [ts] [st])
+        end
+        run ok98:Unit := (Need [93 constraints] [ts] [st])
+      end
+    end
+    run ok99:Unit := (Need [93 bracket] [ts] [st])
+  give (Finish (take xs) 209 base first st)
+end
+
+proc Declaration
+  in [arena:List<A.Node>] read [ts:List<A.Token>] edit [st:State] fx [] out List<A.Node>
+  do
+    var xs:List<A.Node> := (take arena)
+    let first:U64 := (get st i)
+    let base:U64 := (length xs)
+    when (eq (Peek st ts) 103) do
+      run ok100:Unit := (Need [103 (get st i)] [ts] [st])
+    end
+    when (eq (Peek st ts) 110) do
+      run ok101:Unit := (Need [110 (get st i)] [ts] [st])
+      when (ne (Peek st ts) 109) do
+        run ok102:Unit := (Need [109 (get st i)] [ts] [st])
+      end
+    end
+    let kind:I32 := (Peek st ts)
+    when (or (lt kind 104) (gt kind 109)) do
+      run ok103:Unit := (Need [902 (get st i)] [ts] [st])
+      return (take xs)
+    end
+    run ok104:Unit := (Need [kind (get st i)] [ts] [st])
+    let origin:U64 := (get st i)
+    run ok105:Unit := (Need [1 (get st i)] [ts] [st])
+    when (and (eq (Peek st ts) 111) (and (ne kind 106) (ne kind 108))) do
+      run part106:List<A.Node> := (Params [(take xs)] [ts] [st])
+      set xs := (take part106)
+    end
+    when (eq kind 104) do
+      run part107:List<A.Node> := (Fields [(take xs)] [ts] [st])
+      set xs := (take part107)
+    end
+    when (eq kind 105) do
+      let arms:U64 := (get st i)
+      run ok108:Unit := (Need [91 (get st i)] [ts] [st])
+      when (eq (Peek st ts) 93) do
+        run ok109:Unit := (Need [93 (get st i)] [ts] [st])
+        run ok110:Unit := (Need [904 (get st i)] [ts] [st])
+      end
+      while (eq (Peek st ts) 1) do
+        let arm:U64 := (get st i)
+        let offset:U64 := (length xs)
+        run ok111:Unit := (Need [1 (get st i)] [ts] [st])
+        run part112:List<A.Node> := (Fields [(take xs)] [ts] [st])
+        set xs := (take part112)
+        set xs := (Finish (take xs) 212 offset arm st)
+      end
+      run ok113:Unit := (Need [93 arms] [ts] [st])
+    end
+    when (eq kind 106) do
+      run ok114:Unit := (Need [58 (get st i)] [ts] [st])
+      run part115:List<A.Node> := (TypeNode [(take xs) 1] [ts] [st])
+      set xs := (take part115)
+      run ok116:Unit := (Need [61 (get st i)] [ts] [st])
+      run part117:List<A.Node> := (Expr [(take xs) 1] [ts] [st])
+      set xs := (take part117)
+    end
+    when (ge kind 107) do
+      run ok118:Unit := (Need [113 (get st i)] [ts] [st])
+      run part119:List<A.Node> := (Fields [(take xs)] [ts] [st])
+      set xs := (take part119)
+      run ok120:Unit := (Need [114 (get st i)] [ts] [st])
+      run part121:List<A.Node> := (Fields [(take xs)] [ts] [st])
+      set xs := (take part121)
+      run ok122:Unit := (Need [115 (get st i)] [ts] [st])
+      run part123:List<A.Node> := (Fields [(take xs)] [ts] [st])
+      set xs := (take part123)
+      run ok124:Unit := (Need [116 (get st i)] [ts] [st])
+      let effects:U64 := (get st i)
+      run ok125:Unit := (Need [91 (get st i)] [ts] [st])
+      while (eq (Peek st ts) 1) do
+        run ok126:Unit := (Path [true] [ts] [st])
+      end
+      run ok127:Unit := (Need [93 effects] [ts] [st])
+      when (ne kind 108) do
+        run ok128:Unit := (Need [117 (get st i)] [ts] [st])
+        run part129:List<A.Node> := (TypeNode [(take xs) 1] [ts] [st])
+        set xs := (take part129)
+      end
+      when (eq kind 109) do
+        run ok130:Unit := (Need [118 (get st i)] [ts] [st])
+        while (and (More (Peek st ts) 119) (ne (Peek st ts) 136)) do
+          run part131:List<A.Node> := (Statement [(take xs) 1] [ts] [st])
+          set xs := (take part131)
+        end
+      else
+        while (eq (Peek st ts) 121) do
+          run part132:List<A.Node> := (Statement [(take xs) 1] [ts] [st])
+          set xs := (take part132)
+        end
+      end
+      when (eq kind 108) do
+        run ok133:Unit := (Need [120 (get st i)] [ts] [st])
+        let updates:U64 := (get st i)
+        run ok134:Unit := (Need [91 (get st i)] [ts] [st])
+        when (eq (Peek st ts) 93) do
+          run ok135:Unit := (Need [1 (get st i)] [ts] [st])
+        end
+        while (eq (Peek st ts) 1) do
+          let mark:U64 := (get st i)
+          let before:U64 := (length xs)
+          run ok136:Unit := (Need [1 (get st i)] [ts] [st])
+          run ok137:Unit := (Need [61 (get st i)] [ts] [st])
+          run part138:List<A.Node> := (Expr [(take xs) 1] [ts] [st])
+          set xs := (take part138)
+          set xs := (Finish (take xs) 206 before mark st)
+        end
+        run ok139:Unit := (Need [93 updates] [ts] [st])
+      else
+        run ok140:Unit := (Need [119 (get st i)] [ts] [st])
+        run part141:List<A.Node> := (Expr [(take xs) 1] [ts] [st])
+        set xs := (take part141)
+      end
+    end
+    run ok142:Unit := (Need [136 origin] [ts] [st])
+  give (Finish (take xs) kind base first st)
+end
+
+proc File
+  in [arena:List<A.Node>] read [ts:List<A.Token>] edit [st:State] fx [] out List<A.Node>
+  do
+    var xs:List<A.Node> := (take arena)
+    let first:U64 := (get st i)
+    let base:U64 := (length xs)
+    run ok143:Unit := (Need [100 (get st i)] [ts] [st])
+    run ok144:Unit := (Path [false] [ts] [st])
+    set xs := (Finish (take xs) 201 base first st)
+    while (eq (Peek st ts) 101) do
+      let mark:U64 := (get st i)
+      let offset:U64 := (length xs)
+      run ok145:Unit := (Need [101 (get st i)] [ts] [st])
+      run ok146:Unit := (Path [false] [ts] [st])
+      run ok147:Unit := (Need [102 (get st i)] [ts] [st])
+      run ok148:Unit := (Need [1 (get st i)] [ts] [st])
+      set xs := (Finish (take xs) 202 offset mark st)
+    end
+    run part149:List<A.Node> := (Declaration [(take xs)] [ts] [st])
+    set xs := (take part149)
+    while (More (Peek st ts) 100) do
+      run part150:List<A.Node> := (Declaration [(take xs)] [ts] [st])
+      set xs := (take part150)
+    end
+  give (Finish (take xs) 200 base first st)
+end
+
+
+op Expected
+  in [k:I32] read [] edit [] fx [] out Text
+  give (if (eq k 100) "module"
+    (if (eq k 102) "as"
+    (if (eq k 109) "proc"
+    (if (eq k 113) "in"
+    (if (eq k 114) "read"
+    (if (eq k 115) "edit"
+    (if (eq k 116) "fx"
+    (if (eq k 117) "out"
+    (if (eq k 118) "do"
+    (if (eq k 119) "give"
+    (if (eq k 120) "next"
+    (if (eq k 132) "from"
+    (if (eq k 133) "until"
+    (if (eq k 136) "end"
+    (if (eq k 91) "["
+    (if (eq k 93) "]"
+    (if (eq k 58) ":"
+    (if (eq k 61) ":="
+    (if (eq k 60) "<"
+    (if (eq k 62) ">"
+    (if (eq k 40) "("
+    (if (eq k 41) ")"
+    (if (eq k 1) "identifier"
+    (if (eq k 901) "expression"
+    (if (eq k 902) "declaration"
+    (if (eq k 903) "statement"
+    (if (eq k 900) "depth"
+    (if (eq k 904) "variant arm"
+    "syntax"))))))))))))))))))))))))))))
+end
+
+pub proc Tokens
+  in [strict:Bool bundle:Bool] read [buf:Bytes] edit [fault:L.Span] fx [] out List<A.Token>
+  do
+    var cursor:L.Cursor := (L.Begin buf)
+    var ts:List<A.Token> := (list<A.Token>)
+    var done:Bool := false
+    var local:U64 := 0
+    var separators:U64 := 0
+    while (not done) do
+      run s:L.Span := (L.Next [strict (if bundle 0 (length ts))] [buf] [cursor])
+      when (lt (get s kind) 0) do
+        set fault := s
+        return (take ts)
+      end
+      run k:I32 := (Classify [s] [buf] [])
+      # The C module loader counts one intermediate EOF per dependency.
+      when (and bundle (eq k 100)) do
+        when (gt local 0) do set separators := (add separators 1) end
+        set local := 0
+      end
+      when (and (ne k 0) (or (ge local 32768) (ge (add (length ts) separators) 49152))) do
+        set fault := (with s [kind := -10])
+        return (take ts)
+      end
+      set local := (add local 1)
+      set ts := (append (take ts) (make A.Token [code := k startByte := (get s startByte) endByte := (get s endByte)]))
+      set done := (eq k 0)
+    end
+  give (take ts)
+end
+
+pub proc Forest
+  in [bundle:Bool] read [ts:List<A.Token>] edit [st:State] fx [] out List<A.Node>
+  do
+    run root:List<A.Node> := (File [(list<A.Node>)] [ts] [st])
+    var nodes:List<A.Node> := (take root)
+    while (eq (Peek st ts) 100) do
+      when bundle do
+        run more:List<A.Node> := (File [(take nodes)] [ts] [st])
+        set nodes := (take more)
+      else
+        run reject:Unit := (Need [902 (get st i)] [ts] [st])
+      end
+    end
+  give (take nodes)
+end
+
+pub proc Analyze
+  in [strict:Bool bundle:Bool] read [buf:Bytes] edit [] fx [] out A.Outcome
+  do
+    var s:L.Span := (make L.Span [kind := 0 startByte := 0 endByte := 0 line := 1 column := 1])
+    run ts:List<A.Token> := (Tokens [strict bundle] [buf] [s])
+    when (lt (get s kind) 0) do
+        return (tag A.Outcome Failed (make A.Diagnostic [code := (if (eq (get s kind) -10) "SL-V001" "SL-L001") startByte := (get s startByte)
+          endByte := (get s endByte) expected := "token" openStart := 0 openEnd := 0]))
+      end
+    var st:State := (make State [i := 0 fault := 0 opening := 0 nesting := 0])
+    run nodes:List<A.Node> := (Forest [bundle] [ts] [st])
+    when (ne (get st fault) 0) do
+      let bad:A.Token := (TokenAt (get st i) ts)
+      let origin:A.Token := (TokenAt (get st opening) ts)
+      return (tag A.Outcome Failed (make A.Diagnostic [code := (if (eq (get st fault) 900) "SL-V001" "SL-P001")
+        startByte := (get bad startByte) endByte := (get bad endByte) expected := (Expected (get st fault))
+        openStart := (get origin startByte) openEnd := (get origin endByte)]))
+    end
+    var links:List<A.Link> := (list<A.Link>)
+    when bundle do
+      var err:G.Issue := (make G.Issue [number := 0 site := 0])
+      run resolved:List<A.Link> := (G.Bind [] [nodes ts buf] [err])
+      when (ne (get err number) 0) do
+        let site:A.Token := (TokenAt (get err site) ts)
+        return (tag A.Outcome Failed (make A.Diagnostic [code := (G.Code (get err number))
+          startByte := (get site startByte) endByte := (get site endByte) expected := "import"
+          openStart := 0 openEnd := 0]))
+      end
+      set links := (take resolved)
+    end
+  give (tag A.Outcome Parsed (make A.Tree [tokens := (take ts) nodes := (take nodes) links := (take links)]))
+end
+
+pub proc Parse
+  in [strict:Bool] read [buf:Bytes] edit [] fx [] out A.Outcome
+  do
+    run result:A.Outcome := (Analyze [strict false] [buf] [])
+  give (take result)
+end
+
+pub op TokenCode
+  in [i:U64] read [ts:List<A.Token>] edit [] fx [] out I32
+  give (get (TokenAt i ts) code)
+end
