@@ -1,4 +1,19 @@
-# Sunless · M8.5 lezárva · MIDI és háttérzene · 2026-12-21
+# Sunless · M8.6 lezárva · General MIDI hangszerek és dobok · 2026-12-21
+
+A [MIDI-szintetizátor](docs/engine_2d.md) 128 dallamhangszert és a 10. csatorna 47 ütőhangját támogatja. A [hangszíntáblázat](runtime/gm_bank.h) saját szintézisparamétereket tartalmaz. Külső hangbank nem szükséges. Egy MIDI-fájlban egyszerre 24 hang szólhat. A nyolc effektushely és a külön zenecsatorna változatlanul elérhető.
+
+A programváltás csatornánként csak a következő leütésekre hat. A dobokat a 35–81 közötti hangszámok indítják. A lecsengés a billentyű felengedése után is folytatódik, a zárt lábcin elnémítja a nyitottat. A hangszínek szintetikus közelítések. A pitch bend, a SysEx és a további bankok kezelése még hiányzik.
+
+Az [AudioDemo](examples/engine2d/AudioDemo.sun) az Orbit négysávos változatát ismétli. A vibrafont elektromos zongora váltja, basszusgitár és dobok kísérik. A bal és jobb nyíl a zenét, a le és fel nyíl az effekteket szabályozza. Az Esc kilép.
+
+~~~powershell
+mingw32-make windows
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
+~~~
+
+A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/50913959885) során mind a 175 hang külön MIDI-fájlból dekódolva mérhető és egymástól eltérő PCM-jelet adott. A teszt ellenőrizte a programok csatornánkénti függetlenségét, a dobok lecsengését, az egymást elnémító lábcineket és a CC120 némítást. Sikeres volt az ismétlés, a két hangerő, az AudioDemo futtatása és bezárása, a hat gazdaadapterteszt, a 37 modul 61 futtatása és az önfordítási fixpont. A fizikai hangkimenet kézi Windows 11-próbája még hátravan.
+
+## Sunless · M8.5 lezárva · MIDI és háttérzene · 2026-12-21
 
 A [hangmotor](docs/engine_2d.md) a nyolc hangeffekt mellett külön zenecsatornán ismétel MIDI-, WAV- vagy Ogg Vorbis-mintát. A `std.console.audio.Loop` az elejétől indítja a zenét, a `StopMusic` az effektek megszakítása nélkül állítja le. A `MusicVolume` és az `SfxVolume` egymástól függetlenül állítható 0–100 százalék között, lejátszás közben is.
 

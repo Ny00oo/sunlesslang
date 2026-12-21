@@ -310,6 +310,54 @@ void win_audio_close(void){
 #ifdef SUNLESS_ENGINE_TEST
 // Before starting the device, compare actual decoded samples against the
 // sum of isolated renders. No sound card or wall-clock timing is required.
+static bool test_gm(void){
+    // Exercise the file parser and synthesis together, including key-up.
+    unsigned char smf[]={'M','T','h','d',0,0,0,6,0,0,0,1,0,96,
+        'M','T','r','k',0,0,0,15,0,0xc0,0,0,0x90,60,104,24,0x80,60,0,72,255,47,0};
+    static int16_t pcm[128+47][4096];
+    for(int id=0;id<175;id++){
+        if(id<128) smf[24]=(unsigned char)id;
+        else{
+            smf[23]=0xc9;smf[26]=0x99;smf[30]=0x89;
+            smf[27]=smf[31]=(unsigned char)(35+id-128);
+        }
+        if(!win_load(3,smf,sizeof smf)||clips[3].frames!=11025) return false;
+        memcpy(pcm[id],clips[3].pcm,sizeof pcm[id]);
+        int peak=0;
+        for(int i=0;i<4096;i++) if(abs(pcm[id][i])>peak) peak=abs(pcm[id][i]);
+        if(peak<100) return false;
+        for(int j=0;j<id;j++) if(!memcmp(pcm[j],pcm[id],sizeof pcm[id])) return false;
+    }
+    // A program change on channel 10 must not change its triangle.
+    smf[24]=0;
+    if(!win_load(3,smf,sizeof smf)||memcmp(pcm[174],clips[3].pcm,sizeof pcm[174])) return false;
+    if(!win_stop(3,true)) return false;
+
+    Synth s={0};
+    init_synth(&s);
+    midi_message(&s,0xc1,40,0);
+    midi_message(&s,0x91,60,96);
+    midi_message(&s,0xc1,73,0);
+    midi_message(&s,0x91,64,96);
+    midi_message(&s,0x90,47,96);
+    if(s.notes[0].patch!=programs+40||s.notes[1].patch!=programs+73||
+       s.notes[2].patch!=programs) return false;
+    midi_message(&s,0x99,34,90);
+    midi_message(&s,0x99,82,90);
+    if(s.notes[3].velocity) return false;
+    midi_message(&s,0x99,46,99);
+    midi_message(&s,0x89,46,0);
+    midi_message(&s,0x99,36,110);
+    synthesize(&s,pcm[0],0,1024);
+    if(!s.notes[3].velocity||s.notes[3].release) return false;
+    midi_message(&s,0x99,42,99);
+    if(s.notes[3].key!=42||s.notes[4].key!=36) return false;
+    synthesize(&s,pcm[0],0,2048);
+    if(s.notes[3].velocity||!s.notes[4].velocity) return false;
+    midi_message(&s,0xb9,120,0);
+    return !s.notes[4].velocity&&s.notes[0].velocity;
+}
+
 static bool test_music(void){
     // 4 beats at 500 ms followed by 4 at 400 ms, sampled at 22050 Hz.
     if(clips[2].frames!=79380||clips[2].rate!=22050||!loop_slot(2)) return false;
@@ -352,7 +400,7 @@ static bool test_music(void){
 }
 
 bool win_audio_test(void){
-    if(thread||!test_music()||clips[0].rate!=16000||clips[0].channels!=1||clips[0].frames!=5760||
+    if(thread||!test_gm()||!test_music()||clips[0].rate!=16000||clips[0].channels!=1||clips[0].frames!=5760||
        clips[1].rate!=22050||clips[1].channels!=2||clips[1].frames!=11025) return false;
     int16_t wav[BLOCK*2],ogg[BLOCK*2],both[BLOCK*2];
     Voice a={.used=1,.slot=0,.volume=100},b={.used=1,.slot=1,.volume=65};

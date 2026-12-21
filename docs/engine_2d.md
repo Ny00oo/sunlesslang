@@ -1,4 +1,4 @@
-# Sunless Engine 2D · M8.5
+# Sunless Engine 2D · M8.6
 
 A Windows x64 csomag gyökeréből indítható. A hosszabb interaktív futáshoz a példa megemeli a VM utasításkeretét.
 
@@ -80,9 +80,37 @@ run playing:Bool := (A.Loop [2] [] [])
 
 Az `A.Load` a fájl fejlécéből ismeri fel a Standard MIDI File 0 és 1 formátumot. Legfeljebb 32 sávot és összesen 65 536 eseményt kezel. A fájl PPQN időosztást használhat, a tempóváltások és a futó státusz támogatottak. A 2-es formátum és a SMPTE időosztás nem támogatott.
 
-A beépített szintetizátor 16 hangot kezel egyszerre. A hangmagasság, a leütési erősség, a csatornahangerő, a kitartópedál és három egyszerű hangszín támogatott. A programváltás hangszíncsoportot választ. A teljes General MIDI hangszerkészlet, a külön dobsávhangzás és a hangmagasság-hajlítás nem része ennek a változatnak. A SysEx-adatokat a motor átugorja.
-
 A betöltéskor előállított 22 050 Hz-es, 16 bites monó PCM-re is érvényes a 8 MiB-os korlát, így egy MIDI-minta legfeljebb körülbelül 190 másodperc lehet. A zene az utolsó sáv végéig tart, a záró szünet is beleszámít az ismétlésbe.
+
+### General MIDI hangszerek és dobok · M8.6
+
+Az `A.Load` a MIDI-fájlból olvassa ki a hangszer- és dobválasztást. A `Loop` és a `Play` hívásai változatlanok. A beépített szintetizátor egy MIDI-fájlon belül 24 hangot kezel egyszerre. A 128 dallamhangszert és a 47 ütőhangot saját hullámformákból, felhangokból és zajból állítja elő. Nincs szükség SoundFontra vagy külső MIDI-eszközre.
+
+A [GM1 kiosztás](https://www.midi.com.au/gm-1-soundset/) táblázatában a dallamhangszerek 1–128 között szerepelnek. A fájlban a **Program Change** adatbájtja 0–127. Az 1–9. és 11–16. csatornához külön program tartozik, kezdetben 0 (zongora). A programváltás a következő leütésektől érvényes. A már szóló hang megőrzi a korábbi hangszínt.
+
+| Programbájt | Hangszercsalád | Programbájt | Hangszercsalád |
+|---|---|---|---|
+| 0–7 | Zongorák | 64–71 | Nádnyelves fúvósok |
+| 8–15 | Hangolt ütősök | 72–79 | Fuvolák, sípok |
+| 16–23 | Orgonák, harmonikák | 80–87 | Szintetizátor szólóhangok |
+| 24–31 | Gitárok | 88–95 | Szintetizátor háttérhangok |
+| 32–39 | Basszusok | 96–103 | Szintetizátoreffektek |
+| 40–47 | Vonósok, hárfa, üstdob | 104–111 | Népzenei hangszerek |
+| 48–55 | Együttesek, kórus | 112–119 | Ütőhangszerek |
+| 56–63 | Rézfúvósok | 120–127 | Hanghatások |
+
+A **10. csatornán** a hangszám választja ki a dobot (35–81). A sáv sorszáma tetszőleges. A programváltást és a tartományon kívüli dobhangokat a motor figyelmen kívül hagyja. A Note Off és a kitartópedál nem rövidíti meg a dob lecsengését. A lábcinek, a magas kongák, a sípok, a guirók, a cuicák és a triangulumok csoporton belül elnémítják egymást.
+
+| MIDI-üzenet hexadecimálisan | Eredmény |
+|---|---|
+| `C0 0B` | Vibrafon az 1. csatornán |
+| `C0 04` | Elektromos zongora az 1. csatornán |
+| `C1 21` | Ujjal pengetett basszusgitár a 2. csatornán |
+| `99 24 6A` | Lábdob (36) |
+| `99 26 52` | Pergő (38) |
+| `99 2E 42`, majd `99 2A 42` | Nyitott lábcin (46), majd zárt lábcin (42) |
+
+Az [Orbit](../examples/engine2d/audio/orbit.mid) első sávja a tempót, a második a dallamot, a harmadik a basszust, a negyedik a dobokat tartalmazza. A `MusicVolume` a teljes ismétlődő zenét, a dobokat is szabályozza. A motor kezeli a leütési erősséget, a csatornahangerőt (CC7), a kitartópedált (CC64), az azonnali némítást (CC120) és a dallamhangok felengedését (CC123). A hangszínek szintetikus közelítések. A pitch bend, a SysEx és a további hangszínbankok jelenleg nem támogatottak.
 
 ## Egér és hang · std.console.media
 
