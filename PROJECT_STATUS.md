@@ -1,4 +1,27 @@
-# Sunless · M8.0 lezárva · Engine 2D · 2026-12-21
+# Sunless · M8.1 lezárva · Arena · 2026-12-21
+
+Az [Arena](examples/engine2d/Arena.sun) minden sikeres visszaütésért egy pontot ad. Ha a labda eléri a pálya alját, a mozgás megáll, és a számláló középen mutatja a végeredményt. Az **R** játék közben és a kör végén is visszaállítja a kezdőhelyzetet és a nulla pontot. A nyilak vagy a WASD mozgatják az ütőt, a Space gyorsít, az Esc kilép.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write run examples\engine2d\Arena.sun
+~~~
+
+A játék Sunless-kódban számolja ki a labda és a mozgó ütő találkozási idejét. A lefelé tartó labda az ütő felső éléről pattan vissza. A számláló a meglévő Rect művelettel rajzolja a számjegyeket. A Windows-adapter a rövid R-leütéseket is megőrzi egy képkockára. A [motorreferencia](docs/engine_2d.md) tartalmazza a részletes szabályokat.
+
+## Windows-ellenőrzés
+
+A [Windows Server 2022 x64 teszt](https://github.com/Ny00oo/sunlesslang/actions/runs/50897659536) sikeresen lefutott. A MinGW-w64 fordítás 0 hibát és 0 fordítói figyelmeztetést adott.
+
+| Próba | Eredmény |
+| --- | --- |
+| Smoke és Rally | Pályahatárok, mozgó ütő, hosszú képkocka, egyszeri pontozás, kihagyott labda, végeredmény és újraindítás rendben. |
+| Timed és run | A GDI-próba 60 képkockát 1000 ms alatt teljesített. Ellenőrizte a 9-ről 10-re váltást, kirajzolta a kétjegyű pontszámot, a végeredményt és az új kört. Az ablak bezárásakor a program szabályosan kilépett. |
+| Bemenet | 11 billentyű, fókuszváltás, rövid R-leütés és nyomva tartás rendben. |
+| Regresszió | Pulse és Frame sikeres, 6 gazdateszt, 37 referenciamodul és 61 futás sikeres. Az önfordítási fixpont változatlan. |
+
+A tesztek a játékállapotokat és a GDI-hívások sikerét ellenőrzik. Képpontonkénti kép-összehasonlítást nem végeznek.
+
+## Sunless · M8.0 lezárva · Engine 2D · 2026-12-21
 
 Az [Arena](examples/engine2d/Arena.sun) a beágyazott Sunless fordítóval és a Windows GDI-adapterrel fut. A nyilak vagy a WASD mozgatják a türkiz ütőt, a Space gyorsít. Az Esc és az ablak bezárása tisztán kiléptet.
 

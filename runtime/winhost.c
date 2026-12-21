@@ -88,19 +88,20 @@ static HGDIOBJ gfx_old = NULL;
 static COLORREF gfx_color = RGB(70, 230, 130);
 static HANDLE gfx_key = INVALID_HANDLE_VALUE;
 static char last_key = 'R';
-static bool keys[256],escape_pressed,closed;
+static bool keys[256],escape_pressed,restart_pressed,closed;
 static HANDLE frame_timer;
 static LARGE_INTEGER frequency,previous;
 static LONGLONG deadline,carry;
 
 static bool supported_key(WPARAM key){
     return (key>=VK_LEFT&&key<=VK_DOWN)||key=='W'||key=='A'||key=='S'||
-           key=='D'||key==VK_SPACE||key==VK_ESCAPE;
+           key=='D'||key=='R'||key==VK_SPACE||key==VK_ESCAPE;
 }
 
 bool win_down(int key){
     return gfx_hwnd&&GetFocus()==gfx_hwnd&&supported_key((WPARAM)key)&&
-           (keys[key]||(key==VK_ESCAPE&&escape_pressed));
+           (keys[key]||(key==VK_ESCAPE&&escape_pressed)||
+            (key=='R'&&restart_pressed));
 }
 
 static void gfx_cleanup(void) {
@@ -116,11 +117,12 @@ static LRESULT CALLBACK gfx_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == WM_ERASEBKGND) return 1;
     if (msg == WM_KILLFOCUS) {
         memset(keys,0,sizeof keys);
-        escape_pressed=false;
+        escape_pressed=restart_pressed=false;
     }
     if ((msg==WM_KEYDOWN||msg==WM_KEYUP)&&GetFocus()==hwnd&&supported_key(wp)){
         keys[wp]=msg==WM_KEYDOWN;
         if(wp==VK_ESCAPE&&keys[wp]) escape_pressed=true;
+        if(wp=='R'&&keys[wp]) restart_pressed=true;
         return 0;
     }
     if (msg == WM_DESTROY) { closed=true; gfx_hwnd = NULL; PostQuitMessage(0); return 0; }
@@ -156,7 +158,7 @@ static bool ensure_gfx(void) {
 
 static bool pump_window(void){
     MSG msg;
-    escape_pressed=false;
+    escape_pressed=restart_pressed=false;
     while(PeekMessageW(&msg,NULL,0,0,PM_REMOVE)){
         if(msg.message==WM_QUIT){ closed=true; return false; }
         TranslateMessage(&msg);

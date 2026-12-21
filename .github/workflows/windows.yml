@@ -1,7 +1,7 @@
 name: Sunless Windows x64
 on:
   push:
-    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli', 'm7-3/gdi-cli', 'm8-0/engine2d']
+    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli', 'm7-3/gdi-cli', 'm8-0/engine2d', 'm8-1/arena']
   workflow_dispatch:
 
 permissions:

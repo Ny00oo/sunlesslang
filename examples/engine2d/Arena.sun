@@ -3,37 +3,136 @@ use std.console.gfx as G
 
 # Positions are thousandths of a pixel, speeds are pixels per second.
 record Axis [pos:I32 speed:I32] end
-record Scene [x:Axis y:Axis px:I32 py:I32] end
+record Scene [x:Axis y:Axis px:I32 py:I32 score:I32 over:Bool held:Bool] end
 
 op Start in [origin:I32] read [] edit [] fx [] out Scene
   give (make Scene [x := (make Axis [pos := origin speed := 211])
                     y := (make Axis [pos := 92000 speed := 159])
-                    px := 276000 py := 340000])
+                    px := 276000 py := 340000 score := 0 over := false held := false])
 end
 
-op Bounce in [axis:Axis dt:I32 hi:I32] read [] edit [] fx [] out Axis
+op Reflect in [axis:Axis delta:I32 hi:I32] read [] edit [] fx [] out Axis
   let v:I32 := (get axis speed)
-  let p:I32 := (add (get axis pos) (mul v dt))
+  let p:I32 := (add (get axis pos) delta)
   let hit:Bool := (or (lt p 14000) (gt p hi))
   give (make Axis [pos := (if (lt p 14000) (sub 28000 p) (if (gt p hi) (sub (mul 2 hi) p) p))
                    speed := (if hit (sub 0 v) v)])
+end
+
+op Bounce in [axis:Axis dt:I32 hi:I32] read [] edit [] fx [] out Axis
+  give (Reflect axis (mul (get axis speed) dt) hi)
 end
 
 op Move in [p:I32 delta:I32 hi:I32] read [] edit [] fx [] out I32
   give (max 14000 (min hi (add p delta)))
 end
 
-system Advance in [dt:I32 dx:I32 dy:I32] read [] edit [scene:Scene] fx []
-  next [scene := (make Scene [
-    x := (Bounce (get scene x) dt 572000)
-    y := (Bounce (get scene y) dt 372000)
-    px := (Move (get scene px) (mul dx dt) 538000)
-    py := (Move (get scene py) (mul dy dt) 374000)
-  ])]
+# Sweep the bottom edge against the moving paddle, even across a long frame.
+# gap and travel are in thousandths of a pixel. Only descending shots score.
+op Play in [s:Scene dt:I32 dx:I32 dy:I32] read [] edit [] fx [] out Scene
+  let px:I32 := (Move (get s px) (mul dx dt) 538000)
+  let py:I32 := (max 48000 (Move (get s py) (mul dy dt) 374000))
+  let x:Axis := (Bounce (get s x) dt 572000)
+  let y:Axis := (get s y)
+  let v:I32 := (get y speed)
+  let bottom:I32 := (add (get y pos) 14000)
+  let gap:I32 := (sub (get s py) bottom)
+  let travel:I32 := (sub (mul v dt) (sub py (get s py)))
+  let crosses:Bool := (and (gt v 0) (and (ge gap 0) (and (gt travel 0) (le gap travel))))
+  # Contact time in microseconds. If the paddle hits a wall first, solve
+  # for the stationary edge instead of averaging its speed over the frame.
+  let freeTime:I32 := (div (mul gap 1000) (max 1 (sub v dy)))
+  let first:I32 := (div (mul (sub 48000 bottom) 1000) (max 1 v))
+  let last:I32 := (div (mul (sub 374000 bottom) 1000) (max 1 v))
+  let contact:I32 := (if (ge dy v) last (max first (min freeTime last)))
+  let t:I32 := (if crosses (min (mul dt 1000) contact) 0)
+  let vx:I32 := (get (get s x) speed)
+  let bx:I32 := (get (Reflect (get s x) (div (mul vx t) 1000) 572000) pos)
+  let paddle:I32 := (Move (get s px) (div (mul dx t) 1000) 538000)
+  let hit:Bool := (and crosses (and (lt bx (add paddle 48000)) (gt (add bx 14000) paddle)))
+  let raw:I32 := (add (get y pos) (mul v dt))
+  let lost:Bool := (and (not hit) (ge raw 372000))
+  let remaining:I32 := (sub (mul dt 1000) t)
+  let reflected:I32 := (min (sub py 14000) (sub raw (div (mul 2 (mul v remaining)) 1000)))
+  let nextY:Axis := (if hit (make Axis [pos := reflected speed := (sub 0 v)])
+                     (if lost (make Axis [pos := 372000 speed := 0]) (Bounce y dt 372000)))
+  give (make Scene [x := x y := nextY px := px py := py
+                    score := (add (get s score) (if hit 1 0)) over := lost held := false])
+end
+
+# A held R starts exactly one new round, including during play.
+op Tick in [s:Scene dt:I32 dx:I32 dy:I32 restart:Bool] read [] edit [] fx [] out Scene
+  let reset:Bool := (and restart (not (get s held)))
+  let current:Scene := (if reset (Start 120000) (if (get s over) s (Play s dt dx dy)))
+  give (with current [held := restart])
+end
+
+system Advance in [dt:I32 dx:I32 dy:I32 restart:Bool] read [] edit [scene:Scene] fx []
+  next [scene := (Tick scene dt dx dy restart)]
 end
 
 op Direction in [negative:Bool positive:Bool speed:I32] read [] edit [] fx [] out I32
   give (sub (if positive speed 0) (if negative speed 0))
+end
+
+# Seven segments, clockwise from the top, then the middle bar.
+proc Digit in [digit:I32 x:I32 y:I32 size:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let mask:I32 := (if (eq digit 0) 63 (if (eq digit 1) 6 (if (eq digit 2) 91 (if (eq digit 3) 79 (if (eq digit 4) 102 (if (eq digit 5) 109 (if (eq digit 6) 125 (if (eq digit 7) 7 (if (eq digit 8) 127 111)))))))))
+    when (eq (rem (div mask 1) 2) 1) do
+      run bar0:Unit := (G.Rect [x y (mul 4 size) size 16761683] [] [])
+    end
+    when (eq (rem (div mask 2) 2) 1) do
+      run bar1:Unit := (G.Rect [(add x (mul 3 size)) y size (mul 4 size) 16761683] [] [])
+    end
+    when (eq (rem (div mask 4) 2) 1) do
+      run bar2:Unit := (G.Rect [(add x (mul 3 size)) (add y (mul 3 size)) size (mul 4 size) 16761683] [] [])
+    end
+    when (eq (rem (div mask 8) 2) 1) do
+      run bar3:Unit := (G.Rect [x (add y (mul 6 size)) (mul 4 size) size 16761683] [] [])
+    end
+    when (eq (rem (div mask 16) 2) 1) do
+      run bar4:Unit := (G.Rect [x (add y (mul 3 size)) size (mul 4 size) 16761683] [] [])
+    end
+    when (eq (rem (div mask 32) 2) 1) do
+      run bar5:Unit := (G.Rect [x y size (mul 4 size) 16761683] [] [])
+    end
+    when (eq (rem (div mask 64) 2) 1) do
+      run bar6:Unit := (G.Rect [x (add y (mul 3 size)) (mul 4 size) size 16761683] [] [])
+    end
+  give unit
+end
+
+proc Score in [points:I32 over:Bool] read [] edit [] fx [console.write] out Unit
+  do
+    let scale:I32 := (if over (if (ge points 10000) 4 5) 2)
+    let top:I32 := (if over 168 5)
+    let left:I32 := (sub 300 (mul (if (ge points 10000) 8 11) scale))
+    when over do
+      run edge:Unit := (G.Rect [218 148 164 112 16279396] [] [])
+      run panel:Unit := (G.Rect [220 150 160 108 660516] [] [])
+      # R keycap and restart arrow
+      run cap:Unit := (G.Rect [271 218 24 24 4459487] [] [])
+      run stem:Unit := (G.Rect [277 223 3 14 660516] [] [])
+      run a:Unit := (G.Rect [280 223 7 3 660516] [] [])
+      run b:Unit := (G.Rect [285 226 3 4 660516] [] [])
+      run c:Unit := (G.Rect [280 229 7 3 660516] [] [])
+      run d:Unit := (G.Rect [283 232 3 3 660516] [] [])
+      run e:Unit := (G.Rect [286 234 3 3 660516] [] [])
+      run line:Unit := (G.Rect [303 227 21 3 4459487] [] [])
+      run hook:Unit := (G.Rect [321 230 3 8 4459487] [] [])
+      run tip:Unit := (G.Rect [306 224 3 9 4459487] [] [])
+    else
+      run plate:Unit := (G.Rect [270 0 60 24 660516] [] [])
+    end
+    when (ge points 10000) do
+      run extra:Unit := (Digit [(div points 10000) (sub left (mul 6 scale)) top scale] [] [])
+    end
+    run thousands:Unit := (Digit [(rem (div points 1000) 10) left top scale] [] [])
+    run hundreds:Unit := (Digit [(rem (div points 100) 10) (add left (mul 6 scale)) top scale] [] [])
+    run tens:Unit := (Digit [(rem (div points 10) 10) (add left (mul 12 scale)) top scale] [] [])
+    run ones:Unit := (Digit [(rem points 10) (add left (mul 18 scale)) top scale] [] [])
+  give unit
 end
 
 proc Draw in [scene:Scene] read [] edit [] fx [console.write] out Unit
@@ -49,6 +148,7 @@ proc Draw in [scene:Scene] read [] edit [] fx [console.write] out Unit
     run layer4:Unit := (G.Rect [bx by 14 14 16761683] [] [])
     run layer5:Unit := (G.Rect [px py 48 12 4459487] [] [])
     run layer6:Unit := (G.Rect [(add px 6) (add py 3) 36 2 14680063] [] [])
+    run scoreboard:Unit := (Score [(get scene score) (get scene over)] [] [])
   give unit
 end
 
@@ -68,11 +168,12 @@ pub proc Main in [] read [] edit [] fx [console.write] out I32
       run dKey:Bool := (G.Down [68] [] [])
       run sKey:Bool := (G.Down [83] [] [])
       run space:Bool := (G.Down [32] [] [])
+      run restart:Bool := (G.Down [82] [] [])
       when esc do return 0 end
       let speed:I32 := (if space 440 260)
       let dx:I32 := (Direction (or left aKey) (or right dKey) speed)
       let dy:I32 := (Direction (or up wKey) (or down sKey) speed)
-      run tick:Unit := (Advance [(min ms 100) dx dy] [] [scene])
+      run tick:Unit := (Advance [(min ms 100) dx dy restart] [] [scene])
       run paint:Unit := (Draw [scene] [] [])
     end
   give 0
@@ -81,17 +182,50 @@ end
 pub proc Smoke in [] read [] edit [] fx [] out I32
   do
     var scene:Scene := (Start 120000)
-    run first:Unit := (Advance [10 -260 260] [] [scene])
+    run first:Unit := (Advance [10 -260 260 false] [] [scene])
     when (ne (get (get scene x) pos) 122110) do return 1 end
-    for i from 0 until 80 do
-      run step:Unit := (Advance [50 -260 260] [] [scene])
+    for i from 0 until 25 do
+      run step:Unit := (Advance [50 -260 260 false] [] [scene])
       let x:I32 := (get (get scene x) pos)
       let y:I32 := (get (get scene y) pos)
       when (or (lt x 14000) (gt x 572000)) do return 2 end
       when (or (lt y 14000) (gt y 372000)) do return 3 end
     end
     when (or (ne (get scene px) 14000) (ne (get scene py) 374000)) do return 4 end
-    when (ge (get (get scene x) speed) 0) do return 5 end
+    let side:Axis := (Bounce (make Axis [pos := 571000 speed := 211]) 50 572000)
+    when (or (ne (get side speed) -211) (ne (get side pos) 562450)) do return 5 end
+  give 0
+end
+
+pub proc Rally in [] read [] edit [] fx [] out I32
+  do
+    let falling:Axis := (make Axis [pos := 318050 speed := 159])
+    let setup:Scene := (with (Start 280000) [y := falling score := 9])
+    let hit:Scene := (Tick setup 100 0 0 false)
+    when (or (ne (get hit score) 10) (ne (get (get hit y) speed) -159)) do return 1 end
+    when (ne (get (get hit y) pos) 318050) do return 2 end
+    let rising:Scene := (Tick hit 20 0 0 false)
+    when (ne (get rising score) 10) do return 3 end
+    # At contact the ball is over the paddle, but by frame end it has passed.
+    let fast:Scene := (Tick (with setup [x := (make Axis [pos := 309000 speed := 211])]) 100 0 0 false)
+    when (ne (get fast score) 10) do return 4 end
+    let miss:Scene := (Tick (with setup [px := 14000]) 100 0 0 false)
+    when (ne (get miss score) 9) do return 5 end
+    let lost:Scene := (Tick (with miss [y := (make Axis [pos := 371000 speed := 159])]) 20 0 0 false)
+    when (not (get lost over)) do return 6 end
+    let frozen:Scene := (Tick lost 20 260 260 false)
+    when (or (ne (get frozen px) 14000) (ne (get frozen score) 9)) do return 7 end
+    let fresh:Scene := (Tick frozen 20 0 0 true)
+    when (or (get fresh over) (ne (get fresh score) 0)) do return 8 end
+    let held:Scene := (Tick fresh 20 0 0 true)
+    when (ne (get (get held x) pos) 124220) do return 9 end
+    let moving:Scene := (Tick (with setup [px := 240000]) 100 440 0 false)
+    when (ne (get moving score) 10) do return 10 end
+    let lift:Scene := (Tick setup 100 0 -440 false)
+    when (or (ne (get lift score) 10) (gt (add (get (get lift y) pos) 14000) (get lift py))) do return 11 end
+    let release:Scene := (Tick held 20 0 0 false)
+    let again:Scene := (Tick release 20 0 0 true)
+    when (ne (get (get again x) pos) 120000) do return 12 end
   give 0
 end
 
@@ -103,7 +237,17 @@ pub proc Timed in [] read [] edit [] fx [console.write] out I32
       run ms:I32 := (G.Frame [] [] [])
       when (le ms 0) do return -1 end
       set total := (add total ms)
-      run step:Unit := (Advance [(min ms 100) 260 0] [] [scene])
+      # Exercise the live score, the final panel and restart on a real GDI surface.
+      when (eq i 0) do
+        set scene := (with (Start 280000) [y := (make Axis [pos := 325950 speed := 159]) score := 9])
+      end
+      when (eq i 20) do
+        set scene := (with scene [px := 14000 y := (make Axis [pos := 371950 speed := 159])])
+      end
+      run step:Unit := (Advance [(min ms 100) 0 0 (eq i 40)] [] [scene])
+      when (and (eq i 0) (ne (get scene score) 10)) do return -2 end
+      when (and (eq i 20) (not (get scene over))) do return -3 end
+      when (and (eq i 40) (or (get scene over) (ne (get scene score) 0))) do return -4 end
       run paint:Unit := (Draw [scene] [] [])
     end
   give total
