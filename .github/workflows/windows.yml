@@ -28,7 +28,9 @@ jobs:
           set -eu
           gcc --version
           test "$(gcc -dumpmachine)" = x86_64-w64-mingw32
-          make -B WINCC=gcc CFLAGS="-O2" WINFLAGS="-DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1 -DSUNLESS_CONSOLE_ONLY" sunless-vm.exe
+          gcc -std=c17 -Wall -Wextra -Werror -Iruntime tests/win_names.c -o win-names.exe
+          ./win-names.exe
+          make -B WINCC=gcc WINFLAGS="-DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1 -DSUNLESS_CONSOLE_ONLY" sunless-vm.exe
       - name: Check native file access, screen, bootstrap and examples
         shell: pwsh
         run: python tests/m7_windows.py --report windows-x64.json
