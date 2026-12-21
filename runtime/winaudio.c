@@ -123,6 +123,11 @@ static int sample(const Clip *c,unsigned frame,unsigned channel,unsigned fractio
 static int16_t saturate(int n){
     return (int16_t)(n>32767?32767:n < -32768?-32768:n);
 }
+#include "midi.h"
+
+static Voice music;
+static int music_volume=100,sfx_volume=100;
+
 static void mix(int16_t *out,unsigned frames){
     for(unsigned i=0;i<frames;i++){
         int left=0,right=0;
@@ -145,6 +150,15 @@ static void mix(int16_t *out,unsigned frames){
                 v->phase+=c->rate;
                 if(v->phase>=(uint64_t)c->frames*RATE) v->used=0;
             }
+        }
+        left=left*sfx_volume/100;
+        right=right*sfx_volume/100;
+        if(music.used){
+            Clip *c=&clips[music.slot];
+            unsigned frame=(unsigned)(music.phase/RATE),fraction=(unsigned)(music.phase%RATE);
+            left+=sample(c,frame,0,fraction)*music_volume/100;
+            right+=sample(c,frame,1,fraction)*music_volume/100;
+            music.phase=(music.phase+c->rate)%((uint64_t)c->frames*RATE);
         }
         out[2*i]=saturate(left);
         out[2*i+1]=saturate(right);
@@ -224,7 +238,34 @@ bool win_play(int slot,int volume){
     if(slot<0||slot>=SLOTS||volume<0||volume>100) return false;
     return play((Voice){.used=1,.slot=slot,.volume=volume});
 }
+static bool loop_slot(int slot){
+    if(slot<0||slot>=SLOTS||!clips[slot].pcm) return false;
+    music=(Voice){.used=1,.slot=slot};
+    return true;
+}
+bool win_loop(int slot){
+    if(!start_worker()) return false;
+    AcquireSRWLockExclusive(&lock);
+    bool ok=loop_slot(slot);
+    ReleaseSRWLockExclusive(&lock);
+    return ok;
+}
+bool win_stop_music(void){
+    AcquireSRWLockExclusive(&lock);
+    music=(Voice){0};
+    ReleaseSRWLockExclusive(&lock);
+    return true;
+}
+bool win_volume(bool background,int percent){
+    if(percent<0||percent>100) return false;
+    AcquireSRWLockExclusive(&lock);
+    if(background) music_volume=percent;
+    else sfx_volume=percent;
+    ReleaseSRWLockExclusive(&lock);
+    return true;
+}
 static void silence(int slot){
+    if(music.slot==slot) music.used=0;
     for(int i=0;i<VOICES;i++) if(voices[i].slot==slot) voices[i].used=0;
 }
 bool win_stop(int slot,bool unload){
@@ -242,6 +283,7 @@ bool win_load(int slot,const unsigned char *p,size_t size){
     if(slot<0||slot>=SLOTS||size<12||size>LIMIT_PCM||!p) return false;
     Clip clip={0};
     bool ok=(!memcmp(p,"RIFF",4)&&decode_wav(&clip,p,size))||
+            (!memcmp(p,"MThd",4)&&decode_midi(&clip,p,size))||
             (!memcmp(p,"OggS",4)&&decode_vorbis(&clip,p,size));
     if(!ok){free(clip.pcm);return false;}
     AcquireSRWLockExclusive(&lock);
@@ -259,6 +301,8 @@ void win_audio_close(void){
         CloseHandle(thread);CloseHandle(shutdown_event);
         thread=shutdown_event=NULL;
     }
+    music=(Voice){0};
+    music_volume=sfx_volume=100;
     memset(voices,0,sizeof voices);
     for(int i=0;i<SLOTS;i++){free(clips[i].pcm);clips[i]=(Clip){0};}
 }
@@ -266,8 +310,49 @@ void win_audio_close(void){
 #ifdef SUNLESS_ENGINE_TEST
 // Before starting the device, compare actual decoded samples against the
 // sum of isolated renders. No sound card or wall-clock timing is required.
+static bool test_music(void){
+    // 4 beats at 500 ms followed by 4 at 400 ms, sampled at 22050 Hz.
+    if(clips[2].frames!=79380||clips[2].rate!=22050||!loop_slot(2)) return false;
+    int16_t m[BLOCK*2],fx[BLOCK*2],out[BLOCK*2];
+    mix(m,BLOCK);
+    for(int i=1;i<360;i++) mix(out,BLOCK);
+    if(music.phase||!music.used||loop_slot(7)) return false;
+    mix(out,BLOCK);
+    if(memcmp(m,out,sizeof m)||!win_stop_music()) return false;
+    Voice a={.used=1,.slot=0,.volume=100};
+    if(!enqueue(a)) return false;
+    mix(fx,BLOCK);
+    silence(0);
+    int audible=0;
+    for(int pass=0;pass<3;pass++){
+        int bg=pass==0?0:60,effect=pass==1?0:25;
+        if(!win_volume(true,bg)||!win_volume(false,effect)||
+           win_volume(true,-1)||win_volume(false,101)||!loop_slot(2)||!enqueue(a)) return false;
+        mix(out,BLOCK);
+        for(int i=0;i<2*BLOCK;i++){
+            if(m[i]) audible++;
+            if(out[i]!=m[i]*bg/100+fx[i]*effect/100) return false;
+        }
+        if(!music.phase||!win_stop_music()||!voices[0].used) return false;
+        silence(0);
+    }
+    if(!audible||!win_volume(true,100)||!win_volume(false,100)||!loop_slot(2)) return false;
+    for(int i=0;i<VOICES;i++) if(!enqueue(a)) return false;
+    if(enqueue(a)||!music.used||!win_stop(2,true)||music.used) return false;
+    silence(0);
+    unsigned char smf[]={'M','T','h','d',0,0,0,6,0,0,0,1,0,96,
+                         'M','T','r','k',0,0,0,11,0,144,69,100,96,69,0,0,255,47,0};
+    if(!win_load(2,smf,sizeof smf)||clips[2].frames!=11025) return false;
+    smf[23]=65; // running status before the first channel message
+    if(win_load(2,smf,sizeof smf)||!loop_slot(2)) return false;
+    smf[23]=144;
+    memset(smf+22,128,4); // unterminated VLQ
+    if(win_load(2,smf,sizeof smf)||!music.used) return false;
+    return win_stop(2,true)&&!music.used;
+}
+
 bool win_audio_test(void){
-    if(thread||clips[0].rate!=16000||clips[0].channels!=1||clips[0].frames!=5760||
+    if(thread||!test_music()||clips[0].rate!=16000||clips[0].channels!=1||clips[0].frames!=5760||
        clips[1].rate!=22050||clips[1].channels!=2||clips[1].frames!=11025) return false;
     int16_t wav[BLOCK*2],ogg[BLOCK*2],both[BLOCK*2];
     Voice a={.used=1,.slot=0,.volume=100},b={.used=1,.slot=1,.volume=65};

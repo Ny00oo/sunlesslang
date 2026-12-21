@@ -1,4 +1,4 @@
-# Sunless Engine 2D · M8.4
+# Sunless Engine 2D · M8.5
 
 A Windows x64 csomag gyökeréből indítható. A hosszabb interaktív futáshoz a példa megemeli a VM utasításkeretét.
 
@@ -28,7 +28,7 @@ pub proc Unload in [slot:I32] read [] edit [] fx [console.write] out Bool
 | `A.Stop [slot] [] []` | Leállítja a minta összes szólamát. A minta újra indítható. |
 | `A.Unload [slot] [] []` | Leállítja a szólamokat és felszabadítja a mintát. |
 
-A támogatott formátumok az előjel nélküli 8 bites vagy előjeles 16/24/32 bites egész PCM WAV és az egyfolyamos Ogg Vorbis. Mindkettő lehet monó vagy sztereó, 8–192 kHz mintavétellel. A fájl és a dekódolt 16 bites PCM mérete külön-külön legfeljebb 8 MiB mintánként. A betöltés szinkron, ezért a játékhurok előtt végezd.
+A támogatott mintavételezett formátumok az előjel nélküli 8 bites vagy előjeles 16/24/32 bites egész PCM WAV és az egyfolyamos Ogg Vorbis. Mindkettő lehet monó vagy sztereó, 8–192 kHz mintavétellel. A fájl és a dekódolt 16 bites PCM mérete külön-külön legfeljebb 8 MiB mintánként. A betöltés szinkron, ezért a játékhurok előtt végezd.
 
 Az [AudioDemo](../examples/engine2d/AudioDemo.sun) mintájára a betöltés és a lejátszás külön lépés.
 
@@ -47,6 +47,42 @@ end
 ~~~
 
 A program maradjon futásban a lejátszás idejére. A `Play` és a `Tone` együtt nyolc szólamot használhat. Ha minden szólam foglalt, az új kérés false értékkel tér vissza, a többi hang folytatódik. A WinMM keverő 44,1 kHz-es, 16 bites sztereó jelet ad ki. Több hang együttes lejátszásakor csökkentsd a hangerőt a túlvezérlés elkerülésére.
+
+## Ismétlődő háttérzene és hangerő · M8.5
+
+~~~sun
+pub proc Loop in [slot:I32] read [] edit [] fx [console.write] out Bool
+pub proc StopMusic in [] read [] edit [] fx [console.write] out Bool
+pub proc MusicVolume in [percent:I32] read [] edit [] fx [console.write] out Bool
+pub proc SfxVolume in [percent:I32] read [] edit [] fx [console.write] out Bool
+~~~
+
+A `Loop` az elejétől ismétli a kiválasztott MIDI-, WAV- vagy Ogg Vorbis-mintát egy külön zenecsatornán. Újabb sikeres hívás leváltja a zenét. Hibás vagy üres hely esetén a régi zene folytatódik. A `StopMusic` csak a zenét állítja le. A `Stop`, az `Unload` és a sikeres újratöltés az adott hely zenéjét és effektjeit egyaránt leállítja.
+
+A `MusicVolume` a zenét, az `SfxVolume` a nyolc `Play` és `Tone` szólamot szabályozza, lejátszás közben is. Mindkét érték kezdetben 100. A 0 némít, a lejátszási idő tovább halad. A 0–100 tartományon kívüli érték false eredményt ad és a korábbi beállítás marad érvényben. A `Play` saját hangereje az effektek közös szintjével szorzódik.
+
+Az [AudioDemo](../examples/engine2d/AudioDemo.sun) könyvtárát tartalmazó csomag gyökeréből futtasd.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
+~~~
+
+A `Session` eljárásban a `Sample` a fenti `Fs.ReadAll` és `A.Load` hívást fogja össze. A zenét egyszer, a játékhurok előtt indítsd. A hangerőt a bal és jobb nyíllal, az effekteket a le és fel nyíllal állíthatod.
+
+~~~sun
+try song:Unit := (Sample [2 "orbit.mid"] [] [])
+run gainM:Bool := (A.MusicVolume [55] [] [])
+run gainS:Bool := (A.SfxVolume [80] [] [])
+run playing:Bool := (A.Loop [2] [] [])
+~~~
+
+### MIDI-fájlok
+
+Az `A.Load` a fájl fejlécéből ismeri fel a Standard MIDI File 0 és 1 formátumot. Legfeljebb 32 sávot és összesen 65 536 eseményt kezel. A fájl PPQN időosztást használhat, a tempóváltások és a futó státusz támogatottak. A 2-es formátum és a SMPTE időosztás nem támogatott.
+
+A beépített szintetizátor 16 hangot kezel egyszerre. A hangmagasság, a leütési erősség, a csatornahangerő, a kitartópedál és három egyszerű hangszín támogatott. A programváltás hangszíncsoportot választ. A teljes General MIDI hangszerkészlet, a külön dobsávhangzás és a hangmagasság-hajlítás nem része ennek a változatnak. A SysEx-adatokat a motor átugorja.
+
+A betöltéskor előállított 22 050 Hz-es, 16 bites monó PCM-re is érvényes a 8 MiB-os korlát, így egy MIDI-minta legfeljebb körülbelül 190 másodperc lehet. A zene az utolsó sáv végéig tart, a záró szünet is beleszámít az ismétlésbe.
 
 ## Egér és hang · std.console.media
 

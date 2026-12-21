@@ -200,9 +200,13 @@ static int invoke(int argc,char **argv,bool app){
                         const char *name=f->fn->name;
                         int n=f->fn->params;
                         Value *p=s+f->sp-n;
-                        int first=(int)p[0].i;
+                        int first=n?(int)p[0].i:0;
                         if(!strcmp(name,"std.console.audio.Load")) result=audio_load(first,p[1]);
                         else if(!strcmp(name,"std.console.audio.Play")) result=win_play(first,(int)p[1].i);
+                        else if(!strcmp(name,"std.console.audio.Loop")) result=win_loop(first);
+                        else if(!strcmp(name,"std.console.audio.StopMusic")) result=win_stop_music();
+                        else if(!strcmp(name,"std.console.audio.MusicVolume")) result=win_volume(true,first);
+                        else if(!strcmp(name,"std.console.audio.SfxVolume")) result=win_volume(false,first);
                         else if(!strcmp(name,"std.console.audio.Stop")) result=win_stop(first,false);
                         else if(!strcmp(name,"std.console.audio.Unload")) result=win_stop(first,true);
                         else if(!strcmp(name,"std.console.media.Tone")) result=win_tone(first,(int)p[1].i);

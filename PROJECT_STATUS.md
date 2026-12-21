@@ -1,4 +1,19 @@
-# Sunless · M8.4 lezárva · Többszólamú hang, WAV és Ogg Vorbis · 2026-12-21
+# Sunless · M8.5 lezárva · MIDI és háttérzene · 2026-12-21
+
+A [hangmotor](docs/engine_2d.md) a nyolc hangeffekt mellett külön zenecsatornán ismétel MIDI-, WAV- vagy Ogg Vorbis-mintát. A `std.console.audio.Loop` az elejétől indítja a zenét, a `StopMusic` az effektek megszakítása nélkül állítja le. A `MusicVolume` és az `SfxVolume` egymástól függetlenül állítható 0–100 százalék között, lejátszás közben is.
+
+Az [AudioDemo](examples/engine2d/AudioDemo.sun) az Orbit című háromsávos MIDI-mintát ismétli. Balra és jobbra a zene, lefelé és felfelé az effektek hangereje változik. Az A, S, D és a Space továbbra is megszólaltatja a korábbi hangokat. Az Esc kilép.
+
+~~~powershell
+mingw32-make windows
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
+~~~
+
+Az SMF 0 és 1 fájlokat a motor betöltéskor alakítja 22 050 Hz-es monó PCM-mé. A beépített szintetizátor 16 hangot kezel, három hangszínt kínál és követi a tempóváltásokat. A 8 MiB-os korlát a forrásra és a dekódolt hangra külön érvényes. A MIDI időtartama így körülbelül 190 másodpercig terjedhet. Az SLB4 formátum és az önfenntartó fordító változatlan.
+
+A [Windows x64 tesztfutás](https://github.com/Ny00oo/sunlesslang/actions/runs/50911168839) mintánként ellenőrizte az ismétlés kezdetét és a két hangerőt. A demó egy teljes zenei cikluson túl futott, majd szabályosan bezárult. A hibás és túl hosszú MIDI-fájlok, a jogosultságok, a hat gazdaadapterteszt, a 37 modul 61 futtatása és az önfordítási fixpont ellenőrzése sikerült. A CI a kevert PCM-adatokat ellenőrzi. A hangszórós Windows 11-próba még hátravan.
+
+## Sunless · M8.4 lezárva · Többszólamú hang, WAV és Ogg Vorbis · 2026-12-21
 
 A [std.console.audio](docs/engine_2d.md) Load, Play, Stop és Unload műveleteivel nyolc hangminta kezelhető. A WinMM keverő egyszerre legfeljebb nyolc szólamot játszik le, beleértve a korábbi Tone hívásokat is. Az új kérés foglalt keverőnél false értékkel tér vissza. A PCM WAV és az Ogg Vorbis fájlokat a motor memóriából dekódolja. A bemenet és a dekódolt PCM külön-külön legfeljebb 8 MiB mintánként.
 
