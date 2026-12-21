@@ -1,4 +1,7 @@
 #include "values.h"
+#ifdef _WIN32
+#include "winhost.h"
+#endif
 #include <errno.h>
 #include <signal.h>
 #include <inttypes.h>
@@ -181,6 +184,26 @@ static int invoke(int argc,char **argv,bool app){
                 break;
             case WRITE_TEXT:
                 if(!allow_console) return trap(depth,"SL-F002 host denied console.write");
+                if(a>=Int&&a<=Unit){
+#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+                    if(a==Int){
+                        int dt=win_frame();
+                        if(dt<0) return trap(depth,"SL-R005 frame failed");
+                        s[f->sp++]=(Value){.type=Int,.i=dt};
+                    }else if(a==Bool){
+                        s[f->sp-1]=(Value){.type=Bool,.i=win_down((int)s[f->sp-1].i)};
+                    }else{
+                        f->sp-=5;
+                        const Value *p=s+f->sp;
+                        if(!win_rect(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i))
+                            return trap(depth,"SL-R005 invalid rectangle or GDI failure");
+                        s[f->sp++]=(Value){.type=Unit};
+                    }
+                    break;
+#else
+                    return trap(depth,"SL-R005 Windows GDI unavailable");
+#endif
+                }
                 if(!write_text(s+f->sp-1,(Type)a)) return trap(depth,"SL-R005 allocation failed");
                 break;
             case VALUE:

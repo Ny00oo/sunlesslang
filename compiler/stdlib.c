@@ -32,6 +32,8 @@ const char *standard_source(const char *name){
         "pub proc ReadRange in [path:Text offset:U64 count:U64] read [] edit [] fx [fs.read]\n"
         "  out Result<Bytes,IoError> host end\n"
         "pub proc WriteAll in [path:Text data:Bytes] read [] edit [] fx [fs.write] out Result<Unit,IoError> host end\n";
+    if(!strcmp(name,"std.console.gfx")) return
+        "module std.console.gfx\npub proc Frame in [] read [] edit [] fx [console.write] out I32 host end\npub proc Down in [key:I32] read [] edit [] fx [console.write] out Bool host end\npub proc Rect in [x:I32 y:I32 w:I32 h:I32 rgb:I32] read [] edit [] fx [console.write] out Unit host end\n";
     if(!strcmp(name,"std.console")) return
         "module std.console\n"
         "pub proc Write in [message:Text] read [] edit [] fx [console.write]\n"

@@ -48,6 +48,21 @@ static bool push(Signature *s,int t){
 static bool pop(Signature *s,int t){
     return s->n && s->slots[--s->n]==t;
 }
+// The frozen emitter uses opcode 31 for std.console.*. Only these exact
+// SLB4 host signatures may use its scalar forms, never a generic text call.
+static bool graphics_host(const Function *f,int out){
+    int n=out==Int?0:out==Bool?1:5;
+    const char *name=out==Int?"std.console.gfx.Frame":
+                     out==Bool?"std.console.gfx.Down":"std.console.gfx.Rect";
+    if(!slb4||f->fx!=FX_CONSOLE||f->out!=out||f->params!=n||
+       f->reads!=n||f->count!=n||strcmp(f->name,name)||f->stop-f->start!=n+2) return false;
+    for(int i=0;i<n;i++){
+        Ins load=code[f->start+i];
+        if(f->types[i]!=Int||load.code!=(i?LOAD:MOVE)||load.arg!=i) return false;
+    }
+    return code[f->stop-1].code==RET;
+}
+
 static bool flow(Function *f){
     Signature s={0};
     for(int i=0;i<(extended?f->params:f->count);i++) mark(&s,i,true);
@@ -102,7 +117,10 @@ static bool flow(Function *f){
                 if(!s.n||!data[s.slots[--s.n]].binary||!pop(&s,Text)||!push(&s,a)) return false;
                 break;
             case WRITE_TEXT:
-                if(!pop(&s,Text)||!push(&s,a)) return false;
+                if(a>=Int&&a<=Unit){
+                    for(int j=0;j<f->params;j++) if(!pop(&s,Int)) return false;
+                }else if(!pop(&s,Text)) return false;
+                if(!push(&s,a)) return false;
                 break;
             case CLEAR: mark(&s,a,false);break;
             case ISTAG:{
@@ -231,7 +249,10 @@ bool verify(void){
                     if(!slb4||!(f->fx&FX_WRITE)||!io_result(a,x.code)) return false;
                     break;
                 case WRITE_TEXT:
-                    if(!effects||!(f->fx&FX_CONSOLE)||!io_result(a,x.code)) return false;
+                    if(!effects||!(f->fx&FX_CONSOLE)) return false;
+                    if(a>=Int&&a<=Unit){
+                        if(!graphics_host(f,a)) return false;
+                    }else if(!io_result(a,x.code)) return false;
                     break;
                 case CALL:
                     if(a<0||a>=nfn||(functions[a].fx&~f->fx)) return false;
