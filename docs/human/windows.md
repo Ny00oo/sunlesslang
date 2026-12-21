@@ -1,6 +1,6 @@
-# Sunless M8.4 · Windows x64
+# Sunless M8.5 · Windows x64
 
-Az [AudioDemo](../../examples/engine2d/AudioDemo.sun) indításkor három hangot szólaltat meg együtt. Az **A** a WAV-mintát, az **S** az Ogg Vorbis-mintát, a **D** a szintetizált hangot indítja. A Space újra lejátssza az akkordot, az Esc kilép. A kibontott csomag gyökeréből futtasd.
+Az [AudioDemo](../../examples/engine2d/AudioDemo.sun) az Orbit című, háromsávos MIDI-zenét ismétli. A **bal és jobb nyíl** a zene, a **le és fel nyíl** a hangeffektek hangerejét állítja. A két sáv mutatja az aktuális szinteket. Az **A** a WAV-mintát, az **S** az Ogg Vorbis-mintát, a **D** a szintetizált hangot indítja. A Space újra lejátssza az akkordot, az Esc kilép. A kibontott csomag gyökeréből futtasd.
 
 ~~~powershell
 .\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun

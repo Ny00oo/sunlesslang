@@ -48,7 +48,7 @@ jobs:
           ./win-engine.exe
           ./win-names.exe
           if objdump -p sunless.exe | grep -Ei 'DLL Name:.*(ogg|vorbis)'; then exit 1; fi
-      - name: Audio samples and polyphony
+      - name: MIDI loop, music and SFX volumes, audio samples and polyphony
         shell: pwsh
         run: .\tests\m84.ps1
       - name: SLAS sprite and in-window status
