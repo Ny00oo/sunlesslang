@@ -106,6 +106,19 @@ static bool visit(Pack *pack,const char *text,const char *expected,int depth){
     if(!strncmp(p,"\xef\xbb\xbf",3)) p+=3;
     char *module=pack->seen[pack->count];
     if(!keyword(&p,"module")||!name(&p,module,true)||(expected&&strcmp(expected,module))) return false;
+    // Engine/Physics.sun declaring Engine.Physics resolves Engine.* from
+    // the same project root as App.sun, without accepting parent segments.
+    if(!expected){
+        const char *last=strrchr(module,'.');
+        if(last){
+            size_t prefix=(size_t)(last-module)+1,root=strlen(pack->root);
+            if(root>=prefix&&(root==prefix||pack->root[root-prefix-1]=='/')){
+                size_t i=0;
+                while(i<prefix&&pack->root[root-prefix+i]==(module[i]=='.'?'/':module[i])) i++;
+                if(i==prefix) pack->root[root-prefix]=0;
+            }
+        }
+    }
     size_t n=strlen(text);
     if(pack->count){
         if(pack->used==BYTES) return false;

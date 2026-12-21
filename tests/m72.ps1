@@ -13,6 +13,22 @@ try {
     Confirm-ExitCode 0
     if (($message -join "\n") -cne 'Sunless Engine') { throw 'Unexpected hello output' }
     Write-Output $message
+    $ref = Get-Content -Raw -Encoding utf8 docs\agent\m6-emit-0.7.0.json | ConvertFrom-Json
+    $i = 0
+    foreach ($case in $ref.cases) {
+        $src = 'examples/' + $case.source + '.sun'
+        $out = "$dir\sample$i.slb"
+        .\sunless.exe build $src -o $out
+        Confirm-ExitCode 0
+        if ((Get-FileHash $out).Hash -ne $case.reference) { throw "Bytecode mismatch for $src" }
+        $i++
+    }
+    if ($i -ne 37) { throw 'Incomplete reference corpus' }
+    Write-Output "Standalone CLI matched $i SLB4 modules"
+    .\sunless.exe --allow console.write run examples\assets\src\App.sun
+    Confirm-ExitCode 5
+    .\sunless.exe --allow-read examples\assets\data --allow console.write run examples\assets\src\App.sun
+    Confirm-ExitCode 0
     .\sunless.exe build compiler_sun\Driver.sun -o .tmp\cli_driver.slb
     Confirm-ExitCode 0
     $owned = $true

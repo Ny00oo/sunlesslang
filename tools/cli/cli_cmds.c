@@ -1,5 +1,6 @@
 // Included by main.c in the standalone, driver-equipped VM build.
 #include "cli_host.h"
+#include "values.h"
 #include "packer.h"
 
 // Accept Windows separators at the CLI boundary. Guest paths remain unchanged.
