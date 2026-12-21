@@ -10,7 +10,7 @@ int sunless_main(int argc,char **argv){
     HWND window=GetActiveWindow();
     if(!window) return 2;
     SetFocus(window);
-    const int keys[]={VK_LEFT,VK_RIGHT,VK_UP,VK_DOWN,'W','A','S','D',VK_SPACE,VK_ESCAPE};
+    const int keys[]={VK_LEFT,VK_RIGHT,VK_UP,VK_DOWN,'W','A','S','D','R',VK_SPACE,VK_ESCAPE};
     for(size_t i=0;i<sizeof keys/sizeof *keys;i++){
         PostMessageW(window,WM_KEYDOWN,keys[i],0);
         if(win_frame()<=0||!win_down(keys[i])) return 3;
@@ -28,6 +28,6 @@ int sunless_main(int argc,char **argv){
     if(dt<75) return 7;
     PostMessageW(window,WM_CLOSE,0,0);
     if(win_frame()!=0||win_frame()!=0) return 8;
-    printf("Engine2D: 10 keys, focus loss, clipping bounds, close and delayed dt (%d ms) OK\n",dt);
+    printf("Engine2D: 11 keys, focus loss, clipping bounds, close and delayed dt (%d ms) OK\n",dt);
     return 0;
 }

@@ -8,6 +8,9 @@ try {
     if ($LASTEXITCODE) { throw 'Arena verify failed' }
     $result = .\sunless-vm.exe exec $out Smoke
     if ($LASTEXITCODE -or $result -ne '0') { throw "Arena physics $result" }
+    $rally = .\sunless-vm.exe exec $out Rally
+    if ($LASTEXITCODE -or $rally -ne '0') { throw "Arena rally $rally" }
+    Write-Output 'Arena collision, score, miss and restart OK'
     .\sunless.exe exec $out Timed
     if ($LASTEXITCODE -ne 5) { throw 'Arena missing permission check' }
     $timer = [Diagnostics.Stopwatch]::StartNew()

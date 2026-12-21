@@ -95,7 +95,7 @@ static LONGLONG deadline,carry;
 
 static bool supported_key(WPARAM key){
     return (key>=VK_LEFT&&key<=VK_DOWN)||key=='W'||key=='A'||key=='S'||
-           key=='D'||key==VK_SPACE||key==VK_ESCAPE;
+           key=='D'||key=='R'||key==VK_SPACE||key==VK_ESCAPE;
 }
 
 bool win_down(int key){
