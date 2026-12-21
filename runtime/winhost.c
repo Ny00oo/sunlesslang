@@ -395,3 +395,7 @@ int win_write(const char *path,const unsigned char *data,size_t size){
     return err;
 }
 #endif
+
+#if defined(_WIN32) && defined(SUNLESS_CLI)
+#include "../tools/cli/cli_host.inc"
+#endif

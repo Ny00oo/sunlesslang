@@ -1,0 +1,2 @@
+#include "resource.h"
+SUNLESS_DRIVER_SLB RCDATA "compiler_sun/driver.slb"

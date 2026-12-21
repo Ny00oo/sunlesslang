@@ -47,6 +47,13 @@ bool save_module(const char *file);
 bool save_module_hashed(const char *file,unsigned char *digest);
 bool build_map(const char *file);
 bool read_module(const char *file);
+bool read_module_from_memory(const unsigned char *bytes,size_t length);
+#ifdef SUNLESS_CLI
+extern bool cli_compiling;
+const unsigned char *cli_module_image(size_t *length);
+void cli_reset_stats(void);
+void cli_reset_files(void);
+#endif
 int describe(const char *symbol);
 int execute_main(void);
 int execute(int argc,char **argv);

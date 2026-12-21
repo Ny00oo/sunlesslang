@@ -1,4 +1,30 @@
-# Sunless · M7.1 · Natív Windows x64 validáció sikeres · 2026-12-21
+# Sunless · M7.2 · Önálló Windows CLI · 2026-12-21
+
+**A `sunless.exe build` és a `sunless.exe run` Python nélkül működik.** A [natív Windows-próba](https://github.com/Ny00oo/sunlesslang/actions/runs/50843581171) Windows Server 2022 x64 alatt futott. A Windows 11 az elsődleges célrendszer. A MinGW-w64 fordítás 0 hibát és 0 fordítói figyelmeztetést adott.
+
+~~~powershell
+mingw32-make windows
+.\sunless.exe --allow console.write run examples\hello\src\App.sun
+.\sunless.exe build compiler_sun\Driver.sun -o cli_driver.slb
+.\sunless.exe verify cli_driver.slb
+Get-FileHash cli_driver.slb -Algorithm SHA256
+~~~
+
+A `windres` közvetlenül a verziózott `compiler_sun/driver.slb` fájlból készít erőforrást. A C17-es [csomagoló](tools/cli/packer.c) az importokat a belépési modultól kezdve, mélységi sorrendben járja be. A [CLI](tools/cli/cli_cmds.c) a Compile művelethez külön olvasási és írási könyvtárat, 4 milliárd utasítást és 64 MiB-os kezelt memóriakeretet ad. A keletkező modul SHA-256 és VM-ellenőrzés után menthető új néven. Futás előtt a program visszakapja a felhasználó által megadott jogokat és kereteket.
+
+| Ellenőrzés | Eredmény |
+| --- | --- |
+| Python nélküli hello és külön könyvtárba másolt EXE | Sikeres |
+| Önálló CLI és a referencia SLB4-lenyomatai | 37/37 |
+| Gazdatesztek, névszűrő, konzol és GDI | 6/6 gazdateszt és a külön próbák sikeresek |
+| M7.1 regresszió, azonos kimenet és fájlhatás | 61/61 |
+| Saját Driver.sun fordítása | OK SLB4, 413 028 bájt |
+
+Az újrafordított driver SHA-256 értéke `5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7`. A [PowerShell-teszt](tests/m72.ps1) tiltott útvonalakat, meglévő célt, hibás bemenetet, jogosultság-visszaállítást és kis futási keretet is ellenőriz. A Git-indexből kikerültek a gyökérben lévő buildtermékek. A fordító és a példák verziózott bájtkódja megmaradt.
+
+[Windows-használat](docs/human/windows.md) · [CI](.github/workflows/windows.yml)
+
+## Előzmény · M7.1 · Natív Windows x64 validáció sikeres · 2026-12-21
 
 A [GitHub Actions futás](https://github.com/Ny00oo/sunlesslang/actions/runs/50839034885) Windows Server 2022 alatt MSYS2 UCRT64 GCC 16.2.0-val felépítette a konzolos futtatót. Az ellenőrzött [forrásállapot](https://github.com/Ny00oo/sunlesslang/commit/0501eb5d8ad8f7e28f4f5b539554a9a7c87ad15bac7b6ba2920cffd43a28af4e) a tároló SHA-256 formátumához illeszkedő Git-letöltést használ.
 

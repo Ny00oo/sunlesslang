@@ -5,6 +5,9 @@ bool m2,m3;
 #endif
 static int usage(void){
 #ifdef VM_ONLY
+#ifdef SUNLESS_CLI
+    fputs("sunless build SOURCE.sun [-o NEW.slb] | sunless [permissions] [--steps N] run SOURCE.sun\n",stderr);
+#endif
     fputs("sunless-vm [--steps N | --compiler-budget] [--allow console.write] [--allow-read DIR] [--allow-write DIR] exec FILE ENTRY [ARGS...] | verify FILE\n",stderr);
 #else
     fputs("sunless [--steps N | --compiler-budget] [--allow console.write] [--allow-read DIR] [--allow-write DIR] run|exec ...\n"
@@ -14,6 +17,9 @@ static int usage(void){
 #endif
     return 2;
 }
+#if defined(VM_ONLY) && defined(SUNLESS_CLI)
+#include "cli_cmds.c"
+#endif
 #ifdef _WIN32
 #include "winhost.h"
 int sunless_main(int argc,char **argv){
@@ -21,7 +27,7 @@ int sunless_main(int argc,char **argv){
 int main(int argc,char **argv){
 #endif
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     bool budget=false,compiler_budget=false;
@@ -86,7 +92,11 @@ int main(int argc,char **argv){
         return execute(argc-3,argv+3);
     }
 #ifdef VM_ONLY
+#ifdef SUNLESS_CLI
+    return handle_vm_only_cli(argc,argv);
+#else
     return usage();
+#endif
 #else
     if(!m3&&!info&&!build&&!run&&!check&&strcmp(cmd,"check2")) return usage();
     bool checking=!info&&!build&&!run;

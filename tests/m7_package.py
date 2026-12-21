@@ -35,6 +35,14 @@ def stage(folder, vm, report, native):
         dest = folder/name
         dest.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(ROOT/name,dest)
+    if native:
+        shutil.copy2(ROOT/'sunless.exe',folder/'sunless.exe')
+        shutil.copyfile(ROOT/'.tmp/cli-x64.json',folder/'cli-x64.json')
+        cli = json.loads((folder/'cli-x64.json').read_bytes())
+        if (cli['cli_sha256'] != sha(folder/'sunless.exe') or cli['driver_sha256'] != ref['driver']
+                or cli['modules'] != len(modules) or not cli['standalone_hello']
+                or not cli['no_overwrite'] or not cli['permissions_and_steps']):
+            raise ValueError('CLI validation mismatch')
     shutil.copyfile(report,folder/report.name)
     shutil.copy2(vm,folder/vm.name)
     if sha(folder/vm.name) != results['vm_sha256'] or sha(folder/'compiler_sun/driver.slb') != ref['driver']:
@@ -48,6 +56,11 @@ def stage(folder, vm, report, native):
                                          cwd=folder,timeout=30)
         if sha(target) != modules['hello/src/App'] or output != b'Sunless Engine\n0\n':
             raise ValueError('staged hello mismatch')
+        if native:
+            hello = subprocess.check_output([folder/'sunless.exe','--allow','console.write','run',
+                                             'examples/hello/src/App.sun'],cwd=folder,timeout=120)
+            if hello != output.splitlines(keepends=True)[0]:
+                raise ValueError('standalone CLI package mismatch')
     rows = [f'{sha(p)}  {p.relative_to(folder).as_posix()}\n'
             for p in sorted(folder.rglob('*')) if p.is_file()]
     (folder/'SHA256SUMS.txt').write_bytes(''.join(rows).encode())

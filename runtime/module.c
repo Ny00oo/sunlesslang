@@ -236,13 +236,40 @@ bool save_module_hashed(const char *file,unsigned char *digest){
     bool complete=fwrite(buf,1,(size_t)cursor+32,out)==(size_t)cursor+32;
     return fclose(out)==0 && complete;
 }
+static bool decode_module(size_t length);
 bool read_module(const char *file){
     FILE *in=module_file(file,"rb");
     if(!in) return false;
     int n=(int)fread(buf,1,CAP,in);
-    bool complete=!ferror(in)&&fgetc(in)==EOF;
-    fclose(in);
-    if(!complete||n<44) return false;
+    bool complete=fgetc(in)==EOF&&!ferror(in);
+    return fclose(in)==0&&complete&&decode_module((size_t)n);
+}
+
+bool read_module_from_memory(const unsigned char *bytes,size_t length){
+    if(!bytes||length<44||length>sizeof buf) return false;
+    memcpy(buf,bytes,length);
+    return decode_module(length);
+}
+
+#ifdef SUNLESS_CLI
+const unsigned char *cli_module_image(size_t *length){
+    *length=(size_t)end+32;
+    return buf;
+}
+#endif
+
+static bool decode_module(size_t length){
+    if(length<44||length>sizeof buf) return false;
+    int n=(int)length;
+    // The embedded driver and the compiled module share the same VM.
+    // Discard all type flags and operands from the previous module.
+    if(nfn){
+        memset(data,0,sizeof data);
+        memset(functions,0,sizeof functions);
+        memset(operands,0,sizeof operands);
+        memset(patterns,0,sizeof patterns);
+    }
+    ntypes=FirstUser;
     cursor=0;end=n-32;ok=true;
     unsigned char digest[32];
     if(!SHA256(buf,(size_t)end,digest)||memcmp(digest,buf+end,32)) return false;
