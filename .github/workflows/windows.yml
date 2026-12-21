@@ -24,6 +24,7 @@ jobs:
           git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
+          git status --short --branch
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -37,7 +38,6 @@ jobs:
           set -eu
           gcc --version
           test "$(gcc -dumpmachine)" = x86_64-w64-mingw32
-          git status --short --branch
           mkdir -p .tmp
           set -o pipefail
           mingw32-make windows 2>&1 | tee .tmp/build.log
