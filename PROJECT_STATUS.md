@@ -1,4 +1,19 @@
-# Sunless · M7.2 · Önálló Windows CLI · 2026-12-21
+# Sunless · M7.3 lezárva · GDI az önálló Windows CLI-ben · 2026-12-21
+
+A **sunless.exe** a beágyazott fordítóval és a meglévő Win32 GDI-adapterrel futtatja a grafikus forrást. A két [példa](demos/gdi) a Windows-csomag része. Python és külön VM nélkül indíthatók.
+
+~~~powershell
+.\sunless.exe --allow console.write run demos\gdi\Pulse.sun
+.\sunless.exe --allow console.write run demos\gdi\Frame.sun
+~~~
+
+A Pulse több képkockát rajzol, a Frame egyet. A `run` elfogadja a paraméter nélküli, I32 vagy `Result<Unit,IoError>` eredményű Main eljárást. Az Ok kilépési kódja 0, az Err kódja 1. Az `exec` továbbra is kiírja az eredményt. A GDI csak a saját futásakor létrehozott `.sunless_key` fájlt frissíti. A már létező fájlt érintetlenül hagyja.
+
+A [Windows Server 2022 x64 ellenőrzés](https://github.com/Ny00oo/sunlesslang/actions/runs/50848527532) a `mingw32-make windows` fordítást, a [Python nélküli GDI-próbát](tests/m73.ps1) és a [konzolos VM elkülönítését](tests/m7_gdi.py) is tartalmazza. A két grafikus futás, a jogosultság megtagadása, a felülírásvédelem, a hibás koordináta és az ismeretlen GFX_ szöveg próbája sikeres. A hat gazdateszt, a 37 SLB4-modul összehasonlítása, a 61 futás és az önfordítási fixpont is változatlan eredményt adott. A képpontok látványát és a billentyűk kézi használatát a CI nem ellenőrzi.
+
+[Windows-útmutató](docs/human/windows.md) · [GitHub Actions](.github/workflows/windows.yml)
+
+## Sunless · M7.2 · Önálló Windows CLI · 2026-12-21
 
 **A `sunless.exe build` és a `sunless.exe run` Python nélkül működik.** A [natív Windows-próba](https://github.com/Ny00oo/sunlesslang/actions/runs/50843581171) Windows Server 2022 x64 alatt futott. A Windows 11 az elsődleges célrendszer. A MinGW-w64 fordítás 0 hibát és 0 fordítói figyelmeztetést adott.
 

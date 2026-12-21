@@ -1,7 +1,7 @@
 name: Sunless Windows x64
 on:
   push:
-    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli']
+    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli', 'm7-3/gdi-cli']
   workflow_dispatch:
 
 permissions:
@@ -49,6 +49,9 @@ jobs:
       - name: Standalone build, run, driver hash and permissions without Python
         shell: pwsh
         run: .\tests\m72.ps1
+      - name: Standalone GDI run without Python
+        shell: pwsh
+        run: .\tests\m73.ps1
       - name: Windows host contract
         shell: pwsh
         run: py -3 tests\m7_host.py

@@ -1,0 +1,11 @@
+module Frame
+use std.console as Console
+
+pub proc Main in [] read [] edit [] fx [console.write] out Result<Unit,IoError>
+  do
+    try clear:Unit := (Console.Write ["GFX_CLS"] [] [])
+    try color:Unit := (Console.Write ["GFX_COL:R"] [] [])
+    try box:Unit := (Console.Write ["GFX_BOX:2:3"] [] [])
+    run status:Result<Unit,IoError> := (Console.Write ["GFX_SHOW"] [] [])
+  give status
+end
