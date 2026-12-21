@@ -131,19 +131,40 @@ sanitize-base: sunless-san
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rolling.py
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/step.py
 clean:
-	rm -f sunless sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
+	rm -f sunless sunless.exe sunless-driver.o sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
 
 # Standalone Windows VM. No source compiler, Linux syscalls or libcrypto.
+ifeq ($(OS),Windows_NT)
+WINCC ?= gcc
+WINDRES ?= windres
+else
 WINCC ?= x86_64-w64-mingw32-gcc
+WINDRES ?= x86_64-w64-mingw32-windres
+endif
 WINFLAGS = -DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1
 .PHONY: windows windows-check
+ifeq ($(OS),Windows_NT)
+windows: sunless-vm.exe sunless.exe
+
+win-names.exe: tests/win_names.c runtime/winname.h
+	$(WINCC) $(FLAGS) tests/win_names.c -o $@
+else
 windows:
 	@if command -v "$(WINCC)" >/dev/null 2>&1; then \
-		$(MAKE) sunless-vm.exe; \
+		$(MAKE) sunless-vm.exe sunless.exe; \
 	else \
 		echo "$(WINCC) unavailable: checking Windows branches only (no EXE)"; \
 		$(MAKE) windows-check; \
 	fi
+endif
+
+sunless-driver.o: tools/cli/driver.rc tools/cli/resource.h compiler_sun/driver.slb
+	$(WINDRES) -I. -Itools/cli -i tools/cli/driver.rc -O coff -o $@
+
+CLISRC = tools/cli/packer.c
+CLIHEADERS = tools/cli/cli_cmds.c tools/cli/cli_host.h tools/cli/cli_host.inc tools/cli/packer.h tools/cli/stdlib.inc
+sunless.exe: $(VMSRC) $(CLISRC) $(CLIHEADERS) $(wildcard compiler/*.h runtime/*.h) sunless-driver.o Makefile
+	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CLI -DSUNLESS_CONSOLE_ONLY -O2 -static-libgcc -municode $(VMSRC) $(CLISRC) sunless-driver.o -o $@ -lntdll -lbcrypt -lm
 
 sunless-vm.exe: $(VMSRC) $(wildcard compiler/*.h runtime/*.h) Makefile
 	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32

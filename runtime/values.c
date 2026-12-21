@@ -8,6 +8,12 @@
 
 size_t heap_limit=32*1024*1024;
 static size_t live,created,freed,peak,sliced,views;
+#ifdef SUNLESS_CLI
+void cli_reset_stats(void){
+    if(!live) created=freed=peak=sliced=views=0;
+    cli_reset_files();
+}
+#endif
 static Object *allocate(int count,size_t bytes){
     size_t total=sizeof(Object)+(size_t)count*sizeof(Value)+bytes;
     if(total>heap_limit-live) return NULL;

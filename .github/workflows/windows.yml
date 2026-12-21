@@ -1,7 +1,7 @@
 name: Sunless Windows x64
 on:
   push:
-    branches: ['main', 'm7-1/windows-validation']
+    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli']
   workflow_dispatch:
 
 permissions:
@@ -30,27 +30,37 @@ jobs:
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
-          install: make mingw-w64-ucrt-x86_64-gcc
+          install: mingw-w64-ucrt-x86_64-make mingw-w64-ucrt-x86_64-gcc
       - name: Build with MinGW-w64 and the Windows headers
         shell: msys2 {0}
         run: |
           set -eu
           gcc --version
           test "$(gcc -dumpmachine)" = x86_64-w64-mingw32
-          gcc -std=c17 -Wall -Wextra -Werror -Iruntime tests/win_names.c -o win-names.exe
-          ./win-names.exe
-          make -B WINCC=gcc sunless-vm.exe
+          git status --short --branch
+          mkdir -p .tmp
+          set -o pipefail
+          mingw32-make windows 2>&1 | tee .tmp/build.log
           mv sunless-vm.exe sunless-vm-gdi.exe
-          make -B WINCC=gcc WINFLAGS="-DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1 -DSUNLESS_CONSOLE_ONLY" sunless-vm.exe
+          mingw32-make windows WINFLAGS="-DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1 -DSUNLESS_CONSOLE_ONLY" 2>&1 | tee -a .tmp/build.log
+          if grep -Ei 'warning:|error:' .tmp/build.log; then exit 1; fi
+          mingw32-make windows win-names.exe
+          ./win-names.exe
+      - name: Standalone build, run, driver hash and permissions without Python
+        shell: pwsh
+        run: .\tests\m72.ps1
+      - name: Windows host contract
+        shell: pwsh
+        run: py -3 tests\m7_host.py
       - name: Check GDI frame and console isolation
         shell: pwsh
-        run: python tests/m7_gdi.py
+        run: py -3 tests/m7_gdi.py
       - name: Check native file access, screen, bootstrap and examples
         shell: pwsh
-        run: python tests/m7_windows.py --report windows-x64.json
+        run: py -3 tests/m7_windows.py --report windows-x64.json
       - name: Verify the standalone package and record checksums
         shell: pwsh
-        run: python tests/m7_package.py
+        run: py -3 tests/m7_package.py
       - name: Collect verified runtime
         uses: actions/upload-artifact@v4
         with:

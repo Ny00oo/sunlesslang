@@ -33,6 +33,9 @@ static bool relative_path(const char *s){
     }
 }
 static size_t direct_bytes,probe_bytes,resizes,opened,closed,read_at_calls;
+#ifdef SUNLESS_CLI
+void cli_reset_files(void){direct_bytes=probe_bytes=resizes=opened=closed=read_at_calls=0;}
+#endif
 void profile_files_json(void){
     fprintf(stderr,"\"files\":{\"read_at_calls\":%zu,\"readers_opened\":%zu,"
             "\"readers_closed\":%zu,\"direct_bytes\":%zu,\"probe_bytes\":%zu,"

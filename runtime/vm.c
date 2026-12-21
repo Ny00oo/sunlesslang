@@ -9,6 +9,9 @@ typedef struct {
     Value locals[LOCALS],stack[STACK];
 } Frame;
 static Frame frames[FRAMES];
+#ifdef SUNLESS_CLI
+bool cli_compiling;
+#endif
 
 uint64_t instruction_limit=STEPS;
 // The opt-in compiler budget also applies to the profiling counters.
@@ -74,6 +77,9 @@ static void release_frame(Frame *f){
 }
 static void finish(int depth){
     for(int j=depth;j>=0;j--) release_frame(frames+j);
+    #ifdef SUNLESS_CLI
+    if(cli_compiling) return;
+    #endif
     if(!profile.json) audit();
 }
 static int trap(int depth,const char *msg){
@@ -100,6 +106,10 @@ static int invoke(int argc,char **argv,bool app){
     Function *entry=NULL;
     for(int i=0;i<nfn;i++) if(!strcmp(argv[0],functions[i].name)) entry=functions+i;
     if(!entry||argc!=entry->params+1){fputs("Unknown entry or wrong arity\n",stderr);return 2;}
+    if(app&&(entry->params||entry->out!=Int)){
+        fputs("SL-J005 expected Main() returning I32\n",stderr);
+        return 2;
+    }
     if((entry->fx&FX_WRITE)&&!write_allowed()){
         fputs("SL-F002 host denied fs.write\n",stderr);
         return 5;
@@ -218,6 +228,14 @@ static int invoke(int argc,char **argv,bool app){
             }
             case RET:{
                 if(!depth){
+#ifdef SUNLESS_CLI
+                    if(cli_compiling){
+                        bool success=data[entry->out].result&&s[0].obj->tag==0;
+                        if(!success) fputs("SL-C002 Compile returned Err\n",stderr);
+                        finish(depth);
+                        return success?0:1;
+                    }
+#endif
                     if(app){
                         int64_t status=s[0].i;
                         finish(depth);
@@ -274,6 +292,10 @@ static int invoke(int argc,char **argv,bool app){
 
 static int run_vm(int argc,char **argv,bool app){
     const char *mode=getenv("SUNLESS_PROFILE");
+
+#ifdef SUNLESS_CLI
+    if(cli_compiling) mode=NULL;
+#endif
     if(mode){
         memset(&profile,0,sizeof profile);
         profile.enabled=true;
