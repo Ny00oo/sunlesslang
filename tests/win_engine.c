@@ -27,6 +27,27 @@ int sunless_main(int argc,char **argv){
     SetFocus(window);
     if(win_down('W')||win_down('A')||win_down(-1)||win_down(256)) return 5;
     if(!win_rect(599,399,1,1,0xffffff)||win_rect(599,399,2,1,0)) return 6;
+    // Sample the back buffer directly, even on an invisible CI desktop.
+    const unsigned char rgba[]={255,0,0,255, 0,255,0,128,
+                                0,0,255,255, 255,0,255,0};
+    if(!win_rect(0,0,80,80,0x102030)||
+       !win_sprite(0,0,40,40,2,2,rgba,sizeof rgba)) return 10;
+    if(win_pixel(5,5)!=RGB(255,0,0)||win_pixel(5,35)!=RGB(0,0,255)||
+       win_pixel(35,35)!=RGB(16,32,48)) return 11;
+    COLORREF mixed=win_pixel(35,5);
+    if(GetRValue(mixed)>9||GetGValue(mixed)<142||GetGValue(mixed)>145||
+       GetBValue(mixed)>25) return 12;
+    if(win_sprite(0,0,1,1,2,2,rgba,15)||win_sprite(0,0,1,1,UINT64_MAX,2,rgba,16)||
+       win_sprite(599,399,2,2,2,2,rgba,16)) return 13;
+    if(!win_label(1,45,0xffbb33,"M8.2")||win_label(-1,0,0,"bad")) return 14;
+    bool ink=false;
+    for(int y=45;y<75;y++) for(int x=1;x<70;x++){
+        COLORREF c=win_pixel(x,y);
+        if(c==RGB(255,255,255)) return 15;
+        if(GetRValue(c)>180&&GetGValue(c)>100&&GetBValue(c)<100) ink=true;
+    }
+    if(!ink||win_pixel(1,45)!=RGB(16,32,48)) return 16;
+    puts("Sprite pixels: orientation, RGBA, alpha, scale, bounds and transparent text OK");
     Sleep(90);
     int dt=win_frame();
     if(dt<75) return 7;

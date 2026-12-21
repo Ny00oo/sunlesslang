@@ -1,4 +1,10 @@
-# Sunless M8.1 · Windows x64
+# Sunless M8.2 · Windows x64
+
+A [SpriteDemo](../../examples/engine2d/SpriteDemo.sun) az SLAS-fájlból betöltött űrhajót és az élő állapotfeliratot ugyanarra a háttérpufferre rajzolja. A WASD mozgat, a Space gyorsít, az Esc kilép. A projekt vagy a kibontott Windows-csomag gyökeréből futtasd.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\SpriteDemo.sun
+~~~
 
 Az [Arena](../../examples/engine2d/Arena.sun) játékban a lefelé tartó labdát az ütő felső élével kell visszaütni. Minden találat egy pontot ér. A nyilak vagy a WASD mozgatják az ütőt, a Space gyorsít, az **R** új kört indít, az Esc kilép. A [motor referenciája](../engine_2d.md) bemutatja az időzítést és a billentyűkódokat.
 

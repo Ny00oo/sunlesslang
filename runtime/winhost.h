@@ -9,6 +9,12 @@ bool win_sha256(unsigned char *bytes,size_t n,unsigned char *digest);
 int win_frame(void);
 bool win_down(int key);
 bool win_rect(int x,int y,int w,int h,int rgb);
+bool win_sprite(int x,int y,int w,int h,uint64_t width,uint64_t height,
+                const unsigned char *pixels,size_t length);
+bool win_label(int x,int y,int rgb,const char *message);
+#ifdef SUNLESS_ENGINE_TEST
+uint32_t win_pixel(int x,int y);
+#endif
 bool win_console(const char *s,size_t n);
 void win_close(void *fd);
 int win_open(const char *path,void **out);

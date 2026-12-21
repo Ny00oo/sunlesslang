@@ -184,6 +184,64 @@ bool win_rect(int x,int y,int w,int h,int rgb){
     return FillRect(gfx_mem,&rect,brush)!=0;
 }
 
+bool win_sprite(int x,int y,int w,int h,uint64_t width,uint64_t height,
+                const unsigned char *pixels,size_t length){
+    if(!gfx_hwnd||!gfx_old||x<0||y<0||x>=600||y>=400||w<1||h<1||
+       w>600-x||h>400-y||!pixels||!width||!height||
+       width>(8u*1024u*1024u/4u)/height||length!=width*height*4) return false;
+
+    // A negative bitmap height preserves the SLAS top row. AlphaBlend needs
+    // premultiplied BGRA, while guest pixels are straight RGBA.
+    BITMAPINFO info={0};
+    info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth=(LONG)width;
+    info.bmiHeader.biHeight=-(LONG)height;
+    info.bmiHeader.biPlanes=1;
+    info.bmiHeader.biBitCount=32;
+    info.bmiHeader.biCompression=BI_RGB;
+    HDC src=CreateCompatibleDC(gfx_mem);
+    if(!src) return false;
+    void *bits=NULL;
+    HBITMAP image=CreateDIBSection(gfx_mem,&info,DIB_RGB_COLORS,&bits,NULL,0);
+    HGDIOBJ previous=image?SelectObject(src,image):NULL;
+    bool ok=false;
+    if(previous&&bits){
+        unsigned char *dst=bits;
+        for(size_t i=0;i<length;i+=4){
+            unsigned a=pixels[i+3];
+            dst[i]=(pixels[i+2]*a+127)/255;
+            dst[i+1]=(pixels[i+1]*a+127)/255;
+            dst[i+2]=(pixels[i]*a+127)/255;
+            dst[i+3]=(unsigned char)a;
+        }
+        BLENDFUNCTION blend={AC_SRC_OVER,0,255,AC_SRC_ALPHA};
+        ok=AlphaBlend(gfx_mem,x,y,w,h,src,0,0,(int)width,(int)height,blend)!=0;
+    }
+    if(previous) SelectObject(src,previous);
+    DeleteDC(src);
+    if(image) DeleteObject(image);
+    return ok;
+}
+
+bool win_label(int x,int y,int rgb,const char *message){
+    if(!gfx_hwnd||!gfx_old||x<0||x>=600||y<0||y>=400||
+       rgb<0||rgb>0xffffff||!message||strlen(message)>8192) return false;
+    if(!*message) return true;
+    wchar_t *label=wide(message);
+    if(!label) return false;
+    int saved=SaveDC(gfx_mem);
+    bool ok=saved&&SetBkMode(gfx_mem,TRANSPARENT)&&
+            SetTextColor(gfx_mem,RGB(rgb>>16,rgb>>8,rgb))!=CLR_INVALID&&
+            TextOutW(gfx_mem,x,y,label,(int)wcslen(label));
+    if(saved&&!RestoreDC(gfx_mem,saved)) ok=false;
+    free(label);
+    return ok;
+}
+
+#ifdef SUNLESS_ENGINE_TEST
+uint32_t win_pixel(int x,int y){return GetPixel(gfx_mem,x,y);}
+#endif
+
 // Present the completed frame and begin the next one. Absolute QPC deadlines
 // include the guest's draw time. After a stall, skip missed deadlines.
 int win_frame(void){

@@ -1,4 +1,26 @@
-# Sunless · M8.1 lezárva · Arena · 2026-12-21
+# Sunless · M8.2 lezárva · RGBA8 sprite és képernyőfelirat · 2026-12-21
+
+A [SpriteDemo](examples/engine2d/SpriteDemo.sun) a [ship.slas](examples/engine2d/data/ship.slas) textúrát egyszer olvassa be, majd a 16 × 16 pixeles űrhajót 64 × 64-es méretben rajzolja a mozgó csillagmezőre. A WASD mozgat, a Space gyorsít, az Esc kilép. A felső sávban az aktuális állapot jelenik meg.
+
+~~~powershell
+mingw32-make windows
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\SpriteDemo.sun
+~~~
+
+A [std.console.draw](docs/engine_2d.md) két műveletet ad a meglévő GDI-háttérpufferhez. A Sprite a kölcsönzött RGBA8 bájtokból felülről lefelé tárolt, előre beszorzott alfájú BGRA-képet készít és AlphaBlend segítségével méretezi. A Label UTF-8 szöveget fogad, majd átlátszó háttérrel, TextOutW hívással rajzol. A VM ellenőrzi a szignatúrákat és a jogosultságokat. A nyers puffer felső korlátja 8 MiB. A demó az 1052 bájtos SLAS v1 mintaprofilra szűkíti a beolvasást.
+
+## Windows-ellenőrzés
+
+A [Windows Server 2022 x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/50901422866) MinGW-w64 fordítása 0 hibát és 0 fordítói figyelmeztetést adott.
+
+| Próba | Eredmény |
+| --- | --- |
+| [Natív képpontteszt](tests/win_engine.c) | Sorirány, csatornasorrend, alfa, nagyítás, rajzhatárok és átlátszó felirat rendben. |
+| [SpriteDemo](tests/m82.ps1) | A korlátozott futás és az interaktív ablak bezárása sikeres. A VM megtagadta a hiányzó jogosultságokat igénylő hívásokat. A betöltő nyolc hibás fejlécet elutasított. |
+| Kompatibilitás | A változatlan Pulse, Frame és Arena sikeresen lefutott. |
+| Regresszió | 6 gazdateszt, 37 referenciamodul, 61 futás és az önfordítási fixpont sikeres. |
+
+## Sunless · M8.1 lezárva · Arena · 2026-12-21
 
 Az [Arena](examples/engine2d/Arena.sun) minden sikeres visszaütésért egy pontot ad. Ha a labda eléri a pálya alját, a mozgás megáll, és a számláló középen mutatja a végeredményt. Az **R** játék közben és a kör végén is visszaállítja a kezdőhelyzetet és a nulla pontot. A nyilak vagy a WASD mozgatják az ütőt, a Space gyorsít, az Esc kilép.
 

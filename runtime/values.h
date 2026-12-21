@@ -22,6 +22,7 @@ bool evaluate(int id,Value *stack,int *sp);
 void audit(void);
 void profile_resources_json(void);
 void profile_files_json(void);
+bool draw_unit(const Value *args,int count);
 bool byte_operation(int op,Type result,Value *stack,int *sp);
 // Only resize a private, unpublished Bytes object during a file read.
 unsigned char *resize_file_bytes(Value *buffer,Type type,size_t length);

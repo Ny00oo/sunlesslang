@@ -1,7 +1,7 @@
 name: Sunless Windows x64
 on:
   push:
-    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli', 'm7-3/gdi-cli', 'm8-0/engine2d', 'm8-1/arena']
+    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli', 'm7-3/gdi-cli', 'm8-0/engine2d', 'm8-1/arena', 'm8-2/sprites']
   workflow_dispatch:
 
 permissions:
@@ -47,6 +47,9 @@ jobs:
           mingw32-make windows win-names.exe win-engine.exe
           ./win-engine.exe
           ./win-names.exe
+      - name: SLAS sprite and in-window status
+        shell: pwsh
+        run: .\tests\m82.ps1
       - name: Arena physics and Windows frames
         shell: pwsh
         run: .\tests\m8.ps1

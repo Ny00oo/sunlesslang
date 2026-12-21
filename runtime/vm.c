@@ -193,10 +193,10 @@ static int invoke(int argc,char **argv,bool app){
                     }else if(a==Bool){
                         s[f->sp-1]=(Value){.type=Bool,.i=win_down((int)s[f->sp-1].i)};
                     }else{
-                        f->sp-=5;
-                        const Value *p=s+f->sp;
-                        if(!win_rect(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i))
-                            return trap(depth,"SL-R005 invalid rectangle or GDI failure");
+                        int n=f->fn->params;
+                        if(!draw_unit(s+f->sp-n,n))
+                            return trap(depth,"SL-R005 invalid drawing arguments or GDI failure");
+                        while(n--) drop(s[--f->sp]);
                         s[f->sp++]=(Value){.type=Unit};
                     }
                     break;
