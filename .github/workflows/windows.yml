@@ -44,7 +44,8 @@ jobs:
           mv sunless-vm.exe sunless-vm-gdi.exe
           mingw32-make windows WINFLAGS="-DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1 -DSUNLESS_CONSOLE_ONLY" 2>&1 | tee -a .tmp/build.log
           if grep -Ei 'warning:|error:' .tmp/build.log; then exit 1; fi
-          mingw32-make windows win-names.exe
+          mingw32-make windows win-names.exe win-engine.exe
+          ./win-engine.exe
           ./win-names.exe
       - name: Arena physics and Windows frames
         shell: pwsh

@@ -1,4 +1,11 @@
-# Sunless · M7.3 · Önálló Windows CLI és GDI
+# Sunless · M8.0 · Engine 2D
+
+Az [Arena](examples/engine2d/Arena.sun) egy mozgó célpontot és egy irányítható ütőt rajzol. A nyilak vagy a WASD mozgatják az ütőt, a Space gyorsít, az Esc kilép. A [motor referenciája](docs/engine_2d.md) bemutatja az időzítést és a billentyűkódokat.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write run examples\engine2d\Arena.sun
+~~~
+
 
 A **sunless.exe** önmagában lefordítja és futtatja a Sunless-forrásokat. A fordító a programba ágyazott SLB4 modul. A használathoz sem Python, sem külön driverfájl nem kell. Az alábbi PowerShell-parancsok a projekt vagy a kibontott Windows-csomag gyökeréből futtathatók.
 
