@@ -1,7 +1,7 @@
 name: Sunless Windows x64
 on:
   push:
-    branches: ['m7-1/windows-validation']
+    branches: ['main', 'm7-1/windows-validation']
   workflow_dispatch:
 
 permissions:
@@ -39,7 +39,12 @@ jobs:
           test "$(gcc -dumpmachine)" = x86_64-w64-mingw32
           gcc -std=c17 -Wall -Wextra -Werror -Iruntime tests/win_names.c -o win-names.exe
           ./win-names.exe
+          make -B WINCC=gcc sunless-vm.exe
+          mv sunless-vm.exe sunless-vm-gdi.exe
           make -B WINCC=gcc WINFLAGS="-DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1 -DSUNLESS_CONSOLE_ONLY" sunless-vm.exe
+      - name: Check GDI frame and console isolation
+        shell: pwsh
+        run: python tests/m7_gdi.py
       - name: Check native file access, screen, bootstrap and examples
         shell: pwsh
         run: python tests/m7_windows.py --report windows-x64.json
