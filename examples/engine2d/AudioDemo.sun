@@ -82,7 +82,7 @@ proc Session in [limit:I32] read [] edit [] fx [fs.read console.write] out Resul
       set lastD := d
       set lastSpace := space
       run bg:Unit := (G.Rect [0 0 600 400 660516] [] [])
-      let title:Text := "ORBIT     /     MIDI LOOP"
+      let title:Text := "ORBIT     /     GM     +     DRUMS"
       let help:Text := "SPACE    Play chord                          ESC    Exit"
       run caption:Unit := (D.Label [36 23 16777215] [title] [])
       let musicKeys:Text := "MUSIC     LEFT / RIGHT"

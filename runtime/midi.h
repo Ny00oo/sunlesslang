@@ -3,23 +3,27 @@
 #ifndef SUNLESS_MIDI_H
 #define SUNLESS_MIDI_H
 #include <math.h>
+#include "gm_bank.h"
 
-enum { MIDI_RATE=22050, TRACKS=32, NOTES=16, EVENT_LIMIT=65536 };
+enum { MIDI_RATE=22050, TRACKS=32, NOTES=24, DRUM_CHANNEL=9, EVENT_LIMIT=65536 };
 typedef struct {
     const unsigned char *p,*end;
     uint64_t tick;
     unsigned status;
 } MidiTrack;
 typedef struct {
-    unsigned channel,key,velocity,wave,age,release;
-    uint32_t phase,step;
+    unsigned channel,key,velocity,age,release,tail;
+    const Patch *patch;
+    const Drum *drum;
+    uint32_t phase,step,partial,partial_step,seed;
+    int previous;
     bool held;
 } Note;
 typedef struct {
     Note notes[NOTES];
     unsigned volume[16],program[16],pedal[16];
     uint32_t steps[128];
-    int sine[1024];
+    int16_t wave[WaveCount][1024];
 } Synth;
 
 static unsigned be16(const unsigned char *p){return 256u*p[0]+p[1];}
@@ -35,29 +39,122 @@ static bool variable(MidiTrack *t,unsigned *value){
     return false;
 }
 
+static unsigned samples_ms(unsigned ms){return (ms*MIDI_RATE+500)/1000;}
+static uint32_t phase_step(double hz){
+    return (uint32_t)(uint64_t)(hz*4294967296.0/MIDI_RATE+0.5);
+}
+static void init_synth(Synth *s){
+    for(int i=0;i<16;i++) s->volume[i]=100;
+    for(int i=0;i<128;i++) s->steps[i]=phase_step(440.0*pow(2.0,(i-69)/12.0));
+    // Harmonic weights for the periodic component of each patch.
+    static const int weights[WaveCount][8]={
+        {100},{86,0,-10,0,4},{57,23,11,5,3,1},{45,27,0,18,0,0,0,10},
+        {49,9,23,3,11,0,5},{38,19,13,10,8,6,4,2},{61,0,20,0,12,0,7},
+        {32,28,21,11,5,3},{66,0,4,17,0,0,13}
+    };
+    for(int i=0;i<1024;i++){
+        for(int w=0;w<WaveCount;w++){
+            double value=0;
+            for(int j=0;j<8;j++) if(weights[w][j])
+                value+=weights[w][j]*sin(6.283185307179586*(j+1)*i/1024);
+            s->wave[w][i]=(int16_t)(65*value);
+        }
+    }
+}
+
+static void note_on(Synth *s,unsigned ch,unsigned key,unsigned velocity){
+    const Drum *d=NULL;
+    if(ch==DRUM_CHANNEL){
+        if(key<35||key>81) return;
+        d=&kit[key-35];
+        if(d->group) for(int i=0;i<NOTES;i++){
+            Note *v=&s->notes[i];
+            if(v->drum&&v->drum->group==d->group) v->velocity=0;
+        }
+    }
+    Note *n=s->notes;
+    for(int i=0;i<NOTES;i++){
+        Note *v=&s->notes[i];
+        if(!v->velocity){n=v;break;}
+        if(v->age>n->age) n=v;
+    }
+    *n=(Note){.channel=ch,.key=key,.velocity=velocity,.held=true,
+              .seed=0x9e3779b9u*(key+1),.drum=d};
+    if(d){
+        n->step=phase_step(d->hz);
+        n->partial_step=phase_step(d->hz*1.482);
+        n->tail=samples_ms(d->duration_ms);
+    }else{
+        n->patch=&programs[s->program[ch]];
+        n->step=s->steps[key];
+        n->partial_step=(uint32_t)((uint64_t)n->step*n->patch->partial_ratio/100);
+        n->tail=samples_ms(n->patch->release_ms);
+    }
+}
+
 static void midi_message(Synth *s,unsigned status,unsigned a,unsigned b){
     unsigned ch=status&15,cmd=status>>4;
-    if(cmd==12) s->program[ch]=a;
+    if(cmd==12&&ch!=DRUM_CHANNEL) s->program[ch]=a;
     if(cmd==11&&a==7) s->volume[ch]=b;
     if(cmd==11&&a==64) s->pedal[ch]=b>=64;
-    if(cmd==9&&b){
-        Note *n=s->notes;
-        for(int i=0;i<NOTES;i++){
-            Note *v=&s->notes[i];
-            if(!v->velocity){n=v;break;}
-            if(v->age>n->age) n=v;
-        }
-        *n=(Note){.channel=ch,.key=a,.velocity=b,.step=s->steps[a],
-                  .wave=(s->program[ch]/8)%3,.held=true};
-        return;
-    }
+    if(cmd==9&&b){note_on(s,ch,a,b);return;}
     for(int i=0;i<NOTES;i++){
         Note *n=&s->notes[i];
         if(!n->velocity||n->channel!=ch) continue;
         if(cmd==11&&a==120) n->velocity=0;
+        if(n->drum) continue; // One-shot notes ignore key-up and pedal.
         if(((cmd==8||cmd==9)&&n->key==a)||(cmd==11&&a==123)) n->held=false;
-        if(!n->held&&!s->pedal[ch]&&!n->release) n->release=220;
+        if(!n->held&&!s->pedal[ch]&&!n->release) n->release=n->tail;
     }
+}
+
+static int noise_sample(Note *n,bool highpass){
+    n->seed=n->seed*1664525u+1013904223u;
+    int x=(int)(n->seed>>18)-8192;
+    int result=highpass?(x-n->previous)/2:x;
+    n->previous=x;
+    return result;
+}
+
+static int drum_sample(const Synth *s,Note *n){
+    const Drum *d=n->drum;
+    int wave=s->wave[Sine][n->phase>>22];
+    int overtone=s->wave[Sine][n->partial>>22];
+    int tone=d->sweep? (4*wave+overtone)/5 : (wave+overtone)/2;
+    int noise=noise_sample(n,d->hz>1000);
+    int value=(tone*(100-(int)d->noise)+noise*(int)d->noise)/100;
+    unsigned ms=n->age*1000/MIDI_RATE;
+    if(n->key==39&&ms<36&&ms%12>=6) value/=5; // clap bursts
+    if(n->key==58||n->key==73||n->key==74) value=value*(int)(ms%16)/16;
+    unsigned drop=samples_ms(50);
+    if(n->age<drop)
+        n->phase+=(uint32_t)((uint64_t)n->step*d->sweep*(drop-n->age)/(100*drop));
+    int left=(int)(n->tail-n->age);
+    int level=left*1000/(int)n->tail;
+    if(left==1) n->velocity=0;
+    return value*level/1000*level/1000;
+}
+
+static int patch_sample(const Synth *s,Note *n){
+    const Patch *p=n->patch;
+    int attack=(int)samples_ms(p->attack_ms),decay=(int)samples_ms(p->decay_ms);
+    int t=(int)n->age-attack;
+    int level=(int)p->sustain*10;
+    if(t<0) level=(int)n->age*1000/attack;
+    else if(t<decay) level+=(1000-level)*(decay-t)/decay;
+    else if(!level) n->velocity=0;
+    int body=s->wave[p->wave][n->phase>>22];
+    int partial=s->wave[Sine][n->partial>>22];
+    int mix=(int)p->partial_mix;
+    if(!p->sustain) mix=mix*level/1000;
+    int tone=(body*(100-mix)+partial*mix)/100;
+    int amount=(int)p->noise;
+    int value=(tone*(100-amount)+noise_sample(n,false)*amount)/100;
+    if(n->release){
+        level=level*(int)n->release/(int)n->tail;
+        if(!--n->release) n->velocity=0;
+    }
+    return value*level/1000;
 }
 
 static void synthesize(Synth *s,int16_t *pcm,unsigned start,unsigned end){
@@ -66,16 +163,9 @@ static void synthesize(Synth *s,int16_t *pcm,unsigned start,unsigned end){
         for(int j=0;j<NOTES;j++){
             Note *n=&s->notes[j];
             if(!n->velocity) continue;
-            unsigned p=n->phase>>22;
-            int value=s->sine[p];
-            if(n->wave==1) value=(3*value+s->sine[(2*p)&1023])/4;
-            if(n->wave==2) value=(3*value+s->sine[(3*p)&1023])/4;
             int gain=(int)(n->velocity*s->volume[n->channel]);
-            if(n->age<110) gain= gain*(int)n->age/110;
-            if(n->release){
-                gain=gain*(int)n->release/220;
-                if(!--n->release) n->velocity=0;
-            }
+            int value=n->drum?drum_sample(s,n):patch_sample(s,n);
+            n->partial+=n->partial_step;
             sum+=value*gain/(127*127);
             n->phase+=n->step;
             n->age++;
@@ -159,12 +249,7 @@ static bool midi_pass(const unsigned char *p,size_t size,Clip *clip,Synth *s){
 static bool decode_midi(Clip *clip,const unsigned char *p,size_t size){
     if(!midi_pass(p,size,clip,NULL)) return false;
     Synth s={0};
-    for(int i=0;i<16;i++) s.volume[i]=100;
-    for(int i=0;i<128;i++){
-        double hz=440.0*pow(2.0,(i-69)/12.0);
-        s.steps[i]=(uint32_t)(uint64_t)(hz*4294967296.0/MIDI_RATE+0.5);
-    }
-    for(int i=0;i<1024;i++) s.sine[i]=(int)(6500*sin(6.283185307179586*i/1024));
+    init_synth(&s);
     return midi_pass(p,size,clip,&s);
 }
 #endif
