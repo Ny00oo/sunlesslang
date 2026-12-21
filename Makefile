@@ -142,12 +142,13 @@ WINCC ?= x86_64-w64-mingw32-gcc
 WINDRES ?= x86_64-w64-mingw32-windres
 endif
 WINFLAGS = -DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1
+AUDIO_LIBS = -l:libvorbisfile.a -l:libvorbis.a -l:libogg.a -lwinmm
 .PHONY: windows windows-check
 ifeq ($(OS),Windows_NT)
 windows: sunless-vm.exe sunless.exe
 
 win-engine.exe: tests/win_engine.c runtime/winhost.c runtime/winhost.h runtime/winname.h
-	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/winhost.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 -lwinmm
+	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/winhost.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 $(AUDIO_LIBS)
 
 win-names.exe: tests/win_names.c runtime/winname.h
 	$(WINCC) $(FLAGS) tests/win_names.c -o $@
@@ -167,10 +168,10 @@ sunless-driver.o: tools/cli/driver.rc tools/cli/resource.h compiler_sun/driver.s
 CLISRC = tools/cli/packer.c
 CLIHEADERS = tools/cli/cli_cmds.c tools/cli/cli_host.h tools/cli/cli_host.inc tools/cli/packer.h tools/cli/stdlib.inc
 sunless.exe: $(VMSRC) $(CLISRC) $(CLIHEADERS) $(wildcard compiler/*.h runtime/*.h) sunless-driver.o Makefile
-	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CLI -O2 -static-libgcc -municode $(VMSRC) $(CLISRC) sunless-driver.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 -lwinmm
+	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CLI -O2 -static-libgcc -municode $(VMSRC) $(CLISRC) sunless-driver.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 $(AUDIO_LIBS)
 
 sunless-vm.exe: $(VMSRC) $(wildcard compiler/*.h runtime/*.h) Makefile
-	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 -lwinmm
+	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 $(AUDIO_LIBS)
 
 # Only a compiler check. The declaration fixture has no linkable API stubs.
 windows-check:
