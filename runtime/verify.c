@@ -51,14 +51,22 @@ static bool pop(Signature *s,int t){
 // The frozen emitter uses opcode 31 for std.console.*. Only these exact
 // SLB4 host signatures may use its scalar forms, never a generic text call.
 static bool graphics_host(const Function *f,int out){
-    int n=out==Int?0:out==Bool?1:5;
-    const char *name=out==Int?"std.console.gfx.Frame":
-                     out==Bool?"std.console.gfx.Down":"std.console.gfx.Rect";
+    int n;
+    if(out==Int&&!strcmp(f->name,"std.console.gfx.Frame")) n=0;
+    else if(out==Bool&&!strcmp(f->name,"std.console.gfx.Down")) n=1;
+    else if(out==Unit&&!strcmp(f->name,"std.console.gfx.Rect")) n=5;
+    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Label")) n=4;
+    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Sprite")) n=7;
+    else return false;
     if(!slb4||f->fx!=FX_CONSOLE||f->out!=out||f->params!=n||
-       f->reads!=n||f->count!=n||strcmp(f->name,name)||f->stop-f->start!=n+2) return false;
+       f->reads!=n||f->count!=n||f->stop-f->start!=n+2) return false;
     for(int i=0;i<n;i++){
         Ins load=code[f->start+i];
-        if(f->types[i]!=Int||load.code!=(i?LOAD:MOVE)||load.arg!=i) return false;
+        if(load.code!=(i?LOAD:MOVE)||load.arg!=i) return false;
+        int t=f->types[i];
+        if(n==7&&i==6){
+            if(t<FirstUser||!data[t].binary) return false;
+        }else if(t!=(n==7&&i>=4?U64:n==4&&i==3?Text:Int)) return false;
     }
     return code[f->stop-1].code==RET;
 }
@@ -118,7 +126,7 @@ static bool flow(Function *f){
                 break;
             case WRITE_TEXT:
                 if(a>=Int&&a<=Unit){
-                    for(int j=0;j<f->params;j++) if(!pop(&s,Int)) return false;
+                    for(int j=f->params-1;j>=0;j--) if(!pop(&s,f->types[j])) return false;
                 }else if(!pop(&s,Text)) return false;
                 if(!push(&s,a)) return false;
                 break;

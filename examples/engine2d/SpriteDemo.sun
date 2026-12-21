@@ -1,0 +1,104 @@
+module SpriteDemo
+use std.console.gfx as G
+use std.console.draw as D
+use std.fs as Fs
+use std.bytes as B
+
+op Number in [v:Option<U64>] read [] edit [] fx [] out U64
+  give (match v [Some [n] n] [None [] 0])
+end
+
+# The demo accepts precisely the 16 x 16 SLAS v1 RGBA8 profile.
+op Valid in [] read [data:Bytes] edit [] fx [] out Bool
+  let magic:Bool := (eq (Number (B.ReadU32BE 0 data)) 1397506387)
+  let kind:Bool := (eq (Number (B.ReadU16LE 4 data)) 513)
+  let flags:Bool := (eq (Number (B.ReadU16LE 6 data)) 0)
+  let lengthOk:Bool := (eq (Number (B.ReadU32LE 8 data)) 1036)
+  let idOk:Bool := (ne (Number (B.ReadU32BE 12 data)) 0)
+  let rgba:Bool := (eq (Number (B.ReadU32BE 16 data)) 1380401729)
+  let width:Bool := (eq (Number (B.ReadU32LE 20 data)) 16)
+  let height:Bool := (eq (Number (B.ReadU32LE 24 data)) 16)
+  give (and (and (and magic kind) (and flags lengthOk)) (and (and idOk rgba) (and width height)))
+end
+
+proc Load in [] read [] edit [] fx [fs.read] out Result<Bytes,IoError>
+  do
+    try data:Bytes := (Fs.ReadAll ["ship.slas" 1052] [] [])
+    when (ne (byteLength data) 1052) do
+      return (tag Result<Bytes,IoError> Err (make IoError [code := 1]))
+    end
+    when (not (Valid data)) do
+      return (tag Result<Bytes,IoError> Err (make IoError [code := 2]))
+    end
+  give (match (B.Slice 28 1024 data)
+    [Some [pixels] (tag Result<Bytes,IoError> Ok (take pixels))]
+    [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 3]))])
+end
+
+proc Draw in [x:I32 y:I32 scroll:I32 boost:Bool moving:Bool] read [pixels:Bytes] edit [] fx [console.write] out Unit
+  do
+    run sky:Unit := (G.Rect [0 0 600 400 462364] [] [])
+    var i:I32 := 0
+    while (lt i 32) do
+      let sx:I32 := (rem (add 43 (mul 173 i)) 596)
+      let sy:I32 := (add 44 (rem (add (mul i 97) scroll) 344))
+      run star:Unit := (G.Rect [sx sy 2 (if boost 9 2) 4675197] [] [])
+      set i := (add i 1)
+    end
+    run strip:Unit := (G.Rect [0 0 600 37 1120046] [] [])
+    run line:Unit := (G.Rect [0 36 600 1 4371417] [] [])
+    let title:Text := "SL  /  08    ORBIT"
+    let help:Text := "WASD    /    SPACE    /    ESC"
+    let status:Text := (if boost "TURBÓ" (if moving "MANŐVER" "UTAZÁS"))
+    run caption:Unit := (D.Label [14 10 15136767] [title] [])
+    run state:Unit := (D.Label [180 10 (if boost 16753464 5763815)] [status] [])
+    run controls:Unit := (D.Label [338 10 10468296] [help] [])
+    run ship:Unit := (D.Sprite [x y 64 64 16 16] [pixels] [])
+  give unit
+end
+
+proc Flight in [limit:I32] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    try pixels:Bytes := (Load [] [] [])
+    var x:I32 := 268000
+    var y:I32 := 248000
+    var scroll:I32 := 0
+    var phase:I32 := 0
+    var frames:I32 := 0
+    while (or (eq limit 0) (lt frames limit)) do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return (tag Result<Unit,IoError> Ok unit) end
+      run esc:Bool := (G.Down [27] [] [])
+      when esc do return (tag Result<Unit,IoError> Ok unit) end
+      run a:Bool := (G.Down [65] [] [])
+      run d:Bool := (G.Down [68] [] [])
+      run w:Bool := (G.Down [87] [] [])
+      run s:Bool := (G.Down [83] [] [])
+      run space:Bool := (G.Down [32] [] [])
+      let dt:I32 := (min 100 ms)
+      let boost:Bool := (or space (and (gt limit 0) (ge frames 8)))
+      let speed:I32 := (if boost 400 180)
+      let dx:I32 := (sub (if d speed 0) (if a speed 0))
+      let dy:I32 := (sub (if s speed 0) (if w speed 0))
+      set x := (max 0 (min 536000 (add x (mul dt dx))))
+      set y := (max 48000 (min 328000 (add y (mul dt dy))))
+      set scroll := (rem (add scroll (mul dt (if boost 460 72))) 344000)
+      set phase := (rem (add phase dt) 1600)
+      let bob:I32 := (div (min phase (sub 1600 phase)) 100)
+      run paint:Unit := (Draw [(div x 1000) (add (div y 1000) bob) (div scroll 1000) boost (or (ne dx 0) (ne dy 0))] [pixels] [])
+      set frames := (add frames 1)
+    end
+  give (tag Result<Unit,IoError> Ok unit)
+end
+
+pub proc Main in [] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    run result:Result<Unit,IoError> := (Flight [0] [] [])
+  give result
+end
+
+pub proc Smoke in [] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    run result:Result<Unit,IoError> := (Flight [16] [] [])
+  give result
+end

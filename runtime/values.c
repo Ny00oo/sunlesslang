@@ -71,6 +71,20 @@ static const unsigned char *span_start(Value v){
     Value *parts=v.obj->values;
     return (const unsigned char*)bytes(parts[0].obj)+parts[1].u;
 }
+#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+// graphics_host verifies the unique signatures before execution. The caller
+// retains all arguments until the synchronous GDI operation has completed.
+bool draw_unit(const Value *p,int count){
+    switch(count){
+    case 4: return win_label(p[0].i,p[1].i,p[2].i,bytes(p[3].obj));
+    case 5: return win_rect(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
+    case 7: return win_sprite(p[0].i,p[1].i,p[2].i,p[3].i,p[4].u,p[5].u,
+                              span_start(p[6]),span_size(p[6]));
+    default: return false;
+    }
+}
+#endif
+
 static bool text(Value *v,const char *s){
     size_t n=strlen(s)+1;
     Object *o=allocate(0,n);
