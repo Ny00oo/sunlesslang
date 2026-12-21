@@ -187,11 +187,25 @@ static int invoke(int argc,char **argv,bool app){
                 if(a>=Int&&a<=Unit){
 #if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
                     if(a==Int){
-                        int dt=win_frame();
-                        if(dt<0) return trap(depth,"SL-R005 frame failed");
-                        s[f->sp++]=(Value){.type=Int,.i=dt};
+                        int result;
+                        if(!strcmp(f->fn->name,"std.console.media.MouseX")) result=win_mouse_x();
+                        else if(!strcmp(f->fn->name,"std.console.media.MouseY")) result=win_mouse_y();
+                        else{
+                            result=win_frame();
+                            if(result<0) return trap(depth,"SL-R005 frame failed");
+                        }
+                        s[f->sp++]=(Value){.type=Int,.i=result};
                     }else if(a==Bool){
-                        s[f->sp-1]=(Value){.type=Bool,.i=win_down((int)s[f->sp-1].i)};
+                        bool result;
+                        if(f->fn->params==2){
+                            result=win_tone((int)s[f->sp-2].i,(int)s[f->sp-1].i);
+                            f->sp--;
+                        }else{
+                            int key=(int)s[f->sp-1].i;
+                            result=!strcmp(f->fn->name,"std.console.media.Button")?
+                                   win_button(key):win_down(key);
+                        }
+                        s[f->sp-1]=(Value){.type=Bool,.i=result};
                     }else{
                         int n=f->fn->params;
                         if(!draw_unit(s+f->sp-n,n))
