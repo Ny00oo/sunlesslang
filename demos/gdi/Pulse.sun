@@ -1,0 +1,25 @@
+module Pulse
+use std.console as Console
+
+proc Animate in [] read [] edit [] fx [console.write] out Result<Unit,IoError>
+  do
+    var i:I32 := 0
+    while (lt i 32) do
+      try clear:Unit := (Console.Write ["GFX_CLS"] [] [])
+      try color:Unit := (Console.Write [(if (eq (rem i 2) 0) "GFX_COL:G" "GFX_COL:Y")] [] [])
+      try left:Unit := (Console.Write ["GFX_BOX:13:9"] [] [])
+      try right:Unit := (Console.Write ["GFX_BOX:16:9"] [] [])
+      try bar:Unit := (Console.Write ["GFX_BOX:14:11"] [] [])
+      try endBar:Unit := (Console.Write ["GFX_BOX:15:11"] [] [])
+      try show:Unit := (Console.Write ["GFX_SHOW"] [] [])
+      set i := (add i 1)
+    end
+    run result:Result<Unit,IoError> := (Console.Write ["GFX_SHOW"] [] [])
+  give result
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run status:Result<Unit,IoError> := (Animate [] [] [])
+  give (match status [Ok [done] 0] [Err [reason] 1])
+end

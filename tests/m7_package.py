@@ -29,7 +29,7 @@ def stage(folder, vm, report, native):
             raise ValueError(f'validation mismatch: {key}')
     files = ['compiler_sun/driver.slb','tools/check_bundle.py','tools/stdlib.json',
              'tools/sunlessc.py','examples/hello/src/App.sun','docs/human/windows.md',
-             'tests/m7_host.py','LICENSE']
+             'tests/m7_host.py','demos/gdi/Frame.sun','demos/gdi/Pulse.sun','LICENSE']
     files += [file.relative_to(ROOT) for file in sorted((ROOT/'compiler_sun').glob('*.sun'))]
     for name in files:
         dest = folder/name

@@ -106,8 +106,8 @@ static int invoke(int argc,char **argv,bool app){
     Function *entry=NULL;
     for(int i=0;i<nfn;i++) if(!strcmp(argv[0],functions[i].name)) entry=functions+i;
     if(!entry||argc!=entry->params+1){fputs("Unknown entry or wrong arity\n",stderr);return 2;}
-    if(app&&(entry->params||entry->out!=Int)){
-        fputs("SL-J005 expected Main() returning I32\n",stderr);
+    if(app&&(entry->params||(entry->out!=Int&&!io_result(entry->out,WRITE_TEXT)))){
+        fputs("SL-J005 expected Main() returning I32 or Result<Unit,IoError>\n",stderr);
         return 2;
     }
     if((entry->fx&FX_WRITE)&&!write_allowed()){
@@ -237,7 +237,7 @@ static int invoke(int argc,char **argv,bool app){
                     }
 #endif
                     if(app){
-                        int64_t status=s[0].i;
+                        int64_t status=entry->out==Int?s[0].i:(s[0].obj->tag==0?0:1);
                         finish(depth);
                         if(status>=0&&status<=255) return (int)status;
                         fputs("SL-J006 Main result outside 0..255\n",stderr);

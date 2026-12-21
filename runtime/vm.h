@@ -43,6 +43,7 @@ bool lower(void);
 bool validate_operand(const Operand *v);
 bool emit_module(void);
 bool verify(void);
+bool io_result(int t,int opcode);
 bool save_module(const char *file);
 bool save_module_hashed(const char *file,unsigned char *digest);
 bool build_map(const char *file);

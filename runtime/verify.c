@@ -165,7 +165,7 @@ static bool flow(Function *f){
     }
     return true;
 }
-static bool io_result(int t,int opcode){
+bool io_result(int t,int opcode){
     if(t<FirstUser||t>=ntypes) return false;
     Data *r=data+t;
     if(!r->result) return false;

@@ -5,15 +5,7 @@ import tempfile
 from m7_windows import ROOT, SEED, build, check_pe, require, run
 
 COMMANDS = ('GFX_CLS', 'GFX_COL:R', 'GFX_BOX:2:3', 'GFX_SHOW')
-SOURCE = '''module Frame
-use std.console as Console
-pub proc Main in [] read [] edit [] fx [console.write] out Result<Unit,IoError>
-  do
-''' + ''.join(f'    try step{i}:Unit := (Console.Write ["{cmd}"] [] [])\n'
-              for i,cmd in enumerate(COMMANDS[:-1])) + f'''    run status:Result<Unit,IoError> := (Console.Write ["{COMMANDS[-1]}"] [] [])
-  give status
-end
-'''
+SOURCE = ROOT/'demos/gdi/Frame.sun'
 
 
 def exercise(vm, folder, module, graphics):
@@ -38,7 +30,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp).resolve()
         src, module = work/'Frame.sun', work/'frame.slb'
-        src.write_bytes(SOURCE.encode())
+        src.write_bytes(SOURCE.read_bytes())
         build(console,SEED,src,module)
         exercise(console,work/'plain',module,False)
         exercise(gdi,work/'graphics',module,True)

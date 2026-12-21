@@ -86,7 +86,16 @@ static HDC gfx_mem = NULL;
 static HBITMAP gfx_bmp = NULL;
 static HGDIOBJ gfx_old = NULL;
 static COLORREF gfx_color = RGB(70, 230, 130);
+static HANDLE gfx_key = INVALID_HANDLE_VALUE;
 static char last_key = 'R';
+
+static void gfx_cleanup(void) {
+    if (gfx_key != INVALID_HANDLE_VALUE) CloseHandle(gfx_key);
+    if (gfx_old) SelectObject(gfx_mem, gfx_old);
+    if (gfx_bmp) DeleteObject(gfx_bmp);
+    if (gfx_mem) DeleteDC(gfx_mem);
+    if (gfx_hwnd) DestroyWindow(gfx_hwnd);
+}
 
 static LRESULT CALLBACK gfx_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == WM_DESTROY) { gfx_hwnd = NULL; PostQuitMessage(0); return 0; }
@@ -95,6 +104,9 @@ static LRESULT CALLBACK gfx_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
 static bool ensure_gfx(void) {
     if (!gfx_hwnd) {
+        static bool started;
+        if (started || atexit(gfx_cleanup)) return false;
+        started = true;
         WNDCLASSW wc = {0};
         wc.lpfnWndProc = gfx_wndproc;
         wc.hInstance = GetModuleHandleW(NULL);
@@ -108,12 +120,14 @@ static bool ensure_gfx(void) {
             CW_USEDEFAULT, CW_USEDEFAULT, wr.right - wr.left, wr.bottom - wr.top, NULL, NULL, wc.hInstance, NULL);
         if (!gfx_hwnd) return false;
         HDC hdc = GetDC(gfx_hwnd);
+        if (!hdc) return false;
         gfx_mem = CreateCompatibleDC(hdc);
         gfx_bmp = CreateCompatibleBitmap(hdc, 600, 400);
         gfx_old = SelectObject(gfx_mem, gfx_bmp);
         ReleaseDC(gfx_hwnd, hdc);
+        if (!gfx_old) return false;
     }
-    return true;
+    return gfx_old != NULL;
 }
 
 static bool win_gfx_cmd(const char *s, size_t n) {
@@ -134,7 +148,10 @@ static bool win_gfx_cmd(const char *s, size_t n) {
     }
     if (n >= 9 && strncmp(s, "GFX_BOX:", 8) == 0) {
         int gx = 0, gy = 0;
-        if (sscanf(s + 8, "%d:%d", &gx, &gy) == 2) {
+        char extra;
+        if (sscanf(s + 8, "%3d:%3d%c", &gx, &gy, &extra) != 2 ||
+            gx < 0 || gx >= 30 || gy < 0 || gy >= 20) return false;
+        {
             HBRUSH br = CreateSolidBrush(gfx_color);
             RECT r = {gx * 20 + 1, gy * 20 + 1, gx * 20 + 19, gy * 20 + 19};
             FillRect(gfx_mem, &r, br);
@@ -159,14 +176,23 @@ static bool win_gfx_cmd(const char *s, size_t n) {
         if ((GetAsyncKeyState(VK_RIGHT) & 0x8000) || (GetAsyncKeyState('D') & 0x8000)) last_key = 'R';
 
         HDC hdc = GetDC(gfx_hwnd);
-        BitBlt(hdc, 0, 0, 600, 400, gfx_mem, 0, 0, SRCCOPY);
+        if (!hdc) return false;
+        BOOL shown = BitBlt(hdc, 0, 0, 600, 400, gfx_mem, 0, 0, SRCCOPY);
         ReleaseDC(gfx_hwnd, hdc);
+        if (!shown) return false;
 
-        HANDLE f = CreateFileW(L".sunless_key", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-        if (f != INVALID_HANDLE_VALUE) {
-            DWORD w = 0;
-            WriteFile(f, &last_key, 1, &w, NULL);
-            CloseHandle(f);
+        // Only update the file we created, never reopen a path between frames.
+        static bool attempted;
+        if (!attempted) {
+            attempted = true;
+            gfx_key = CreateFileW(L".sunless_key", GENERIC_WRITE, FILE_SHARE_READ,
+                                  NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+        }
+        if (gfx_key != INVALID_HANDLE_VALUE) {
+            DWORD written = 0;
+            LARGE_INTEGER start = {0};
+            if (!SetFilePointerEx(gfx_key, start, NULL, FILE_BEGIN) ||
+                !WriteFile(gfx_key, &last_key, 1, &written, NULL) || written != 1) return false;
         }
         Sleep(90);
         return true;
