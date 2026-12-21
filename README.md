@@ -1,15 +1,15 @@
-# Sunless · M8.2 · Engine 2D
+# Sunless · M8.3 · Engine 2D
+
+Az [Arena](examples/engine2d/Arena.sun) játékban a lefelé tartó labdát az ütő felső élével kell visszaütni. Minden találat egy pontot ér. Tartsd lenyomva a bal egérgombot az ütő irányításához, vagy használd a nyilakat és a WASD-t. A jobb gomb és a Space gyorsít, az **R** új kört indít, az Esc kilép. Az ütőtalálat, a falról pattanás és a labdavesztés külön hangot kap. A [motor referenciája](docs/engine_2d.md) bemutatja az időzítést és a billentyűkódokat.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write run examples\engine2d\Arena.sun
+~~~
 
 A [SpriteDemo](examples/engine2d/SpriteDemo.sun) az SLAS-fájlból betöltött űrhajót és az élő állapotfeliratot ugyanarra a háttérpufferre rajzolja. A WASD mozgat, a Space gyorsít, az Esc kilép. A projekt vagy a kibontott Windows-csomag gyökeréből futtasd.
 
 ~~~powershell
 .\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\SpriteDemo.sun
-~~~
-
-Az [Arena](examples/engine2d/Arena.sun) játékban a lefelé tartó labdát az ütő felső élével kell visszaütni. Minden találat egy pontot ér. A nyilak vagy a WASD mozgatják az ütőt, a Space gyorsít, az **R** új kört indít, az Esc kilép. A [motor referenciája](docs/engine_2d.md) bemutatja az időzítést és a billentyűkódokat.
-
-~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write run examples\engine2d\Arena.sun
 ~~~
 
 

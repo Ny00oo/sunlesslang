@@ -184,6 +184,7 @@ bool emit_module(void){
             continue;
         }
         if(o.host&&(!strcmp(modules[file_id[o.name]].name,"std.console.gfx")||
+                    !strcmp(modules[file_id[o.name]].name,"std.console.media")||
                     !strcmp(modules[file_id[o.name]].name,"std.console.draw"))){
             slb4=true;
             for(int j=0;j<o.params;j++) emit(j?LOAD:MOVE,j,o.name);

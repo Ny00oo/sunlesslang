@@ -1,4 +1,4 @@
-# Sunless Engine 2D · M8.2
+# Sunless Engine 2D · M8.3
 
 A Windows x64 csomag gyökeréből indítható. A hosszabb interaktív futáshoz a példa megemeli a VM utasításkeretét.
 
@@ -6,7 +6,48 @@ A Windows x64 csomag gyökeréből indítható. A hosszabb interaktív futáshoz
 .\sunless.exe --steps 500000000 --allow console.write run examples\engine2d\Arena.sun
 ~~~
 
-Az arany labda a két oldalfalról, a felső falról és az ütő tetejéről pattan vissza. A felső számláló találatonként egy ponttal nő. Ha a labda eléri a pálya alját, a játék megáll, és középen megjelenik az eredmény. Az **R** bármikor új kört indít nulla ponttal. A türkiz ütőt a nyilak vagy a WASD mozgatják, a Space gyorsít. Az Esc és az ablak bezárása befejezi a futást.
+Az arany labda a két oldalfalról, a felső falról és az ütő tetejéről pattan vissza. A felső számláló találatonként egy ponttal nő. Ha a labda eléri a pálya alját, a játék megáll, és középen megjelenik az eredmény. Az **R** bármikor új kört indít nulla ponttal. A türkiz ütőt a nyilak vagy a WASD mozgatják. A bal egérgombot lenyomva tartva az ütő a kurzort követi. A Space és a jobb egérgomb gyorsít. Az Esc és az ablak bezárása befejezi a futást.
+
+## Egér és hang · std.console.media
+
+A négy gazdahíváshoz a `console.write` hatás és a `--allow console.write` engedély kell. A GDI-képes Windows-futtatóban először hívd a `G.Frame` műveletet. Nulla eredménynél lépj ki.
+
+~~~sun
+use std.console.media as M
+
+pub proc MouseX in [] read [] edit [] fx [console.write] out I32
+pub proc MouseY in [] read [] edit [] fx [console.write] out I32
+pub proc Button in [button:I32] read [] edit [] fx [console.write] out Bool
+pub proc Tone in [hz:I32 ms:I32] read [] edit [] fx [console.write] out Bool
+~~~
+
+A fenti sorok közül csak az importot kell a programba másolni.
+
+| Hívás | Eredmény és korlátok |
+| --- | --- |
+| `M.MouseX`, `M.MouseY` | Az utolsó egérüzenet helye az ügyfélterület bal felső sarkától. X értéke 0–599, Y értéke 0–399. Érvénytelen helyzetben mindkettő −1. |
+| `M.Button` | 1 a bal gomb, 2 a jobb gomb. Lenyomva true, más kódra false. A két gomb egyszerre is lekérdezhető. |
+| `M.Tone` | 40–4000 Hz, 1–1000 ms, egész számok. A true a kérés átvételét jelzi. Érvénytelen paraméter, hiányzó ablak vagy sikertelen beküldés esetén false. |
+
+A Frame dolgozza fel az egérüzeneteket. Fókuszvesztéskor és az ügyfélterület elhagyásakor a koordináták és a gombok állapota törlődik. A Button pillanatnyi állapotot ad. Kattintásonként egy hanghoz az előző képkocka állapotát is tárold.
+
+~~~sun
+proc Click in [wasDown:Bool] read [] edit [] fx [console.write] out Bool
+  do
+    run x:I32 := (M.MouseX [] [] [])
+    run y:I32 := (M.MouseY [] [] [])
+    run left:Bool := (M.Button [1] [] [])
+    run right:Bool := (M.Button [2] [] [])
+    when (and (and left (not wasDown)) (and (ge x 0) (ge y 0))) do
+      run queued:Bool := (M.Tone [(if right 440 880) 95] [] [])
+    end
+  give left
+end
+~~~
+
+Az első hívásnál a wasDown értéke false, a következőknél a Click előző eredménye. A lejátszás egyszólamú. A legújabb kérés felváltja a várakozót, és megszakíthatja a már szóló hangot. A hang előállítása és az aszinkron WinMM-lejátszás külön szálon fut. Hangeszköz nélkül a kérés átvétele után is maradhat csendben a játék.
+
+Az [Arena](../examples/engine2d/Arena.sun) ütőtalálatkor 880 Hz-es, 95 ms-os hangot, falról pattanáskor 440 Hz-es, 45 ms-os hangot, a labda elvesztésekor 165 Hz-es, 280 ms-os hangot kér. Ugyanabban a lépésben a labdavesztés vagy az ütőtalálat elsőbbséget kap a falhanggal szemben. Az újraindítás és a végeredmény képernyője nem ismétli a hangokat.
 
 ## Sprite és felirat
 

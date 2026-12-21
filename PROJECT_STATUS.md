@@ -1,4 +1,30 @@
-# Sunless · M8.2 lezárva · RGBA8 sprite és képernyőfelirat · 2026-12-21
+# Sunless · M8.3 lezárva · Egér és hanghatások · 2026-12-21
+
+Az [Arena](examples/engine2d/Arena.sun) ütője a bal egérgomb nyomva tartásakor a kurzort követi. A gomb felengedésekor a nyilak és a WASD azonnal használhatók. A jobb egérgomb és a Space gyorsít, az R új kört indít, az Esc kilép.
+
+~~~powershell
+mingw32-make windows
+.\sunless.exe --steps 500000000 --allow console.write run examples\engine2d\Arena.sun
+~~~
+
+A [std.console.media](docs/engine_2d.md) négy művelete a MouseX, MouseY, Button és Tone. A gazda csak a fókuszban lévő ablak ügyfélterületén követi az egeret. Az Arena az ütőtalálatot 880 Hz, a falról pattanást 440 Hz, a labdavesztést 165 Hz frekvenciájú hanggal jelzi.
+
+A WinMM-et használó munkaszál 16 kHz-es, 16 bites monó PCM-jelet készít. A Tone egyetlen függő kérést tárol. Az új hang megszakíthatja az előzőt. A visszatérési érték a kérés átvételét jelzi. A hangeszköz hiánya nem akadályozza a játékot.
+
+## Windows-ellenőrzés
+
+A [Windows Server 2022 x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/50905029396) MinGW-w64 fordítása 0 hibát és 0 fordítói figyelmeztetést adott.
+
+| Próba | Eredmény |
+| --- | --- |
+| [Natív bemenet és hang](tests/win_engine.c) | Koordináták, két gomb, ügyfélterület elhagyása, fókuszvesztés, PCM-minták és nem blokkoló lejátszás ellenőrizve. |
+| [Arena](tests/m8.ps1) | Egérkövetés, három hangesemény, ütközés, pontszám, újraindítás sikeres. 60 képkocka 1000 ms alatt. |
+| Kompatibilitás | A változatlan Pulse, Frame és SpriteDemo sikeresen lefutott. |
+| Regresszió | 6 gazdateszt, 37 referenciamodul, 61 futás és az önfordítási fixpont sikeres. |
+
+A teszt ablaküzeneteket küld a saját ablakának. A fizikai hangkimenetet és a Windows 11-es kézi játékpróbát nem ellenőrzi.
+
+## Sunless · M8.2 lezárva · RGBA8 sprite és képernyőfelirat · 2026-12-21
 
 A [SpriteDemo](examples/engine2d/SpriteDemo.sun) a [ship.slas](examples/engine2d/data/ship.slas) textúrát egyszer olvassa be, majd a 16 × 16 pixeles űrhajót 64 × 64-es méretben rajzolja a mozgó csillagmezőre. A WASD mozgat, a Space gyorsít, az Esc kilép. A felső sávban az aktuális állapot jelenik meg.
 

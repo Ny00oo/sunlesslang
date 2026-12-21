@@ -32,6 +32,8 @@ const char *standard_source(const char *name){
         "pub proc ReadRange in [path:Text offset:U64 count:U64] read [] edit [] fx [fs.read]\n"
         "  out Result<Bytes,IoError> host end\n"
         "pub proc WriteAll in [path:Text data:Bytes] read [] edit [] fx [fs.write] out Result<Unit,IoError> host end\n";
+    if(!strcmp(name,"std.console.media")) return
+        "module std.console.media\npub proc MouseX in [] read [] edit [] fx [console.write] out I32 host end\npub proc MouseY in [] read [] edit [] fx [console.write] out I32 host end\npub proc Button in [button:I32] read [] edit [] fx [console.write] out Bool host end\npub proc Tone in [hz:I32 ms:I32] read [] edit [] fx [console.write] out Bool host end\n";
     if(!strcmp(name,"std.console.draw")) return
         "module std.console.draw\npub proc Sprite in [x:I32 y:I32 w:I32 h:I32 width:U64 height:U64] read [pixels:Bytes] edit [] fx [console.write] out Unit host end\npub proc Label in [x:I32 y:I32 rgb:I32] read [message:Text] edit [] fx [console.write] out Unit host end\n";
     if(!strcmp(name,"std.console.gfx")) return

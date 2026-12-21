@@ -53,6 +53,10 @@ static bool pop(Signature *s,int t){
 static bool graphics_host(const Function *f,int out){
     int n;
     if(out==Int&&!strcmp(f->name,"std.console.gfx.Frame")) n=0;
+    else if(out==Int&&(!strcmp(f->name,"std.console.media.MouseX")||
+                       !strcmp(f->name,"std.console.media.MouseY"))) n=0;
+    else if(out==Bool&&!strcmp(f->name,"std.console.media.Button")) n=1;
+    else if(out==Bool&&!strcmp(f->name,"std.console.media.Tone")) n=2;
     else if(out==Bool&&!strcmp(f->name,"std.console.gfx.Down")) n=1;
     else if(out==Unit&&!strcmp(f->name,"std.console.gfx.Rect")) n=5;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.Label")) n=4;

@@ -10,6 +10,33 @@ int sunless_main(int argc,char **argv){
     HWND window=GetActiveWindow();
     if(!window) return 2;
     SetFocus(window);
+    SendMessageW(window,WM_MOUSEMOVE,0,MAKELPARAM(599,399));
+    if(win_mouse_x()!=599||win_mouse_y()!=399||win_button(1)||win_button(2)) return 17;
+    SendMessageW(window,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(124,67));
+    if(!win_button(1)||win_button(2)||win_mouse_x()!=124||win_mouse_y()!=67) return 18;
+    SendMessageW(window,WM_RBUTTONDOWN,MK_LBUTTON|MK_RBUTTON,MAKELPARAM(124,67));
+    if(!win_button(1)||!win_button(2)||win_button(3)) return 19;
+    SendMessageW(window,WM_LBUTTONUP,MK_RBUTTON,MAKELPARAM(125,68));
+    if(win_button(1)||!win_button(2)) return 20;
+    SendMessageW(window,WM_RBUTTONUP,0,MAKELPARAM(125,68));
+    if(win_button(2)) return 21;
+    SendMessageW(window,WM_MOUSEMOVE,MK_LBUTTON,MAKELPARAM(600,0));
+    if(win_button(1)||win_mouse_x()!=-1) return 22;
+    SendMessageW(window,WM_MOUSEMOVE,MK_RBUTTON,MAKELPARAM(10,10));
+    SendMessageW(window,WM_MOUSELEAVE,0,0);
+    if(win_mouse_y()!=-1||win_button(2)) return 23;
+    SendMessageW(window,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(44,55));
+    SetFocus(NULL);
+    SendMessageW(window,WM_MOUSEMOVE,MK_LBUTTON,MAKELPARAM(33,22));
+    SetFocus(window);
+    if(win_button(1)||win_mouse_x()!=-1||win_mouse_y()!=-1) return 24;
+    puts("Mouse: coordinates, both buttons, leave and focus loss OK");
+    if(!win_audio_test()||win_tone(39,100)||win_tone(4001,10)||
+       win_tone(440,0)||win_tone(440,1001)) return 25;
+    ULONGLONG start=GetTickCount64();
+    if(!win_tone(400,1000)||win_frame()<=0||GetTickCount64()-start>=500) return 26;
+    if(!win_tone(880,95)||!win_tone(440,45)||!win_tone(165,280)) return 27;
+    puts("Tone: PCM frequency, duration, queue limits and nonblocking frame OK");
     const int keys[]={VK_LEFT,VK_RIGHT,VK_UP,VK_DOWN,'W','A','S','D','R',VK_SPACE,VK_ESCAPE};
     for(size_t i=0;i<sizeof keys/sizeof *keys;i++){
         PostMessageW(window,WM_KEYDOWN,keys[i],0);
