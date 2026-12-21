@@ -1,17 +1,18 @@
-# Sunless · M7.2 · Önálló Windows CLI
+# Sunless · M7.3 · Önálló Windows CLI és GDI
 
 A **sunless.exe** önmagában lefordítja és futtatja a Sunless-forrásokat. A fordító a programba ágyazott SLB4 modul. A használathoz sem Python, sem külön driverfájl nem kell. Az alábbi PowerShell-parancsok a projekt vagy a kibontott Windows-csomag gyökeréből futtathatók.
 
 ~~~powershell
+.\sunless.exe --allow console.write run demos\gdi\Pulse.sun
 .\sunless.exe --allow console.write run examples\hello\src\App.sun
 .\sunless.exe build examples\hello\src\App.sun -o hello.slb
 .\sunless.exe verify hello.slb
 .\sunless.exe --allow console.write exec hello.slb Main
 ~~~
 
-A `run` kiírja a `Sunless Engine` szöveget. A Main visszatérési értéke a folyamat kilépési kódja. Az `exec` az eredményt is megjeleníti. A `build` a `-o` elhagyásakor a forrás mellett, .slb kiterjesztéssel ment. Meglévő fájlt nem ír felül. A korábbi buildből megmaradt hello.slb esetén válassz másik kimeneti nevet.
+A Pulse egy villogó arcot rajzol. A hello példa kiírja a `Sunless Engine` szöveget. A Main I32 eredménye a folyamat kilépési kódja. A `Result<Unit,IoError>` eredménynél az Ok kódja 0, az Err kódja 1. Az `exec` az eredményt is megjeleníti. A `build` a `-o` elhagyásakor a forrás mellett, .slb kiterjesztéssel ment. Meglévő fájlt nem ír felül. A korábbi buildből megmaradt hello.slb esetén válassz másik kimeneti nevet.
 
-A `mingw32-make windows` MinGW-w64 alatt felépíti a konzolos CLI-t és a GDI-képes sunless-vm.exe futtatót. A [Windows-útmutató](docs/human/windows.md) részletezi a jogosultságokat, a korlátokat és az önfordítás ellenőrzését.
+A `mingw32-make windows` MinGW-w64 alatt felépíti a GDI-képes CLI-t és a grafikus sunless-vm.exe futtatót. A [Windows-útmutató](docs/human/windows.md) részletezi a jogosultságokat, a korlátokat és az önfordítás ellenőrzését.
 
 ## Sunless 0.7.0 · M6 lezárva
 

@@ -9,6 +9,7 @@
 /win-names.exe
 /*.slb
 /.tmp/
+/.sunless_key
 __pycache__/
 preview.sun
 *.tmp

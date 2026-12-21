@@ -125,21 +125,23 @@ static bool ensure_gfx(void) {
         gfx_bmp = CreateCompatibleBitmap(hdc, 600, 400);
         gfx_old = SelectObject(gfx_mem, gfx_bmp);
         ReleaseDC(gfx_hwnd, hdc);
-        if (!gfx_old) return false;
     }
     return gfx_old != NULL;
 }
 
-static bool win_gfx_cmd(const char *s, size_t n) {
-    if (!ensure_gfx()) return false;
+static bool win_gfx_cmd(const char *s, size_t n, bool *handled) {
+    *handled = true;
     if (n == 7 && strncmp(s, "GFX_CLS", 7) == 0) {
+        if (!ensure_gfx()) return false;
         HBRUSH bg = CreateSolidBrush(RGB(18, 22, 34));
         RECT full = {0, 0, 600, 400};
-        FillRect(gfx_mem, &full, bg);
+        if (!bg) return false;
+        bool filled = FillRect(gfx_mem, &full, bg) != 0;
         DeleteObject(bg);
-        return true;
+        return filled;
     }
     if (n == 9 && strncmp(s, "GFX_COL:", 8) == 0) {
+        if (!ensure_gfx()) return false;
         if (s[8] == 'G') gfx_color = RGB(70, 230, 130);
         else if (s[8] == 'R') gfx_color = RGB(240, 75, 85);
         else if (s[8] == 'Y') gfx_color = RGB(255, 210, 60);
@@ -147,19 +149,20 @@ static bool win_gfx_cmd(const char *s, size_t n) {
         return true;
     }
     if (n >= 9 && strncmp(s, "GFX_BOX:", 8) == 0) {
+        if (!ensure_gfx()) return false;
         int gx = 0, gy = 0;
         char extra;
         if (sscanf(s + 8, "%3d:%3d%c", &gx, &gy, &extra) != 2 ||
             gx < 0 || gx >= 30 || gy < 0 || gy >= 20) return false;
-        {
-            HBRUSH br = CreateSolidBrush(gfx_color);
-            RECT r = {gx * 20 + 1, gy * 20 + 1, gx * 20 + 19, gy * 20 + 19};
-            FillRect(gfx_mem, &r, br);
-            DeleteObject(br);
-        }
-        return true;
+        HBRUSH br = CreateSolidBrush(gfx_color);
+        if (!br) return false;
+        RECT r = {gx * 20 + 1, gy * 20 + 1, gx * 20 + 19, gy * 20 + 19};
+        bool filled = FillRect(gfx_mem, &r, br) != 0;
+        DeleteObject(br);
+        return filled;
     }
     if (n == 8 && strncmp(s, "GFX_SHOW", 8) == 0) {
+        if (!ensure_gfx()) return false;
         MSG msg;
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
             if (msg.message == WM_QUIT) { gfx_hwnd = NULL; return false; }
@@ -197,6 +200,7 @@ static bool win_gfx_cmd(const char *s, size_t n) {
         Sleep(90);
         return true;
     }
+    *handled = false;
     return true;
 }
 
@@ -204,7 +208,11 @@ static bool win_gfx_cmd(const char *s, size_t n) {
 
 bool win_console(const char *s,size_t n){
 #ifdef SUNLESS_HAS_GDI
-    if (n >= 4 && strncmp(s, "GFX_", 4) == 0) return win_gfx_cmd(s, n);
+    if (n >= 4 && !memcmp(s, "GFX_", 4)) {
+        bool handled;
+        bool ok = win_gfx_cmd(s, n, &handled);
+        if (handled) return ok;
+    }
 #endif
     HANDLE h=GetStdHandle(STD_OUTPUT_HANDLE);
     DWORD mode;

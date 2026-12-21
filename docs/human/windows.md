@@ -1,4 +1,4 @@
-# Sunless M7.2 · Windows x64
+# Sunless M7.3 · Windows x64
 
 A `sunless.exe` önálló fordító és futtató. Az EXE mellé csak a programod forrásfájljai és importjai szükségesek. A szabványos modulok felülete és a Sunless fordító az EXE része. A `sunless-vm.exe` továbbra is futtat már elkészült modulokat.
 
@@ -14,13 +14,24 @@ Nyiss PowerShellt a kibontott csomag gyökerében. Az alábbi példa új kimenet
 .\sunless.exe --allow console.write exec hello.slb Main
 ~~~
 
-A `run` kimenete `Sunless Engine`, a kilépési kód 0. A Main paraméter nélküli, I32 eredményű művelet legyen. A `--steps` a forrás futási keretét szabályozza. A `build` a `-o` kapcsoló nélkül az App.sun mellett hozza létre az App.slb fájlt. A cél szülőkönyvtárának már léteznie kell.
+A `run` kimenete `Sunless Engine`, a kilépési kód 0. A Main paraméter nélküli, I32 vagy `Result<Unit,IoError>` eredményű művelet legyen. A `--steps` a forrás futási keretét szabályozza. A `build` a `-o` kapcsoló nélkül az App.sun mellett hozza létre az App.slb fájlt. A cél szülőkönyvtárának már léteznie kell.
 
 A build és run helyi, relatív bemeneti és kimeneti utakat fogad el. A parancssorban Windows-elválasztó is használható. A forrásból átadott fájlnevekhez továbbra is előre dőlő perjel kell. A csomagolt forrás felső korlátja 1 MiB, a bájtkódé 4 MiB, a gazda fájlműveleteié 8 MiB. A fordítás ideiglenes fájljai a Main előtt törlődnek.
 
+## Grafikus példák
+
+~~~powershell
+.\sunless.exe --allow console.write run demos\gdi\Pulse.sun
+.\sunless.exe --allow console.write run demos\gdi\Frame.sun
+~~~
+
+A Pulse közel három másodpercig villogó arcot rajzol egy 600 × 400 képpontos ablakban. A Frame egyetlen képkockát mutat, majd kilép. A `GFX_CLS`, `GFX_COL`, `GFX_BOX` és `GFX_SHOW` parancsokat a `std.console.Write` fogadja. A rács 30 oszlopból és 20 sorból áll, a bal felső mező koordinátája (0, 0). A `console.write` engedély nélkül a futás 5-ös kóddal leáll.
+
+A nyílbillentyűk és a WASD az irányt állítják. Az első megjelenítéskor a GDI megpróbálja létrehozni a munkakönyvtárban a `.sunless_key` fájlt. Csak az adott folyamat által létrehozott fájlt frissíti, egyetlen U, D, L vagy R betűvel. Ha már van ilyen fájl, a rajzolás működik, de az irány mentése kimarad. Friss irányállapothoz használj üres munkakönyvtárat. Az Esc és az ablak bezárása a megjelenítéskor hibát jelez a programnak.
+
 ## Újraépítés
 
-A teljes forrásfában MinGW-w64 GCC, windres és mingw32-make szükséges. A `mingw32-make windows` felépíti a konzolos sunless.exe CLI-t és a GDI-képes sunless-vm.exe futtatót. A CI külön ellenőrzi a GDI és a konzolos változatot. A letölthető csomagban mindkét EXE konzolos, a GFX_ kezdetű szövegek is szövegként jelennek meg.
+A teljes forrásfában MinGW-w64 GCC, windres és mingw32-make szükséges. A `mingw32-make windows` mindkét futtatót GDI-támogatással építi. A letölthető csomagban a sunless.exe kezeli a grafikát, a külön tesztelt sunless-vm.exe konzolos változata pedig a GFX_ kezdetű szövegeket is kiírja.
 
 ~~~powershell
 mingw32-make windows
