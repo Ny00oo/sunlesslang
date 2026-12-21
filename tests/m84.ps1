@@ -16,9 +16,15 @@ try {
     $result = .\sunless.exe --allow console.write --allow-read $data exec $out Smoke
     if ($LASTEXITCODE -or ($result | ConvertFrom-Json).tag -ne 'Ok') { throw "AudioDemo failed $result" }
     Copy-Item "$data\bell.wav" "$root\bell.wav"
+    Copy-Item "$data\orbit.mid" "$root\orbit.mid"
     'not an ogg' | Out-File "$root\chime.ogg" -NoClobber
     $result = .\sunless.exe --allow console.write --allow-read $root exec $out Smoke
     if ($LASTEXITCODE -or ($result | ConvertFrom-Json).tag -ne 'Err') { throw 'Bad OGG accepted' }
-    Write-Output 'AudioDemo: WAV, Vorbis, Tone, Stop, Unload, permissions and invalid input OK'
+    Remove-Item -LiteralPath "$root\chime.ogg","$root\orbit.mid"
+    Copy-Item "$data\chime.ogg" "$root\chime.ogg"
+    'MThd' | Out-File "$root\orbit.mid" -NoClobber
+    $result = .\sunless.exe --allow console.write --allow-read $root exec $out Smoke
+    if ($LASTEXITCODE -or ($result | ConvertFrom-Json).tag -ne 'Err') { throw 'Bad MIDI accepted' }
+    Write-Output 'AudioDemo: MIDI loop, gains, WAV, Vorbis, Tone, Stop, Unload, permissions and invalid input OK'
 } finally { Remove-Item -LiteralPath $root -Recurse -Force }
 exit 0

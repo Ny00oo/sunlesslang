@@ -26,6 +26,11 @@ proc Session in [limit:I32] read [] edit [] fx [fs.read console.write] out Resul
   do
     try bell:Unit := (Sample [0 "bell.wav"] [] [])
     try chime:Unit := (Sample [1 "chime.ogg"] [] [])
+    try song:Unit := (Sample [2 "orbit.mid"] [] [])
+    var music:I32 := 55
+    var effects:I32 := 80
+    run playing:Bool := (A.Loop [2] [] [])
+    when (not playing) do return (tag Result<Unit,IoError> Err (make IoError [code := 87])) end
     var lastA:Bool := false
     var lastS:Bool := false
     var lastD:Bool := false
@@ -39,6 +44,19 @@ proc Session in [limit:I32] read [] edit [] fx [fs.read console.write] out Resul
       when (eq ms 0) do return (tag Result<Unit,IoError> Ok unit) end
       run esc:Bool := (G.Down [27] [] [])
       when esc do return (tag Result<Unit,IoError> Ok unit) end
+      run leftKey:Bool := (G.Down [37] [] [])
+      run rightKey:Bool := (G.Down [39] [] [])
+      run upKey:Bool := (G.Down [38] [] [])
+      run downKey:Bool := (G.Down [40] [] [])
+      when leftKey do set music := (max 0 (sub music 1)) end
+      when rightKey do set music := (min 100 (add music 1)) end
+      when upKey do set effects := (min 100 (add effects 1)) end
+      when downKey do set effects := (max 0 (sub effects 1)) end
+      run gainM:Bool := (A.MusicVolume [music] [] [])
+      run gainS:Bool := (A.SfxVolume [effects] [] [])
+      when (not (and gainM gainS)) do
+        return (tag Result<Unit,IoError> Err (make IoError [code := 88]))
+      end
       run a:Bool := (G.Down [65] [] [])
       run s:Bool := (G.Down [83] [] [])
       run d:Bool := (G.Down [68] [] [])
@@ -64,9 +82,21 @@ proc Session in [limit:I32] read [] edit [] fx [fs.read console.write] out Resul
       set lastD := d
       set lastSpace := space
       run bg:Unit := (G.Rect [0 0 600 400 660516] [] [])
-      let title:Text := "SUNLESS     /     POLYPHONY"
+      let title:Text := "ORBIT     /     MIDI LOOP"
       let help:Text := "SPACE    Play chord                          ESC    Exit"
-      run caption:Unit := (D.Label [36 58 16777215] [title] [])
+      run caption:Unit := (D.Label [36 23 16777215] [title] [])
+      let musicKeys:Text := "MUSIC     LEFT / RIGHT"
+      let fxKeys:Text := "SFX     DOWN / UP"
+      run musicName:Unit := (D.Label [36 61 7510015] [musicKeys] [])
+      run fxName:Unit := (D.Label [330 61 5763815] [fxKeys] [])
+      run trackM:Unit := (G.Rect [36 91 200 7 3357504] [] [])
+      run trackS:Unit := (G.Rect [330 91 200 7 3357504] [] [])
+      when (gt music 0) do
+        run barM:Unit := (G.Rect [36 91 (mul music 2) 7 7510015] [] [])
+      end
+      when (gt effects 0) do
+        run barS:Unit := (G.Rect [330 91 (mul effects 2) 7 5763815] [] [])
+      end
       run left:Unit := (Pad [36 (gt blue 0) 7510015 "A    /    WAV"] [] [])
       run mid:Unit := (Pad [218 (gt gold 0) 16761683 "S    /    OGG"] [] [])
       run right:Unit := (Pad [400 (gt mint 0) 5763815 "D    /    TONE"] [] [])
@@ -75,6 +105,13 @@ proc Session in [limit:I32] read [] edit [] fx [fs.read console.write] out Resul
       set gold := (max 0 (sub gold ms))
       set mint := (max 0 (sub mint ms))
       set frames := (add frames 1)
+    end
+    run ended:Bool := (A.StopMusic [] [] [])
+    run badMusic:Bool := (A.MusicVolume [101] [] [])
+    run badFx:Bool := (A.SfxVolume [(sub 0 1)] [] [])
+    run empty:Bool := (A.Loop [7] [] [])
+    when (or (not ended) (or empty (or badMusic badFx))) do
+      return (tag Result<Unit,IoError> Err (make IoError [code := 89]))
     end
     run stopped:Bool := (A.Stop [1] [] [])
     run freed:Bool := (A.Unload [0] [] [])
