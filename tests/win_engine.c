@@ -17,6 +17,10 @@ int sunless_main(int argc,char **argv){
         PostMessageW(window,WM_KEYUP,keys[i],0);
         if(win_frame()<=0||win_down(keys[i])) return 4;
     }
+    // A quick tap between frames is visible for one poll, never two.
+    PostMessageW(window,WM_KEYDOWN,'R',0);
+    PostMessageW(window,WM_KEYUP,'R',0);
+    if(win_frame()<=0||!win_down('R')||win_frame()<=0||win_down('R')) return 9;
     SendMessageW(window,WM_KEYDOWN,'W',0);
     SetFocus(NULL);
     SendMessageW(window,WM_KEYDOWN,'A',0);
