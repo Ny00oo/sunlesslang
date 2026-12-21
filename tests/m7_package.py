@@ -31,6 +31,8 @@ def stage(folder, vm, report, native):
              'tools/sunlessc.py','examples/hello/src/App.sun','docs/human/windows.md',
              'tests/m7_host.py','demos/gdi/Frame.sun','demos/gdi/Pulse.sun','examples/engine2d/Arena.sun',
              'examples/engine2d/SpriteDemo.sun','examples/engine2d/data/ship.slas',
+             'examples/engine2d/AudioDemo.sun','examples/engine2d/audio/bell.wav',
+             'examples/engine2d/audio/chime.ogg','AUDIO-LICENSES.txt',
              'docs/engine_2d.md','LICENSE']
     files += [file.relative_to(ROOT) for file in sorted((ROOT/'compiler_sun').glob('*.sun'))]
     for name in files:

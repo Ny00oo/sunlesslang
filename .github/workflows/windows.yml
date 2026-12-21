@@ -37,7 +37,6 @@ jobs:
         run: |
           set -eu
           gcc --version
-          pacman -Ql mingw-w64-ucrt-x86_64-libvorbis mingw-w64-ucrt-x86_64-libogg | grep -Ei 'license|[.]a$'
           test "$(gcc -dumpmachine)" = x86_64-w64-mingw32
           mkdir -p .tmp
           set -o pipefail
@@ -48,6 +47,10 @@ jobs:
           mingw32-make windows win-names.exe win-engine.exe
           ./win-engine.exe
           ./win-names.exe
+          if objdump -p sunless.exe | grep -Ei 'DLL Name:.*(ogg|vorbis)'; then exit 1; fi
+      - name: Audio samples and polyphony
+        shell: pwsh
+        run: .\tests\m84.ps1
       - name: SLAS sprite and in-window status
         shell: pwsh
         run: .\tests\m82.ps1
