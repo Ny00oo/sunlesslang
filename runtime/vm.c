@@ -77,9 +77,9 @@ static void release_frame(Frame *f){
 }
 static void finish(int depth){
     for(int j=depth;j>=0;j--) release_frame(frames+j);
-    #ifdef SUNLESS_CLI
+#ifdef SUNLESS_CLI
     if(cli_compiling) return;
-    #endif
+#endif
     if(!profile.json) audit();
 }
 static int trap(int depth,const char *msg){
@@ -292,7 +292,6 @@ static int invoke(int argc,char **argv,bool app){
 
 static int run_vm(int argc,char **argv,bool app){
     const char *mode=getenv("SUNLESS_PROFILE");
-
 #ifdef SUNLESS_CLI
     if(cli_compiling) mode=NULL;
 #endif

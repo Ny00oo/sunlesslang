@@ -63,6 +63,16 @@ try {
         .\sunless.exe --allow console.write run App.sun
         Confirm-ExitCode 0
     } finally { Pop-Location }
+    $cliHash = (Get-FileHash .\sunless.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+    [ordered]@{
+        platform = 'windows-x64'
+        cli_sha256 = $cliHash
+        driver_sha256 = $hash
+        modules = $i
+        standalone_hello = $true
+        no_overwrite = $true
+        permissions_and_steps = $true
+    } | ConvertTo-Json | Out-File -Encoding utf8NoBOM -NoClobber .tmp\cli-x64.json
     Write-Output 'Native CLI checks OK'
 } finally {
     if ($owned) { Remove-Item -LiteralPath $driver }

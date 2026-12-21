@@ -1,6 +1,17 @@
-# Sunless · M7.1 · Windows gazdaadapter
+# Sunless · M7.2 · Önálló Windows CLI
 
-A [Windows-útmutató](docs/human/windows.md) leírja az önálló VM keresztfordítását és a hat hordozható gazdatesztet. A `make windows` MinGW-w64 esetén a `sunless-vm.exe` fájlt építi. MinGW nélkül csak a fordítási ellenőrzés fut le. Ebben a csomagban a Linux-futtató és a Windows-forrás szerepel. A 0.7.0-s Sunless driver változatlan.
+A **sunless.exe** önmagában lefordítja és futtatja a Sunless-forrásokat. A fordító a programba ágyazott SLB4 modul. A használathoz sem Python, sem külön driverfájl nem kell. Az alábbi PowerShell-parancsok a projekt vagy a kibontott Windows-csomag gyökeréből futtathatók.
+
+~~~powershell
+.\sunless.exe --allow console.write run examples\hello\src\App.sun
+.\sunless.exe build examples\hello\src\App.sun -o hello.slb
+.\sunless.exe verify hello.slb
+.\sunless.exe --allow console.write exec hello.slb Main
+~~~
+
+A `run` kiírja a `Sunless Engine` szöveget. A Main visszatérési értéke a folyamat kilépési kódja. Az `exec` az eredményt is megjeleníti. A `build` a `-o` elhagyásakor a forrás mellett, .slb kiterjesztéssel ment. Meglévő fájlt nem ír felül. A korábbi buildből megmaradt hello.slb esetén válassz másik kimeneti nevet.
+
+A `mingw32-make windows` MinGW-w64 alatt felépíti a konzolos CLI-t és a GDI-képes sunless-vm.exe futtatót. A [Windows-útmutató](docs/human/windows.md) részletezi a jogosultságokat, a korlátokat és az önfordítás ellenőrzését.
 
 ## Sunless 0.7.0 · M6 lezárva
 

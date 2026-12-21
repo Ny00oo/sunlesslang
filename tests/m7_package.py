@@ -37,6 +37,12 @@ def stage(folder, vm, report, native):
         shutil.copyfile(ROOT/name,dest)
     if native:
         shutil.copy2(ROOT/'sunless.exe',folder/'sunless.exe')
+        shutil.copyfile(ROOT/'.tmp/cli-x64.json',folder/'cli-x64.json')
+        cli = json.loads((folder/'cli-x64.json').read_bytes())
+        if (cli['cli_sha256'] != sha(folder/'sunless.exe') or cli['driver_sha256'] != ref['driver']
+                or cli['modules'] != len(modules) or not cli['standalone_hello']
+                or not cli['no_overwrite'] or not cli['permissions_and_steps']):
+            raise ValueError('CLI validation mismatch')
     shutil.copyfile(report,folder/report.name)
     shutil.copy2(vm,folder/vm.name)
     if sha(folder/vm.name) != results['vm_sha256'] or sha(folder/'compiler_sun/driver.slb') != ref['driver']:

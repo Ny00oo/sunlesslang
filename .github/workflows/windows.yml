@@ -61,6 +61,17 @@ jobs:
       - name: Verify the standalone package and record checksums
         shell: pwsh
         run: py -3 tests/m7_package.py
+      - name: Clean test outputs
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($item in @(".tmp\build.log", ".tmp\cli-x64.json")) {
+            if (Test-Path -LiteralPath $item) { Remove-Item -LiteralPath $item }
+          }
+          if (Test-Path .tmp) {
+            if (Get-ChildItem .tmp -Force) { throw "Unexpected test files in .tmp" }
+            Remove-Item -LiteralPath .tmp
+          }
       - name: Collect verified runtime
         uses: actions/upload-artifact@v4
         with:
