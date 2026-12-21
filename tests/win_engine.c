@@ -32,8 +32,9 @@ int sunless_main(int argc,char **argv){
     SetFocus(window);
     if(win_button(1)||win_mouse_x()!=-1||win_mouse_y()!=-1) return 24;
     puts("Mouse: coordinates, both buttons, leave and focus loss OK");
-    const char *files[]={"examples/engine2d/audio/bell.wav","examples/engine2d/audio/chime.ogg"};
-    for(int i=0;i<2;i++){
+    const char *files[]={"examples/engine2d/audio/bell.wav","examples/engine2d/audio/chime.ogg",
+                         "examples/engine2d/audio/orbit.mid"};
+    for(int i=0;i<3;i++){
         unsigned char buf[16384];
         FILE *file=fopen(files[i],"rb");
         if(!file) return 28;
@@ -45,6 +46,7 @@ int sunless_main(int argc,char **argv){
     }
     if(!win_audio_test()||win_tone(39,100)||win_tone(4001,10)||
        win_tone(440,0)||win_tone(440,1001)) return 25;
+    puts("MIDI: SMF 0/1, tempo, loop boundary, independent music and SFX gains OK");
     ULONGLONG start=GetTickCount64();
     if(!win_tone(400,1000)||win_frame()<=0||GetTickCount64()-start>=500) return 26;
     if(!win_tone(880,95)||!win_tone(440,45)||!win_tone(165,280)) return 27;

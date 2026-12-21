@@ -57,7 +57,11 @@ static bool graphics_host(const Function *f,int out){
     else if(out==Int&&(!strcmp(f->name,"std.console.media.MouseX")||
                        !strcmp(f->name,"std.console.media.MouseY"))) n=0;
     else if(out==Bool&&(audio_load||!strcmp(f->name,"std.console.audio.Play"))) n=2;
-    else if(out==Bool&&(!strcmp(f->name,"std.console.audio.Stop")||
+    else if(out==Bool&&!strcmp(f->name,"std.console.audio.StopMusic")) n=0;
+    else if(out==Bool&&(!strcmp(f->name,"std.console.audio.Loop")||
+                        !strcmp(f->name,"std.console.audio.MusicVolume")||
+                        !strcmp(f->name,"std.console.audio.SfxVolume")||
+                        !strcmp(f->name,"std.console.audio.Stop")||
                         !strcmp(f->name,"std.console.audio.Unload"))) n=1;
     else if(out==Bool&&!strcmp(f->name,"std.console.media.Button")) n=1;
     else if(out==Bool&&!strcmp(f->name,"std.console.media.Tone")) n=2;
