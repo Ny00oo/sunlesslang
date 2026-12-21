@@ -1,0 +1,110 @@
+module Arena
+use std.console.gfx as G
+
+# Positions are thousandths of a pixel, speeds are pixels per second.
+record Axis [pos:I32 speed:I32] end
+record Scene [x:Axis y:Axis px:I32 py:I32] end
+
+op Start in [origin:I32] read [] edit [] fx [] out Scene
+  give (make Scene [x := (make Axis [pos := origin speed := 211])
+                    y := (make Axis [pos := 92000 speed := 159])
+                    px := 276000 py := 340000])
+end
+
+op Bounce in [axis:Axis dt:I32 hi:I32] read [] edit [] fx [] out Axis
+  let v:I32 := (get axis speed)
+  let p:I32 := (add (get axis pos) (mul v dt))
+  let hit:Bool := (or (lt p 14000) (gt p hi))
+  give (make Axis [pos := (if (lt p 14000) (sub 28000 p) (if (gt p hi) (sub (mul 2 hi) p) p))
+                   speed := (if hit (sub 0 v) v)])
+end
+
+op Move in [p:I32 delta:I32 hi:I32] read [] edit [] fx [] out I32
+  give (max 14000 (min hi (add p delta)))
+end
+
+system Advance in [dt:I32 dx:I32 dy:I32] read [] edit [scene:Scene] fx []
+  next [scene := (make Scene [
+    x := (Bounce (get scene x) dt 572000)
+    y := (Bounce (get scene y) dt 372000)
+    px := (Move (get scene px) (mul dx dt) 538000)
+    py := (Move (get scene py) (mul dy dt) 374000)
+  ])]
+end
+
+op Direction in [negative:Bool positive:Bool speed:I32] read [] edit [] fx [] out I32
+  give (sub (if positive speed 0) (if negative speed 0))
+end
+
+proc Draw in [scene:Scene] read [] edit [] fx [console.write] out Unit
+  do
+    let bx:I32 := (div (get (get scene x) pos) 1000)
+    let by:I32 := (div (get (get scene y) pos) 1000)
+    let px:I32 := (div (get scene px) 1000)
+    let py:I32 := (div (get scene py) 1000)
+    run layer0:Unit := (G.Rect [0 0 600 400 660516] [] [])
+    run layer1:Unit := (G.Rect [12 12 576 376 3033169] [] [])
+    run layer2:Unit := (G.Rect [14 14 572 372 1120046] [] [])
+    run layer3:Unit := (G.Rect [299 14 2 372 2046032] [] [])
+    run layer4:Unit := (G.Rect [bx by 14 14 16761683] [] [])
+    run layer5:Unit := (G.Rect [px py 48 12 4459487] [] [])
+    run layer6:Unit := (G.Rect [(add px 6) (add py 3) 36 2 14680063] [] [])
+  give unit
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    var scene:Scene := (Start 120000)
+    while true do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return 0 end
+      run esc:Bool := (G.Down [27] [] [])
+      run left:Bool := (G.Down [37] [] [])
+      run up:Bool := (G.Down [38] [] [])
+      run right:Bool := (G.Down [39] [] [])
+      run down:Bool := (G.Down [40] [] [])
+      run aKey:Bool := (G.Down [65] [] [])
+      run wKey:Bool := (G.Down [87] [] [])
+      run dKey:Bool := (G.Down [68] [] [])
+      run sKey:Bool := (G.Down [83] [] [])
+      run space:Bool := (G.Down [32] [] [])
+      when esc do return 0 end
+      let speed:I32 := (if space 440 260)
+      let dx:I32 := (Direction (or left aKey) (or right dKey) speed)
+      let dy:I32 := (Direction (or up wKey) (or down sKey) speed)
+      run tick:Unit := (Advance [(min ms 100) dx dy] [] [scene])
+      run paint:Unit := (Draw [scene] [] [])
+    end
+  give 0
+end
+
+pub proc Smoke in [] read [] edit [] fx [] out I32
+  do
+    var scene:Scene := (Start 120000)
+    run first:Unit := (Advance [10 -260 260] [] [scene])
+    when (ne (get (get scene x) pos) 122110) do return 1 end
+    for i from 0 until 80 do
+      run step:Unit := (Advance [50 -260 260] [] [scene])
+      let x:I32 := (get (get scene x) pos)
+      let y:I32 := (get (get scene y) pos)
+      when (or (lt x 14000) (gt x 572000)) do return 2 end
+      when (or (lt y 14000) (gt y 372000)) do return 3 end
+    end
+    when (or (ne (get scene px) 14000) (ne (get scene py) 374000)) do return 4 end
+    when (ge (get (get scene x) speed) 0) do return 5 end
+  give 0
+end
+
+pub proc Timed in [] read [] edit [] fx [console.write] out I32
+  do
+    var total:I32 := 0
+    var scene:Scene := (Start 120000)
+    for i from 0 until 60 do
+      run ms:I32 := (G.Frame [] [] [])
+      when (le ms 0) do return -1 end
+      set total := (add total ms)
+      run step:Unit := (Advance [(min ms 100) 260 0] [] [scene])
+      run paint:Unit := (Draw [scene] [] [])
+    end
+  give total
+end

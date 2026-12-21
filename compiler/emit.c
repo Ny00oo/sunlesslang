@@ -183,6 +183,14 @@ bool emit_module(void){
             f->stop=nc;
             continue;
         }
+        if(o.host&&!strcmp(modules[file_id[o.name]].name,"std.console.gfx")){
+            slb4=true;
+            for(int j=0;j<o.params;j++) emit(j?LOAD:MOVE,j,o.name);
+            emit(WRITE_TEXT,o.out,o.name);
+            emit(RET,0,o.name);
+            f->stop=nc;
+            continue;
+        }
         if(o.host){
             emit(MOVE,0,o.name);
             if(o.fx==FX_WRITE){

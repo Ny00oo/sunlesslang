@@ -1,4 +1,29 @@
-# Sunless · M7.3 lezárva · GDI az önálló Windows CLI-ben · 2026-12-21
+# Sunless · M8.0 lezárva · Engine 2D · 2026-12-21
+
+Az [Arena](examples/engine2d/Arena.sun) a beágyazott Sunless fordítóval és a Windows GDI-adapterrel fut. A nyilak vagy a WASD mozgatják a türkiz ütőt, a Space gyorsít. Az Esc és az ablak bezárása tisztán kiléptet.
+
+~~~powershell
+mingw32-make windows
+.\sunless.exe --steps 500000000 --allow console.write run examples\engine2d\Arena.sun
+.\sunless.exe --allow console.write run demos\gdi\Pulse.sun
+~~~
+
+A [std.console.gfx](docs/engine_2d.md) műveletei a meglévő SLB4 konzolos gazdahívást használják. A VM külön ellenőrzi a Frame, Down és Rect aláírását, a paramétereket és a jogosultságot. A háttérpuffer képét egyetlen BitBlt jeleníti meg. A QueryPerformanceCounter méri az időt, a várakozási időzítő a 60 Hz-es ütemet célozza. Az Arena a lépésenkénti fizikai időt 100 ms-ra korlátozza. Az ablak fókuszvesztése törli a billentyűállapotot.
+
+## Windows-ellenőrzés
+
+A [Windows Server 2022 x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/50895291209) MinGW-w64 fordítása 0 hibával és 0 fordítói figyelmeztetéssel zárult.
+
+| Próba | Eredmény |
+| --- | --- |
+| [Arena](tests/m8.ps1) | Ablak nélküli fizika, jogosultság és ablakbezárás sikeres. 60 képkocka 1000 ms alatt. |
+| [Natív bemenet](tests/win_engine.c) | 10 billentyű, fókuszvesztés, rajzhatárok és bezárás sikeres. A késleltetett képkocka 107 ms volt. |
+| Kompatibilitás | A változatlan Pulse és Frame sikeres. 6 gazdateszt, 37 referenciamodul és 61 futás sikeres. |
+| Önálló fordító | Az önfordítási fixpont és a verziózott driver változatlan. |
+
+A teszt szintetikus ablaküzeneteket használ. A Windows 11-es kézi látványpróba és a fizikai billentyűzet külön ellenőrizhető.
+
+## Sunless · M7.3 lezárva · GDI az önálló Windows CLI-ben · 2026-12-21
 
 A **sunless.exe** a beágyazott fordítóval és a meglévő Win32 GDI-adapterrel futtatja a grafikus forrást. A két [példa](demos/gdi) a Windows-csomag része. Python és külön VM nélkül indíthatók.
 

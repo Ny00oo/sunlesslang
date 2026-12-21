@@ -1,13 +1,10 @@
 /sunless
-/sunless.exe
 /sunless-san
 /sunless-vm
-/sunless-vm.exe
 /sunless-vm-san
-/sunless-vm-gdi.exe
 /sunless-driver.o
-/win-names.exe
-/*.slb
+*.exe
+*.slb
 /.tmp/
 /.sunless_key
 __pycache__/
@@ -17,4 +14,4 @@ preview.sun
 /dist/Sunless-Windows-x64/
 /windows-x64.json
 !compiler_sun/driver.slb
-!examples/**/*.slb
+!examples/*.slb

@@ -6,6 +6,9 @@
 int sunless_main(int argc,char **argv);
 FILE *win_module(const char *path,const char *mode);
 bool win_sha256(unsigned char *bytes,size_t n,unsigned char *digest);
+int win_frame(void);
+bool win_down(int key);
+bool win_rect(int x,int y,int w,int h,int rgb);
 bool win_console(const char *s,size_t n);
 void win_close(void *fd);
 int win_open(const char *path,void **out);

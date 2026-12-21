@@ -131,7 +131,7 @@ sanitize-base: sunless-san
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rolling.py
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/step.py
 clean:
-	rm -f sunless sunless.exe sunless-driver.o sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
+	rm -f sunless sunless.exe sunless-driver.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
 
 # Standalone Windows VM. No source compiler, Linux syscalls or libcrypto.
 ifeq ($(OS),Windows_NT)
@@ -145,6 +145,9 @@ WINFLAGS = -DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1
 .PHONY: windows windows-check
 ifeq ($(OS),Windows_NT)
 windows: sunless-vm.exe sunless.exe
+
+win-engine.exe: tests/win_engine.c runtime/winhost.c runtime/winhost.h runtime/winname.h
+	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode tests/win_engine.c runtime/winhost.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32
 
 win-names.exe: tests/win_names.c runtime/winname.h
 	$(WINCC) $(FLAGS) tests/win_names.c -o $@

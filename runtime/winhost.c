@@ -88,8 +88,23 @@ static HGDIOBJ gfx_old = NULL;
 static COLORREF gfx_color = RGB(70, 230, 130);
 static HANDLE gfx_key = INVALID_HANDLE_VALUE;
 static char last_key = 'R';
+static bool keys[256],escape_pressed,closed;
+static HANDLE frame_timer;
+static LARGE_INTEGER frequency,previous;
+static LONGLONG deadline,carry;
+
+static bool supported_key(WPARAM key){
+    return (key>=VK_LEFT&&key<=VK_DOWN)||key=='W'||key=='A'||key=='S'||
+           key=='D'||key==VK_SPACE||key==VK_ESCAPE;
+}
+
+bool win_down(int key){
+    return gfx_hwnd&&GetFocus()==gfx_hwnd&&supported_key((WPARAM)key)&&
+           (keys[key]||(key==VK_ESCAPE&&escape_pressed));
+}
 
 static void gfx_cleanup(void) {
+    if (frame_timer) CloseHandle(frame_timer);
     if (gfx_key != INVALID_HANDLE_VALUE) CloseHandle(gfx_key);
     if (gfx_old) SelectObject(gfx_mem, gfx_old);
     if (gfx_bmp) DeleteObject(gfx_bmp);
@@ -98,7 +113,17 @@ static void gfx_cleanup(void) {
 }
 
 static LRESULT CALLBACK gfx_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-    if (msg == WM_DESTROY) { gfx_hwnd = NULL; PostQuitMessage(0); return 0; }
+    if (msg == WM_ERASEBKGND) return 1;
+    if (msg == WM_KILLFOCUS) {
+        memset(keys,0,sizeof keys);
+        escape_pressed=false;
+    }
+    if ((msg==WM_KEYDOWN||msg==WM_KEYUP)&&GetFocus()==hwnd&&supported_key(wp)){
+        keys[wp]=msg==WM_KEYDOWN;
+        if(wp==VK_ESCAPE&&keys[wp]) escape_pressed=true;
+        return 0;
+    }
+    if (msg == WM_DESTROY) { closed=true; gfx_hwnd = NULL; PostQuitMessage(0); return 0; }
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
@@ -127,6 +152,72 @@ static bool ensure_gfx(void) {
         ReleaseDC(gfx_hwnd, hdc);
     }
     return gfx_old != NULL;
+}
+
+static bool pump_window(void){
+    MSG msg;
+    escape_pressed=false;
+    while(PeekMessageW(&msg,NULL,0,0,PM_REMOVE)){
+        if(msg.message==WM_QUIT){ closed=true; return false; }
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    return gfx_hwnd!=NULL;
+}
+
+static bool present(void){
+    HDC hdc=GetDC(gfx_hwnd);
+    if(!hdc) return false;
+    BOOL shown=BitBlt(hdc,0,0,600,400,gfx_mem,0,0,SRCCOPY);
+    ReleaseDC(gfx_hwnd,hdc);
+    return shown!=0;
+}
+
+bool win_rect(int x,int y,int w,int h,int rgb){
+    if(!gfx_hwnd||!gfx_old||x<0||y<0||x>=600||y>=400||w<1||h<1||
+       w>600-x||h>400-y||rgb<0||rgb>0xffffff) return false;
+    RECT rect={x,y,x+w,y+h};
+    HBRUSH brush=(HBRUSH)GetStockObject(DC_BRUSH);
+    if(!brush||SetDCBrushColor(gfx_mem,RGB(rgb>>16,rgb>>8,rgb))==CLR_INVALID) return false;
+    return FillRect(gfx_mem,&rect,brush)!=0;
+}
+
+// Present the completed frame and begin the next one. Absolute QPC deadlines
+// include the guest's draw time. After a stall, skip missed deadlines.
+int win_frame(void){
+    if(closed) return 0;
+    if(!ensure_gfx()) return -1;
+    if(!frame_timer){
+        if(!QueryPerformanceFrequency(&frequency)||frequency.QuadPart<60||
+           !QueryPerformanceCounter(&previous)) return -1;
+        deadline=previous.QuadPart;
+        // CREATE_WAITABLE_TIMER_HIGH_RESOLUTION (Windows 10 1803+).
+        frame_timer=CreateWaitableTimerExW(NULL,NULL,2,TIMER_MODIFY_STATE|SYNCHRONIZE);
+        if(!frame_timer) frame_timer=CreateWaitableTimerW(NULL,FALSE,NULL);
+        if(!frame_timer||!win_rect(0,0,600,400,0x121622)) return -1;
+    }
+    LONGLONG hz=frequency.QuadPart;
+    deadline+=hz/60;
+    LARGE_INTEGER now;
+    for(;;){
+        if(!QueryPerformanceCounter(&now)) return -1;
+        LONGLONG left=deadline-now.QuadPart;
+        if(left<=0) break;
+        LARGE_INTEGER due;
+        due.QuadPart=-(left*10000000/hz+1);
+        if(!SetWaitableTimer(frame_timer,&due,0,NULL,NULL,FALSE)||
+           WaitForSingleObject(frame_timer,INFINITE)!=WAIT_OBJECT_0) return -1;
+    }
+    if(!pump_window()) return 0;
+    if(!present()||!QueryPerformanceCounter(&now)) return -1;
+    if(now.QuadPart-deadline>=hz/60) deadline=now.QuadPart;
+    LONGLONG ticks=now.QuadPart-previous.QuadPart;
+    previous=now;
+    if(ticks<0||ticks/hz>2147482) return -1;
+    LONGLONG scaled=ticks*1000+carry;
+    carry=scaled%hz;
+    int dt=(int)(scaled/hz);
+    return dt>0?dt:1;
 }
 
 static bool win_gfx_cmd(const char *s, size_t n, bool *handled) {
@@ -163,26 +254,13 @@ static bool win_gfx_cmd(const char *s, size_t n, bool *handled) {
     }
     if (n == 8 && strncmp(s, "GFX_SHOW", 8) == 0) {
         if (!ensure_gfx()) return false;
-        MSG msg;
-        while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
-            if (msg.message == WM_QUIT) { gfx_hwnd = NULL; return false; }
-            TranslateMessage(&msg);
-            DispatchMessageW(&msg);
-        }
-        if (!gfx_hwnd || (GetAsyncKeyState(VK_ESCAPE) & 0x8000)) {
-            if (gfx_hwnd) { DestroyWindow(gfx_hwnd); gfx_hwnd = NULL; }
-            return false;
-        }
-        if ((GetAsyncKeyState(VK_UP) & 0x8000) || (GetAsyncKeyState('W') & 0x8000)) last_key = 'U';
-        if ((GetAsyncKeyState(VK_DOWN) & 0x8000) || (GetAsyncKeyState('S') & 0x8000)) last_key = 'D';
-        if ((GetAsyncKeyState(VK_LEFT) & 0x8000) || (GetAsyncKeyState('A') & 0x8000)) last_key = 'L';
-        if ((GetAsyncKeyState(VK_RIGHT) & 0x8000) || (GetAsyncKeyState('D') & 0x8000)) last_key = 'R';
-
-        HDC hdc = GetDC(gfx_hwnd);
-        if (!hdc) return false;
-        BOOL shown = BitBlt(hdc, 0, 0, 600, 400, gfx_mem, 0, 0, SRCCOPY);
-        ReleaseDC(gfx_hwnd, hdc);
-        if (!shown) return false;
+        if(!pump_window()) return false;
+        if(win_down(VK_ESCAPE)){ DestroyWindow(gfx_hwnd); return false; }
+        if(win_down(VK_UP)||win_down('W')) last_key='U';
+        if(win_down(VK_DOWN)||win_down('S')) last_key='D';
+        if(win_down(VK_LEFT)||win_down('A')) last_key='L';
+        if(win_down(VK_RIGHT)||win_down('D')) last_key='R';
+        if(!present()) return false;
 
         // Only update the file we created, never reopen a path between frames.
         static bool attempted;

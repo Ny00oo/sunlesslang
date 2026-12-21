@@ -64,6 +64,8 @@ def corpus(vm, driver, ref, work):
             shutil.copyfile(item, data/item.name)
     files = {f.relative_to(ROOT/'examples').with_suffix('').as_posix():f
              for f in (ROOT/'examples').rglob('*.sun')}
+    # The M8 interactive demo has its own bounded physics and GDI checks.
+    require(files.pop('engine2d/Arena', None) is not None, 'missing Arena')
     names = {row['source'] for row in ref['cases']}
     require(len(names) == len(ref['cases']) == 37 and
             names == files.keys() - set(ref['imports']) and len(files) == 42, 'example inventory')

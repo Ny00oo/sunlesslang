@@ -1,4 +1,11 @@
-# Sunless M7.3 · Windows x64
+# Sunless M8.0 · Windows x64
+
+Az [Arena](../../examples/engine2d/Arena.sun) egy mozgó célpontot és egy irányítható ütőt rajzol. A nyilak vagy a WASD mozgatják az ütőt, a Space gyorsít, az Esc kilép. A [motor referenciája](../engine_2d.md) bemutatja az időzítést és a billentyűkódokat.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write run examples\engine2d\Arena.sun
+~~~
+
 
 A `sunless.exe` önálló fordító és futtató. Az EXE mellé csak a programod forrásfájljai és importjai szükségesek. A szabványos modulok felülete és a Sunless fordító az EXE része. A `sunless-vm.exe` továbbra is futtat már elkészült modulokat.
 
