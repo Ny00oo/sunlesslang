@@ -72,6 +72,10 @@ static const unsigned char *span_start(Value v){
     return (const unsigned char*)bytes(parts[0].obj)+parts[1].u;
 }
 #if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+bool audio_load(int slot,Value buffer){
+    return win_load(slot,span_start(buffer),span_size(buffer));
+}
+
 // graphics_host verifies the unique signatures before execution. The caller
 // retains all arguments until the synchronous GDI operation has completed.
 bool draw_unit(const Value *p,int count){

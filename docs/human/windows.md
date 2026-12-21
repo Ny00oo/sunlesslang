@@ -1,4 +1,10 @@
-# Sunless M8.3 · Windows x64
+# Sunless M8.4 · Windows x64
+
+Az [AudioDemo](../../examples/engine2d/AudioDemo.sun) indításkor három hangot szólaltat meg együtt. Az **A** a WAV-mintát, az **S** az Ogg Vorbis-mintát, a **D** a szintetizált hangot indítja. A Space újra lejátssza az akkordot, az Esc kilép. A kibontott csomag gyökeréből futtasd.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
+~~~
 
 Az [Arena](../../examples/engine2d/Arena.sun) játékban a lefelé tartó labdát az ütő felső élével kell visszaütni. Minden találat egy pontot ér. Tartsd lenyomva a bal egérgombot az ütő irányításához, vagy használd a nyilakat és a WASD-t. A jobb gomb és a Space gyorsít, az **R** új kört indít, az Esc kilép. Az ütőtalálat, a falról pattanás és a labdavesztés külön hangot kap. A [motor referenciája](../engine_2d.md) bemutatja az időzítést és a billentyűkódokat.
 
@@ -44,7 +50,7 @@ A nyílbillentyűk és a WASD az irányt állítják. Az első megjelenítéskor
 
 ## Újraépítés
 
-A teljes forrásfában MinGW-w64 GCC, windres és mingw32-make szükséges. A `mingw32-make windows` mindkét futtatót GDI-támogatással építi. A letölthető csomagban a sunless.exe kezeli a grafikát, a külön tesztelt sunless-vm.exe konzolos változata pedig a GFX_ kezdetű szövegeket is kiírja.
+A teljes forrásfában MinGW-w64 GCC, windres és mingw32-make szükséges. MSYS2 UCRT64 alatt telepítsd a `mingw-w64-ucrt-x86_64-libvorbis` csomagot is. A fordító statikusan linkeli a libvorbisfile, libvorbis és libogg könyvtárakat. A `mingw32-make windows` mindkét futtatót GDI-támogatással építi. A letölthető csomagban a sunless.exe kezeli a grafikát, a külön tesztelt sunless-vm.exe konzolos változata pedig a GFX_ kezdetű szövegeket is kiírja.
 
 ~~~powershell
 mingw32-make windows

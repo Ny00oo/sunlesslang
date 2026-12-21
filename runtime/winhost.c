@@ -49,6 +49,9 @@ int wmain(int argc,wchar_t **args){
     if(i==argc&&_setmode(_fileno(stdout),_O_BINARY)!=-1&&
        _setmode(_fileno(stderr),_O_BINARY)!=-1)
         result=sunless_main(argc,argv);
+#if !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+    win_audio_close();
+#endif
     while(i) free(argv[--i]);
     free(argv);
     if(input_root) CloseHandle(input_root);
@@ -81,7 +84,6 @@ bool win_sha256(unsigned char *bytes,size_t n,unsigned char *digest){
 // The standalone console build must not interpret text as graphics or write key files.
 #if !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
 #define SUNLESS_HAS_GDI
-#include <mmsystem.h>
 static HWND gfx_hwnd = NULL;
 static HDC gfx_mem = NULL;
 static HBITMAP gfx_bmp = NULL;
@@ -133,97 +135,7 @@ static void mouse_event_at(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
     mouse_right=msg==WM_RBUTTONDOWN||(msg!=WM_RBUTTONUP&&(wp&MK_RBUTTON));
 }
 
-// Single voice. Only the worker touches WinMM and the persistent RIFF buffer.
-// The VM posts one packed request, replacing any still-pending older effect.
-enum { SAMPLE_RATE=16000, MAX_TONE_MS=1000, HEADER_SIZE=44 };
-static HANDLE sound_event,sound_thread;
-static volatile LONG pending_tone;
-
-static void put_le(unsigned char *dst,unsigned value,int count){
-    for(int i=0;i<count;i++) dst[i]=(unsigned char)(value>>(8*i));
-}
-
-static void synthesize(unsigned char *wave,int hz,int ms){
-    int samples=ms*(SAMPLE_RATE/1000);
-    memcpy(wave,"RIFF",4);
-    put_le(wave+4,36+samples*2,4);
-    memcpy(wave+8,"WAVEfmt ",8);
-    put_le(wave+16,16,4);
-    put_le(wave+20,1,2);
-    put_le(wave+22,1,2);
-    put_le(wave+24,SAMPLE_RATE,4);
-    put_le(wave+28,SAMPLE_RATE*2,4);
-    put_le(wave+32,2,2);
-    put_le(wave+34,16,2);
-    memcpy(wave+36,"data",4);
-    put_le(wave+40,samples*2,4);
-    // Triangle wave, with a 4 ms attack and release to avoid edge clicks.
-    for(int i=0,phase=0;i<samples;i++,phase=(phase+hz)%SAMPLE_RATE){
-        int level=2*abs(phase-SAMPLE_RATE/2)-SAMPLE_RATE/2;
-        int ramp=i<samples-1-i?i:samples-1-i;
-        if(ramp<64) level=level*ramp/64;
-        put_le(wave+HEADER_SIZE+i*2,(unsigned)level,2);
-    }
-}
-
-#ifdef SUNLESS_ENGINE_TEST
-bool win_audio_test(void){
-    // A 100 ms, 400 Hz tone has 1600 samples and 40 complete cycles.
-    unsigned char wave[HEADER_SIZE+3200];
-    synthesize(wave,400,100);
-    if(memcmp(wave,"RIFF",4)||memcmp(wave+8,"WAVEfmt ",8)||
-       memcmp(wave+36,"data",4)||wave[40]!=128||wave[41]!=12||
-       wave[44]||wave[45]||wave[3242]||wave[3243]) return false;
-    int crossings=0;
-    for(int i=1;i<1600;i++){
-        int offset=HEADER_SIZE+2*i;
-        if((wave[offset+1]&128)&&!(wave[offset-1]&128)) crossings++;
-    }
-    return crossings==40;
-}
-#endif
-
-static DWORD WINAPI sound_worker(void *arg){
-    (void)arg;
-    static unsigned char wave[HEADER_SIZE+SAMPLE_RATE*2];
-    bool playing=false;
-    while(WaitForSingleObject(sound_event,INFINITE)==WAIT_OBJECT_0){
-        LONG command=InterlockedExchange(&pending_tone,0);
-        if(command<0) break;
-        if(!command) continue;
-        // Never overwrite samples still owned by an asynchronous playback.
-        if(playing&&!PlaySoundA(NULL,NULL,0)) continue;
-        synthesize(wave,command>>16,command&65535);
-        playing=PlaySoundA((LPCSTR)wave,NULL,SND_MEMORY|SND_ASYNC|SND_NODEFAULT)!=0;
-    }
-    if(playing) PlaySoundA(NULL,NULL,0);
-    return 0;
-}
-
-bool win_tone(int hz,int ms){
-    if(!gfx_hwnd||hz<40||hz>4000||ms<1||ms>MAX_TONE_MS) return false;
-    if(!sound_thread){
-        sound_event=CreateEventW(NULL,FALSE,FALSE,NULL);
-        if(!sound_event) return false;
-        sound_thread=CreateThread(NULL,0,sound_worker,NULL,0,NULL);
-        if(!sound_thread){
-            CloseHandle(sound_event);
-            sound_event=NULL;
-            return false;
-        }
-    }
-    InterlockedExchange(&pending_tone,(hz<<16)|ms);
-    return SetEvent(sound_event)!=0;
-}
-
 static void gfx_cleanup(void) {
-    if(sound_thread){
-        InterlockedExchange(&pending_tone,-1);
-        SetEvent(sound_event);
-        WaitForSingleObject(sound_thread,INFINITE);
-        CloseHandle(sound_thread);
-        CloseHandle(sound_event);
-    }
     if (frame_timer) CloseHandle(frame_timer);
     if (gfx_key != INVALID_HANDLE_VALUE) CloseHandle(gfx_key);
     if (gfx_old) SelectObject(gfx_mem, gfx_old);

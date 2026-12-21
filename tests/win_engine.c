@@ -2,6 +2,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "winhost.h"
+#include <string.h>
 
 int sunless_main(int argc,char **argv){
     (void)argc;
@@ -31,12 +32,23 @@ int sunless_main(int argc,char **argv){
     SetFocus(window);
     if(win_button(1)||win_mouse_x()!=-1||win_mouse_y()!=-1) return 24;
     puts("Mouse: coordinates, both buttons, leave and focus loss OK");
+    const char *files[]={"examples/engine2d/audio/bell.wav","examples/engine2d/audio/chime.ogg"};
+    for(int i=0;i<2;i++){
+        unsigned char buf[16384];
+        FILE *file=fopen(files[i],"rb");
+        if(!file) return 28;
+        size_t n=fread(buf,1,sizeof buf,file);
+        fclose(file);
+        if(n==sizeof buf||!win_load(i,buf,n)) return 29+i;
+        if(win_load(i,buf,n/2)||win_load(8,buf,n)) return 31;
+        memset(buf,0,n);
+    }
     if(!win_audio_test()||win_tone(39,100)||win_tone(4001,10)||
        win_tone(440,0)||win_tone(440,1001)) return 25;
     ULONGLONG start=GetTickCount64();
     if(!win_tone(400,1000)||win_frame()<=0||GetTickCount64()-start>=500) return 26;
     if(!win_tone(880,95)||!win_tone(440,45)||!win_tone(165,280)) return 27;
-    puts("Tone: PCM frequency, duration, queue limits and nonblocking frame OK");
+    puts("Audio: WAV + OGG sum, eight voices, PCM tones, clipping and nonblocking frame OK");
     const int keys[]={VK_LEFT,VK_RIGHT,VK_UP,VK_DOWN,'W','A','S','D','R',VK_SPACE,VK_ESCAPE};
     for(size_t i=0;i<sizeof keys/sizeof *keys;i++){
         PostMessageW(window,WM_KEYDOWN,keys[i],0);

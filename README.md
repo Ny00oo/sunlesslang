@@ -1,4 +1,10 @@
-# Sunless · M8.3 · Engine 2D
+# Sunless · M8.4 · Engine 2D
+
+Az [AudioDemo](examples/engine2d/AudioDemo.sun) indításkor három hangot szólaltat meg együtt. Az **A** a WAV-mintát, az **S** az Ogg Vorbis-mintát, a **D** a szintetizált hangot indítja. A Space újra lejátssza az akkordot, az Esc kilép. A kibontott csomag gyökeréből futtasd.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
+~~~
 
 Az [Arena](examples/engine2d/Arena.sun) játékban a lefelé tartó labdát az ütő felső élével kell visszaütni. Minden találat egy pontot ér. Tartsd lenyomva a bal egérgombot az ütő irányításához, vagy használd a nyilakat és a WASD-t. A jobb gomb és a Space gyorsít, az **R** új kört indít, az Esc kilép. Az ütőtalálat, a falról pattanás és a labdavesztés külön hangot kap. A [motor referenciája](docs/engine_2d.md) bemutatja az időzítést és a billentyűkódokat.
 
@@ -25,7 +31,7 @@ A **sunless.exe** önmagában lefordítja és futtatja a Sunless-forrásokat. A 
 
 A Pulse egy villogó arcot rajzol. A hello példa kiírja a `Sunless Engine` szöveget. A Main I32 eredménye a folyamat kilépési kódja. A `Result<Unit,IoError>` eredménynél az Ok kódja 0, az Err kódja 1. Az `exec` az eredményt is megjeleníti. A `build` a `-o` elhagyásakor a forrás mellett, .slb kiterjesztéssel ment. Meglévő fájlt nem ír felül. A korábbi buildből megmaradt hello.slb esetén válassz másik kimeneti nevet.
 
-A `mingw32-make windows` MinGW-w64 alatt felépíti a GDI-képes CLI-t és a grafikus sunless-vm.exe futtatót. A [Windows-útmutató](docs/human/windows.md) részletezi a jogosultságokat, a korlátokat és az önfordítás ellenőrzését.
+MSYS2 UCRT64 alatt telepítsd a `mingw-w64-ucrt-x86_64-libvorbis` csomagot is. A fordító statikusan linkeli a libvorbisfile, libvorbis és libogg könyvtárakat. A `mingw32-make windows` MinGW-w64 alatt felépíti a GDI-képes CLI-t és a grafikus sunless-vm.exe futtatót. A [Windows-útmutató](docs/human/windows.md) részletezi a jogosultságokat, a korlátokat és az önfordítás ellenőrzését.
 
 ## Sunless 0.7.0 · M6 lezárva
 

@@ -197,15 +197,19 @@ static int invoke(int argc,char **argv,bool app){
                         s[f->sp++]=(Value){.type=Int,.i=result};
                     }else if(a==Bool){
                         bool result;
-                        if(f->fn->params==2){
-                            result=win_tone((int)s[f->sp-2].i,(int)s[f->sp-1].i);
-                            f->sp--;
-                        }else{
-                            int key=(int)s[f->sp-1].i;
-                            result=!strcmp(f->fn->name,"std.console.media.Button")?
-                                   win_button(key):win_down(key);
-                        }
-                        s[f->sp-1]=(Value){.type=Bool,.i=result};
+                        const char *name=f->fn->name;
+                        int n=f->fn->params;
+                        Value *p=s+f->sp-n;
+                        int first=(int)p[0].i;
+                        if(!strcmp(name,"std.console.audio.Load")) result=audio_load(first,p[1]);
+                        else if(!strcmp(name,"std.console.audio.Play")) result=win_play(first,(int)p[1].i);
+                        else if(!strcmp(name,"std.console.audio.Stop")) result=win_stop(first,false);
+                        else if(!strcmp(name,"std.console.audio.Unload")) result=win_stop(first,true);
+                        else if(!strcmp(name,"std.console.media.Tone")) result=win_tone(first,(int)p[1].i);
+                        else if(!strcmp(name,"std.console.media.Button")) result=win_button(first);
+                        else result=win_down(first);
+                        while(n--) drop(s[--f->sp]);
+                        s[f->sp++]=(Value){.type=Bool,.i=result};
                     }else{
                         int n=f->fn->params;
                         if(!draw_unit(s+f->sp-n,n))

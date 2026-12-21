@@ -1,0 +1,99 @@
+module AudioDemo
+use std.console.audio as A
+use std.console.media as M
+use std.console.gfx as G
+use std.console.draw as D
+use std.fs as Fs
+
+# Only Load decodes. The VM releases the encoded Bytes on return.
+proc Sample in [slot:I32 path:Text] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    try buf:Bytes := (Fs.ReadAll [(take path) 8388608] [] [])
+    run loaded:Bool := (A.Load [slot] [buf] [])
+  give (if loaded (tag Result<Unit,IoError> Ok unit)
+    (tag Result<Unit,IoError> Err (make IoError [code := 84])))
+end
+
+proc Pad in [x:I32 active:Bool color:I32 title:Text] read [] edit [] fx [console.write] out Unit
+  do
+    run body:Unit := (G.Rect [x 130 164 138 (if active color 1980242)] [] [])
+    run edge:Unit := (G.Rect [x 130 164 5 color] [] [])
+    run name:Unit := (D.Label [(add x 22) 190 (if active 660516 16777215)] [title] [])
+  give unit
+end
+
+proc Session in [limit:I32] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    try bell:Unit := (Sample [0 "bell.wav"] [] [])
+    try chime:Unit := (Sample [1 "chime.ogg"] [] [])
+    var lastA:Bool := false
+    var lastS:Bool := false
+    var lastD:Bool := false
+    var lastSpace:Bool := false
+    var frames:I32 := 0
+    var blue:I32 := 0
+    var gold:I32 := 0
+    var mint:I32 := 0
+    while (or (eq limit 0) (lt frames limit)) do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return (tag Result<Unit,IoError> Ok unit) end
+      run esc:Bool := (G.Down [27] [] [])
+      when esc do return (tag Result<Unit,IoError> Ok unit) end
+      run a:Bool := (G.Down [65] [] [])
+      run s:Bool := (G.Down [83] [] [])
+      run d:Bool := (G.Down [68] [] [])
+      run space:Bool := (G.Down [32] [] [])
+      let chord:Bool := (or (eq frames 0) (and space (not lastSpace)))
+      when (or chord (and a (not lastA))) do
+        run okA:Bool := (A.Play [0 95] [] [])
+        when okA do set blue := 360 end
+      end
+      when (or chord (and s (not lastS))) do
+        run okS:Bool := (A.Play [1 95] [] [])
+        when okS do set gold := 500 end
+      end
+      when (or chord (and d (not lastD))) do
+        run okD:Bool := (M.Tone [784 230] [] [])
+        when okD do set mint := 230 end
+      end
+      when (and (eq frames 0) (eq (min blue (min gold mint)) 0)) do
+        return (tag Result<Unit,IoError> Err (make IoError [code := 85]))
+      end
+      set lastA := a
+      set lastS := s
+      set lastD := d
+      set lastSpace := space
+      run bg:Unit := (G.Rect [0 0 600 400 660516] [] [])
+      let title:Text := "SUNLESS     /     POLYPHONY"
+      let help:Text := "SPACE    Play chord                          ESC    Exit"
+      run caption:Unit := (D.Label [36 58 16777215] [title] [])
+      run left:Unit := (Pad [36 (gt blue 0) 7510015 "A    /    WAV"] [] [])
+      run mid:Unit := (Pad [218 (gt gold 0) 16761683 "S    /    OGG"] [] [])
+      run right:Unit := (Pad [400 (gt mint 0) 5763815 "D    /    TONE"] [] [])
+      run hint:Unit := (D.Label [36 320 10730202] [help] [])
+      set blue := (max 0 (sub blue ms))
+      set gold := (max 0 (sub gold ms))
+      set mint := (max 0 (sub mint ms))
+      set frames := (add frames 1)
+    end
+    run stopped:Bool := (A.Stop [1] [] [])
+    run freed:Bool := (A.Unload [0] [] [])
+    run missing:Bool := (A.Play [0 95] [] [])
+    run invalid:Bool := (A.Play [1 101] [] [])
+    when (or (or missing invalid) (not (and stopped freed))) do
+      return (tag Result<Unit,IoError> Err (make IoError [code := 86]))
+    end
+  give (tag Result<Unit,IoError> Ok unit)
+end
+
+pub proc Main in [] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    run result:Result<Unit,IoError> := (Session [0] [] [])
+  give result
+end
+
+pub proc Smoke in [] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    run result:Result<Unit,IoError> := (Session [40] [] [])
+  give result
+end

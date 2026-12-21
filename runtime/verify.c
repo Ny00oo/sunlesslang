@@ -52,9 +52,13 @@ static bool pop(Signature *s,int t){
 // SLB4 host signatures may use its scalar forms, never a generic text call.
 static bool graphics_host(const Function *f,int out){
     int n;
+    bool audio_load=!strcmp(f->name,"std.console.audio.Load");
     if(out==Int&&!strcmp(f->name,"std.console.gfx.Frame")) n=0;
     else if(out==Int&&(!strcmp(f->name,"std.console.media.MouseX")||
                        !strcmp(f->name,"std.console.media.MouseY"))) n=0;
+    else if(out==Bool&&(audio_load||!strcmp(f->name,"std.console.audio.Play"))) n=2;
+    else if(out==Bool&&(!strcmp(f->name,"std.console.audio.Stop")||
+                        !strcmp(f->name,"std.console.audio.Unload"))) n=1;
     else if(out==Bool&&!strcmp(f->name,"std.console.media.Button")) n=1;
     else if(out==Bool&&!strcmp(f->name,"std.console.media.Tone")) n=2;
     else if(out==Bool&&!strcmp(f->name,"std.console.gfx.Down")) n=1;
@@ -68,7 +72,7 @@ static bool graphics_host(const Function *f,int out){
         Ins load=code[f->start+i];
         if(load.code!=(i?LOAD:MOVE)||load.arg!=i) return false;
         int t=f->types[i];
-        if(n==7&&i==6){
+        if((n==7&&i==6)||(audio_load&&i==1)){
             if(t<FirstUser||!data[t].binary) return false;
         }else if(t!=(n==7&&i>=4?U64:n==4&&i==3?Text:Int)) return false;
     }

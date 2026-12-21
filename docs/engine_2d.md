@@ -1,4 +1,4 @@
-# Sunless Engine 2D · M8.3
+# Sunless Engine 2D · M8.4
 
 A Windows x64 csomag gyökeréből indítható. A hosszabb interaktív futáshoz a példa megemeli a VM utasításkeretét.
 
@@ -8,9 +8,49 @@ A Windows x64 csomag gyökeréből indítható. A hosszabb interaktív futáshoz
 
 Az arany labda a két oldalfalról, a felső falról és az ütő tetejéről pattan vissza. A felső számláló találatonként egy ponttal nő. Ha a labda eléri a pálya alját, a játék megáll, és középen megjelenik az eredmény. Az **R** bármikor új kört indít nulla ponttal. A türkiz ütőt a nyilak vagy a WASD mozgatják. A bal egérgombot lenyomva tartva az ütő a kurzort követi. A Space és a jobb egérgomb gyorsít. Az Esc és az ablak bezárása befejezi a futást.
 
+## Többszólamú hang · std.console.audio
+
+A GDI-képes Windows-futtatóban a hang ablak nélkül is működik. A `--allow console.write` engedély mellett csak a fájl beolvasásához kell a `--allow-read` és az `fs.read` hatás.
+
+~~~sun
+use std.console.audio as A
+
+pub proc Load in [slot:I32] read [data:Bytes] edit [] fx [console.write] out Bool
+pub proc Play in [slot:I32 volume:I32] read [] edit [] fx [console.write] out Bool
+pub proc Stop in [slot:I32] read [] edit [] fx [console.write] out Bool
+pub proc Unload in [slot:I32] read [] edit [] fx [console.write] out Bool
+~~~
+
+| Hívás | Viselkedés |
+|---|---|
+| `A.Load [slot] [data] []` | A 0–7 közötti helyre dekódolja a kölcsönzött bájtokat. Sikeres csere leállítja a korábbi minta szólamait. Hiba esetén a régi minta megmarad. |
+| `A.Play [slot volume] [] []` | Önálló lejátszást indít 0–100 százalékos hangerővel. Ugyanaz a minta többször is szólhat egyszerre. |
+| `A.Stop [slot] [] []` | Leállítja a minta összes szólamát. A minta újra indítható. |
+| `A.Unload [slot] [] []` | Leállítja a szólamokat és felszabadítja a mintát. |
+
+A támogatott formátumok az előjel nélküli 8 bites vagy előjeles 16/24/32 bites egész PCM WAV és az egyfolyamos Ogg Vorbis. Mindkettő lehet monó vagy sztereó, 8–192 kHz mintavétellel. A fájl és a dekódolt 16 bites PCM mérete külön-külön legfeljebb 8 MiB mintánként. A betöltés szinkron, ezért a játékhurok előtt végezd.
+
+Az [AudioDemo](../examples/engine2d/AudioDemo.sun) mintájára a betöltés és a lejátszás külön lépés.
+
+~~~sun
+use std.fs as Fs
+use std.console.audio as A
+
+proc Bell in [] read [] edit [] fx [fs.read console.write] out Result<Bool,IoError>
+  do
+    try buf:Bytes := (Fs.ReadAll ["bell.wav" 8388608] [] [])
+    run loaded:Bool := (A.Load [0] [buf] [])
+    when (not loaded) do return (tag Result<Bool,IoError> Ok false) end
+    run started:Bool := (A.Play [0 70] [] [])
+  give (tag Result<Bool,IoError> Ok started)
+end
+~~~
+
+A program maradjon futásban a lejátszás idejére. A `Play` és a `Tone` együtt nyolc szólamot használhat. Ha minden szólam foglalt, az új kérés false értékkel tér vissza, a többi hang folytatódik. A WinMM keverő 44,1 kHz-es, 16 bites sztereó jelet ad ki. Több hang együttes lejátszásakor csökkentsd a hangerőt a túlvezérlés elkerülésére.
+
 ## Egér és hang · std.console.media
 
-A négy gazdahíváshoz a `console.write` hatás és a `--allow console.write` engedély kell. A GDI-képes Windows-futtatóban először hívd a `G.Frame` műveletet. Nulla eredménynél lépj ki.
+A négy gazdahíváshoz a `console.write` hatás és a `--allow console.write` engedély kell. Az egér lekérdezése előtt először hívd a `G.Frame` műveletet. Nulla eredménynél lépj ki.
 
 ~~~sun
 use std.console.media as M
@@ -27,7 +67,7 @@ A fenti sorok közül csak az importot kell a programba másolni.
 | --- | --- |
 | `M.MouseX`, `M.MouseY` | Az utolsó egérüzenet helye az ügyfélterület bal felső sarkától. X értéke 0–599, Y értéke 0–399. Érvénytelen helyzetben mindkettő −1. |
 | `M.Button` | 1 a bal gomb, 2 a jobb gomb. Lenyomva true, más kódra false. A két gomb egyszerre is lekérdezhető. |
-| `M.Tone` | 40–4000 Hz, 1–1000 ms, egész számok. A true a kérés átvételét jelzi. Érvénytelen paraméter, hiányzó ablak vagy sikertelen beküldés esetén false. |
+| `M.Tone` | 40–4000 Hz, 1–1000 ms, egész számok. A true a kérés átvételét jelzi. Érvénytelen paraméter, foglalt szólamok vagy sikertelen beküldés esetén false. |
 
 A Frame dolgozza fel az egérüzeneteket. Fókuszvesztéskor és az ügyfélterület elhagyásakor a koordináták és a gombok állapota törlődik. A Button pillanatnyi állapotot ad. Kattintásonként egy hanghoz az előző képkocka állapotát is tárold.
 
@@ -45,7 +85,7 @@ proc Click in [wasDown:Bool] read [] edit [] fx [console.write] out Bool
 end
 ~~~
 
-Az első hívásnál a wasDown értéke false, a következőknél a Click előző eredménye. A lejátszás egyszólamú. A legújabb kérés felváltja a várakozót, és megszakíthatja a már szóló hangot. A hang előállítása és az aszinkron WinMM-lejátszás külön szálon fut. Hangeszköz nélkül a kérés átvétele után is maradhat csendben a játék.
+Az első hívásnál a wasDown értéke false, a következőknél a Click előző eredménye. A hang előállítása és az aszinkron WinMM-lejátszás külön szálon fut. Hangeszköz nélkül a kérés átvétele után is maradhat csendben a játék.
 
 Az [Arena](../examples/engine2d/Arena.sun) ütőtalálatkor 880 Hz-es, 95 ms-os hangot, falról pattanáskor 440 Hz-es, 45 ms-os hangot, a labda elvesztésekor 165 Hz-es, 280 ms-os hangot kér. Ugyanabban a lépésben a labdavesztés vagy az ütőtalálat elsőbbséget kap a falhanggal szemben. Az újraindítás és a végeredmény képernyője nem ismétli a hangokat.
 

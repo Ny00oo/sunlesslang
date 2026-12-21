@@ -153,6 +153,7 @@ class Emitter(unittest.TestCase):
         paths = {str(f.relative_to('examples').with_suffix('')): f for f in Path('examples').rglob('*.sun')}
         # Keep the frozen M6 report stable, and compare the M8 pure physics entry separately.
         self.compare('engine2d/SpriteDemo', paths.pop('engine2d/SpriteDemo'), [])
+        self.compare('engine2d/AudioDemo', paths.pop('engine2d/AudioDemo'), [])
         self.compare('engine2d/Arena', paths.pop('engine2d/Arena'), ['Smoke', 'Rally'])
         self.assertTrue(DEPENDENCIES <= paths.keys())
         for name in sorted(paths.keys() - DEPENDENCIES):

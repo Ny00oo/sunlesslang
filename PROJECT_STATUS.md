@@ -1,4 +1,19 @@
-# Sunless · M8.3 lezárva · Egér és hanghatások · 2026-12-21
+# Sunless · M8.4 lezárva · Többszólamú hang, WAV és Ogg Vorbis · 2026-12-21
+
+A [std.console.audio](docs/engine_2d.md) Load, Play, Stop és Unload műveleteivel nyolc hangminta kezelhető. A WinMM keverő egyszerre legfeljebb nyolc szólamot játszik le, beleértve a korábbi Tone hívásokat is. Az új kérés foglalt keverőnél false értékkel tér vissza. A PCM WAV és az Ogg Vorbis fájlokat a motor memóriából dekódolja. A bemenet és a dekódolt PCM külön-külön legfeljebb 8 MiB mintánként.
+
+Az MSYS2 UCRT64 fordításhoz szükséges a `mingw-w64-ucrt-x86_64-libvorbis` csomag. A kész Windows-csomag tartalmazza az [AudioDemo](examples/engine2d/AudioDemo.sun) két mintáját és a statikusan linkelt hangkönyvtárak licenceit.
+
+~~~powershell
+mingw32-make windows
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
+~~~
+
+Az A, S és D külön indítja a három hangot, a Space együtt játssza le őket, az Esc kilép.
+
+A [Windows x64 tesztfutás](https://github.com/Ny00oo/sunlesslang/actions/runs/50908426192) során a natív keverőteszt ellenőrizte a két formátum együttes lejátszását, a telítést, a szólamkorlátot és a nem blokkoló működést. Az AudioDemo tesztje lefedte a leállítást, a felszabadítást, a jogosultságokat és a hibás bemenetet. Sikeres volt a gazdaadapter hat tesztje, az önfordítási fixpont és a 37 modul 61 futtatása is. A CI a kevert PCM-adatokat ellenőrzi. A fizikai hangkimenet kézi Windows 11-próbája még hátravan.
+
+## Sunless · M8.3 lezárva · Egér és hanghatások · 2026-12-21
 
 Az [Arena](examples/engine2d/Arena.sun) ütője a bal egérgomb nyomva tartásakor a kurzort követi. A gomb felengedésekor a nyilak és a WASD azonnal használhatók. A jobb egérgomb és a Space gyorsít, az R új kört indít, az Esc kilép.
 

@@ -12,6 +12,10 @@ int win_mouse_x(void);
 int win_mouse_y(void);
 bool win_button(int button);
 bool win_tone(int hz,int ms);
+bool win_load(int slot,const unsigned char *p,size_t size);
+bool win_play(int slot,int volume);
+bool win_stop(int slot,bool unload);
+void win_audio_close(void);
 bool win_rect(int x,int y,int w,int h,int rgb);
 bool win_sprite(int x,int y,int w,int h,uint64_t width,uint64_t height,
                 const unsigned char *pixels,size_t length);
