@@ -1,0 +1,7 @@
+# The bootstrap and example hashes include source bytes and line endings.
+compiler_sun/*.sun text eol=lf
+examples/**/*.sun text eol=lf
+*.slb binary
+*.slas binary
+*.bin binary
+docs/agent/m6-emit-0.7.0.json text eol=lf

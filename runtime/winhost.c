@@ -46,7 +46,8 @@ int wmain(int argc,wchar_t **args){
     int i=0;
     while(i<argc&&(argv[i]=utf8(args[i]))!=NULL) i++;
     int result=2;
-    if(i==argc&&_setmode(_fileno(stdout),_O_BINARY)!=-1)
+    if(i==argc&&_setmode(_fileno(stdout),_O_BINARY)!=-1&&
+       _setmode(_fileno(stderr),_O_BINARY)!=-1)
         result=sunless_main(argc,argv);
     while(i) free(argv[--i]);
     free(argv);
@@ -77,6 +78,9 @@ bool win_sha256(unsigned char *bytes,size_t n,unsigned char *digest){
     return ok;
 }
 
+// The standalone console build must not interpret text as graphics or write key files.
+#if !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+#define SUNLESS_HAS_GDI
 static HWND gfx_hwnd = NULL;
 static HDC gfx_mem = NULL;
 static HBITMAP gfx_bmp = NULL;
@@ -170,8 +174,12 @@ static bool win_gfx_cmd(const char *s, size_t n) {
     return true;
 }
 
+#endif
+
 bool win_console(const char *s,size_t n){
+#ifdef SUNLESS_HAS_GDI
     if (n >= 4 && strncmp(s, "GFX_", 4) == 0) return win_gfx_cmd(s, n);
+#endif
     HANDLE h=GetStdHandle(STD_OUTPUT_HANDLE);
     DWORD mode;
     // Pipes and files get the original bytes, including bare LF.
