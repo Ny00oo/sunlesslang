@@ -37,59 +37,7 @@ jobs:
         run: |
           set -eu
           gcc --version
-          pacman -Ql mingw-w64-ucrt-x86_64-libvorbis mingw-w64-ucrt-x86_64-libogg | grep -Ei 'license|\.a
-          test "$(gcc -dumpmachine)" = x86_64-w64-mingw32
-          mkdir -p .tmp
-          set -o pipefail
-          mingw32-make windows 2>&1 | tee .tmp/build.log
-          mv sunless-vm.exe sunless-vm-gdi.exe
-          mingw32-make windows WINFLAGS="-DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1 -DSUNLESS_CONSOLE_ONLY" 2>&1 | tee -a .tmp/build.log
-          if grep -Ei 'warning:|error:' .tmp/build.log; then exit 1; fi
-          mingw32-make windows win-names.exe win-engine.exe
-          ./win-engine.exe
-          ./win-names.exe
-      - name: SLAS sprite and in-window status
-        shell: pwsh
-        run: .\tests\m82.ps1
-      - name: Arena physics and Windows frames
-        shell: pwsh
-        run: .\tests\m8.ps1
-      - name: Standalone build, run, driver hash and permissions without Python
-        shell: pwsh
-        run: .\tests\m72.ps1
-      - name: Standalone GDI run without Python
-        shell: pwsh
-        run: .\tests\m73.ps1
-      - name: Windows host contract
-        shell: pwsh
-        run: py -3 tests\m7_host.py
-      - name: Check GDI frame and console isolation
-        shell: pwsh
-        run: py -3 tests/m7_gdi.py
-      - name: Check native file access, screen, bootstrap and examples
-        shell: pwsh
-        run: py -3 tests/m7_windows.py --report windows-x64.json
-      - name: Verify the standalone package and record checksums
-        shell: pwsh
-        run: py -3 tests/m7_package.py
-      - name: Clean test outputs
-        if: always()
-        shell: pwsh
-        run: |
-          foreach ($item in @(".tmp\build.log", ".tmp\cli-x64.json")) {
-            if (Test-Path -LiteralPath $item) { Remove-Item -LiteralPath $item }
-          }
-          if (Test-Path .tmp) {
-            if (Get-ChildItem .tmp -Force) { throw "Unexpected test files in .tmp" }
-            Remove-Item -LiteralPath .tmp
-          }
-      - name: Collect verified runtime
-        uses: actions/upload-artifact@v4
-        with:
-          name: Sunless-Windows-x64
-          if-no-files-found: error
-          path: dist/Sunless-Windows-x64/
-
+          pacman -Ql mingw-w64-ucrt-x86_64-libvorbis mingw-w64-ucrt-x86_64-libogg | grep -Ei 'license|[.]a$'
           test "$(gcc -dumpmachine)" = x86_64-w64-mingw32
           mkdir -p .tmp
           set -o pipefail
