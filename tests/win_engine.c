@@ -90,6 +90,25 @@ int sunless_main(int argc,char **argv){
     }
     if(!ink||win_pixel(1,45)!=RGB(16,32,48)) return 16;
     puts("Sprite pixels: orientation, RGBA, alpha, scale, bounds and transparent text OK");
+    WinImage img={2,2,rgba,sizeof rgba};
+    if(!win_camera(105,60)||!win_rect(100,50,80,80,0x102030)||
+       !win_region(100,60,10,10,0,1,1,1,img)||
+       win_pixel(4,2)!=RGB(0,0,255)||win_pixel(5,2)!=RGB(16,32,48)||
+       win_region(0,0,4,4,1,0,2,1,img)||win_region(0,0,1,1,-1,0,1,1,img)) return 32;
+    if(!win_sprite(105,70,20,20,2,2,rgba,16)||win_pixel(1,11)!=RGB(255,0,0)||
+       !win_hud_rect(1,11,1,1,0x123456)||win_pixel(1,11)!=RGB(18,52,86)) return 33;
+    // The bad first ID must only be read when its column enters the viewport.
+    const unsigned char ids[]={255,0,2, 255,2,0};
+    if(!win_tilemap(90,60,3,2,1,1,10,10,img,ids,6)||
+       win_pixel(4,0)!=RGB(255,0,0)||win_pixel(5,0)!=RGB(0,0,255)||
+       win_pixel(0,10)!=RGB(0,0,255)||win_pixel(14,19)!=RGB(255,0,0)||
+       win_tilemap(90,60,3,2,1,1,10,10,img,ids,5)||
+       win_tilemap(90,60,3,2,3,1,10,10,img,ids,6)||
+       !win_camera(99,60)||win_tilemap(90,60,3,2,1,1,10,10,img,ids,6)) return 34;
+    if(!win_camera(INT32_MIN,INT32_MAX)||
+       !win_rect(INT32_MAX,INT32_MIN,INT32_MAX,4,0)||
+       !win_tilemap(INT32_MAX,0,3,2,1,1,INT32_MAX,10,img,ids,6)) return 35;
+    puts("World: atlas, camera, fixed HUD, tile culling, invalid input and extreme bounds OK");
     Sleep(90);
     int dt=win_frame();
     if(dt<75) return 7;

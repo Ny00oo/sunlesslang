@@ -135,7 +135,17 @@ static void mouse_event_at(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
     mouse_right=msg==WM_RBUTTONDOWN||(msg!=WM_RBUTTONUP&&(wp&MK_RBUTTON));
 }
 
+static HDC stage_dc;
+static HBITMAP stage_bmp;
+static HGDIOBJ stage_old;
+static uint32_t *stage_pixels;
+
 static void gfx_cleanup(void) {
+    if(stage_dc){
+        SelectObject(stage_dc,stage_old);
+        DeleteObject(stage_bmp);
+        DeleteDC(stage_dc);
+    }
     if (frame_timer) CloseHandle(frame_timer);
     if (gfx_key != INVALID_HANDLE_VALUE) CloseHandle(gfx_key);
     if (gfx_old) SelectObject(gfx_mem, gfx_old);
@@ -145,6 +155,10 @@ static void gfx_cleanup(void) {
 }
 
 static LRESULT CALLBACK gfx_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if(msg==WM_PRINTCLIENT&&gfx_old){
+        BitBlt((HDC)wp,0,0,600,400,gfx_mem,0,0,SRCCOPY);
+        return 0;
+    }
     if (msg == WM_ERASEBKGND) return 1;
     switch(msg){
     case WM_MOUSEMOVE: case WM_LBUTTONDOWN: case WM_LBUTTONUP:
@@ -216,7 +230,16 @@ static bool present(void){
     return shown!=0;
 }
 
-bool win_rect(int x,int y,int w,int h,int rgb){
+static int cam_x,cam_y;
+static bool world;
+
+bool win_camera(int x,int y){
+    if(!gfx_hwnd||!gfx_old) return false;
+    cam_x=x;cam_y=y;world=true;
+    return true;
+}
+
+bool win_hud_rect(int x,int y,int w,int h,int rgb){
     if(!gfx_hwnd||!gfx_old||x<0||y<0||x>=600||y>=400||w<1||h<1||
        w>600-x||h>400-y||rgb<0||rgb>0xffffff) return false;
     RECT rect={x,y,x+w,y+h};
@@ -225,43 +248,103 @@ bool win_rect(int x,int y,int w,int h,int rgb){
     return FillRect(gfx_mem,&rect,brush)!=0;
 }
 
-bool win_sprite(int x,int y,int w,int h,uint64_t width,uint64_t height,
-                const unsigned char *pixels,size_t length){
-    if(!gfx_hwnd||!gfx_old||x<0||y<0||x>=600||y>=400||w<1||h<1||
-       w>600-x||h>400-y||!pixels||!width||!height||
-       width>(8u*1024u*1024u/4u)/height||length!=width*height*4) return false;
+// Clip in 64 bits before narrowing (including opposite I32 camera extremes).
+static int edge(int64_t v,int limit){return v<0?0:v>limit?limit:(int)v;}
+bool win_rect(int x,int y,int w,int h,int rgb){
+    if(!world) return win_hud_rect(x,y,w,h,rgb);
+    if(!gfx_hwnd||!gfx_old||w<1||h<1||rgb<0||rgb>0xffffff) return false;
+    int64_t dx=(int64_t)x-cam_x,dy=(int64_t)y-cam_y;
+    int l=edge(dx,600),r=edge(dx+w,600),t=edge(dy,400),b=edge(dy+h,400);
+    return l==r||t==b||win_hud_rect(l,t,r-l,b-t,rgb);
+}
 
-    // A negative bitmap height preserves the SLAS top row. AlphaBlend needs
-    // premultiplied BGRA, while guest pixels are straight RGBA.
+static bool surface(void){
+    if(stage_dc) return true;
     BITMAPINFO info={0};
     info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
-    info.bmiHeader.biWidth=(LONG)width;
-    info.bmiHeader.biHeight=-(LONG)height;
+    info.bmiHeader.biWidth=600;
+    info.bmiHeader.biHeight=-400;
     info.bmiHeader.biPlanes=1;
     info.bmiHeader.biBitCount=32;
-    info.bmiHeader.biCompression=BI_RGB;
-    HDC src=CreateCompatibleDC(gfx_mem);
-    if(!src) return false;
     void *bits=NULL;
+    HDC dc=CreateCompatibleDC(gfx_mem);
+    if(!dc) return false;
     HBITMAP image=CreateDIBSection(gfx_mem,&info,DIB_RGB_COLORS,&bits,NULL,0);
-    HGDIOBJ previous=image?SelectObject(src,image):NULL;
-    bool ok=false;
-    if(previous&&bits){
-        unsigned char *dst=bits;
-        for(size_t i=0;i<length;i+=4){
-            unsigned a=pixels[i+3];
-            dst[i]=(pixels[i+2]*a+127)/255;
-            dst[i+1]=(pixels[i+1]*a+127)/255;
-            dst[i+2]=(pixels[i]*a+127)/255;
-            dst[i+3]=(unsigned char)a;
-        }
-        BLENDFUNCTION blend={AC_SRC_OVER,0,255,AC_SRC_ALPHA};
-        ok=AlphaBlend(gfx_mem,x,y,w,h,src,0,0,(int)width,(int)height,blend)!=0;
+    HGDIOBJ old=image&&bits?SelectObject(dc,image):NULL;
+    if(!old){
+        if(image) DeleteObject(image);
+        DeleteDC(dc);
+        return false;
     }
-    if(previous) SelectObject(src,previous);
-    DeleteDC(src);
-    if(image) DeleteObject(image);
-    return ok;
+    stage_dc=dc;stage_bmp=image;stage_old=old;stage_pixels=bits;
+    return true;
+}
+
+static bool valid_image(WinImage img){
+    return img.data&&img.width&&img.height&&img.width<=(8388608u/4)/img.height&&
+           img.length==img.width*img.height*4;
+}
+
+// Write only visible texels into a reusable top-down premultiplied BGRA DIB.
+// Sampling relative to the original destination avoids rescaling clipped edges.
+static void raster(WinImage img,int sx,int sy,int sw,int sh,int64_t x,int64_t y,int w,int h){
+    int l=edge(x,600),r=edge(x+w,600),t=edge(y,400),b=edge(y+h,400);
+    for(int j=t;j<b;j++){
+        size_t row=(sy+(j-y)*sh/h)*img.width+sx;
+        for(int i=l;i<r;i++){
+            const unsigned char *p=img.data+4*(row+(i-x)*sw/w);
+            unsigned a=p[3];
+            stage_pixels[j*600+i]=(a<<24)|(((p[0]*a+127)/255)<<16)|
+                                  (((p[1]*a+127)/255)<<8)|((p[2]*a+127)/255);
+        }
+    }
+}
+
+static bool composite(int l,int t,int r,int b){
+    BLENDFUNCTION blend={AC_SRC_OVER,0,255,AC_SRC_ALPHA};
+    return AlphaBlend(gfx_mem,l,t,r-l,b-t,stage_dc,l,t,r-l,b-t,blend)!=0;
+}
+
+bool win_region(int x,int y,int w,int h,int sx,int sy,int sw,int sh,WinImage img){
+    if(!gfx_hwnd||!gfx_old||!valid_image(img)||w<1||h<1||sx<0||sy<0||sw<1||sh<1||
+       (uint64_t)sx+sw>img.width||(uint64_t)sy+sh>img.height) return false;
+    int64_t dx=(int64_t)x-cam_x,dy=(int64_t)y-cam_y;
+    int l=edge(dx,600),r=edge(dx+w,600),t=edge(dy,400),b=edge(dy+h,400);
+    if(l==r||t==b) return true;
+    if(!surface()||!GdiFlush()) return false;
+    raster(img,sx,sy,sw,sh,dx,dy,w,h);
+    return composite(l,t,r,b);
+}
+
+bool win_sprite(int x,int y,int w,int h,uint64_t width,uint64_t height,
+                const unsigned char *pixels,size_t length){
+    if(!world&&(x<0||y<0||x>=600||y>=400||w>600-x||h>400-y)) return false;
+    WinImage img={width,height,pixels,length};
+    return valid_image(img)&&win_region(x,y,w,h,0,0,(int)width,(int)height,img);
+}
+
+bool win_tilemap(int x,int y,int cols,int rows,int tw,int th,int dw,int dh,
+                 WinImage img,const unsigned char *ids,size_t size){
+    if(!gfx_hwnd||!gfx_old||!valid_image(img)||!ids||cols<1||rows<1||
+       size>8388608u||(uint64_t)cols*rows!=size||tw<1||th<1||dw<1||dh<1||
+       img.width%tw||img.height%th) return false;
+    int across=(int)img.width/tw,total=across*((int)img.height/th);
+    int64_t dx=(int64_t)x-cam_x,dy=(int64_t)y-cam_y;
+    int l=edge(dx,600),r=edge(dx+(int64_t)cols*dw,600);
+    int t=edge(dy,400),b=edge(dy+(int64_t)rows*dh,400);
+    if(l==r||t==b) return true;
+    if(!surface()||!GdiFlush()) return false;
+    int first=(int)((l-dx)/dw),last=(int)((r-1-dx)/dw);
+    int top=(int)((t-dy)/dh),bottom=(int)((b-1-dy)/dh);
+    for(int j=top;j<=bottom;j++){
+        for(int i=first;i<=last;i++){
+            int id=ids[j*cols+i];
+            if(id>=total) return false;
+            raster(img,id%across*tw,id/across*th,tw,th,
+                   dx+(int64_t)i*dw,dy+(int64_t)j*dh,dw,dh);
+        }
+    }
+    return composite(l,t,r,b);
 }
 
 bool win_label(int x,int y,int rgb,const char *message){

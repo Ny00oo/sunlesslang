@@ -78,12 +78,24 @@ bool audio_load(int slot,Value buffer){
 
 // graphics_host verifies the unique signatures before execution. The caller
 // retains all arguments until the synchronous GDI operation has completed.
-bool draw_unit(const Value *p,int count){
+bool draw_unit(const char *name,const Value *p,int count){
     switch(count){
+    case 2: return win_camera(p[0].i,p[1].i);
     case 4: return win_label(p[0].i,p[1].i,p[2].i,bytes(p[3].obj));
-    case 5: return win_rect(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
+    case 5:
+        if(!strcmp(name,"std.console.draw.HudRect"))
+            return win_hud_rect(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
+        return win_rect(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
     case 7: return win_sprite(p[0].i,p[1].i,p[2].i,p[3].i,p[4].u,p[5].u,
                               span_start(p[6]),span_size(p[6]));
+    case 11:
+    case 12:{
+        WinImage img={p[8].u,p[9].u,span_start(p[10]),span_size(p[10])};
+        if(count==11) return win_region(p[0].i,p[1].i,p[2].i,p[3].i,
+                                       p[4].i,p[5].i,p[6].i,p[7].i,img);
+        return win_tilemap(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i,p[5].i,
+                           p[6].i,p[7].i,img,span_start(p[11]),span_size(p[11]));
+    }
     default: return false;
     }
 }
