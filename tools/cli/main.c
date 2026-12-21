@@ -1,0 +1,114 @@
+#include "vm.h"
+#ifndef VM_ONLY
+#include "project.h"
+bool m2,m3;
+#endif
+static int usage(void){
+#ifdef VM_ONLY
+    fputs("sunless-vm [--steps N | --compiler-budget] [--allow console.write] [--allow-read DIR] [--allow-write DIR] exec FILE ENTRY [ARGS...] | verify FILE\n",stderr);
+#else
+    fputs("sunless [--steps N | --compiler-budget] [--allow console.write] [--allow-read DIR] [--allow-write DIR] run|exec ...\n"
+          "sunless init NAME [--lib] | check [--json] | project --json | build | run\n"
+          "sunless [--root DIR] check|check2|check3|check4 [--json] FILE | graph FILE | check --ast FILE\n"
+          "sunless run FILE ENTRY [ARGS...] | build FILE NEW.slb | build-map FILE NEW.slb | verify FILE.slb | describe FILE NAME | exec FILE.slb ENTRY [ARGS...]\n",stderr);
+#endif
+    return 2;
+}
+#ifdef _WIN32
+#include "winhost.h"
+int sunless_main(int argc,char **argv){
+#else
+int main(int argc,char **argv){
+#endif
+    if(argc==2 && !strcmp(argv[1],"--version")){
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 / SLB1 + SLB2 + SLB3 + SLB4");
+        return 0;
+    }
+    bool budget=false,compiler_budget=false;
+    while(argc>=2&&(!strcmp(argv[1],"--compiler-budget")||!strcmp(argv[1],"--steps")||!strcmp(argv[1],"--allow")||!strcmp(argv[1],"--allow-write")||!strcmp(argv[1],"--allow-read"))){
+        if(!strcmp(argv[1],"--compiler-budget")){
+            if(budget) return usage();
+            budget=compiler_budget=true;
+            argc--;argv++;
+            continue;
+        }
+        if(argc<4) return usage();
+        if(!strcmp(argv[1],"--steps")){
+            size_t digits=strspn(argv[2],"0123456789");
+            if(budget||!digits||digits>9||argv[2][digits]) return usage();
+            int n=(int)strtol(argv[2],NULL,10);
+            if(n<1||n>500000000) return usage();
+            instruction_limit=n;
+            budget=true;
+        }else if(!strcmp(argv[1],"--allow-write")){
+            if(write_allowed()) return usage();
+            if(!grant_write(argv[2])){fputs("SL-F002 invalid write directory\n",stderr);return 2;}
+        }else if(!strcmp(argv[1],"--allow-read")){
+            if(read_allowed()) return usage();
+            if(!grant_read(argv[2])){fputs("SL-F002 invalid read directory\n",stderr);return 2;}
+        }else{
+            if(allow_console||strcmp(argv[2],"console.write")) return usage();
+            allow_console=true;
+        }
+        argc-=2;argv+=2;
+    }
+    if(compiler_budget){
+        if(argc!=6||strcmp(argv[1],"exec")||strcmp(argv[3],"Compile")) return usage();
+        instruction_limit=UINT64_C(4000000000);
+        heap_limit=64*1024*1024;
+    }
+#ifndef VM_ONLY
+    if(argc>=2&&(!strcmp(argv[1],"init")||!strcmp(argv[1],"project")||
+       (argc==2&&(!strcmp(argv[1],"check")||!strcmp(argv[1],"run")||!strcmp(argv[1],"build")))||
+       (argc==3&&!strcmp(argv[1],"check")&&!strcmp(argv[2],"--json"))))
+        return project_command(argc,argv);
+    if(argc>=3&&!strcmp(argv[1],"--root")){
+        source_root=argv[2];argc-=2;argv+=2;
+    }
+#endif
+    if(argc<3) return usage();
+    const char *cmd=argv[1];
+    bool only=!strcmp(cmd,"verify"),binary=only||!strcmp(cmd,"exec");
+#ifndef VM_ONLY
+    bool info=!strcmp(cmd,"describe");
+    bool mapped=!strcmp(cmd,"build-map");
+    bool build=mapped||!strcmp(cmd,"build"),run=!strcmp(cmd,"run"),check=!strcmp(cmd,"check");
+    bool graph=!strcmp(cmd,"graph"),strict=mapped||graph||!strcmp(cmd,"check4");
+    if(graph&&argc!=3) return usage();
+    m2=!check;
+    m3=strict||run||build||info||!strcmp(cmd,"check3");
+    if(source_root&&(!m3||!strcmp(cmd,"check3"))) return usage();
+#endif
+    if(binary){
+        if(only?argc!=3:argc<4) return usage();
+        if(!read_module(argv[2])||!verify()){fputs("SL-B001 invalid module\n",stderr);return 3;}
+        if(only){puts(slb4?"OK SLB4":effects?"OK SLB3":extended?"OK SLB2":"OK SLB1");return 0;}
+        return execute(argc-3,argv+3);
+    }
+#ifdef VM_ONLY
+    return usage();
+#else
+    if(!m3&&!info&&!build&&!run&&!check&&strcmp(cmd,"check2")) return usage();
+    bool checking=!info&&!build&&!run;
+    bool ast=check&&argc==4&&!strcmp(argv[2],"--ast");
+    if(((build||info)&&argc!=4)||(run&&argc<4)||(checking&&(argc>4||
+       (argc==4&&!ast&&strcmp(argv[2],"--json"))))) return usage();
+    const char *file=argv[checking?argc-1:2];
+    if(!load(file)){fputs("Cannot read input (limit 1 MiB)\n",stderr);return 2;}
+    if(m3&&strcmp(cmd,"check3")) load_project(file,strict);
+    else if(lex()){parse(); analyze();}
+    if(graph&&!errors){graph_json();return 0;}
+    if(checking||errors){report(file,checking&&argc==4,ast);return errors?1:0;}
+    if(!no&&(template_count||type_template_count)){
+        if(info) return describe(argv[3]);
+        fputs("SL-J005 no concrete entry point\n",stderr);return 1;
+    }
+    if(!emit_module()||!lower()||!verify()){fputs("SL-B001 module verification failed\n",stderr);return 3;}
+    if(info) return describe(argv[3]);
+    if(build){
+        if(!(mapped?build_map(argv[3]):save_module(argv[3]))){fputs("Cannot create new module\n",stderr);return 2;}
+        return 0;
+    }
+    return execute(argc-3,argv+3);
+#endif
+}

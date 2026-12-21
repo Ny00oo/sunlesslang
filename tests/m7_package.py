@@ -1,0 +1,69 @@
+"""Stage the tested runtime, then compile and run hello using only staged files."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+REFERENCE = ROOT / 'docs/agent/m6-emit-0.7.0.json'
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def stage(folder, vm, report, native):
+    results = json.loads(report.read_bytes())
+    ref = json.loads(REFERENCE.read_bytes())
+    modules = {row['source']:row['reference'] for row in ref['cases']}
+    expected = dict(mode='windows-x64' if native else 'linux-control',
+                    vm_sha256=sha(vm), driver_sha256=[ref['driver']]*3,
+                    host_tests=6, bad_digest_rejected=True, modules=modules, runs=61,
+                    console_screen='passed' if native else 'not run', reference_sha256=sha(REFERENCE))
+    for key,value in expected.items():
+        if results.get(key) != value:
+            raise ValueError(f'validation mismatch: {key}')
+    files = ['compiler_sun/driver.slb','tools/check_bundle.py','tools/stdlib.json',
+             'tools/sunlessc.py','examples/hello/src/App.sun','docs/human/windows.md',
+             'tests/m7_host.py','LICENSE']
+    files += [file.relative_to(ROOT) for file in sorted((ROOT/'compiler_sun').glob('*.sun'))]
+    for name in files:
+        dest = folder/name
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(ROOT/name,dest)
+    shutil.copyfile(report,folder/report.name)
+    shutil.copy2(vm,folder/vm.name)
+    if sha(folder/vm.name) != results['vm_sha256'] or sha(folder/'compiler_sun/driver.slb') != ref['driver']:
+        raise ValueError('staged binaries differ from tested binaries')
+    with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
+        target = Path(tmp)/'hello.slb'
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+        subprocess.run([sys.executable,'tools/sunlessc.py','examples/hello/src/App.sun',target],
+                       cwd=folder,env=env,check=True,timeout=120)
+        output = subprocess.check_output([folder/vm.name,'--allow','console.write','exec',target,'Main'],
+                                         cwd=folder,timeout=30)
+        if sha(target) != modules['hello/src/App'] or output != b'Sunless Engine\n0\n':
+            raise ValueError('staged hello mismatch')
+    rows = [f'{sha(p)}  {p.relative_to(folder).as_posix()}\n'
+            for p in sorted(folder.rglob('*')) if p.is_file()]
+    (folder/'SHA256SUMS.txt').write_bytes(''.join(rows).encode())
+
+
+def main():
+    if sys.platform != 'win32':
+        raise SystemExit('Windows packaging requires native Windows Python')
+    dest = ROOT/'dist/Sunless-Windows-x64'
+    dest.parent.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        folder = Path(tmp)/'runtime'
+        folder.mkdir()
+        stage(folder,ROOT/'sunless-vm.exe',ROOT/'windows-x64.json',True)
+        folder.rename(dest)
+
+
+if __name__ == '__main__':
+    main()

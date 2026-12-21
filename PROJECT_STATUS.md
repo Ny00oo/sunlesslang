@@ -1,4 +1,12 @@
-# Sunless · M7.1 · Windows gazdaadapter · 2026-12-15
+# Sunless · M7.1 · Natív Windows x64 validáció sikeres · 2026-12-21
+
+A [GitHub Actions futás](https://github.com/Ny00oo/sunlesslang/actions/runs/50839034885) Windows Server 2022 alatt MSYS2 UCRT64 GCC 16.2.0-val felépítette a konzolos futtatót. Az ellenőrzött [forrásállapot](https://github.com/Ny00oo/sunlesslang/commit/0501eb5d8ad8f7e28f4f5b539554a9a7c87ad15bac7b6ba2920cffd43a28af4e) a tároló SHA-256 formátumához illeszkedő Git-letöltést használ.
+
+A névszűrő, a hat gazdateszt, a sérült SLB4 elutasítása és a közvetlen konzol-visszaolvasás sikerült. Az önfordítás két új generációja bájtra egyezik a kiadott driverrel. A 37 példamodul lenyomata, valamint a 61 futás kilépési kódja, kimenete és fájlhatásai egyeztek az M6-referenciával. A csomagból a hello önállóan is lefordult és lefutott.
+
+A futás eredményét a [natív jegyzőkönyv](docs/agent/m7-windows-x64.json) őrzi. A csomagolt konzolos változatban a GDI parancsértelmezés ki van kapcsolva. A grafikus kiterjesztést ez a próba nem minősíti. A [Windows-útmutató](docs/human/windows.md) tartalmazza a futtatási és ellenőrzési parancsokat.
+
+## Előzmény · M7.1 · Windows gazdaadapter · 2026-12-15
 
 A 0.7.0-s, önfenntartó [driver](compiler_sun/driver.slb) és az SLB4 formátum változatlan. Az M7.1 az önálló VM gazdarétegét érinti. A Linuxos C referencia projektbetöltője, benne a `realpath` hívás, kívül marad a Windows-builden.
 
