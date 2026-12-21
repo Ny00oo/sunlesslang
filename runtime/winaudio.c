@@ -1,0 +1,302 @@
+#include "winhost.h"
+#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <mmsystem.h>
+#include <stdlib.h>
+#include <string.h>
+#define OV_EXCLUDE_STATIC_CALLBACKS
+#include <vorbis/vorbisfile.h>
+
+// Clip memory never aliases the VM heap. Decode before taking the mixer lock.
+enum { RATE=44100, BLOCK=441, BUFFERS=3, SLOTS=8, VOICES=8, LIMIT_PCM=8388608 };
+typedef struct {
+    int16_t *pcm;
+    unsigned rate,channels,frames;
+} Clip;
+typedef struct {
+    unsigned used,volume,hz;
+    int slot; // -1 for a synthesized voice
+    uint64_t phase;
+    unsigned elapsed,length;
+} Voice;
+static Clip clips[SLOTS];
+static Voice voices[VOICES];
+static SRWLOCK lock=SRWLOCK_INIT;
+static HANDLE shutdown_event,thread;
+static unsigned le16(const unsigned char *p){return p[0]|((unsigned)p[1]<<8);}
+static unsigned le32(const unsigned char *p){return le16(p)|(le16(p+2)<<16);}
+
+static bool allocate_pcm(Clip *clip,long rate,int channels,int64_t frames){
+    if(rate<8000||rate>192000||(channels!=1&&channels!=2)||
+       frames<1||frames>LIMIT_PCM/(2*channels)) return false;
+    clip->rate=(unsigned)rate;
+    clip->frames=(unsigned)frames;
+    clip->channels=(unsigned)channels;
+    clip->pcm=malloc((size_t)frames*channels*2);
+    return clip->pcm!=NULL;
+}
+
+static bool decode_wav(Clip *clip,const unsigned char *p,size_t size){
+    if(size<12||le32(p+4)!=size-8||memcmp(p+8,"WAVE",4)) return false;
+    const unsigned char *fmt=NULL,*samples=NULL;
+    size_t bytes=0;
+    for(size_t pos=12;pos<size;){
+        if(size-pos<8) return false;
+        const unsigned char *chunk=p+pos;
+        size_t n=le32(chunk+4);
+        pos+=8;
+        if(n>size-pos||n+(n&1)>size-pos) return false;
+        if(!memcmp(chunk,"fmt ",4)){
+            if(fmt||n<16) return false;
+            fmt=p+pos;
+        }else if(!memcmp(chunk,"data",4)){
+            if(samples) return false;
+            samples=p+pos;
+            bytes=n;
+        }
+        pos+=n+(n&1);
+    }
+    if(!fmt||!samples||le16(fmt)!=1) return false;
+    unsigned channels=le16(fmt+2),rate=le32(fmt+4),bits=le16(fmt+14);
+    if((channels!=1&&channels!=2)||(bits!=8&&bits!=16&&bits!=24&&bits!=32)) return false;
+    unsigned stride=bits/8,align=channels*stride;
+    if(le16(fmt+12)!=align||rate>192000||le32(fmt+8)!=rate*align||bytes%align||
+       !allocate_pcm(clip,rate,channels,bytes/align)) return false;
+    for(size_t i=0;i<bytes;i+=stride){
+        int value=bits==8?((int)samples[i]-128)*256:(int)le16(samples+i+stride-2);
+        clip->pcm[i/stride]=(int16_t)(value>32767?value-65536:value);
+    }
+    return true;
+}
+
+typedef struct {const unsigned char *p;size_t size,pos;} Input;
+static size_t read_memory(void *dst,size_t unit,size_t count,void *opaque){
+    Input *in=opaque;
+    if(!unit) return 0;
+    size_t available=(in->size-in->pos)/unit;
+    if(count>available) count=available;
+    memcpy(dst,in->p+in->pos,count*unit);
+    in->pos+=count*unit;
+    return count;
+}
+static int seek_memory(void *opaque,ogg_int64_t offset,int origin){
+    Input *in=opaque;
+    if(origin!=SEEK_SET&&origin!=SEEK_CUR&&origin!=SEEK_END) return -1;
+    int64_t base=origin==SEEK_SET?0:(int64_t)(origin==SEEK_CUR?in->pos:in->size);
+    if(offset < -base||offset>(int64_t)in->size-base) return -1;
+    in->pos=(size_t)(base+offset);
+    return 0;
+}
+static long tell_memory(void *opaque){return (long)((Input*)opaque)->pos;}
+
+static bool decode_vorbis(Clip *clip,const unsigned char *p,size_t size){
+    Input input={p,size,0};
+    ov_callbacks callbacks={read_memory,seek_memory,NULL,tell_memory};
+    OggVorbis_File file;
+    if(ov_open_callbacks(&input,&file,NULL,0,callbacks)<0) return false;
+    vorbis_info *info=ov_info(&file,0);
+    bool ok=info&&ov_streams(&file)==1&&
+        allocate_pcm(clip,info->rate,info->channels,ov_pcm_total(&file,0));
+    if(ok){
+        size_t bytes=(size_t)clip->frames*clip->channels*2,pos=0;
+        int section=0;
+        while(pos<bytes){
+            long n=ov_read(&file,(char*)clip->pcm+pos,(int)(bytes-pos),0,2,1,&section);
+            if(n<=0||section!=0){ok=false;break;}
+            pos+=(size_t)n;
+        }
+        char tail[8];
+        if(ok&&ov_read(&file,tail,sizeof tail,0,2,1,&section)!=0) ok=false;
+    }
+    ov_clear(&file);
+    return ok;
+}
+
+// phase is the source position in units of 1/RATE sample. Each voice has
+// an independent playhead, including repeated plays of the same slot.
+static int sample(const Clip *c,unsigned frame,unsigned channel,unsigned fraction){
+    unsigned i=frame*c->channels+(c->channels==1?0:channel);
+    int a=c->pcm[i],b=frame+1<c->frames?c->pcm[i+c->channels]:a;
+    return a+(int)(((int64_t)(b-a)*fraction)/RATE);
+}
+static int16_t saturate(int n){
+    return (int16_t)(n>32767?32767:n < -32768?-32768:n);
+}
+static void mix(int16_t *out,unsigned frames){
+    for(unsigned i=0;i<frames;i++){
+        int left=0,right=0;
+        for(int j=0;j<VOICES;j++){
+            Voice *v=&voices[j];
+            if(!v->used) continue;
+            if(v->slot<0){
+                int level=(2*abs((int)v->phase-RATE/2)-RATE/2)/3;
+                unsigned ramp=v->length-v->elapsed-1;
+                if(v->elapsed<ramp) ramp=v->elapsed;
+                if(ramp<176) level=level*(int)ramp/176;
+                left+=level;right+=level;
+                v->phase=(v->phase+v->hz)%RATE;
+                if(++v->elapsed==v->length) v->used=0;
+            }else{
+                Clip *c=&clips[v->slot];
+                unsigned frame=(unsigned)(v->phase/RATE),fraction=(unsigned)(v->phase%RATE);
+                left+=sample(c,frame,0,fraction)*(int)v->volume/100;
+                right+=sample(c,frame,1,fraction)*(int)v->volume/100;
+                v->phase+=c->rate;
+                if(v->phase>=(uint64_t)c->frames*RATE) v->used=0;
+            }
+        }
+        out[2*i]=saturate(left);
+        out[2*i+1]=saturate(right);
+    }
+}
+static void render(int16_t *out){
+    AcquireSRWLockExclusive(&lock);
+    mix(out,BLOCK);
+    ReleaseSRWLockExclusive(&lock);
+}
+
+// Three 10 ms output buffers. Only this worker interacts with the device.
+// With no audio endpoint, advance the same mixer clock silently.
+static DWORD WINAPI audio_worker(void *arg){
+    (void)arg;
+    WAVEFORMATEX fmt={WAVE_FORMAT_PCM,2,RATE,RATE*4,4,16,0};
+    HWAVEOUT device=NULL;
+    HANDLE ready=CreateEventW(NULL,FALSE,FALSE,NULL);
+    int16_t blocks[BUFFERS][BLOCK*2];
+    WAVEHDR headers[BUFFERS]={0};
+    unsigned prepared=0;
+    if(ready&&waveOutOpen(&device,WAVE_MAPPER,&fmt,(DWORD_PTR)ready,0,CALLBACK_EVENT)==MMSYSERR_NOERROR){
+        for(;prepared<BUFFERS;prepared++){
+            WAVEHDR *h=&headers[prepared];
+            h->lpData=(LPSTR)blocks[prepared];
+            h->dwBufferLength=sizeof blocks[0];
+            if(waveOutPrepareHeader(device,h,sizeof *h)!=MMSYSERR_NOERROR) break;
+        }
+        HANDLE events[]={shutdown_event,ready};
+        unsigned next=0;
+        while(prepared==BUFFERS&&WaitForSingleObject(shutdown_event,0)==WAIT_TIMEOUT){
+            WAVEHDR *h=&headers[next];
+            if(h->dwFlags&WHDR_INQUEUE){
+                if(WaitForMultipleObjects(2,events,FALSE,500)!=WAIT_OBJECT_0+1) break;
+                continue;
+            }
+            render(blocks[next]);
+            if(waveOutWrite(device,h,sizeof *h)!=MMSYSERR_NOERROR) break;
+            next=(next+1)%BUFFERS;
+        }
+        waveOutReset(device);
+        for(unsigned i=0;i<prepared;i++) waveOutUnprepareHeader(device,&headers[i],sizeof headers[i]);
+        waveOutClose(device);
+    }
+    if(ready) CloseHandle(ready);
+    while(WaitForSingleObject(shutdown_event,10)==WAIT_TIMEOUT) render(blocks[0]);
+    return 0;
+}
+
+static bool start_worker(void){
+    if(thread) return true;
+    shutdown_event=CreateEventW(NULL,TRUE,FALSE,NULL);
+    if(!shutdown_event) return false;
+    thread=CreateThread(NULL,0,audio_worker,NULL,0,NULL);
+    if(!thread){CloseHandle(shutdown_event);shutdown_event=NULL;}
+    return thread!=NULL;
+}
+static bool enqueue(Voice v){
+    if(v.slot>=0&&!clips[v.slot].pcm) return false;
+    for(int i=0;i<VOICES;i++){
+        if(!voices[i].used){voices[i]=v;return true;}
+    }
+    return false;
+}
+static bool play(Voice v){
+    if(!start_worker()) return false;
+    AcquireSRWLockExclusive(&lock);
+    bool ok=enqueue(v);
+    ReleaseSRWLockExclusive(&lock);
+    return ok;
+}
+bool win_tone(int hz,int ms){
+    if(hz<40||hz>4000||ms<1||ms>1000) return false;
+    return play((Voice){.used=1,.slot=-1,.hz=hz,.length=(RATE*ms+500)/1000});
+}
+bool win_play(int slot,int volume){
+    if(slot<0||slot>=SLOTS||volume<0||volume>100) return false;
+    return play((Voice){.used=1,.slot=slot,.volume=volume});
+}
+static void silence(int slot){
+    for(int i=0;i<VOICES;i++) if(voices[i].slot==slot) voices[i].used=0;
+}
+bool win_stop(int slot,bool unload){
+    if(slot<0||slot>=SLOTS) return false;
+    AcquireSRWLockExclusive(&lock);
+    int16_t *ptr=clips[slot].pcm;
+    silence(slot);
+    if(unload) clips[slot]=(Clip){0};
+    ReleaseSRWLockExclusive(&lock);
+    if(!ptr) return false;
+    if(unload) free(ptr);
+    return true;
+}
+bool win_load(int slot,const unsigned char *p,size_t size){
+    if(slot<0||slot>=SLOTS||size<12||size>LIMIT_PCM||!p) return false;
+    Clip clip={0};
+    bool ok=(!memcmp(p,"RIFF",4)&&decode_wav(&clip,p,size))||
+            (!memcmp(p,"OggS",4)&&decode_vorbis(&clip,p,size));
+    if(!ok){free(clip.pcm);return false;}
+    AcquireSRWLockExclusive(&lock);
+    int16_t *old=clips[slot].pcm;
+    silence(slot);
+    clips[slot]=clip;
+    ReleaseSRWLockExclusive(&lock);
+    free(old);
+    return true;
+}
+void win_audio_close(void){
+    if(thread){
+        SetEvent(shutdown_event);
+        WaitForSingleObject(thread,INFINITE);
+        CloseHandle(thread);CloseHandle(shutdown_event);
+        thread=shutdown_event=NULL;
+    }
+    memset(voices,0,sizeof voices);
+    for(int i=0;i<SLOTS;i++){free(clips[i].pcm);clips[i]=(Clip){0};}
+}
+
+#ifdef SUNLESS_ENGINE_TEST
+// Before starting the device, compare actual decoded samples against the
+// sum of isolated renders. No sound card or wall-clock timing is required.
+bool win_audio_test(void){
+    if(thread||clips[0].rate!=16000||clips[0].channels!=1||clips[0].frames!=5760||
+       clips[1].rate!=22050||clips[1].channels!=2||clips[1].frames!=11025) return false;
+    int16_t wav[BLOCK*2],ogg[BLOCK*2],both[BLOCK*2];
+    Voice a={.used=1,.slot=0,.volume=100},b={.used=1,.slot=1,.volume=65};
+    if(!enqueue(a)) return false;
+    mix(wav,BLOCK);silence(0);
+    if(!enqueue(b)) return false;
+    mix(ogg,BLOCK);silence(1);
+    if(!enqueue(a)||!enqueue(b)) return false;
+    mix(both,BLOCK);
+    int overlap=0;
+    for(int i=0;i<2*BLOCK;i++){
+        if(wav[i]&&ogg[i]) overlap++;
+        if(both[i]!=saturate(wav[i]+ogg[i])) return false;
+    }
+    if(overlap<200||!win_stop(0,false)||!voices[1].used) return false;
+    silence(1);
+    for(int i=0;i<VOICES;i++) if(!enqueue(a)) return false;
+    if(enqueue(b)||saturate(40000)!=32767||saturate(-40000)!=-32768) return false;
+    if(!win_stop(0,true)||enqueue(a)||!win_stop(1,true)) return false;
+    if(!enqueue((Voice){.used=1,.slot=-1,.hz=400,.length=4410})) return false;
+    int falling=0,last=0;
+    for(int j=0;j<10;j++){
+        mix(both,BLOCK);
+        for(int i=0;i<BLOCK;i++){
+            if(last>=0&&both[2*i]<0) falling++;
+            last=both[2*i];
+        }
+    }
+    return falling==40&&!voices[0].used&&last==0;
+}
+#endif
+#endif

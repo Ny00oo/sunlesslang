@@ -147,8 +147,8 @@ AUDIO_LIBS = -l:libvorbisfile.a -l:libvorbis.a -l:libogg.a -lwinmm
 ifeq ($(OS),Windows_NT)
 windows: sunless-vm.exe sunless.exe
 
-win-engine.exe: tests/win_engine.c runtime/winhost.c runtime/winhost.h runtime/winname.h
-	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/winhost.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 $(AUDIO_LIBS)
+win-engine.exe: tests/win_engine.c runtime/winhost.c runtime/winaudio.c runtime/winhost.h runtime/winname.h
+	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/winhost.c runtime/winaudio.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 $(AUDIO_LIBS)
 
 win-names.exe: tests/win_names.c runtime/winname.h
 	$(WINCC) $(FLAGS) tests/win_names.c -o $@
