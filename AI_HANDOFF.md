@@ -1,5 +1,11 @@
 
 
+M9.3 · Hibakeresés
+
+Hibás kilépés után az indítási mappa error/log_YYYY-MM-DD.log fájljának utolsó JSON-sorát vizsgáld. A hint a hiányzó jogosultságokat, a trace a hívásokat mutatja a legbelsőtől kifelé. A teljes argv érzékeny adatokat tartalmazhat. A napló nem kerülhet Gitbe. A gazda külön --allow-write nélkül naplóz. A sikeres futás érintetlenül hagyja a fájlt.
+
+Windows-próba a mingw32-make windows után a py -3 tests/m9_3_error_log.py paranccsal.
+
 SUNLESS LANGUAGE – RENDSZER- ÉS MUNKAMENET-PROTOKOLL (v0.7.0 / M7.1 + Win32 2D)
 
 

@@ -1,4 +1,5 @@
 #include "vm.h"
+#include "diagnostic.h"
 #ifndef VM_ONLY
 #include "project.h"
 bool m2,m3;
@@ -6,7 +7,7 @@ bool m2,m3;
 static int usage(void){
 #ifdef VM_ONLY
 #ifdef SUNLESS_CLI
-    fputs("sunless build SOURCE.sun [-o NEW.slb] | sunless [permissions] [--steps N] run SOURCE.sun\n",stderr);
+    fputs("sunless check SOURCE.sun | sunless build SOURCE.sun [-o NEW.slb] | sunless [permissions] [--steps N] run SOURCE.sun\n",stderr);
 #endif
     fputs("sunless-vm [--steps N | --compiler-budget] [--allow console.write] [--allow-read DIR] [--allow-write DIR] exec FILE ENTRY [ARGS...] | verify FILE\n",stderr);
 #else
@@ -20,14 +21,9 @@ static int usage(void){
 #if defined(VM_ONLY) && defined(SUNLESS_CLI)
 #include "cli_cmds.c"
 #endif
-#ifdef _WIN32
-#include "winhost.h"
-int sunless_main(int argc,char **argv){
-#else
-int main(int argc,char **argv){
-#endif
+static int dispatch(int argc,char **argv){
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     bool budget=false,compiler_budget=false;
@@ -48,10 +44,18 @@ int main(int argc,char **argv){
             budget=true;
         }else if(!strcmp(argv[1],"--allow-write")){
             if(write_allowed()) return usage();
-            if(!grant_write(argv[2])){fputs("SL-F002 invalid write directory\n",stderr);return 2;}
+            if(!grant_write(argv[2])){
+                diag_error("PERMISSION_ERROR","SL-F002","Invalid write directory","Use --allow-write with an accessible existing directory.");
+                fputs("SL-F002 invalid write directory\n",stderr);
+                return 2;
+            }
         }else if(!strcmp(argv[1],"--allow-read")){
             if(read_allowed()) return usage();
-            if(!grant_read(argv[2])){fputs("SL-F002 invalid read directory\n",stderr);return 2;}
+            if(!grant_read(argv[2])){
+                diag_error("PERMISSION_ERROR","SL-F002","Invalid read directory","Use --allow-read with an accessible existing directory.");
+                fputs("SL-F002 invalid read directory\n",stderr);
+                return 2;
+            }
         }else{
             if(allow_console||strcmp(argv[2],"console.write")) return usage();
             allow_console=true;
@@ -87,7 +91,11 @@ int main(int argc,char **argv){
 #endif
     if(binary){
         if(only?argc!=3:argc<4) return usage();
-        if(!read_module(argv[2])||!verify()){fputs("SL-B001 invalid module\n",stderr);return 3;}
+        if(!read_module(argv[2])||!verify()){
+            diag_error("VERIFY_ERROR","SL-B001","Invalid module","Check the SLB header, digest and bytecode or rebuild the module.");
+            fputs("SL-B001 invalid module\n",stderr);
+            return 3;
+        }
         if(only){puts(slb4?"OK SLB4":effects?"OK SLB3":extended?"OK SLB2":"OK SLB1");return 0;}
         return execute(argc-3,argv+3);
     }
@@ -104,21 +112,54 @@ int main(int argc,char **argv){
     if(((build||info)&&argc!=4)||(run&&argc<4)||(checking&&(argc>4||
        (argc==4&&!ast&&strcmp(argv[2],"--json"))))) return usage();
     const char *file=argv[checking?argc-1:2];
-    if(!load(file)){fputs("Cannot read input (limit 1 MiB)\n",stderr);return 2;}
+    if(!load(file)){
+        diag_error("IO_ERROR","INPUT","Cannot read input (limit 1 MiB)","Check the input path, size and permissions.");
+        fputs("Cannot read input (limit 1 MiB)\n",stderr);
+        return 2;
+    }
     if(m3&&strcmp(cmd,"check3")) load_project(file,strict);
     else if(lex()){parse(); analyze();}
     if(graph&&!errors){graph_json();return 0;}
     if(checking||errors){report(file,checking&&argc==4,ast);return errors?1:0;}
     if(!no&&(template_count||type_template_count)){
         if(info) return describe(argv[3]);
+        diag_error("COMPILE_ERROR","SL-J005","No concrete entry point","Define a concrete entry point.");
         fputs("SL-J005 no concrete entry point\n",stderr);return 1;
     }
-    if(!emit_module()||!lower()||!verify()){fputs("SL-B001 module verification failed\n",stderr);return 3;}
+    if(!emit_module()||!lower()||!verify()){
+        diag_error("COMPILE_ERROR","SL-B001","Module verification failed","Inspect the emitted code and module limits.");
+        fputs("SL-B001 module verification failed\n",stderr);
+        return 3;
+    }
     if(info) return describe(argv[3]);
     if(build){
-        if(!(mapped?build_map(argv[3]):save_module(argv[3]))){fputs("Cannot create new module\n",stderr);return 2;}
+        if(!(mapped?build_map(argv[3]):save_module(argv[3]))){
+            diag_error("IO_ERROR","OUTPUT","Cannot create new module","Choose a new path in an existing writable directory.");
+            fputs("Cannot create new module\n",stderr);
+            return 2;
+        }
         return 0;
     }
     return execute(argc-3,argv+3);
 #endif
+}
+
+#ifdef _WIN32
+#include "winhost.h"
+int sunless_main(int argc,char **argv){
+#else
+int main(int argc,char **argv){
+#endif
+    // Keep the original argv even though dispatch consumes leading options.
+    int i=1;
+    while(i<argc&&!strncmp(argv[i],"--",2)&&strcmp(argv[i],"--version"))
+        i+=!strcmp(argv[i],"--compiler-budget")?1:2;
+    const char *cmd=i<argc?argv[i]:NULL;
+    const char *path=i+1<argc?argv[i+1]:NULL;
+    if(path&&!strncmp(path,"--",2)) path=i+2<argc?argv[i+2]:NULL;
+    diag_input(cmd,path);
+    if(path&&cmd&&strcmp(cmd,"exec")&&strcmp(cmd,"verify")) diag_site(path,0,0);
+    int status=dispatch(argc,argv);
+    diag_finish(argc,argv,status);
+    return status;
 }

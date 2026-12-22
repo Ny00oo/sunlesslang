@@ -1,4 +1,5 @@
 #include "winhost.h"
+#include "diagnostic.h"
 #ifdef _WIN32
 #include <errno.h>
 #include <fcntl.h>
@@ -576,7 +577,7 @@ static bool disk_object(HANDLE h,bool directory){
         !!(info.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==directory;
 }
 
-enum Action { HOST_DIR, HOST_INPUT, HOST_TEMP, HOST_SCORE };
+enum Action { HOST_DIR, HOST_INPUT, HOST_TEMP, HOST_SCORE, HOST_LOG };
 static int child(HANDLE parent,wchar_t *leaf,enum Action action,HANDLE *out){
     if(!component(leaf)) return EACCES;
     USHORT bytes=(USHORT)(wcslen(leaf)*sizeof *leaf);
@@ -588,11 +589,16 @@ static int child(HANDLE parent,wchar_t *leaf,enum Action action,HANDLE *out){
         (dir?FILE_TRAVERSE:create?(FILE_WRITE_DATA|DELETE):FILE_READ_DATA);
 #ifndef SUNLESS_WIN_CHECK
     if(action==HOST_SCORE) access|=FILE_APPEND_DATA;
+    if(action==HOST_LOG) access=FILE_READ_ATTRIBUTES|SYNCHRONIZE|FILE_APPEND_DATA;
 #endif
     ULONG share=(create||action==HOST_SCORE)?0:(FILE_SHARE_READ|FILE_SHARE_WRITE);
     HANDLE h=NULL;
+    ULONG disposition=create?FILE_CREATE:FILE_OPEN;
+#ifndef SUNLESS_WIN_CHECK
+    if(action==HOST_LOG) disposition=FILE_OPEN_IF;
+#endif
     NTSTATUS status=NtCreateFile(&h,access,&attr,&io,NULL,FILE_ATTRIBUTE_NORMAL,share,
-        create?FILE_CREATE:FILE_OPEN,FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT|
+        disposition,FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT|
         (dir?FILE_DIRECTORY_FILE:FILE_NON_DIRECTORY_FILE),NULL,0);
     if(status<0) return file_error(RtlNtStatusToDosError(status));
     if(!disk_object(h,dir)){
@@ -602,6 +608,29 @@ static int child(HANDLE parent,wchar_t *leaf,enum Action action,HANDLE *out){
     *out=h;
     return 0;
 }
+
+#ifndef SUNLESS_WIN_CHECK
+// Fixed host path, independent of both guest grants. Pin the directory and
+// open the leaf relative to it, rejecting reparse points and hard links.
+void win_append_log(const char *leaf,const char *record,size_t bytes){
+    if(!CreateDirectoryW(L"error",NULL)&&GetLastError()!=ERROR_ALREADY_EXISTS) return;
+    HANDLE dir=CreateFileW(L"error",FILE_TRAVERSE|FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_EXISTING,
+        FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,NULL);
+    if(dir==INVALID_HANDLE_VALUE) return;
+    wchar_t *name=wide(leaf);
+    HANDLE file=NULL;
+    if(name&&disk_object(dir,true)&&!child(dir,name,HOST_LOG,&file)){
+        BY_HANDLE_FILE_INFORMATION info;
+        DWORD written=0;
+        if(GetFileInformationByHandle(file,&info)&&info.nNumberOfLinks==1)
+            WriteFile(file,record,(DWORD)bytes,&written,NULL);
+        CloseHandle(file);
+    }
+    free(name);
+    CloseHandle(dir);
+}
+#endif
 
 // Consume an owned handle. Each next directory is opened relative to its
 // pinned parent, without following reparse points or allowing delete sharing.

@@ -48,8 +48,15 @@ static Reader reader_state(Value v){
     memcpy(&r,v.obj+1,sizeof r);
     return r;
 }
+const Object *last_io_error;
+char last_io_path[4096];
+static void remember_io(Object *error,const char *path){
+    last_io_error=error;
+    snprintf(last_io_path,sizeof last_io_path,"%s",path);
+}
 void drop(Value v){
     if(heap(v.type)&&!--v.obj->refs){
+        if(last_io_error==v.obj) last_io_error=NULL;
         if(data[v.type].reader){
             Reader r=reader_state(v);
             reader_close(&r);
@@ -364,6 +371,7 @@ bool write_text(Value *slot,Type result){
         e->values[0]=(Value){.type=Int,.i=errno?errno:EIO};
         r->tag=1;
         r->values[0]=error;
+        remember_io(e,"stdout");
         clearerr(stdout);
     }
     replace(slot,(Value){.type=result,.obj=r});
@@ -400,6 +408,7 @@ bool read_file(Value *args,Type result,bool range){
         if(!io){drop(out);return false;}
         io->values[0]=(Value){.type=Int,.i=err};
         r->tag=1;
+        remember_io(io,bytes(args[0].obj));
         r->values[0]=(Value){.type=data[result].arms[1].types[0],.obj=io};
     }
     replace(args,out);
@@ -437,6 +446,7 @@ bool reader_call(int op,Value *args,Type result){
         if(!io){drop(answer);return false;}
         io->values[0]=(Value){.type=Int,.i=err};
         obj->tag=1;
+        remember_io(io,op==FILE_OPEN?bytes(args[0].obj):"FileReader");
         *slot=(Value){.type=data[result].arms[1].types[0],.obj=io};
     }
     if(op==FILE_READ_AT) drop(args[2]);
@@ -512,6 +522,7 @@ bool write_file(Value *args,Type result,bool scores){
 #endif
     if(err){
         e->values[0]=(Value){.type=Int,.i=err};
+        remember_io(e,path);
         r->tag=1;r->values[0]=error;
     }else{
         drop(error);

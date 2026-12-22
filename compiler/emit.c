@@ -1,3 +1,4 @@
+#include "../runtime/diagnostic.h"
 #include "vm.h"
 #include <setjmp.h>
 static jmp_buf overflow;
@@ -135,7 +136,11 @@ static void copy_name(char *dst,int id){
     dst[n]=0;
 }
 bool emit_module(void){
-    if(setjmp(overflow)){fputs("SL-V001 bytecode or name limit\n",stderr);return false;}
+    if(setjmp(overflow)){
+        diag_error("COMPILE_ERROR","SL-V001","Bytecode or name limit","Reduce the emitted code or shorten the symbol name.");
+        fputs("SL-V001 bytecode or name limit\n",stderr);
+        return false;
+    }
     nfn=no;
     for(int t=FirstUser;t<ntypes;t++) if(data[t].element||data[t].binary||data[t].view||data[t].reader) slb4=true;
     effects=slb4;

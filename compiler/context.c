@@ -1,4 +1,5 @@
 #include "vm.h"
+#include "../runtime/diagnostic.h"
 
 // Expose only layouts reachable from this signature, not unrelated source.
 static void include_type(Type t,bool *used){
@@ -48,7 +49,11 @@ int describe(const char *symbol){
         char base[NAMECAP];
         if(abstract&&!symbol_name(base,sizeof base,o.name)) continue;
         if(strcmp(symbol,abstract?base:functions[i].name)) continue;
-        if(project&&file_id[o.name]&&!o.pub){fputs("SL-I006 private operation\n",stderr);return 1;}
+        if(project&&file_id[o.name]&&!o.pub){
+            diag_error("CHECK_ERROR","SL-I006","Private operation","Select an exported operation.");
+            fputs("SL-I006 private operation\n",stderr);
+            return 1;
+        }
         printf("{\"profile\":\"%s\",\"snapshotId\":\"%s\",\"name\":",project?"M4.1":extended?"M3":"M2",snapshot);
         token_json(o.name);
         if(abstract){
@@ -113,6 +118,7 @@ int describe(const char *symbol){
         puts("}");
         return 0;
     }
+    diag_error("CHECK_ERROR","SL-N001","Unknown symbol","Check the requested symbol and module.");
     fputs("SL-N001 unknown symbol\n",stderr);
     return 1;
 }

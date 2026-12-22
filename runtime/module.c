@@ -1,4 +1,5 @@
 #include "vm.h"
+#include "diagnostic.h"
 #ifdef _WIN32
 #include "winhost.h"
 #define SHA256 win_sha256
@@ -239,7 +240,10 @@ bool save_module_hashed(const char *file,unsigned char *digest){
 static bool decode_module(size_t length);
 bool read_module(const char *file){
     FILE *in=module_file(file,"rb");
-    if(!in) return false;
+    if(!in){
+        diag_error("IO_ERROR","SL-B001","Cannot open module","Check the module path and file permissions.");
+        return false;
+    }
     int n=(int)fread(buf,1,CAP,in);
     bool complete=fgetc(in)==EOF&&!ferror(in);
     return fclose(in)==0&&complete&&decode_module((size_t)n);

@@ -1,4 +1,12 @@
-# Sunless · M9.2b · Hangkeverés és Ember Vale · 2026-12-22
+# Sunless · M9.3 · Napi diagnosztikai napló
+
+A Windows CLI és a VM nem nulla kilépéskor az indítási mappa `error/log_YYYY-MM-DD.log` fájljához fűz egy UTF-8 JSON-sort. Sikeres parancs nem hoz létre naplót. A gazda a program írási engedélyeitől függetlenül dolgozik. Az eredeti kilépési kód és hibakimenet akkor is megmarad, ha a naplóhely nem írható.
+
+Az [útmutató](docs/human/windows.md) bemutatja az új `sunless.exe check SOURCE.sun` parancsot és a napló olvasását. A bejegyzésben szerepel a helyi idő, az argumentumlista, a kategória, a kód, a hibaüzenet, az ismert forráshely és a javítási javaslat. A VM a hibától a belépési pontig rögzíti a hívásokat. Az SL-F002 diagnózis felsorolja a hiányzó kapcsolókat. Az önálló SLB-fájlhoz a VM utasításszámot és a rendelkezésre álló pozíciókat adja, forrásútvonalat nem talál ki.
+
+A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/51184008700) során a MinGW-build fordítói figyelmeztetés nélkül elkészült. Mind a 11 [naplóteszt](tests/m9_3_error_log.py) átment, köztük a párhuzamos hozzáfűzés, a fájlvédelem, az importált forrás helye, az I/O-hiba, a nullával osztás és a lépéslimit. A demók, a 37 modul 61 referenciafuttatása, az önfordítási fixpont és a kiadási csomag ellenőrzése is sikerült.
+
+## Sunless · M9.2b · Hangkeverés és Ember Vale · 2026-12-22
 
 Az [Ember Vale](examples/engine2d/SurvivorDemo.sun) új, 64 másodperces, ötsávos [MIDI-zenét](examples/engine2d/audio/ember_vale.mid) kapott. A 32 ütemes d-moll témát a [generátor](tools/ember_vale.py) készíti. A játék futtatásához nem kell Python.
 

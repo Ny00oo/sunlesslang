@@ -1,4 +1,5 @@
 #include "values.h"
+#include "diagnostic.h"
 #ifdef _WIN32
 #include "winhost.h"
 #endif
@@ -85,7 +86,48 @@ static void finish(int depth){
 #endif
     if(!profile.json) audit();
 }
+static void vm_failure(const char *msg){
+    char id[16];
+    snprintf(id,sizeof id,"%.7s",msg);
+    if(!strcmp(id,"SL-F002")){
+        const char *hint=strstr(msg,"fs.read")?"Grant --allow-read DIR before the command.":
+            strstr(msg,"fs.write")?"Grant --allow-write DIR before the command.":
+            "Grant --allow console.write before the command.";
+        diag_error("PERMISSION_ERROR",id,msg,hint);
+    }else{
+        const char *hint=!strcmp(id,"SL-R003")?"Check for a loop or increase --steps N (maximum 500000000).":
+            !strcmp(id,"SL-R002")?"Check that the divisor is nonzero before div or rem.":
+            !strcmp(id,"SL-R004")?"Check recursion depth and the terminating condition.":
+            "Inspect the operands and the innermost stack frame.";
+        diag_error("RUNTIME_ERROR",id,msg,hint);
+    }
+}
+
+static void record_frame(Function *fn,int pc,bool top){
+    Ins i=code[pc];
+    diag_frame(fn->name,pc,i.line,i.col);
+#ifdef SUNLESS_CLI
+    if(top&&!cli_compiling) cli_trace_site(fn->name,i.line,i.col);
+#else
+    (void)top;
+#endif
+}
+
+// A recoverable I/O result is not itself a CLI failure. Snapshot the call
+// sites before try unwinds, and report only if that error escapes Main.
+static struct {Function *fn;int pc;} io_sites[FRAMES];
+static int io_depth;
+static void capture_io(int depth,Value result){
+    if(!result.obj->tag) return;
+    io_depth=depth;
+    for(int i=0;i<=depth;i++){
+        io_sites[i].fn=frames[i].fn;
+        io_sites[i].pc=frames[i].pc-1;
+    }
+}
+
 static int trap(int depth,const char *msg){
+    vm_failure(msg);
     profile.trapped=true;
     profile.failure=msg;
     profile.frame_count=depth+1;
@@ -97,6 +139,7 @@ static int trap(int depth,const char *msg){
             profile.active[j].fn=(int)(f->fn-functions);
             profile.active[j].pc=f->pc-1;
         }
+        record_frame(f->fn,f->pc-1,j==depth);
         Ins i=code[f->pc-1];
         fprintf(stderr,"  at %s %d:%d\n",f->fn->name,i.line,i.col);
     }
@@ -105,24 +148,36 @@ static int trap(int depth,const char *msg){
 // The verifier establishes operand types and frame-local stack bounds.
 static int invoke(int argc,char **argv,bool app){
     if(!argc) return 2;
-    if(strpbrk(argv[0],".<")){fputs("SL-I006 use a root entry point\n",stderr);return 2;}
+    if(strpbrk(argv[0],".<")){
+        diag_error("CLI_ERROR","SL-I006","Invalid qualified entry","Use a root entry point.");
+        fputs("SL-I006 use a root entry point\n",stderr);
+        return 2;
+    }
     Function *entry=NULL;
     for(int i=0;i<nfn;i++) if(!strcmp(argv[0],functions[i].name)) entry=functions+i;
-    if(!entry||argc!=entry->params+1){fputs("Unknown entry or wrong arity\n",stderr);return 2;}
+    if(!entry||argc!=entry->params+1){
+        diag_error("CLI_ERROR","ENTRY","Unknown entry or wrong arity","Check the entry name and argument count.");
+        fputs("Unknown entry or wrong arity\n",stderr);
+        return 2;
+    }
     if(app&&(entry->params||(entry->out!=Int&&!io_result(entry->out,WRITE_TEXT)))){
+        diag_error("CHECK_ERROR","SL-J005","Invalid Main signature","Use Main() returning I32 or Result<Unit,IoError>.");
         fputs("SL-J005 expected Main() returning I32 or Result<Unit,IoError>\n",stderr);
         return 2;
     }
-    if((entry->fx&FX_WRITE)&&!write_allowed()){
-        fputs("SL-F002 host denied fs.write\n",stderr);
-        return 5;
-    }
-    if((entry->fx&FX_READ)&&!read_allowed()){
-        fputs("SL-F002 host denied fs.read\n",stderr);
-        return 5;
-    }
-    if((entry->fx&FX_CONSOLE)&&!allow_console){
-        fputs("SL-F002 host denied console.write\n",stderr);
+    bool write_denied=(entry->fx&FX_WRITE)&&!write_allowed();
+    bool read_denied=(entry->fx&FX_READ)&&!read_allowed();
+    bool console_denied=(entry->fx&FX_CONSOLE)&&!allow_console;
+    if(write_denied||read_denied||console_denied){
+        const char *msg=write_denied?"SL-F002 host denied fs.write":
+            read_denied?"SL-F002 host denied fs.read":"SL-F002 host denied console.write";
+        char hint[160];
+        snprintf(hint,sizeof hint,"Missing options before the command:%s%s%s",
+            write_denied?" --allow-write DIR":"",read_denied?" --allow-read DIR":"",
+            console_denied?" --allow console.write":"");
+        diag_error("PERMISSION_ERROR","SL-F002",msg,hint);
+        diag_site(NULL,code[entry->start].line,code[entry->start].col);
+        fprintf(stderr,"%s\n",msg);
         return 5;
     }
 #ifndef _WIN32
@@ -131,6 +186,9 @@ static int invoke(int argc,char **argv,bool app){
     frames[0].fn=entry; frames[0].pc=entry->start;
     for(int i=0;i<entry->params;i++){
         if(!argument(argv[i+1],(Type)entry->types[i],&frames[0].locals[i])){
+            char detail[512];
+            snprintf(detail,sizeof detail,"Expected %s at argument %d",type_name(entry->types[i]),i+1);
+            diag_error("CLI_ERROR","ARGUMENT",detail,"Check the entry parameter types.");
             fprintf(stderr,"Expected %s at argument %d\n",type_name(entry->types[i]),i+1); finish(0);return 2;
         }
     }
@@ -167,6 +225,7 @@ static int invoke(int argc,char **argv,bool app){
                 int count=ins.code==FILE_READ_AT?3:1;
                 if(!reader_call(ins.code,s+f->sp-count,(Type)a)) return trap(depth,"SL-R005 allocation failed");
                 f->sp-=count-1;
+                if(app) capture_io(depth,s[f->sp-1]);
                 break;
             }
             case READ_ALL: case READ_RANGE:{
@@ -175,12 +234,14 @@ static int invoke(int argc,char **argv,bool app){
                 int count=range?3:2;
                 if(!read_file(s+f->sp-count,(Type)a,range)) return trap(depth,"SL-R005 allocation failed");
                 f->sp-=count-1;
+                if(app) capture_io(depth,s[f->sp-1]);
                 break;
             }
             case WRITE_ALL:
                 if(!write_allowed()) return trap(depth,"SL-F002 host denied fs.write");
                 if(!write_file(s+f->sp-2,(Type)a,!strcmp(f->fn->name,"std.fs.scores.WriteAll"))) return trap(depth,"SL-R005 allocation failed");
                 f->sp--;
+                if(app) capture_io(depth,s[f->sp-1]);
                 break;
             case WRITE_TEXT:
                 if(!allow_console) return trap(depth,"SL-F002 host denied console.write");
@@ -232,6 +293,7 @@ static int invoke(int argc,char **argv,bool app){
 #endif
                 }
                 if(!write_text(s+f->sp-1,(Type)a)) return trap(depth,"SL-R005 allocation failed");
+                if(app) capture_io(depth,s[f->sp-1]);
                 break;
             case VALUE:
                 if(!evaluate(a,s,&f->sp)) return trap(depth,value_error);
@@ -281,13 +343,38 @@ static int invoke(int argc,char **argv,bool app){
 #ifdef SUNLESS_CLI
                     if(cli_compiling){
                         bool success=data[entry->out].result&&s[0].obj->tag==0;
-                        if(!success) fputs("SL-C002 Compile returned Err\n",stderr);
+                        if(!success){
+                            diag_error("COMPILE_ERROR","SL-C002","Compile returned Err","Check source syntax, types and compiler limits.");
+                            fputs("SL-C002 Compile returned Err\n",stderr);
+                        }
                         finish(depth);
                         return success?0:1;
                     }
 #endif
                     if(app){
                         int64_t status=entry->out==Int?s[0].i:(s[0].obj->tag==0?0:1);
+                        if(status){
+                            char detail[4352];
+                            bool from_host=false;
+                            if(entry->out!=Int){
+                                int err=(int)s[0].obj->values[0].obj->values[0].i;
+                                from_host=last_io_error==s[0].obj->values[0].obj;
+                                if(from_host) snprintf(detail,sizeof detail,"I/O error %d (%s) for %s",err,
+                                    err==ENOENT?"not found":err==EACCES?"access denied":err==EEXIST?"already exists":
+                                    err==EFBIG?"size limit":"host operation failed",last_io_path);
+                                else snprintf(detail,sizeof detail,"Main returned Err(IoError {code=%d})",err);
+                                diag_error("IO_ERROR","IoError",detail,"Check the file path, granted roots and I/O error code.");
+                            }else{
+                                snprintf(detail,sizeof detail,"Main returned %" PRId64,status);
+                                diag_error("RUNTIME_ERROR",status<0||status>255?"SL-J006":"EXIT_STATUS",detail,"Inspect the return value of Main (0 means success).");
+                            }
+                            if(from_host){
+                                int user=io_depth;
+                                while(user>0&&!strncmp(io_sites[user].fn->name,"std.",4)) user--;
+                                for(int j=io_depth;j>=0;j--)
+                                    record_frame(io_sites[j].fn,io_sites[j].pc,j==user);
+                            }else record_frame(f->fn,f->pc-1,true);
+                        }
                         finish(depth);
                         if(status>=0&&status<=255) return (int)status;
                         fputs("SL-J006 Main result outside 0..255\n",stderr);
@@ -306,6 +393,13 @@ static int invoke(int argc,char **argv,bool app){
                     }
                     puts("");finish(depth);return 0;
                 }
+#ifdef SUNLESS_CLI
+                if(cli_compiling&&depth==1&&f->fn->reads<f->fn->params){
+                    Value state=f->locals[f->fn->reads];
+                    if(state.type>=FirstUser&&data[state.type].record)
+                        cli_phase(f->fn->name,state.obj,s[0]);
+                }
+#endif
                 Frame *caller=frames+(--depth);
                 caller->stack[caller->sp++]=hold(s[0]);
                 for(int j=f->fn->reads;j<f->fn->params;j++) caller->stack[caller->sp++]=hold(f->locals[j]);

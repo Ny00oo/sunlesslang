@@ -7,6 +7,7 @@
 *.dat
 *.slb
 /.tmp/
+error/
 /.sunless_key
 __pycache__/
 preview.sun
