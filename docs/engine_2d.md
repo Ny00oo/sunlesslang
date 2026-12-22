@@ -1,4 +1,50 @@
-# Sunless Engine 2D és 2.5D · M9.1
+# Sunless Engine 2D és 2.5D · M9.2
+
+## Ember Vale · Túlélés és képességfejlesztés
+
+Az [Ember Vale](../examples/engine2d/SurvivorDemo.sun) túlélőjátékban a képességeid automatikusan elsülnek. Kezdetben csak a kardod van. Fordulj a közeledő ellenfelek felé, térj ki, majd menj közel a türkiz kristályokhoz. A felső XP-sáv megtelésekor a harc megáll, és három fejlesztés közül választhatsz.
+
+A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orbit MIDI-zenéhez kell. A játék nem ír mentésfájlt.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
+~~~
+
+| Művelet | Irányítás |
+| --- | --- |
+| Indítás | Space, Enter vagy bal kattintás |
+| Mozgás és fordulás | WASD vagy nyilak |
+| Kártya választása | 1, 2, 3 vagy bal kattintás a kártyán |
+| Kártyák közötti léptetés | Balra és jobbra nyíl, majd Enter vagy Space |
+| Szünet és folytatás | P |
+| Újrakezdés vereség után | R |
+| Teljes képernyő | F11 vagy Alt+Enter |
+| Kilépés | Esc |
+
+### Harc, kamera és fejlődés
+
+A `Round` az indítóképernyő, a harc, a kártyaválasztás, a szünet és a vereség között vált. Csak harc közben hívja a `Step` eljárást, 40 ms-onként egyszer. Szintlépéskor törli a felhalmozott időt. A döntés alatt az ellenfelek, a lövedékek, a hűtési idők, a fagyás és a túlélési idő is állnak.
+
+A pálya 2400 × 1600 pixel. A `Walk` az arénán belül tartja a játékost, és átlós mozgásnál csökkenti a lépéshosszt. A megálláskor megőrzött irányt arany jel mutatja. A `Ground` csak a kamera közelében lévő kőutakat, virágokat és lámpásokat rajzolja ki. A `D.Camera [0 0]` hívás után az `Overlay` képernyő-koordinátákban rajzol.
+
+A hullám 15 másodpercenként erősödik. A nyitócsapat után egyre sűrűbben érkeznek a denevérek, majd a zombik és a páncélozott démonok. A legyőzött ellenfél helyén 2, 3 vagy 4 XP-t érő kristály marad. A mágnes 100 pixelen belül vonzza, 16 pixelen belül begyűjti. Az ellenfelek és kristályok közös listája legfeljebb 56 elemet tartalmaz. A játék legfeljebb 32 régi kristályt tart meg, és a 700 pixelnél távolabbi elemeket eltávolítja.
+
+### A nyolc kártya
+
+A `Draft` a játék kezdetének időzítéséből és a szimuláció lépéseiből származó álvéletlen magot használ. A `Pick` kizárja a már felajánlott lapokat és a maximális szintű csizmát, páncélt. Az `Upgrade` csak a szükséges XP-t vonja le, a többlet megmarad. A kártyán lévő szám a választás utáni rangot jelzi.
+
+| Kártya | Hatás |
+| --- | --- |
+| Crescent Slash | A `Swing` rögzíti az indulási pontot és az irányt. A szélesedő sarló 7 lépésen át halad előre. A `lastCut` megakadályozza, hogy ugyanaz a vágás kétszer sebezzen. A túlélő találatkor hátralökődik. |
+| Sanctum Aura | 18 lépésenként a körön belül minden ellenfelet sebez. A sugár és a sebzés ranggal nő. |
+| Explosive Fireball | A `Seek` a legközelebbi cél felé mozgatja a lövedéket. Becsapódáskor a `Resolve` minden, a robbanás körébe eső ellenfélre alkalmazza a sebzést. A területet táguló gyűrű jelzi. |
+| Frost Orb | A becsapódás körüli 39 pixeles körben sebez. A `cold` számláló 75 lépésig, azaz 3 másodpercig lassít. A megfagyott ellenfél kék jégjelet kap. |
+| Chain Lightning | 230 pixelen belül véletlenszerű kezdőpontot választ. A lánc legfeljebb 1 + rang különböző ellenfelet ér el. Az ív az előző célponttól indul. |
+| Swift Boots | Lépésenként egy további pixel sebesség, legfeljebb öt fejlesztés. |
+| Vitality Heart | +25 maximális HP és azonnal legfeljebb 45 gyógyítás. |
+| Iron Armor | Rangonként 2 sebzést kivéd, legfeljebb 6 rangon. Egy találat legalább 1 HP-ba kerül. |
+
+A `Smoke` grafika nélkül ellenőrzi a harcot, a kártyákat, az XP-t és a vereség utáni alapállapotot. A `Timed` az ablakot, a MIDI-t és a szintlépés alatti megállást teszteli. A `tests/m92.ps1` az élő ablakot is vezérli. A Windows-csomagban a `SurvivorDemo.png` a játékot, a `LevelUp.png` a kártyaválasztást mutatja.
 
 ## Orbit 09 · Űrlövölde és perzisztens toplista
 

@@ -13,7 +13,7 @@ record Orb [p:Pos wait:I32 flying:Bool impact:I32] end
 record Swing [origin:Pos dir:Pos] end
 record Hero [p:Pos face:Pos kit:Kit hp:I32 guard:I32 level:I32 xp:I32 kills:I32 tick:I32 seed:I32
   slash:I32 swing:Swing pulse:I32 zap:I32 flame:Orb ice:Orb] end
-record Mob [p:Pos kind:I32 hp:I32 cold:I32 flash:I32 arc:I32 source:Pos] end
+record Mob [p:Pos kind:I32 hp:I32 cold:I32 flash:I32 arc:I32 source:Pos lastCut:I32] end
 
 op At in [x:I32 y:I32] read [] edit [] fx [] out Pos
   give (make Pos [x := x y := y])
@@ -107,7 +107,7 @@ end
 
 op Enemy in [p:Pos kind:I32 wave:I32] read [] edit [] fx [] out Mob
   let hp:I32 := (add (if (eq kind 1) 3 (if (eq kind 2) 6 13)) (div wave 2))
-  give (make Mob [p := p kind := kind hp := hp cold := 0 flash := 0 arc := 0 source := p])
+  give (make Mob [p := p kind := kind hp := hp cold := 0 flash := 0 arc := 0 source := p lastCut := -999])
 end
 
 op GetMob in [i:U64] read [mobs:List<Mob>] edit [] fx [] out Mob
@@ -132,6 +132,10 @@ end
 # The blade sweeps a forward sector. Its origin and facing are locked at cast time.
 op Reach in [k:Kit] read [] edit [] fx [] out I32
   give (min 168 (add 78 (mul 9 (get k blade))))
+end
+
+op Sweep in [h:Hero] read [] edit [] fx [] out I32
+  give (div (mul (Reach (get h kit)) (add 3 (get h slash))) 10)
 end
 
 op Cone in [p:Pos dir:Pos q:Pos r:I32] read [] edit [] fx [] out Bool
@@ -176,7 +180,11 @@ op Resolve in [m:Mob h:Hero spark:Bool source:Pos] read [] edit [] fx [] out Mob
   let p:Pos := (get h p)
   let k:Kit := (get h kit)
   let q:Pos := (get m p)
-  let slash:Bool := (and (eq (get h slash) 1) (Cone p (get h face) q (Reach k)))
+  let age:I32 := (get h slash)
+  let cast:I32 := (sub (get h tick) age)
+  let swing:Swing := (get h swing)
+  let inArc:Bool := (and (gt age 0) (and (le age 7) (ne cast (get m lastCut))))
+  let slash:Bool := (and inArc (Cone (get swing origin) (get swing dir) q (Sweep h)))
   let aura:Bool := (and (eq (get h pulse) 1) (le (Dist p q) (Square (Radius k))))
   let flame:Orb := (get h flame)
   let ice:Orb := (get h ice)
@@ -186,8 +194,8 @@ op Resolve in [m:Mob h:Hero spark:Bool source:Pos] read [] edit [] fx [] out Mob
   let magic:I32 := (add (if burn (add 5 (mul 2 (get k fire))) 0) (if freeze (add 2 (get k frost)) 0))
   let damage:I32 := (add (add direct magic) (if spark (add 4 (get k bolt)) 0))
   let hp:I32 := (max 0 (sub (get m hp) damage))
-  let pushed:Pos := (if (and slash (gt hp 0)) (Walk q (get h face) 22) q)
-  give (with m [hp := hp p := pushed flash := (if (gt damage 0) 3 (max 0 (sub (get m flash) 1)))
+  let pushed:Pos := (if (and slash (gt hp 0)) (Walk q (get swing dir) 22) q)
+  give (with m [hp := hp p := pushed lastCut := (if slash cast (get m lastCut)) flash := (if (gt damage 0) 3 (max 0 (sub (get m flash) 1)))
     cold := (if freeze 75 (max 0 (sub (get m cold) 1)))
     arc := (if spark 6 (max 0 (sub (get m arc) 1))) source := (if spark source (get m source))])
 end
@@ -242,6 +250,8 @@ proc Step in [dx:I32 dy:I32 old:List<Mob>] read [] edit [h:Hero] fx [] out List<
     set h := (with h [flame := fire ice := ice])
     var source:Pos := p
     var remaining:I32 := (if (eq zap 1) (add 1 (get k bolt)) 0)
+    # Reserve room for attackers even if a player leaves crystals behind.
+    var crystals:I32 := 0
     var result:List<Mob> := (list<Mob>)
     set i := 0
     while (lt i (length listIn)) do
@@ -253,7 +263,8 @@ proc Step in [dx:I32 dy:I32 old:List<Mob>] read [] edit [h:Hero] fx [] out List<
         when (le (Dist gem p) 256) do
           set h := (with h [xp := (add (get h xp) (add 1 (get m kind)))])
         end
-        when (and (gt (Dist gem p) 256) (lt dist 490000)) do
+        when (and (lt crystals 32) (and (gt (Dist gem p) 256) (lt dist 490000))) do
+          set crystals := (add crystals 1)
           set result := (append (take result) (with m [p := gem arc := (max 0 (sub (get m arc) 1)) flash := (max 0 (sub (get m flash) 1))]))
         end
       end
@@ -448,7 +459,7 @@ proc Player in [h:Hero] read [] edit [] fx [console.write] out Unit
     when (and (gt (get h slash) 0) (le (get h slash) 7)) do
       let dir:Pos := (get (get h swing) dir)
       let origin:Pos := (get (get h swing) origin)
-      let reach:I32 := (div (mul (Reach k) (add 3 (get h slash))) (if (eq (mul (get dir x) (get dir y)) 0) 10 14))
+      let reach:I32 := (if (eq (mul (get dir x) (get dir y)) 0) (Sweep h) (div (mul 7 (Sweep h)) 10))
       var i:I32 := -14
       while (le i 14) do
         let u:I32 := (div (mul reach (sub 350 (Square i))) 350)
@@ -561,8 +572,8 @@ proc Overlay in [h:Hero mode:I32 offer:Offer selected:I32] read [] edit [] fx [c
       let rank:I32 := (Rank k id)
       run cell:Unit := (G.Rect [x 7 28 24 2043965] [] [])
       when (gt rank 0) do
-        run rune:Unit := (RuneIcon [(add x 3) 14 id 2] [] [])
-        run num:Unit := (Number [(add x 16) 10 rank 1] [] [])
+        run rune:Unit := (RuneIcon [(add x 2) 14 id (if (lt rank 10) 2 1)] [] [])
+        run num:Unit := (Number [(add x 17) 10 rank (if (lt rank 10) 1 2)] [] [])
       end
       set id := (add id 1)
     end
@@ -760,9 +771,13 @@ pub proc Smoke in [] read [] edit [] fx [] out I32
     let k:Kit := (get h kit)
     let back:Mob := (Enemy (Shift p -50 0) 3 1)
     let front:Mob := (Enemy (Shift p 52 16) 3 1)
-    let blade:Hero := (with h [slash := 1])
+    let blade:Hero := (with h [tick := 4 slash := 4])
+    let early:Hero := (with h [tick := 1 slash := 1])
+    when (ne (Resolve front early false p) front) do return 12 end
     let cut:Mob := (Resolve front blade false p)
     when (or (ne (Resolve back blade false p) back) (or (ne (get cut hp) 9) (le (get (get cut p) x) 1252))) do return 1 end
+    let late:Hero := (with h [tick := 7 slash := 7])
+    when (ne (get (Resolve cut late false p) hp) 9) do return 13 end
     let skills:Kit := (Raise (Raise (Raise (Raise k 2) 3) 4) 5)
     let aura:Hero := (with h [kit := skills pulse := 1])
     when (or (ne (get (Resolve front aura false p) hp) 11) (ne (get (Resolve back aura false p) hp) 11)) do return 2 end
@@ -798,5 +813,20 @@ pub proc Smoke in [] read [] edit [] fx [] out I32
     when (or (eq (get (GetMob 0 linked) arc) 0) (or (eq (get (GetMob 1 linked) arc) 0) (eq (get (GetMob 2 linked) arc) 0))) do return 10 end
     run still:List<Mob> := (Step [0 0 (take linked)] [] [h])
     when (ne (get h face) (At 0 -1)) do return 11 end
+    # Let the opening pack overrun an idle player. Restart must clear the build.
+    var idle:Hero := (Start 22)
+    run crowd:List<Mob> := (Opening [] [] [])
+    var pool:List<Mob> := (take crowd)
+    while (and (gt (get idle hp) 0) (lt (get idle tick) 420)) do
+      run nextPool:List<Mob> := (Step [0 0 (take pool)] [] [idle])
+      set pool := (take nextPool)
+    end
+    when (ne (get idle hp) 0) do return 14 end
+    let fresh:Hero := (Start (get idle seed))
+    when (or (ne (get fresh hp) 100) (ne (get fresh kit) k)) do return 15 end
+    when (or (ne (Wave 375) 2) (ne (Wave 750) 3)) do return 16 end
+    let boots:Kit := (Raise k 6)
+    when (le (Dist p (Walk p (At 1 0) (add 6 (get boots boots)))) (Square 6)) do return 17 end
+    when (or (ne (Hover 72 200) 0) (ne (Hover 566 200) 2)) do return 18 end
   give 0
 end
