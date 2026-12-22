@@ -98,7 +98,8 @@ static LONGLONG deadline,carry;
 
 static bool supported_key(WPARAM key){
     return (key>=VK_LEFT&&key<=VK_DOWN)||key=='W'||key=='A'||key=='S'||
-           key=='P'||key=='D'||key=='R'||key==VK_SPACE||key==VK_ESCAPE;
+           key=='E'||key=='M'||key=='Q'||(key>='1'&&key<='3')||
+           key==VK_CONTROL||key==VK_RETURN||key=='P'||key=='D'||key=='R'||key==VK_SPACE||key==VK_ESCAPE;
 }
 
 bool win_down(int key){
@@ -404,6 +405,8 @@ bool win_tilemap(int x,int y,int cols,int rows,int tw,int th,int dw,int dh,
     }
     return composite(l,t,r,b);
 }
+
+#include "raycast.h"
 
 bool win_label(int x,int y,int rgb,const char *message){
     if(!gfx_hwnd||!gfx_old||x<0||x>=600||y<0||y>=400||

@@ -188,7 +188,11 @@ static int invoke(int argc,char **argv,bool app){
 #if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
                     if(a==Int){
                         int result;
-                        if(!strcmp(f->fn->name,"std.console.media.MouseX")) result=win_mouse_x();
+                        if(!strncmp(f->fn->name,"std.console.ray.",16)){
+                            int n=f->fn->params;
+                            result=ray_call(f->fn->name+16,s+f->sp-n,n);
+                            while(n--) drop(s[--f->sp]);
+                        }else if(!strcmp(f->fn->name,"std.console.media.MouseX")) result=win_mouse_x();
                         else if(!strcmp(f->fn->name,"std.console.media.MouseY")) result=win_mouse_y();
                         else{
                             result=win_frame();

@@ -23,6 +23,7 @@ void audit(void);
 void profile_resources_json(void);
 void profile_files_json(void);
 bool audio_load(int slot,Value bytes);
+int ray_call(const char *op,const Value *args,int count);
 bool draw_unit(const char *name,const Value *args,int count);
 bool byte_operation(int op,Type result,Value *stack,int *sp);
 // Only resize a private, unpublished Bytes object during a file read.

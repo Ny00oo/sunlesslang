@@ -183,7 +183,8 @@ bool emit_module(void){
             f->stop=nc;
             continue;
         }
-        if(o.host&&(!strcmp(modules[file_id[o.name]].name,"std.console.gfx")||
+        if(o.host&&(!strcmp(modules[file_id[o.name]].name,"std.console.ray")||
+                    !strcmp(modules[file_id[o.name]].name,"std.console.gfx")||
                     !strcmp(modules[file_id[o.name]].name,"std.console.audio")||
                     !strcmp(modules[file_id[o.name]].name,"std.console.media")||
                     !strcmp(modules[file_id[o.name]].name,"std.console.draw"))){

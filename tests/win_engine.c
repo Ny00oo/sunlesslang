@@ -129,6 +129,23 @@ int sunless_main(int argc,char **argv){
        !win_rect(INT32_MAX,INT32_MIN,INT32_MAX,4,0)||
        !win_tilemap(INT32_MAX,0,3,2,1,1,INT32_MAX,10,img,ids,6)) return 35;
     puts("World: atlas, camera, fixed HUD, tile culling, invalid input and extreme bounds OK");
+    // The guard is behind the middle of a sliding panel, then visible.
+    const char *map[]={"1111111","1001001","1004001","1001001","1111111"};
+    for(int j=0;j<5;j++) if(win_ray("Row",(int[]){j},map[j])!=1) return 41;
+    char art[257];memset(art,'8',256);art[256]=0;
+    int view[]={1500,2500,0},enemy[]={5500,2500,900,0};
+    int aim[]={1500,2500,0,5500,2500};
+    if(win_ray("View",view,NULL)!=1||win_ray("Billboard",enemy,art)!=0||
+       win_ray("Aim",aim,NULL)||win_ray("Clear",(int[]){1500,1500,5500,1500},NULL)) return 42;
+    if(win_ray("Door",(int[]){4,400},NULL)!=1||win_ray("Aim",aim,NULL)||
+       win_ray("Door",(int[]){4,600},NULL)!=1||win_ray("Aim",aim,NULL)<=0||
+       win_ray("Free",(int[]){3500,2500},NULL)) return 43;
+    if(win_ray("Door",(int[]){4,1000},NULL)!=1||!win_ray("Free",(int[]){3500,2500},NULL)||
+       win_ray("View",view,NULL)!=1||win_ray("Billboard",enemy,art)<=0||
+       win_ray("Billboard",enemy,art)!=0||win_ray("Present",(int[]){1},NULL)!=1) return 44;
+    if(win_ray("Door",(int[]){4,1001},NULL)!=-1||win_ray("Row",(int[]){0},"X00")!=-1||
+       win_ray("View",(int[]){INT32_MAX,0,0},NULL)!=-1) return 45;
+    puts("Ray: DDA, partial sliding panel, wall hits, depth and input bounds OK");
     Sleep(90);
     int dt=win_frame();
     if(dt<75) return 7;
