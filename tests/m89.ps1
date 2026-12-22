@@ -50,7 +50,7 @@ public static class PlatformWindow {
             $hud = $bmp.GetPixel(2,2).ToArgb() -band 0xffffff
             $land = $bmp.GetPixel(5,220).ToArgb() -band 0xffffff
             if ($hud -ne 1055790 -or $land -eq $hud) { throw "Platform pixels $hud $land" }
-            if (($bmp.GetPixel(300,213).ToArgb() -band 0xffffff) -eq 6104283) { throw 'Still on menu' }
+            if (($bmp.GetPixel(300,213).ToArgb() -band 0xffffff) -eq 5828566) { throw 'Still on menu' }
             $file = [IO.File]::Open(".tmp\PlatformerDemo.png",'CreateNew')
             try { $bmp.Save($file,[Drawing.Imaging.ImageFormat]::Png) } finally { $file.Dispose() }
         } finally { $bmp.Dispose() }

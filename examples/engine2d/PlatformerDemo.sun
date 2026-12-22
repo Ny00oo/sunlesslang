@@ -50,7 +50,7 @@ proc Sky in [clock:I32] read [] edit [] fx [console.write] out Unit
   do
     var i:I32 := 0
     while (lt i 40) do
-      run band:Unit := (Box [0 (mul i 10) 600 10 (add 1258547 (mul i 197633))] [] [])
+      run band:Unit := (Box [0 (mul i 10) 600 10 (add 1381429 (mul i 328196))] [] [])
       set i := (add i 1)
     end
     set i := 0
@@ -62,21 +62,21 @@ proc Sky in [clock:I32] read [] edit [] fx [console.write] out Unit
     run halo:Unit := (Box [95 54 62 46 16769445] [] [])
     run moon:Unit := (Box [103 46 46 62 16769445] [] [])
     run glow:Unit := (Box [99 50 54 54 16769445] [] [])
-    run cloud:Unit := (Box [52 91 80 4 12016306] [] [])
-    run mist:Unit := (Box [68 87 36 4 12016306] [] [])
+    run cloud:Unit := (Box [52 91 80 4 15638460] [] [])
+    run mist:Unit := (Box [68 87 36 4 15638460] [] [])
     set i := 0
     while (lt i 21) do
       let x:I32 := (mul i 30)
       let y:I32 := (add 175 (rem (mul i 73) 103))
-      run tower:Unit := (Box [x y 31 230 3815256] [] [])
-      run roof:Unit := (Box [(add x 7) (sub y 9) 17 10 3815256] [] [])
-      run antenna:Unit := (Box [(add x 15) (sub y 24) 2 17 3815256] [] [])
+      run tower:Unit := (Box [x y 31 230 4470374] [] [])
+      run roof:Unit := (Box [(add x 7) (sub y 9) 17 10 4470374] [] [])
+      run antenna:Unit := (Box [(add x 15) (sub y 24) 2 17 4470374] [] [])
       run lamp:Unit := (Box [(add x 7) (add y 9) 4 9 15699616] [] [])
       run light:Unit := (Box [(add x 15) (add y 9) 4 9 13200795] [] [])
       let front:I32 := (add 268 (rem (mul i 41) 68))
-      run house:Unit := (Box [x front 32 150 1976378] [] [])
-      run ridge:Unit := (Box [(sub x 2) front 36 4 3027788] [] [])
-      run slit:Unit := (Box [(add x 10) (add front 10) 5 13 6535825] [] [])
+      run house:Unit := (Box [x front 32 150 2432841] [] [])
+      run ridge:Unit := (Box [(sub x 2) front 36 4 4470121] [] [])
+      run slit:Unit := (Box [(add x 10) (add front 10) 5 13 8875422] [] [])
       set i := (add i 1)
     end
   give unit
@@ -87,9 +87,9 @@ proc Cell in [x:I32 y:I32 id:I32 gems:I32 bob:I32] read [] edit [] fx [console.w
     when (eq id 1) do
       run rock:Unit := (Box [x y 20 20 1055790] [] [])
       run face:Unit := (Box [(add x 1) (add y 5) 18 11 2042428] [] [])
-      run ridge:Unit := (Box [x y 20 6 2585979] [] [])
+      run ridge:Unit := (Box [x y 20 6 2652568] [] [])
       run moss:Unit := (Box [x y 20 3 6298568] [] [])
-      run drip:Unit := (Box [(add x 3) (add y 4) 4 5 2585979] [] [])
+      run drip:Unit := (Box [(add x 3) (add y 4) 4 5 2652568] [] [])
     end
     when (eq id 2) do
       var j:I32 := 0
@@ -99,10 +99,10 @@ proc Cell in [x:I32 y:I32 id:I32 gems:I32 bob:I32] read [] edit [] fx [console.w
       end
     end
     when (and (eq id 3) (eq y 80)) do
-      run gate:Unit := (Box [(sub x 6) y 32 40 5656025] [] [])
+      run gate:Unit := (Box [(sub x 6) y 32 40 15113554] [] [])
       run door:Unit := (Box [(sub x 2) (add y 4) 24 36 1459513] [] [])
-      run portal:Unit := (Box [(add x 2) (add y 8) 16 32 2619699] [] [])
-      run beam:Unit := (Box [(add x 7) (add y 12) 6 28 9498839] [] [])
+      run portal:Unit := (Box [(add x 2) (add y 8) 16 32 15103557] [] [])
+      run beam:Unit := (Box [(add x 7) (add y 12) 6 28 16774056] [] [])
       run crown:Unit := (Box [(add x 6) (sub y 10) 8 8 16768080] [] [])
     end
     when (and (ge id 4) (not (F.Has gems (F.Bit id)))) do
@@ -114,21 +114,36 @@ proc Cell in [x:I32 y:I32 id:I32 gems:I32 bob:I32] read [] edit [] fx [console.w
   give unit
 end
 
-proc Stage in [g:F.Game clock:I32 facing:I32] read [] edit [] fx [console.write] out Unit
+record Block [x:I32 y:I32 id:I32] end
+
+# Cache only occupied cells. The collider and renderer share F.Tile.
+proc BuildStage in [] read [] edit [] fx [] out List<Block>
   do
-    run sky:Unit := (Sky [clock] [] [])
-    let bob:I32 := (div (min clock (sub 1000 clock)) 88)
-    var row:I32 := 4
-    while (lt row 19) do
+    var blocks:List<Block> := (list<Block>)
+    var row:I32 := 0
+    while (lt row 20) do
       var col:I32 := 0
       while (lt col 30) do
         let id:I32 := (F.Tile col row)
         when (ne id 0) do
-          run tile:Unit := (Cell [(mul col 20) (mul row 20) id (get g gems) bob] [] [])
+          set blocks := (append (take blocks) (make Block [x := (mul col 20) y := (mul row 20) id := id]))
         end
         set col := (add col 1)
       end
       set row := (add row 1)
+    end
+  give (take blocks)
+end
+
+proc Stage in [g:F.Game clock:I32 facing:I32] read [blocks:List<Block>] edit [] fx [console.write] out Unit
+  do
+    run sky:Unit := (Sky [clock] [] [])
+    let bob:I32 := (div (min clock (sub 1000 clock)) 88)
+    var i:U64 := 0
+    while (lt i (length blocks)) do
+      let tile:Block := (match (at blocks i) [Some [v] v] [None [] (make Block [x := 0 y := 0 id := 0])])
+      run cell:Unit := (Cell [(get tile x) (get tile y) (get tile id) (get g gems) bob] [] [])
+      set i := (add i 1)
     end
     let b:F.Body := (get g hero)
     let x:I32 := (div (get b x) 1000)
@@ -136,18 +151,18 @@ proc Stage in [g:F.Game clock:I32 facing:I32] read [] edit [] fx [console.write]
     when (ne (get g mode) 3) do
       let left:Bool := (lt facing 0)
       let stride:I32 := (if (and (ne (get b vx) 0) (lt (rem clock 240) 120)) 3 0)
-      run scarf:Unit := (Box [(add x (if left 12 (sub 0 11))) (add y 10) 15 4 16345413] [] [])
-      run coat:Unit := (Box [x (add y 8) 16 10 2052470] [] [])
-      run hood:Unit := (Box [x y 16 11 6104283] [] [])
-      run ears:Unit := (Box [x (sub y 3) 4 4 6104283] [] [])
-      run ear:Unit := (Box [(add x 12) (sub y 3) 4 4 6104283] [] [])
+      run scarf:Unit := (Box [(add x (if left 12 (sub 0 11))) (add y 10) 15 4 16736852] [] [])
+      run coat:Unit := (Box [x (add y 8) 16 10 1672599] [] [])
+      run hood:Unit := (Box [x y 16 11 5828566] [] [])
+      run ears:Unit := (Box [x (sub y 3) 4 4 5828566] [] [])
+      run ear:Unit := (Box [(add x 12) (sub y 3) 4 4 5828566] [] [])
       let eye:I32 := (add x (if left 1 4))
       run mask:Unit := (Box [eye (add y 3) 11 6 1055790] [] [])
       run pupil:Unit := (Box [(add eye 2) (add y 4) 2 3 16777215] [] [])
       run other:Unit := (Box [(add eye 7) (add y 4) 2 3 16777215] [] [])
       run belt:Unit := (Box [x (add y 10) 16 3 16767041] [] [])
-      run foot:Unit := (Box [(sub (add x 2) stride) (add y 17) 5 3 6104283] [] [])
-      run boot:Unit := (Box [(add (add x 9) stride) (add y 17) 5 3 6104283] [] [])
+      run foot:Unit := (Box [(sub (add x 2) stride) (add y 17) 5 3 5828566] [] [])
+      run boot:Unit := (Box [(add (add x 9) stride) (add y 17) 5 3 5828566] [] [])
     end
   give unit
 end
@@ -159,17 +174,17 @@ proc Overlay in [mode:I32 gems:I32] read [] edit [] fx [console.write] out Unit
     let title:Text := "NIGHTFALL    /    CRYSTALS"
     let help:Text := "P   PAUSE      F11   FULLSCREEN      ESC   EXIT"
     run top:Unit := (D.HudRect [0 0 600 32 1055790] [] [])
-    run name:Unit := (D.Label [14 8 6104283] [title] [])
+    run name:Unit := (D.Label [14 8 5828566] [title] [])
     run tally:Unit := (D.Label [210 8 16768080] [score] [])
     run keys:Unit := (D.Label [282 8 14540538] [help] [])
     when (ne mode 1) do
       let headline:Text := (if (eq mode 0) "N I G H T F A L L" (if (eq mode 2) "PAUSED" (if (eq mode 3) "GAME OVER" "VICTORY")))
       let action:Text := (if (eq mode 0) "SPACE    /    START" (if (eq mode 2) "P    /    RESUME" "R    /    RESTART"))
       let tip:Text := (if (lt mode 3) "A / D   MOVE      HOLD SPACE   JUMP" "CRYSTALS")
-      let accent:I32 := (if (eq mode 3) 16741768 6104283)
+      let accent:I32 := (if (eq mode 3) 16741768 5828566)
       run shadow:Unit := (D.HudRect [142 138 324 128 1055790] [] [])
       run border:Unit := (D.HudRect [138 132 324 128 accent] [] [])
-      run card:Unit := (D.HudRect [140 134 320 124 1584188] [] [])
+      run card:Unit := (D.HudRect [140 134 320 124 2105415] [] [])
       run titleText:Unit := (D.Label [236 151 16775899] [headline] [])
       run guide:Unit := (D.Label [176 181 14278655] [tip] [])
       when (ge mode 3) do
@@ -190,6 +205,7 @@ proc Session in [demo:Bool] read [] edit [] fx [fs.read console.write] out Resul
     when (not (and loaded (and volume looped))) do
       return (tag Result<Unit,IoError> Err (make IoError [code := 89]))
     end
+    run blocks:List<Block> := (BuildStage [] [] [])
     var g:F.Game := (F.Begin (if demo 1 0))
     var dust:B.Burst := (B.Emit 0 0 0)
     var sparks:B.Burst := (B.Emit 0 0 0)
@@ -276,7 +292,7 @@ proc Session in [demo:Bool] read [] edit [] fx [fs.read console.write] out Resul
           run tone:Bool := (M.Tone [hz (if (or hurt won) 400 95)] [] [])
         end
       end
-      run stage:Unit := (Stage [g clock facing] [] [])
+      run stage:Unit := (Stage [g clock facing] [blocks] [])
       run puff:Unit := (B.Draw [dust] [] [])
       run flash:Unit := (B.Draw [sparks] [] [])
       run hud:Unit := (Overlay [(get g mode) (get g gems)] [] [])
