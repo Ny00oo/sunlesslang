@@ -45,6 +45,8 @@ def stage(folder, vm, report, native):
         shutil.copyfile(ROOT/name,dest)
     if native:
         shutil.copy2(ROOT/'sunless.exe',folder/'sunless.exe')
+        for frame in ('Boss1.png','Boss2.png','Boss3.png'):
+            shutil.copyfile(ROOT/'.tmp'/frame,folder/frame)
         shutil.copyfile(ROOT/'.tmp/ShooterDemo.png',folder/'ShooterDemo.png')
         shutil.copyfile(ROOT/'.tmp/RaycasterDemo.png',folder/'RaycasterDemo.png')
         shutil.copyfile(ROOT/'.tmp/RaycasterADS.png',folder/'RaycasterADS.png')

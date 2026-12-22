@@ -1,4 +1,16 @@
-# Sunless · M9.0 lezárva · Orbit 09 · 2026-12-22
+# Sunless · M9.1 lezárva · Orbit 09 · 2026-12-22
+
+Az [Orbit 09](examples/engine2d/ShooterDemo.sun) játékban az 1 a lézert, a 2 az ötlövedékes szórófegyvert, a 3 az ionágyút választja. Lépcsőzetes támadások, páros rajok és páncélos kíséret váltják egymást. A harmadik hullám végén Warden, a hatodik végén Mantis jön, utána felváltva térnek vissza.
+
+A [három fázisban](docs/engine_2d.md) a főellenség és a játékos hajójának rajza is változik. Kétharmad életerőnél a kamera felülnézetből oldalra vált, egyharmadnál a játékos mögé kerül. A vezérlés képernyőhöz igazodik. A nézetváltás eltávolítja a korábbi lövedékeket, és legalább 0,9 másodperc védelmet biztosít. Az M9.0 toplistái tovább használhatók.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
+~~~
+
+A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/51107264983) során a MinGW-build fordítói figyelmeztetés nélkül elkészült. A Smoke a fegyvereket, a hullámokat, a vetítést és a támadási mintákat ellenőrizte. A BossRun automatikus célzással és pajzzsal mindkét főellenséget legyőzte. Az ablakteszt a Warden mindhárom fázisáról képet készített. A mentési tesztek, a korábbi demók, a 37 modul 61 referenciafuttatása és az önfordítási fixpont is sikerült.
+
+## Sunless · M9.0 lezárva · Orbit 09 · 2026-12-22
 
 A [ShooterDemo.sun](examples/engine2d/ShooterDemo.sun) felülnézetes űrlövölde. A három csillagréteg, a ködsáv és a gyűrűs bolygó eltérő sebességgel sodródik. A drónok és elfogók után minden harmadik hullám végén csatahajó érkezik. A Space, az Enter vagy a bal egérgomb indít és tüzel. A WASD vagy a nyilak mozgatnak. A P szünetet tart, az R vereség után újrakezd, az Esc kilép.
 

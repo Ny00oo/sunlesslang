@@ -1,6 +1,10 @@
-# Sunless M9.0 · Windows x64
+# Sunless M9.1 · Windows x64
 
 Az Orbit 09 felülnézetes űrlövölde. Törd át a drónok és elfogók hullámait, majd minden harmadik hullám végén küzdj meg a csatahajóval. A legjobb öt eredményt és az elért hullámot a játék megőrzi.
+
+Az **1** a gyors lézer, a **2** az ötlövedékes szórófegyver, a **3** a lassabb, ötöt sebző ionágyú. A türkiz erősítő mindháromhoz két kísérőlézert ad. A fegyvereket tüzelés közben is válthatod.
+
+A harmadik hullám végén Warden, a hatodik végén Mantis érkezik, utána felváltva térnek vissza. A hajótest kétharmadánál oldalnézetbe vált a játék, és jobbra tüzelsz. Az utolsó harmadban a kamera a hajód mögé kerül. A mozgás mindig a képernyő irányait követi.
 
 A kibontott Windows-csomag gyökeréből futtasd. A csomag tartalmazza a mentési könyvtárat.
 
@@ -17,7 +21,7 @@ A kibontott Windows-csomag gyökeréből futtasd. A csomag tartalmazza a mentés
 | Teljes képernyő | F11 vagy Alt+Enter |
 | Kilépés | Esc |
 
-A zöld csomag javít és rövid pajzsot ad, a türkiz 6,8 másodpercig tripla lézert biztosít, az arany kristály 500 pontot ér. A felső sáv mutatja a védelmet, a fegyvert, a hullámot és a pontszámot. A **NEW RECORD!** sikeresen mentett új első helyet jelez.
+A zöld csomag javít és rövid pajzsot ad, a türkiz 6,8 másodpercig két plusz lézert biztosít, az arany kristály 500 pontot ér. A felső sáv mutatja a védelmet, a fegyvert, a hullámot és a pontszámot. A **NEW RECORD!** sikeresen mentett új első helyet jelez.
 
 A mentés helye `examples\engine2d\save\highscore.dat`. Ha a `SAVE UNAVAILABLE` felirat látszik, ellenőrizd a jogosultságokat, és őrizd meg a fájlt hibaelhárításhoz.
 
