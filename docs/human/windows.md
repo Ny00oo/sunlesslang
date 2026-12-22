@@ -1,6 +1,30 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](../../SUNLESS_AI_PROMPT.md)
 
-# Sunless M9.4 · Windows x64
+# Sunless M9.5 · Windows x64
+
+## M9.5 · AZARISZ
+
+Az `examples/engine2d/azarisz.sun` belső nézetes akció-RPG. A katakomba három termét két tolóajtó választja el. A térképen a türkiz pont egyszer használható gyógyító oltár, az arany pont 100 XP-t érő láda. Nyisd ki a keleti kaput, és győzd le a Kriptakirályt. A második fázisban távolról támad, az utolsó harmadban felgyorsul.
+
+~~~powershell
+.\sunless.exe check examples\engine2d\azarisz.sun
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\azarisz.sun
+~~~
+
+A címképernyőn kattints egy kártyára, vagy nyomd meg az 1, 2, 3 egyikét. Harcban ugyanezek a billentyűk a képességeket indítják. Mindegyik 20 manába kerül.
+
+| Kaszt | 1 | 2 | 3 |
+|---|---|---|---|
+| Blader · Erő | Keresztvágás, erős vérzés | Pengepörgés körben | Vérszomj, gyorsítás és bónusz vérző cél ellen |
+| Crosser · Elme | Három lézersugár | Hátralökés és kábítás | Mana- és pajzstöltés |
+| Trapper · Ügyesség | Ötlövetű sorozat | Lassító, sebző csapda | Hátraugrás és gyógyítás |
+
+- **WASD** mozgat, **← / →** forgat. **F / Tab** a legközelebbi, fal által nem takart ellenfélre rögzíti a nézetet. Ismételt lenyomás feloldja.
+- **Bal egér / Enter** háromlépcsős kombó. **Jobb egér / Q** az első 220 ms-ban hárít és kábít, utána blokkol. A Crosser visszaveri a sebzést. A zöld sáv a védekezéshez is használt állóképesség.
+- **Shift / Space** kitérés 35 állóképességért. **E** használja az oltárt, a ládát vagy az ajtót.
+- **P** szünet, **R** új kasztválasztás, **M** négy hangállapot, **F11 / Alt+Enter** teljes képernyő, **Esc** kilépés.
+
+## M9.4 · Natív rajzolás és AI-útmutató
 
 A `std.console.draw` két új natív művelete a `Circle` és a `Line`. A Star Well mintában a csillagot két kitöltött kör, a csóváját egy vonal rajzolja. A `use std.console.draw as D` importtal a `G.Frame` után így rajzolhatsz egy aranyszínű gömböt a vonal végére.
 

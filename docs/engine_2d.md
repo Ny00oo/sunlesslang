@@ -1,4 +1,34 @@
-# Sunless Engine 2D és 2.5D · M9.4
+# Sunless Engine 2D és 2.5D · M9.5
+
+## M9.5 · AZARISZ
+
+Az `examples/engine2d/azarisz.sun` belső nézetes akció-RPG. A katakomba három termét két tolóajtó választja el. A térképen a türkiz pont egyszer használható gyógyító oltár, az arany pont 100 XP-t érő láda. Nyisd ki a keleti kaput, és győzd le a Kriptakirályt. A második fázisban távolról támad, az utolsó harmadban felgyorsul.
+
+~~~powershell
+.\sunless.exe check examples\engine2d\azarisz.sun
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\azarisz.sun
+~~~
+
+A címképernyőn kattints egy kártyára, vagy nyomd meg az 1, 2, 3 egyikét. Harcban ugyanezek a billentyűk a képességeket indítják. Mindegyik 20 manába kerül.
+
+| Kaszt | 1 | 2 | 3 |
+|---|---|---|---|
+| Blader · Erő | Keresztvágás, erős vérzés | Pengepörgés körben | Vérszomj, gyorsítás és bónusz vérző cél ellen |
+| Crosser · Elme | Három lézersugár | Hátralökés és kábítás | Mana- és pajzstöltés |
+| Trapper · Ügyesség | Ötlövetű sorozat | Lassító, sebző csapda | Hátraugrás és gyógyítás |
+
+- **WASD** mozgat, **← / →** forgat. **F / Tab** a legközelebbi, fal által nem takart ellenfélre rögzíti a nézetet. Ismételt lenyomás feloldja.
+- **Bal egér / Enter** háromlépcsős kombó. **Jobb egér / Q** az első 220 ms-ban hárít és kábít, utána blokkol. A Crosser visszaveri a sebzést. A zöld sáv a védekezéshez is használt állóképesség.
+- **Shift / Space** kitérés 35 állóképességért. **E** használja az oltárt, a ládát vagy az ajtót.
+- **P** szünet, **R** új kasztválasztás, **M** négy hangállapot, **F11 / Alt+Enter** teljes képernyő, **Esc** kilépés.
+
+### Szimuláció és tesztelés
+
+A játék 20 ms-os lépésekben halad. A `Recover` a blokkolást, a kitérést és a töltési időket kezeli. A `Cast` egy alkalommal vonja le a költséget. A `Shot` határozza meg a sorozat egyes találati időpontjait. A `Find` és a `Battle` minden lövésnél újra ellenőrzi a rálátást. Egy kitérés 9 lépésig véd. A Blader vérzése 50 lépésenként sebez, négy másodpercen át.
+
+A minitérképet és a takarásvizsgálatot a `std.console.ray` végzi. Az ellenfelek 16×16-os képei a mélységpufferbe kerülnek. A fegyvereket és a HUD-ot a játék a `V.Present` után rajzolja. A Crosser pajzsához a `Shield` egyszer állítja elő a 21×21-es RGBA8 maszkot. Az új billentyűk a `G.Down` hívásban a Tab (9), Shift (16) és F (70).
+
+A `py -3 tests/m9_5_azarisz.py` ellenőrzi és fordítja a játékot. A `Smoke` grafika nélkül vizsgálja a szabályokat. A kasztonkénti próbák ablakban futnak, a `Trial` pedig zárt ajtónál kezdi a főterem tesztjét, majd átkel a nyitott kapun és végigjátssza a három fázist.
 
 ## Kitöltött kör és vonal
 
