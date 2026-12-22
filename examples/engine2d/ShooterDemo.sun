@@ -110,16 +110,63 @@ pub proc CheckScores in [] read [] edit [] fx [fs.read fs.write] out I32
 end
 
 # Positions in pixels, simulation at a fixed 20 ms per tick.
-record Ship [x:I32 y:I32 hp:I32 maxHp:I32 kind:I32 flash:I32 loot:I32 home:I32] end
-record Bolt [x:I32 y:I32 dx:I32 dy:I32] end
+record Ship [x:I32 y:I32 hp:I32 maxHp:I32 kind:I32 flash:I32 loot:I32 home:I32 mantis:Bool] end
+record Bolt [x:I32 y:I32 dx:I32 dy:I32 gun:I32] end
 
 op Shot in [x:I32 y:I32 dx:I32 dy:I32] read [] edit [] fx [] out Bolt
-  give (make Bolt [x := x y := y dx := dx dy := dy])
+  give (make Bolt [x := x y := y dx := dx dy := dy gun := 1])
 end
 
 op Spawn in [x:I32 y:I32 kind:I32 loot:I32 tier:I32] read [] edit [] fx [] out Ship
-  let hp:I32 := (if (eq kind 3) (add 28 (mul 4 tier)) (if (eq kind 2) 3 (if (eq kind 1) 1 0)))
-  give (make Ship [x := x y := y hp := hp maxHp := hp kind := kind flash := 0 loot := loot home := x])
+  let hp:I32 := (if (eq kind 3) (add 28 (mul 4 tier)) (if (eq kind 2) 3 (if (eq kind 1) 1 (if (eq kind 4) 4 0))))
+  give (make Ship [x := x y := y hp := hp maxHp := hp kind := kind flash := 0 loot := loot home := x mantis := false])
+end
+
+# Camera and shot patterns share these HP boundaries. A wreck has no phase.
+op Phase in [s:Ship] read [] edit [] fx [] out I32
+  let thirds:I32 := (mul 3 (get s hp))
+  let full:I32 := (get s maxHp)
+  give (if (or (ne (get s kind) 3) (eq thirds 0)) 0 (if (gt thirds (mul 2 full)) 1 (if (gt thirds full) 2 3)))
+end
+
+op Delay in [gun:I32] read [] edit [] fx [] out I32
+  give (if (eq gun 1) 7 (if (eq gun 2) 16 24))
+end
+
+proc Fire in [x:I32 y:I32 gun:I32 boost:Bool prior:List<Bolt>] read [] edit [] fx [] out List<Bolt>
+  do
+    var shots:List<Bolt> := (take prior)
+    let spread:I32 := (if (eq gun 2) 2 0)
+    var lane:I32 := (sub 0 spread)
+    while (le lane spread) do
+      let speed:I32 := (if (eq gun 1) -11 (if (eq gun 2) -8 -18))
+      let b:Bolt := (Shot (add x (mul lane 5)) (sub y 17) lane speed)
+      set shots := (append (take shots) (with b [gun := gun]))
+      set lane := (add lane 1)
+    end
+    when boost do
+      set shots := (append (take shots) (Shot (sub x 18) y -2 -11))
+      set shots := (append (take shots) (Shot (add x 18) y 2 -11))
+    end
+  give (take shots)
+end
+
+# Alternating patrols, converging wings, then an armoured escort.
+op Formation in [wave:U64 slot:I32 tier:I32] read [] edit [] fx [] out Ship
+  let style:U64 := (rem wave 3)
+  let mirror:Bool := (eq (rem wave 2) 0)
+  let flank:I32 := (if mirror 462 138)
+  let other:I32 := (sub 600 flank)
+  let patrol:Ship := (if (eq slot 0) (Spawn 300 -12 1 2 tier)
+    (if (eq slot 1) (Spawn flank -64 2 3 tier)
+    (if (eq slot 2) (Spawn other -188 1 1 tier) (Spawn 300 -290 2 1 tier))))
+  let wings:Ship := (if (eq slot 0) (Spawn 220 -42 2 2 tier)
+    (if (eq slot 1) (Spawn 380 -42 2 1 tier)
+    (if (eq slot 2) (Spawn 255 -240 1 3 tier) (Spawn 345 -240 1 3 tier))))
+  let escort:Ship := (if (eq slot 0) (Spawn 300 -28 4 1 tier)
+    (if (eq slot 1) (Spawn flank -95 1 2 tier)
+    (if (eq slot 2) (Spawn other -95 1 3 tier) (Spawn 300 -224 2 1 tier))))
+  give (if (eq style 1) patrol (if (eq style 2) wings escort))
 end
 
 op Close in [x:I32 y:I32 foe:Ship w:I32 h:I32] read [] edit [] fx [] out Bool
@@ -137,10 +184,11 @@ op Fly in [s:Ship tick:I32 tier:I32] read [] edit [] fx [] out Ship
   let k:I32 := (get s kind)
   let boss:Bool := (eq k 3)
   let dead:Bool := (eq (get s hp) 0)
-  let phase:I32 := (rem (add tick (get s home)) 160)
+  let cycle:I32 := (if (and boss (get s mantis)) (add tick (div tick 2)) tick)
+  let phase:I32 := (rem (add cycle (get s home)) 160)
   let zig:I32 := (sub (min phase (sub 160 phase)) 40)
   let x:I32 := (add (get s home) (mul zig (if boss 4 (if (eq k 2) 2 0))))
-  let speed:I32 := (add (if (eq k 1) 4 2) tier)
+  let speed:I32 := (add (if (eq k 1) 4 (if (eq k 4) 1 2)) tier)
   let y:I32 := (add (get s y) (if dead 3 speed))
   give (with s [x := (if dead (get s x) x) y := (if dead (min 500 y) (if boss (min y 94) y)) flash := (max 0 (sub (get s flash) 1))])
 end
@@ -149,7 +197,7 @@ end
 proc Strike in [b:Bolt] read [] edit [s:Ship] fx [] out Bool
   do
     when (not (Touch (get b x) (get b y) s 2)) do return false end
-    set s := (with s [hp := (sub (get s hp) 1) flash := 4])
+    set s := (with s [hp := (max 0 (sub (get s hp) (if (eq (get b gun) 3) 5 1))) flash := 4])
   give true
 end
 
@@ -160,10 +208,19 @@ proc Volley in [s:Ship tick:I32 prior:List<Bolt>] read [] edit [] fx [] out List
     let y:I32 := (get s y)
     let boss:Bool := (eq (get s kind) 3)
     when (and (and (gt (get s hp) 0) (gt (get s kind) 1)) (and (gt y 34) (lt y 330))) do
-      when (eq (rem tick (if boss 44 58)) 0) do
-        var lane:I32 := (if boss -2 0)
-        while (le lane (if boss 2 0)) do
-          set shots := (append (take shots) (Shot (add x (mul lane 12)) (add y 12) lane (if (eq lane 0) 5 4)))
+      let phase:I32 := (Phase s)
+      let heavy:Bool := (eq (get s kind) 4)
+      let period:I32 := (if boss (if (eq phase 1) 44 (if (eq phase 2) 31 23)) (if heavy 49 58))
+      when (eq (rem tick period) 0) do
+        let wide:Bool := (get s mantis)
+        let count:I32 := (if boss (if (eq phase 1) (if wide 3 2) (if (eq phase 2) 1 3)) (if heavy 1 0))
+        var lane:I32 := (sub 0 count)
+        while (le lane count) do
+          let swap:I32 := (if (eq (rem (div tick period) 2) 0) 1 -1)
+          let gap:I32 := (if (eq phase 2) 48 (if (eq phase 3) 20 12))
+          let drift:I32 := (if (eq phase 2) (if wide swap (sub 0 lane)) (if (eq phase 3) (if wide (sub 0 lane) (add lane swap)) lane))
+          let speed:I32 := (if (eq phase 2) 7 (if (eq lane 0) 5 4))
+          set shots := (append (take shots) (Shot (add x (mul lane gap)) (add y 12) drift speed))
           set lane := (add lane 1)
         end
       end
@@ -250,10 +307,154 @@ proc Pilot in [x:I32 y:I32 time:I32 power:I32 guard:I32] read [] edit [] fx [con
   give unit
 end
 
-proc Paint in [s:Ship] read [] edit [] fx [console.write] out Unit
+
+# The simulation stays in one coordinate system. Rotate the axes for broadside,
+# then compress distant lanes for pursuit. The HUD stays in screen space.
+op ScreenX in [cam:I32 x:I32 y:I32] read [] edit [] fx [] out I32
+  give (if (eq cam 2) (sub 596 (div (mul (sub y 32) 37) 23))
+    (if (eq cam 3) (add 300 (div (mul (sub x 300) (add y 300)) 680)) x))
+end
+
+op ScreenY in [cam:I32 x:I32 y:I32] read [] edit [] fx [] out I32
+  give (if (eq cam 2) (add 38 (div (mul x 59) 100)) y)
+end
+
+proc Horizon in [cam:I32 time:I32] read [] edit [] fx [console.write] out Unit
   do
-    let x:I32 := (get s x)
-    let y:I32 := (get s y)
+    let side:Bool := (eq cam 2)
+    run dark:Unit := (G.Rect [0 0 600 400 (if side 395811 658718)] [] [])
+    var i:I32 := 0
+    while (lt i 55) do
+      let x:I32 := (rem (add (mul i 131) (sub 600 (rem (div time (add 3 (rem i 12))) 600))) 600)
+      let y:I32 := (rem (mul i 97) (if side 340 145))
+      run trace:Unit := (G.Rect [x y (if side (add 2 (rem i 20)) 2) 2 (if side 3233661 7293104)] [] [])
+      set i := (add i 1)
+    end
+    when side do
+      run rim:Unit := (G.Rect [0 340 600 60 1992527] [] [])
+      run dawn:Unit := (G.Rect [0 340 600 4 8054763] [] [])
+      run glow:Unit := (G.Rect [0 344 600 8 4212374] [] [])
+      set i := 0
+      while (lt i 26) do
+        let u:I32 := (sub (mul i 24) (rem (div time 6) 24))
+        let h:I32 := (add 6 (rem (mul (add i (div time 144)) 17) 39))
+        run tower:Unit := (G.Rect [u (sub 400 h) 24 h 725296] [] [])
+        run lamp:Unit := (G.Rect [(add u 4) (sub 403 h) 8 2 5943038] [] [])
+        set i := (add i 1)
+      end
+      return unit
+    end
+    run dusk:Unit := (G.Rect [0 145 600 255 1969977] [] [])
+    run glowLine:Unit := (G.Rect [0 144 600 4 16746396] [] [])
+    set i := 0
+    while (lt i 42) do
+      let w:I32 := (add 65 (mul i 5))
+      let v:I32 := (add 148 (mul i 6))
+      run strip:Unit := (G.Rect [(sub 300 w) v (mul w 2) 6 789549] [] [])
+      run port:Unit := (G.Rect [(sub 300 w) v 5 6 11499760] [] [])
+      run starboard:Unit := (G.Rect [(add 295 w) v 5 6 11499760] [] [])
+      when (eq (rem (sub (add 420 i) (rem (div time 43) 7)) 7) 0) do
+        run span:Unit := (G.Rect [(sub 300 w) v (mul w 2) 2 4660332] [] [])
+      end
+      set i := (add i 1)
+    end
+  give unit
+end
+
+proc Fighter in [cam:I32 x:I32 y:I32 time:I32 power:I32 guard:I32] read [] edit [] fx [console.write] out Unit
+  do
+    when (lt cam 2) do
+      run normal:Unit := (Pilot [x y time power guard] [] [])
+      return unit
+    end
+    let trim:I32 := (if (gt power 0) 16767312 6287598)
+    let flame:I32 := (add 10 (rem (div time 20) 14))
+    when (eq cam 2) do
+      run jet0:Unit := (G.Rect [(add x -42) (add y -2) flame 5 trim] [] [])
+      run jet1:Unit := (G.Rect [(add x -20) (add y -4) 36 9 6855608] [] [])
+      run jet2:Unit := (G.Rect [(add x -14) (add y -9) 16 6 15727866] [] [])
+      run jet3:Unit := (G.Rect [(add x -17) (add y -14) 5 9 trim] [] [])
+      run jet4:Unit := (G.Rect [(add x -3) (add y -7) 11 5 3167088] [] [])
+      run jet5:Unit := (G.Rect [(add x -19) (add y 1) 44 3 15727866] [] [])
+      run jet6:Unit := (G.Rect [(add x -10) (add y 4) 12 5 trim] [] [])
+      run jet7:Unit := (G.Rect [(add x -22) (add y -4) 5 9 trim] [] [])
+    end
+    when (eq cam 3) do
+      run rear0:Unit := (G.Rect [(add x -30) (add y 1) 60 7 6790590] [] [])
+      run rear1:Unit := (G.Rect [(add x -24) (add y -2) 48 5 15727866] [] [])
+      run rear2:Unit := (G.Rect [(add x -10) (add y -9) 20 19 8240345] [] [])
+      run rear3:Unit := (G.Rect [(add x -6) (add y -14) 12 7 15727866] [] [])
+      run rear4:Unit := (G.Rect [(add x -5) (add y -10) 10 7 1585238] [] [])
+      run rear5:Unit := (G.Rect [(add x -22) (add y -7) 5 19 trim] [] [])
+      run rear6:Unit := (G.Rect [(add x 17) (add y -7) 5 19 trim] [] [])
+      run rear7:Unit := (G.Rect [(add x -8) (add y 2) 16 9 2311285] [] [])
+      run rear8:Unit := (G.Rect [(add x -5) (add y 5) 10 5 trim] [] [])
+      run rear9:Unit := (G.Rect [(add x -21) (add y 12) 3 7 16759128] [] [])
+      run rear10:Unit := (G.Rect [(add x 18) (add y 12) 3 7 16759128] [] [])
+    end
+    when (gt guard 0) do
+      run shield:Unit := (G.Rect [(sub x 20) (sub y 17) 40 2 6549730] [] [])
+    end
+  give unit
+end
+
+proc Capital in [x:I32 y:I32 cam:I32 mantis:Bool flash:Bool] read [] edit [] fx [console.write] out Unit
+  do
+    let armor:I32 := (if flash 16777215 (if mantis 5777326 15225463))
+    let lit:I32 := (if mantis 10682228 16767856)
+    let steel:I32 := (if mantis 2055793 7556992)
+    when (eq cam 1) do
+      run deck0:Unit := (G.Rect [(add x -68) (add y -10) 136 18 steel] [] [])
+      run deck1:Unit := (G.Rect [(add x -58) (add y -17) 116 18 armor] [] [])
+      run deck2:Unit := (G.Rect [(add x -34) (add y -22) 68 31 armor] [] [])
+      run deck3:Unit := (G.Rect [(add x -25) (add y -15) 50 35 4203599] [] [])
+      run deck4:Unit := (G.Rect [(add x -14) (add y -8) 28 30 armor] [] [])
+      run deck5:Unit := (G.Rect [(add x -8) (add y -5) 16 19 lit] [] [])
+      run deck6:Unit := (G.Rect [(add x -62) (add y -5) 18 27 armor] [] [])
+      run deck7:Unit := (G.Rect [(add x 44) (add y -5) 18 27 armor] [] [])
+      run deck8:Unit := (G.Rect [(add x -57) (add y 1) 8 16 3416130] [] [])
+      run deck9:Unit := (G.Rect [(add x 49) (add y 1) 8 16 3416130] [] [])
+    end
+    when (eq cam 2) do
+      run side0:Unit := (G.Rect [(add x -34) (add y -11) 68 24 steel] [] [])
+      run side1:Unit := (G.Rect [(add x -26) (add y -18) 55 33 armor] [] [])
+      run side2:Unit := (G.Rect [(add x -11) (add y -37) 25 60 steel] [] [])
+      run side3:Unit := (G.Rect [(add x -7) (add y -41) 15 12 armor] [] [])
+      run side4:Unit := (G.Rect [(add x -28) (add y -29) 36 6 armor] [] [])
+      run side5:Unit := (G.Rect [(add x -28) (add y 23) 36 6 armor] [] [])
+      run side6:Unit := (G.Rect [(add x -38) (add y -5) 68 10 2500674] [] [])
+      run side7:Unit := (G.Rect [(add x -40) (add y -3) 44 5 lit] [] [])
+      run side8:Unit := (G.Rect [(add x 0) (add y 16) 15 20 steel] [] [])
+      run side9:Unit := (G.Rect [(add x -10) (add y 32) 28 8 armor] [] [])
+      run side10:Unit := (G.Rect [(add x 22) (add y -12) 16 24 4203599] [] [])
+      run side11:Unit := (G.Rect [(add x 34) (add y -8) 12 16 lit] [] [])
+      run side12:Unit := (G.Rect [(add x -2) (add y -16) 10 8 lit] [] [])
+    end
+    when (eq cam 3) do
+      run bow0:Unit := (G.Rect [(add x -42) (add y -8) 84 18 steel] [] [])
+      run bow1:Unit := (G.Rect [(add x -37) (add y -18) 74 19 armor] [] [])
+      run bow2:Unit := (G.Rect [(add x -30) (add y -12) 60 20 3678282] [] [])
+      run bow3:Unit := (G.Rect [(add x -20) (add y -20) 40 41 steel] [] [])
+      run bow4:Unit := (G.Rect [(add x -13) (add y -15) 26 34 armor] [] [])
+      run bow5:Unit := (G.Rect [(add x -9) (add y -10) 18 24 2692919] [] [])
+      run bow6:Unit := (G.Rect [(add x -6) (add y -6) 12 16 lit] [] [])
+      run bow7:Unit := (G.Rect [(add x -39) (add y 4) 11 17 armor] [] [])
+      run bow8:Unit := (G.Rect [(add x 28) (add y 4) 11 17 armor] [] [])
+      run bow9:Unit := (G.Rect [(add x -36) (add y 16) 5 8 lit] [] [])
+      run bow10:Unit := (G.Rect [(add x 31) (add y 16) 5 8 lit] [] [])
+    end
+    when mantis do
+      let span:I32 := (if (eq cam 1) 65 (if (eq cam 2) 31 43))
+      run clawL:Unit := (G.Rect [(sub x span) (sub y 24) 6 47 lit] [] [])
+      run clawR:Unit := (G.Rect [(sub (add x span) 6) (sub y 24) 6 47 lit] [] [])
+    end
+  give unit
+end
+
+proc Paint in [s:Ship cam:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let x:I32 := (ScreenX cam (get s x) (get s y))
+    let y:I32 := (ScreenY cam (get s x) (get s y))
     let k:I32 := (get s kind)
     let hp:I32 := (get s hp)
     let boss:Bool := (eq k 3)
@@ -272,18 +473,13 @@ proc Paint in [s:Ship] read [] edit [] fx [console.write] out Unit
       return unit
     end
     when boss do
-    run b0:Unit := (G.Rect [(add x -68) (add y -10) 136 18 5515612] [] [])
-    run b1:Unit := (G.Rect [(add x -58) (add y -17) 116 26 9451363] [] [])
-    run b2:Unit := (G.Rect [(add x -34) (add y -22) 68 31 color] [] [])
-    run b3:Unit := (G.Rect [(add x -25) (add y -15) 50 35 4203599] [] [])
-    run b4:Unit := (G.Rect [(add x -14) (add y -8) 28 30 color] [] [])
-    run b5:Unit := (G.Rect [(add x -8) (add y -5) 16 19 16772241] [] [])
-    run b6:Unit := (G.Rect [(add x -62) (add y -5) 18 27 color] [] [])
-    run b7:Unit := (G.Rect [(add x 44) (add y -5) 18 27 color] [] [])
-    run b8:Unit := (G.Rect [(add x -57) (add y 1) 8 16 3416130] [] [])
-    run b9:Unit := (G.Rect [(add x 49) (add y 1) 8 16 3416130] [] [])
+      run hull:Unit := (Capital [x y cam (get s mantis) flash] [] [])
     end
     when (not boss) do
+      when (eq k 4) do
+        run frame:Unit := (G.Rect [(sub x 18) (sub y 11) 36 22 4474496] [] [])
+        run heavy:Unit := (G.Rect [(sub x 20) (sub y 7) 40 14 16763704] [] [])
+      end
     run e0:Unit := (G.Rect [(add x -15) (add y -8) 30 9 color] [] [])
     run e1:Unit := (G.Rect [(add x -10) (add y -4) 20 10 9844309] [] [])
     run e2:Unit := (G.Rect [(add x -5) (add y 1) 10 10 color] [] [])
@@ -295,8 +491,8 @@ proc Paint in [s:Ship] read [] edit [] fx [console.write] out Unit
       end
     end
     when (or boss (lt hp (get s maxHp))) do
-      let w:I32 := (if boss 136 32)
-      let top:I32 := (sub y (if boss 33 19))
+      let w:I32 := (if boss (if (eq cam 1) 136 88) 32)
+      let top:I32 := (sub y (if boss (if (eq cam 2) 49 33) 19))
       let left:I32 := (sub x (div w 2))
       run rail:Unit := (G.Rect [left top w 4 3943520] [] [])
       run life:Unit := (G.Rect [left top (max 1 (div (mul hp w) (get s maxHp))) 4 16767350] [] [])
@@ -328,9 +524,9 @@ proc Rank in [row:I32 v:U64] read [] edit [] fx [console.write] out Unit
   give unit
 end
 
-proc Hud in [mode:I32 hp:I32 power:I32 guard:I32 score:U64 wave:U64 table:Board recordSet:Bool] read [] edit [] fx [console.write] out Unit
+proc Hud in [mode:I32 hp:I32 power:I32 guard:I32 score:U64 wave:U64 table:Board recordSet:Bool gun:I32] read [] edit [] fx [console.write] out Unit
   do
-    let weapon:Text := (if (gt power 0) "TRIPLE" "LASER")
+    let weapon:Text := (if (eq gun 1) (if (gt power 0) "TRIPLE" "LASER") (if (eq gun 2) (if (gt power 0) "FAN +" "FAN") (if (gt power 0) "ION +" "ION")))
     let hull:Text := (if (gt guard 0) "SHIELD" "HULL")
     let waveTag:Text := "WAVE"
     let pts:Text := "SCORE"
@@ -368,14 +564,19 @@ proc Hud in [mode:I32 hp:I32 power:I32 guard:I32 score:U64 wave:U64 table:Board 
   give unit
 end
 
-proc Lasers in [] read [shots:List<Bolt>] edit [] fx [console.write] out Unit
+proc Lasers in [cam:I32] read [shots:List<Bolt>] edit [] fx [console.write] out Unit
   do
     var i:U64 := 0
     while (lt i (length shots)) do
       let b:Bolt := (match (at shots i) [Some [v] v] [None [] (Shot 0 0 0 0)])
       let friendly:Bool := (lt (get b dy) 0)
-      run outer:Unit := (G.Rect [(sub (get b x) 2) (get b y) 5 11 (if friendly 1887922 16725338)] [] [])
-      run inner:Unit := (G.Rect [(get b x) (get b y) 2 8 (if friendly 11862015 16770722)] [] [])
+      let u:I32 := (ScreenX cam (get b x) (get b y))
+      let v:I32 := (ScreenY cam (get b x) (get b y))
+      let tint:I32 := (if (not friendly) 16725338 (if (eq (get b gun) 3) 11499760 (if (eq (get b gun) 2) 16757044 1887922)))
+      let size:I32 := (if (eq (get b gun) 3) 19 10)
+      let side:Bool := (eq cam 2)
+      run outer:Unit := (G.Rect [(sub u (if side (div size 2) 2)) (sub v (if side 2 (div size 2))) (if side size 5) (if side 5 size) tint] [] [])
+      run inner:Unit := (G.Rect [(sub u 1) (sub v 1) 3 3 (if friendly 11862015 16770722)] [] [])
       set i := (add i 1)
     end
   give unit
@@ -440,12 +641,39 @@ pub proc Smoke in [] read [] edit [] fx [] out I32
     run miss:Bool := (Strike [(Shot 400 94 0 -11)] [] [capital])
     run hit:Bool := (Strike [(Shot 300 94 0 -11)] [] [capital])
     when (or miss (or (not hit) (ne (get capital hp) 27))) do return 5 end
+    let flank:Ship := (with capital [hp := 18])
+    let chase:Ship := (with capital [hp := 9])
+    when (or (ne (Phase capital) 1) (or (ne (Phase flank) 2) (ne (Phase chase) 3))) do return 7 end
+    run cross:List<Bolt> := (Volley [flank 31 (list<Bolt>)] [] [])
+    run sweep:List<Bolt> := (Volley [chase 23 (list<Bolt>)] [] [])
+    run mantis:List<Bolt> := (Volley [(with capital [mantis := true]) 44 (list<Bolt>)] [] [])
+    when (or (ne (length cross) 3) (or (ne (length sweep) 7) (ne (length mantis) 7))) do return 8 end
+    run pellets:List<Bolt> := (Fire [300 111 2 false (list<Bolt>)] [] [])
+    run ion:List<Bolt> := (Fire [300 111 3 true (list<Bolt>)] [] [])
+    when (or (ne (length pellets) 5) (ne (length ion) 3)) do return 9 end
+    let heavy:Bolt := (match (at ion 0) [Some [v] v] [None [] (Shot 0 0 0 0)])
+    run direct:Bool := (Strike [heavy] [] [capital])
+    when (or (not direct) (ne (get capital hp) 22)) do return 10 end
+    when (or (ne (get (Formation 2 0 0) kind) 2) (ne (get (Formation 3 0 0) kind) 4)) do return 11 end
+    when (or (le (ScreenX 2 300 94) (ScreenX 2 300 352)) (ge (ScreenX 3 500 94) (ScreenX 3 500 352))) do return 12 end
     run packet:Result<Bytes,IoError> := (Encode [top] [] [])
     let decoded:Board := (match (take packet) [Ok [bytes] (Decode (take bytes))] [Err [err] (Blank 2)])
   give (if (eq top decoded) 0 6)
 end
 
-proc Round in [demo:Bool start:Bool board:Board] read [] edit [] fx [fs.read fs.write console.write] out I32
+proc Banner in [cam:I32 mantis:Bool] read [] edit [] fx [console.write] out Unit
+  do
+    let tint:I32 := (if (eq cam 1) 16767312 (if (eq cam 2) 6549730 11499760))
+    let name:Text := (if mantis "MANTIS" "WARDEN")
+    let angle:Text := (if (eq cam 1) "I    /   DECK" (if (eq cam 2) "II   /   FLANK" "III  /   CHASE"))
+    run bed:Unit := (G.Rect [6 38 138 48 527900] [] [])
+    run flag:Unit := (G.Rect [6 38 4 48 tint] [] [])
+    run tagName:Unit := (D.Label [18 41 tint] [name] [])
+    run caption:Unit := (D.Label [18 62 16777215] [angle] [])
+  give unit
+end
+
+proc Round in [demo:Bool start:Bool board:Board trial:Bool] read [] edit [] fx [fs.read fs.write console.write] out I32
   do
     var table:Board := board
     var recordSet:Bool := false
@@ -453,9 +681,11 @@ proc Round in [demo:Bool start:Bool board:Board] read [] edit [] fx [fs.read fs.
     var x:I32 := 300
     var y:I32 := 352
     var stats:Stats := (make Stats [hp := 100 guard := 0 power := 0 points := 0])
-    var wave:U64 := 1
+    var wave:U64 := (if trial 3 1)
     var tier:I32 := 0
-    var boss:Bool := false
+    var boss:Bool := trial
+    var gun:I32 := 1
+    var observed:I32 := 0
     var launch:Bool := true
     var tick:I32 := 0
     var elapsed:I32 := 0
@@ -488,15 +718,23 @@ proc Round in [demo:Bool start:Bool board:Board] read [] edit [] fx [fs.read fs.
       run down:Bool := (G.Down [40] [] [])
       run west:Bool := (G.Down [65] [] [])
       run east:Bool := (G.Down [68] [] [])
+      run laserKey:Bool := (G.Down [49] [] [])
+      run fanKey:Bool := (G.Down [50] [] [])
+      run ionKey:Bool := (G.Down [51] [] [])
+      when (ne mode 2) do
+        when laserKey do set gun := 1 end
+        when fanKey do set gun := 2 end
+        when ionKey do set gun := 3 end
+      end
       run enter:Bool := (G.Down [13] [] [])
       run mouse:Bool := (M.Button [1] [] [])
-      let fire:Bool := (if demo (lt frames 410) (or mouse (or space enter)))
+      let fire:Bool := (if trial (gt frames 90) (if demo (lt frames 410) (or mouse (or space enter))))
       when esc do return 0 end
       when (and (eq mode 3) reset) do return 1 end
       when (and (eq mode 0) fire) do set mode := 1 end
       when (and (and pause (not paused)) (or (eq mode 1) (eq mode 2))) do set mode := (sub 3 mode) end
       set paused := pause
-      let dt:I32 := (if demo 60 (min ms 80))
+      let dt:I32 := (if trial 20 (if demo 60 (min ms 80)))
       when (ne mode 2) do set elapsed := (rem (add elapsed dt) 80000) end
       when (eq mode 1) do set lag := (add lag dt) end
       while (and (eq mode 1) (ge lag 20)) do
@@ -507,19 +745,26 @@ proc Round in [demo:Bool start:Bool board:Board] read [] edit [] fx [fs.read fs.
         set stats := (with stats [guard := (max 0 (sub (get stats guard) 1)) power := (max 0 (sub (get stats power) 1))])
         let dx:I32 := (sub (if (or right east) 1 0) (if (or left west) 1 0))
         let dy:I32 := (sub (if (or down s) 1 0) (if (or up w) 1 0))
-        set x := (max 24 (min 576 (add x (mul dx 5))))
-        set y := (max 56 (min 378 (add y (mul dy 5))))
+        let before:I32 := (Phase a)
+        let side:Bool := (eq before 2)
+        set x := (max 24 (min 576 (add x (if side (mul dy 7) (mul dx 5)))))
+        set y := (max 56 (min 378 (add y (if side (mul dx -3) (mul dy 5)))))
+        when trial do
+          let aim:Ship := (Fly a (add tick 22) tier)
+          set x := (if (eq before 0) 300 (get aim x))
+          set stats := (with stats [guard := 2])
+        end
         when launch do
           set launch := false
           set tick := 0
           when (not boss) do
-            set a := (Spawn 300 -12 1 2 tier)
-            set b := (Spawn (if (eq (rem wave 2) 1) 136 462) -64 2 3 tier)
-            set c := (Spawn (if (eq (rem wave 2) 1) 470 120) -188 1 1 tier)
-            set d := (Spawn 300 -290 2 1 tier)
+            set a := (Formation wave 0 tier)
+            set b := (Formation wave 1 tier)
+            set c := (Formation wave 2 tier)
+            set d := (Formation wave 3 tier)
           end
           when boss do
-            set a := (Spawn 300 -40 3 3 tier)
+            set a := (with (Spawn 300 -40 3 3 tier) [mantis := (eq (rem wave 6) 0)])
             set b := empty
             set c := empty
             set d := empty
@@ -531,13 +776,10 @@ proc Round in [demo:Bool start:Bool board:Board] read [] edit [] fx [fs.read fs.
         set d := (Fly d tick tier)
         set cool := (max 0 (sub cool 1))
         when (and fire (eq cool 0)) do
-          set cool := 7
-          set shots := (append (take shots) (Shot x (sub y 17) 0 -11))
-          when (gt (get stats power) 0) do
-            set shots := (append (take shots) (Shot (sub x 18) y -2 -11))
-            set shots := (append (take shots) (Shot (add x 18) y 2 -11))
-          end
-          run laser:Bool := (M.Tone [730 54] [] [])
+          set cool := (Delay gun)
+          run volley:List<Bolt> := (Fire [x y gun (gt (get stats power) 0) (take shots)] [] [])
+          set shots := (take volley)
+          run laser:Bool := (M.Tone [(if (eq gun 1) 730 (if (eq gun 2) 450 175)) (if (eq gun 3) 150 54)] [] [])
         end
         run volleya:List<Bolt> := (Volley [a tick (take shots)] [] [])
         set shots := (take volleya)
@@ -581,6 +823,17 @@ proc Round in [demo:Bool start:Bool board:Board] read [] edit [] fx [fs.read fs.
           set i := (add i 1)
         end
         set shots := (take live)
+        # No unseen hits during a camera cut. Keep movement and boss HP continuous.
+        let after:I32 := (Phase a)
+        when (ne before after) do
+          set shots := (list<Bolt>)
+          set stats := (with stats [guard := (max 45 (get stats guard))])
+          set burst := (FX.Emit 0 0 0)
+          run shift:Bool := (M.Tone [(add 320 (mul after 150)) 210] [] [])
+        end
+        when (and trial (and (eq after 0) (eq before 3))) do
+          return (if (eq observed 3) 0 -1)
+        end
         run contacta:Unit := (Contact [x y] [] [a stats burst])
         run contactb:Unit := (Contact [x y] [] [b stats burst])
         run contactc:Unit := (Contact [x y] [] [c stats burst])
@@ -609,17 +862,28 @@ proc Round in [demo:Bool start:Bool board:Board] read [] edit [] fx [fs.read fs.
           set boss := nextBoss
         end
       end
-      run spaceArt:Unit := (Space [elapsed x] [] [])
-      run drawa:Unit := (Paint [a] [] [])
-      run drawb:Unit := (Paint [b] [] [])
-      run drawc:Unit := (Paint [c] [] [])
-      run drawd:Unit := (Paint [d] [] [])
-      run ammo:Unit := (Lasers [] [shots] [])
-      when (ne mode 3) do
-        run hero:Unit := (Pilot [x y elapsed (get stats power) (get stats guard)] [] [])
+      let cam:I32 := (Phase a)
+      when (eq cam (add observed 1)) do set observed := cam end
+      when (lt cam 2) do
+        run spaceArt:Unit := (Space [elapsed x] [] [])
       end
-      run sparks:Unit := (FX.Draw [burst] [] [])
-      run ui:Unit := (Hud [mode (get stats hp) (get stats power) (get stats guard) (get stats points) wave table recordSet] [] [])
+      when (ge cam 2) do
+        run backdrop:Unit := (Horizon [cam elapsed] [] [])
+      end
+      run drawa:Unit := (Paint [a cam] [] [])
+      run drawb:Unit := (Paint [b cam] [] [])
+      run drawc:Unit := (Paint [c cam] [] [])
+      run drawd:Unit := (Paint [d cam] [] [])
+      run ammo:Unit := (Lasers [cam] [shots] [])
+      when (ne mode 3) do
+        run hero:Unit := (Fighter [cam (ScreenX cam x y) (ScreenY cam x y) elapsed (get stats power) (get stats guard)] [] [])
+      end
+      let effect:FX.Burst := (with burst [x := (ScreenX cam (get burst x) (get burst y)) y := (ScreenY cam (get burst x) (get burst y))])
+      run sparks:Unit := (FX.Draw [effect] [] [])
+      when (gt cam 0) do
+        run banner:Unit := (Banner [cam (get a mantis)] [] [])
+      end
+      run ui:Unit := (Hud [mode (get stats hp) (get stats power) (get stats guard) (get stats points) wave table recordSet gun] [] [])
       when (and demo (eq mode 3)) do
         run disk:Board := (Load [] [] [])
         return (if (and (gt (get stats points) 0) (eq (get disk a) (add (mul (get stats points) 1000) wave))) 0 -1)
@@ -640,12 +904,19 @@ proc Session in [demo:Bool] read [] edit [] fx [fs.read fs.write console.write] 
     var again:I32 := 1
     while (eq again 1) do
       run table:Board := (Load [] [] [])
-      run status:I32 := (Round [demo restart table] [] [])
+      run status:I32 := (Round [demo restart table false] [] [])
       set again := status
       set restart := true
     end
     when (lt again 0) do return (tag Result<Unit,IoError> Err (make IoError [code := 90])) end
   give (tag Result<Unit,IoError> Ok unit)
+end
+
+# Deterministic encounter for Windows capture. No leaderboard writes.
+pub proc BossRun in [] read [] edit [] fx [fs.read fs.write console.write] out I32
+  do
+    run result:I32 := (Round [true true (Blank 2) true] [] [])
+  give result
 end
 
 pub proc Main in [] read [] edit [] fx [fs.read fs.write console.write] out Result<Unit,IoError>

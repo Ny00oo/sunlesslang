@@ -89,6 +89,36 @@ public static class ShooterWindow {
         } finally { $bmp.Dispose() }
         if (!$app.CloseMainWindow() -or !$app.WaitForExit(5000) -or $app.ExitCode -ne 0) { throw 'Shooter close failed' }
     } finally { if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }; $app.Dispose() }
+    # Reuse the client capture helpers against a deterministic, live encounter.
+    $app = Start-Process .\sunless.exe -ArgumentList ($opts + @('exec',$out,'BossRun')) -NoNewWindow -PassThru
+    try {
+        $bmp = [Drawing.Bitmap]::new(600,400,[Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        $expected = @(0,16767312,6549730,11499760)
+        $stage = 1
+        $deadline = [DateTime]::UtcNow.AddSeconds(35)
+        while (!$app.HasExited -and [DateTime]::UtcNow -lt $deadline) {
+            Start-Sleep -Milliseconds 50
+            $app.Refresh()
+            if ($app.HasExited -or !$app.MainWindowHandle -or $stage -gt 3) { continue }
+            Read-ShooterFrame
+            if ((Get-ShooterPixel 7 42) -ne $expected[$stage]) { continue }
+            if ($stage -eq 1) { Start-Sleep -Milliseconds 1150 }
+            else { Start-Sleep -Milliseconds 380 }
+            Read-ShooterFrame
+            if ((Get-ShooterPixel 7 42) -ne $expected[$stage]) { throw "Skipped phase $stage" }
+            if ($stage -eq 2 -and (Get-ShooterPixel 45 342) -ne 8054763) { throw 'Side horizon' }
+            if ($stage -eq 3 -and (Get-ShooterPixel 45 146) -ne 16746396) { throw 'Chase horizon' }
+            $file = [IO.File]::Open(".tmp\Boss$stage.png",'CreateNew')
+            try { $bmp.Save($file,[Drawing.Imaging.ImageFormat]::Png) } finally { $file.Dispose() }
+            $stage++
+        }
+        if (!$app.WaitForExit(3000) -or $app.ExitCode -ne 0 -or $stage -ne 4) { throw "Boss encounter failed at $stage" }
+        Write-Output 'Orbit: weapons, Warden and Mantis patterns, deck, flank, chase and boss kill OK'
+    } finally {
+        $bmp.Dispose()
+        if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
+        $app.Dispose()
+    }
     Write-Output 'Shooter: play, pause, GameOver, reload, malformed file and permissions OK'
     Write-Output 'Shooter: create, append twice and read back OK'
 } finally { Remove-Item -LiteralPath $root -Recurse -Force }
