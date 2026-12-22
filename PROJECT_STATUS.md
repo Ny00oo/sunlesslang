@@ -1,4 +1,14 @@
-# Sunless · M8.11 lezárva · Relay 11 · 2026-12-22
+# Sunless · M8.11b lezárva · Relay 11 célzás · 2026-12-22
+
+Mindhárom fegyver az alsó harmadból indul. A jobb egérgombot vagy a Q-t nyomva tartva a pisztoly és a plazmapuska középre emelkedik. A nézet 1,3×-osra nagyít, csökken a lengés és a fordulási sebesség, megszűnik a sorozatlövések szórása. A plazmapuska áttetsző keretet kapott. A [motorreferencia](docs/engine_2d.md) tartalmazza a `Scope` hívást és a fegyverpozíciókat.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\RaycasterDemo.sun
+~~~
+
+A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/51004555755) ellenőrizte a három fegyver helyét, a célkeresztet, a nagyítást, a keret színkeverését és a normál látószög visszaállítását. Sikerült az automatikus végigjátszás, a korábbi demók ellenőrzése, a 37 modul 61 referenciafuttatása és az önfordítási fixpont. A csomag a normál és célzott nézetről is tartalmaz képet.
+
+## Sunless · M8.11 lezárva · Relay 11 · 2026-12-22
 
 A [Relay 11](examples/engine2d/RaycasterDemo.sun) az első belső nézetű Sunless-demó. Mozgásig, fordulásig vagy támadásig az őrök várnak. Az E vagy a Space nyitja a közeli ajtót. A középső teremben vedd fel a kulcsot, majd a második ajtón túl menj a zöld kijárathoz.
 

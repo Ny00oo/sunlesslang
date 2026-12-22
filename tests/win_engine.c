@@ -145,7 +145,14 @@ int sunless_main(int argc,char **argv){
        win_ray("Billboard",enemy,art)!=0||win_ray("Present",(int[]){1},NULL)!=1) return 44;
     if(win_ray("Door",(int[]){4,1001},NULL)!=-1||win_ray("Row",(int[]){0},"X00")!=-1||
        win_ray("View",(int[]){INT32_MAX,0,0},NULL)!=-1) return 45;
-    puts("Ray: DDA, partial sliding panel, wall hits, depth and input bounds OK");
+    // At depth 4 a 900-unit target spans 45 pixels, or 58 at 130% zoom.
+    if(win_ray("Scope",(int[]){1500,2500,0,130,1},NULL)!=1||
+       win_ray("Billboard",enemy,art)!=58*58||win_ray("Aim",aim,NULL)!=4001||
+       win_ray("Present",(int[]){0},NULL)!=1||win_ray("View",view,NULL)!=1||
+       win_ray("Billboard",enemy,art)!=45*45||
+       win_ray("Scope",(int[]){1500,2500,0,141,1},NULL)!=-1||
+       win_ray("Scope",(int[]){1500,2500,0,130,2},NULL)!=-1) return 46;
+    puts("Ray: DDA, doors, depth, scope projection, aim and input bounds OK");
     Sleep(90);
     int dt=win_frame();
     if(dt<75) return 7;

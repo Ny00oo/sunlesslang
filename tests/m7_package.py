@@ -45,6 +45,7 @@ def stage(folder, vm, report, native):
     if native:
         shutil.copy2(ROOT/'sunless.exe',folder/'sunless.exe')
         shutil.copyfile(ROOT/'.tmp/RaycasterDemo.png',folder/'RaycasterDemo.png')
+        shutil.copyfile(ROOT/'.tmp/RaycasterADS.png',folder/'RaycasterADS.png')
         shutil.copyfile(ROOT/'.tmp/PlatformerDemo.png',folder/'PlatformerDemo.png')
         shutil.copyfile(ROOT/'.tmp/WorldDemo.png',folder/'WorldDemo.png')
         shutil.copyfile(ROOT/'.tmp/cli-x64.json',folder/'cli-x64.json')

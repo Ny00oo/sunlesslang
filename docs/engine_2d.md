@@ -1,10 +1,12 @@
-# Sunless Engine 2D és 2.5D · M8.11
+# Sunless Engine 2D és 2.5D · M8.11b
 
 ## Relay 11 · Sugárvetés és harc
 
 A [Relay 11](../examples/engine2d/RaycasterDemo.sun) belső nézetű játékban két őrrobot védi az állomást. A középső teremben délre keresd az aranykulcsot. A második ajtó északkeletre van, a zöld kijárat az utolsó terem keleti falán. A két őr és a kulcs együtt 350 pontot ér.
 
 Az őrök az első mozgásig, fordulásig vagy támadásig várnak. Ezalatt fegyvert választhatsz és megnézheted a térképet.
+
+Célzás közben a nézet 1,3×-osra nagyít, a fordulás lelassul, és a sorozatlövések pontosabbak. A plazmapuskánál türkiz irányzék jelenik meg. Engedd el a gombot a normál nézethez. A penge közelharci fegyver marad.
 
 A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
 
@@ -18,9 +20,21 @@ A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orb
 | Fordulás | Bal és jobb nyíl |
 | Közeli tolóajtó | E vagy Space |
 | Penge, pisztoly, plazmapuska | 1, 2, 3 |
+| Célzás pisztollyal vagy plazmapuskával | Tartsd nyomva a jobb egérgombot vagy a Q-t |
 | Támadás | Bal egérgomb, Ctrl vagy Enter |
 | Térkép, szünet, újrakezdés | M, P, R |
 | Teljes képernyő, kilépés | F11 vagy Alt+Enter, Esc |
+
+### Fegyverpozíció és célzás
+
+A 600×332-es nézetben a célkereszt közepe (300, 166). A fegyverek normál helyzetben a 236. képsornál kezdődnek. A `Render` a 300×166-os belső pufferben számol, ezért a `Stamp` koordinátái a megjelenítéskor kétszereződnek.
+
+| Helyzet álló játékosnál | Stamp (x, y, skála) | Nagyítás | Oldalirányú lengés járáskor |
+| --- | --- | --- | --- |
+| Alap, mindhárom fegyver | (170, 118, 3) | 1× | legfeljebb 4 belső pixel |
+| Célzás lőfegyverrel | (118, 102, 4) | 1,3× | legfeljebb 1 belső pixel |
+
+A `Play` 150 ms alatt emeli fel vagy engedi le a fegyvert. A visszarúgás lefelé tolja a képet. Az első lövés a célkeresztre megy. Folyamatos tüzeléskor a pisztoly 0,9°, a plazmapuska 1,8° eltéréssel lő felváltva jobbra és balra. Teljes célzásnál az eltérés nulla, a fordulási sebesség a felére csökken. A célzás az induló képernyőn is kipróbálható az őrök aktiválása nélkül.
 
 ### A sugárvető használata
 
@@ -36,6 +50,7 @@ pub proc Cos in [angle:I32] read [] edit [] fx [console.write] out I32
 pub proc Clear in [x:I32 y:I32 tx:I32 ty:I32] read [] edit [] fx [console.write] out I32
 pub proc Aim in [x:I32 y:I32 angle:I32 tx:I32 ty:I32] read [] edit [] fx [console.write] out I32
 pub proc View in [x:I32 y:I32 angle:I32] read [] edit [] fx [console.write] out I32
+pub proc Scope in [x:I32 y:I32 angle:I32 zoom:I32 optic:I32] read [] edit [] fx [console.write] out I32
 pub proc Billboard in [x:I32 y:I32 size:I32 flash:I32] read [art:Text] edit [] fx [console.write] out I32
 pub proc Stamp in [x:I32 y:I32 scale:I32] read [art:Text] edit [] fx [console.write] out I32
 pub proc Present in [map:I32] read [] edit [] fx [console.write] out I32
@@ -47,6 +62,7 @@ A szignatúrák a modul szerződését mutatják. A játékba csak a `use` sor k
 - **Egységek.** Egy cella 1000 egység. Az X jobbra, az Y lefelé nő. A szög tizedfokban értendő, a 0 kelet, a 900 dél. A `Cos` ezerszeres koszinuszt ad. A szinuszhoz használd a `(V.Cos [(sub 900 angle)] [] [])` hívást.
 - **Ajtó.** A `Door` a cella X-középvonalán álló panelt +Y felé tolja. A 0 zárt, az 1000 teljesen nyitott. A `Panel` fél másodpercig nyit, 3,4 másodpercet vár, majd fél másodpercig zár. A nyílásban álló játékos vagy élő robot késlelteti a zárást.
 - **Ütközés.** A `Free` 1-et ad, ha a 180 egység félméretű test elfér. Áthaladni csak teljesen nyitott ajtón lehet. A `Clear` 1-et ad szabad látóvonalnál. Az `Aim` a cél előre vetített távolságát adja egy egységgel növelve, ha látható, előttünk van és a célvonaltól legfeljebb 245 egységre esik. Különben 0-t ad. A `Target` a penge hatótávját 1420 egységre korlátozza. A két pozitív találat közül a közelebbi kap sebzést.
+- **Optika.** A `Scope` a `View` helyett indít képkockát. A `zoom` százalékban értendő (100–140), az `optic` 0 vagy 1. Például a `(V.Scope [x y angle 130 1] [] [])` 1,3×-os nagyítást és áttetsző keretet kér. A vetítés a falakra, a padlóra, a mennyezetre és a világban álló sprite-okra egyformán hat. A `Stamp`, a térkép és a HUD képernyőmérete ettől független. A `Present` rajzolja a keretet. A következő `View` alaphelyzetből indul. A `Scope` siker esetén 1-et, érvénytelen bemenetnél -1-et ad.
 - **Rajzolás.** A `G.Frame` után a `View` kezdi a képet. A `Billboard` talajra állított négyzet méretét világegységben várja. A negatív `flash` tárgyat jelöl, a nulla ellenfelet, a pozitív fehér találati villanást. Az átlátszó képpontok nem írják a mélységet. A `Stamp` képernyőn rögzített grafikát rajzol bal felső sarokkal és 1–16-szoros egész nagyítással. Mindkét hívás a megrajzolt képpontok számát adja.
 - **Grafika.** Az `art` 256 ASCII karakter, 16×16 képpont sorfolytonosan, felülről lefelé. A 0 átlátszó, az 1–6 sötétkéktől fehérig, a 7–a bordótól sárgáig, a b–d türkiz árnyalatok, e lila, f zöld.
 - **Megjelenítés.** A `Present` 600×332-re nagyítja a nézetet. Az 1 bekapcsolja a minitérképet. Ezután a `G.Rect` és a `D.Label` rajzolhat a maradék 68 pixel magas sávba. A `Row`, `Door`, `View` és `Present` sikerkódja 1. Hibás rajzolási hívásnál -1 érkezik.
@@ -58,7 +74,7 @@ proc DrawScene in [x:I32 y:I32 angle:I32] read [robot:Text blade:Text] edit [] f
   do
     run scene:I32 := (V.View [x y angle] [] [])
     run guard:I32 := (V.Billboard [5200 5500 950 0] [robot] [])
-    run hand:I32 := (V.Stamp [161 73 6] [blade] [])
+    run hand:I32 := (V.Stamp [170 118 3] [blade] [])
     run done:I32 := (V.Present [1] [] [])
   give (and (eq scene 1) (and (ge guard 0) (and (ge hand 0) (eq done 1))))
 end

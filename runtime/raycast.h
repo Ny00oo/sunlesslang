@@ -11,7 +11,8 @@ static struct {
     double x,y,c,s;
     uint32_t color[RH][RW];
     double depth[RH][RW];
-    bool ready;
+    double focal;
+    bool ready,optic;
 } ray;
 
 typedef struct { double d,u; int material,side; } RayHit;
@@ -88,25 +89,28 @@ static uint32_t wall_texel(int m,int x,int y){
 
 static double radians(int angle){return (angle%3600)*0.0017453292519943296;}
 
-static int ray_view(int x,int y,int angle){
+static int ray_view(int x,int y,int angle,int zoom,int optic){
     ray.ready=false;
+    if(zoom<100||zoom>140||optic<0||optic>1) return -1;
+    ray.focal=FOCAL*zoom/100.0;
+    ray.optic=optic!=0;
     if(!gfx_hwnd||!gfx_old||!free_at(x,y)) return -1;
     ray.x=x/1000.0;ray.y=y/1000.0;
     ray.c=cos(radians(angle));ray.s=sin(radians(angle));
     memset(ray.markers,0,sizeof ray.markers);
     for(int i=0;i<RW;i++){
-        double t=(i+0.5-RW/2)/FOCAL;
+        double t=(i+0.5-RW/2)/ray.focal;
         double dx=ray.c-t*ray.s,dy=ray.s+t*ray.c;
         RayHit hit=trace(ray.x,ray.y,dx,dy);
         int light=(int)((hit.side?198:256)/(1+hit.d*0.105));
         for(int j=0;j<RH;j++){
-            double v=0.5+(j+0.5-RH/2)*hit.d/FOCAL;
+            double v=0.5+(j+0.5-RH/2)*hit.d/ray.focal;
             ray.depth[j][i]=hit.d;
             if(v>=0&&v<1){
                 uint32_t c=wall_texel(hit.material,(int)(hit.u*64),(int)(v*64));
                 ray.color[j][i]=shade(c,light);
             }else{
-                double d=(FOCAL*0.5)/fabs(j+0.5-RH/2);
+                double d=(ray.focal*0.5)/fabs(j+0.5-RH/2);
                 int u=(int)floor((ray.x+d*dx)*64)&63;
                 int w=(int)floor((ray.y+d*dy)*64)&63;
                 uint32_t c;
@@ -141,10 +145,10 @@ static int paint_art(int x,int y,int size,int flash,const char *art,bool screen)
         double dx=x/1000.0-ray.x,dy=y/1000.0-ray.y;
         depth=dx*ray.c+dy*ray.s;
         if(depth<0.08) return 0;
-        width=(int)(FOCAL*size/1000.0/depth);
+        width=(int)(ray.focal*size/1000.0/depth);
         if(!width) return 0;
-        left=(int)(RW/2+FOCAL*(dy*ray.c-dx*ray.s)/depth)-width/2;
-        top=(int)(RH/2+FOCAL*0.5/depth)-width;
+        left=(int)(RW/2+ray.focal*(dy*ray.c-dx*ray.s)/depth)-width/2;
+        top=(int)(RH/2+ray.focal*0.5/depth)-width;
     }
     int visible=0,light=(int)(256/(1+depth*0.075));
     for(int j=top<0?0:top;j<RH&&j<top+width;j++){
@@ -162,8 +166,19 @@ static int paint_art(int x,int y,int size,int flash,const char *art,bool screen)
     return visible;
 }
 
+// Tint four broken arcs at 50% opacity. Leave the crosshair and target clear.
+static void scope_ring(void){
+    for(int y=-18;y<=18;y++) for(int x=-18;x<=18;x++){
+        int r2=x*x+y*y;
+        if(r2<17*17||r2>=18*18||abs(x)<4||abs(y)<4) continue;
+        uint32_t *p=&ray.color[RH/2+y][RW/2+x];
+        *p=((*p&0xfefefe)>>1)+0x317f78;
+    }
+}
+
 static int ray_present(int map){
     if(!ray.ready||!gfx_hwnd||!gfx_old) return -1;
+    if(ray.optic) scope_ring();
     if(map){
         for(int j=0;j<ray.height*4;j++) for(int i=0;i<ray.width*4;i++){
             int m=material(i/4,j/4);
@@ -204,7 +219,8 @@ int win_ray(const char *op,const int *a,const char *art){
     }
     if(!strcmp(op,"Free")) return free_at(a[0],a[1]);
     if(!strcmp(op,"Cos")) return (int)lround(cos(radians(a[0]))*1000);
-    if(!strcmp(op,"View")) return ray_view(a[0],a[1],a[2]);
+    if(!strcmp(op,"View")) return ray_view(a[0],a[1],a[2],100,0);
+    if(!strcmp(op,"Scope")) return ray_view(a[0],a[1],a[2],a[3],a[4]);
     if(!strcmp(op,"Present")) return ray_present(a[0]);
     if(!strcmp(op,"Billboard")) return paint_art(a[0],a[1],a[2],a[3],art,false);
     if(!strcmp(op,"Stamp")) return paint_art(a[0],a[1],a[2],0,art,true);

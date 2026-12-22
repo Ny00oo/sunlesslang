@@ -1,8 +1,10 @@
-# Sunless · M8.11 · Engine 2D és 2.5D
+# Sunless · M8.11b · Engine 2D és 2.5D
 
 A [Relay 11](examples/engine2d/RaycasterDemo.sun) belső nézetű játékban két őrrobot védi az állomást. A középső teremben délre keresd az aranykulcsot. A második ajtó északkeletre van, a zöld kijárat az utolsó terem keleti falán. A két őr és a kulcs együtt 350 pontot ér.
 
 Az őrök az első mozgásig, fordulásig vagy támadásig várnak. Ezalatt fegyvert választhatsz és megnézheted a térképet.
+
+Célzás közben a nézet 1,3×-osra nagyít, a fordulás lelassul, és a sorozatlövések pontosabbak. A plazmapuskánál türkiz irányzék jelenik meg. Engedd el a gombot a normál nézethez. A penge közelharci fegyver marad.
 
 A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
 
@@ -16,6 +18,7 @@ A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orb
 | Fordulás | Bal és jobb nyíl |
 | Közeli tolóajtó | E vagy Space |
 | Penge, pisztoly, plazmapuska | 1, 2, 3 |
+| Célzás pisztollyal vagy plazmapuskával | Tartsd nyomva a jobb egérgombot vagy a Q-t |
 | Támadás | Bal egérgomb, Ctrl vagy Enter |
 | Térkép, szünet, újrakezdés | M, P, R |
 | Teljes képernyő, kilépés | F11 vagy Alt+Enter, Esc |
