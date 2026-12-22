@@ -151,9 +151,10 @@ proc DrawBot in [b:Bot elite:Bool] read [] edit [] fx [console.write] out Bool
   give (ge pixels 0)
 end
 
-proc Render in [p:Pos angle:I32 a:Bot b:Bot key:Bool kit:Bool box:Bool gun:I32 kick:I32 map:Bool] read [] edit [] fx [console.write] out Bool
+proc Render in [p:Pos angle:I32 a:Bot b:Bot key:Bool kit:Bool box:Bool gun:I32 kick:I32 map:Bool ads:I32 sway:I32] read [] edit [] fx [console.write] out Bool
   do
-    run view:I32 := (V.View [(get p x) (get p y) angle] [] [])
+    let optic:I32 := (if (and (eq gun 3) (eq ads 150)) 1 0)
+    run view:I32 := (V.Scope [(get p x) (get p y) angle (add 100 (div ads 5)) optic] [] [])
     run red:Bool := (DrawBot [a false] [] [])
     run blue:Bool := (DrawBot [b true] [] [])
     when (not key) do
@@ -172,8 +173,15 @@ proc Render in [p:Pos angle:I32 a:Bot b:Bot key:Bool kit:Bool box:Bool gun:I32 k
       when (lt boxPixels 0) do return false end
     end
     let weapon:Text := (if (eq gun 1) "00000000000600000000000000650000000000000654000000000000654300000000000654310000000000654310000000000654310000000000654310000000000165431000000000191431000000000001a11000000000001219a1000000000132219910000000143332111000000033323221000000003322211000000000" (if (eq gun 2) "0000001111000000000001344310000000001139931100000000145555310000000013222221000000001344442100000000139119210000000013333321000000001122221100000000012332100000000011344311000000014323323410000014322112234100001333322333310001222332233222100111122222211110" "0000001dd1000000000001bccb1000000001113443111000001dc134431cd100014cc132231cc410013bb146641bb31001dcc132231ccd10013bb136631bb31001dcc132231ccd10013bb134431bb3100123312dd2133210143221bccb122341132b212dd212b23112bc21344312cb2112cd21333312dc2112bc21222212cb21"))
-    let recoil:I32 := (div kick 9)
-    run held:I32 := (V.Stamp [(if (eq gun 1) (sub 161 (mul recoil 3)) 102) (add 73 recoil) 6] [weapon] [])
+    # 300 x 166. Keep the muzzle below the reticle even at full lift.
+    let recoil:I32 := (div kick 20)
+    let scale:I32 := (if (eq ads 0) 3 4)
+    let offset:I32 := (div (mul 44 (sub 150 ads)) 150)
+    let swing:I32 := (if (eq gun 1) (mul recoil 4) 0)
+    let x:I32 := (sub (add (sub 150 (mul 8 scale)) (add offset sway)) swing)
+    let bob:I32 := (div (max sway (sub 0 sway)) 2)
+    let y:I32 := (add (sub 118 (div (mul 16 ads) 150)) (add bob recoil))
+    run held:I32 := (V.Stamp [x y scale] [weapon] [])
     run shown:I32 := (V.Present [(if map 1 0)] [] [])
     run l:Unit := (G.Rect [289 165 6 2 16777215] [] [])
     run r:Unit := (G.Rect [305 165 6 2 16777215] [] [])
@@ -181,7 +189,7 @@ proc Render in [p:Pos angle:I32 a:Bot b:Bot key:Bool kit:Bool box:Bool gun:I32 k
   give (and (and red blue) (and (gt held 0) (and (eq view 1) (eq shown 1))))
 end
 
-proc Hud in [hp:I32 gun:I32 ammo:I32 score:I32 key:Bool hurt:I32 mode:I32 hint:Bool] read [] edit [] fx [console.write] out Unit
+proc Hud in [hp:I32 gun:I32 ammo:I32 score:I32 key:Bool hurt:I32 mode:I32 hint:Bool ads:I32] read [] edit [] fx [console.write] out Unit
   do
     let accent:I32 := (if (gt hurt 0) 16733243 (if (le hp 35) 16752698 6488049))
     run bar:Unit := (G.Rect [0 332 600 68 1055790] [] [])
@@ -191,7 +199,7 @@ proc Hud in [hp:I32 gun:I32 ammo:I32 score:I32 key:Bool hurt:I32 mode:I32 hint:B
     run eye:Unit := (G.Rect [29 361 (if (gt hp 0) 17 2) 5 accent] [] [])
     run mouth:Unit := (G.Rect [30 376 15 3 1055790] [] [])
     let life:Text := "HP %"
-    let slot:Text := "WEAPON"
+    let slot:Text := (if (eq gun 1) "MELEE" (if (eq ads 150) "ADS  1.30x" "Q/RMB  AIM"))
     let name:Text := (if (eq gun 1) "01  BLADE" (if (eq gun 2) "02  PISTOL" "03  PLASMA"))
     let loadout:Text := (if (eq gun 1) "FREE" "AMMO")
     let points:Text := "SCORE"
@@ -229,6 +237,10 @@ proc Play in [demo:Bool] read [] edit [] fx [console.write] out I32
     var cells:I32 := 26
     var cool:I32 := 0
     var kick:I32 := 0
+    var ads:I32 := 0
+    var stride:I32 := 0
+    var sway:I32 := 0
+    var shots:I32 := 0
     var hurt:I32 := 0
     var west:I32 := 0
     var east:I32 := 0
@@ -264,6 +276,8 @@ proc Play in [demo:Bool] read [] edit [] fx [console.write] out I32
       run three:Bool := (G.Down [51] [] [])
       run ctrl:Bool := (G.Down [17] [] [])
       run enter:Bool := (G.Down [13] [] [])
+      run aimKey:Bool := (G.Down [81] [] [])
+      run aimMouse:Bool := (M.Button [2] [] [])
       run mouse:Bool := (M.Button [1] [] [])
       when (and (not demo) esc) do return 0 end
       when (and (not demo) reset) do return 1 end
@@ -283,6 +297,8 @@ proc Play in [demo:Bool] read [] edit [] fx [console.write] out I32
         when one do set gun := 1 end
         when two do set gun := 2 end
         when three do set gun := 3 end
+        let aiming:Bool := (if demo (gt frame 14) (or aimKey aimMouse))
+        set ads := (if (eq gun 1) 0 (if aiming (min 150 (add ads dt)) (max 0 (sub ads dt))))
       end
       when (eq mode 0) do
         var forward:I32 := (sub (if (or up w) 1 0) (if (or down s) 1 0))
@@ -290,7 +306,7 @@ proc Play in [demo:Bool] read [] edit [] fx [console.write] out I32
         var press:Bool := (and action (not held))
         var firing:Bool := (or mouse (or ctrl enter))
         let turn:I32 := (sub (if right 1 0) (if left 1 0))
-        set angle := (rem (add 3600 (add angle (div (mul (mul turn dt) 12) 10))) 3600)
+        set angle := (rem (add 3600 (add angle (div (mul (mul turn dt) (sub 12 (div ads 25))) 10))) 3600)
         # Scripted traversal uses the same movement, shooting and door logic.
         when demo do
           set angle := 0
@@ -314,7 +330,14 @@ proc Play in [demo:Bool] read [] edit [] fx [console.write] out I32
         let dx:I32 := (div (mul pace (sub (mul c forward) (mul sn side))) 1000)
         let dy:I32 := (div (mul pace (add (mul sn forward) (mul c side))) 1000)
         run moved:Pos := (Slide [p dx dy] [] [])
+        set sway := 0
+        when (not (Near p moved 0)) do
+          set stride := (rem (add stride (mul dt 6)) 3600)
+          run wave:I32 := (V.Cos [stride] [] [])
+          set sway := (div (mul wave (sub 4 (div ads 50))) 850)
+        end
         set p := moved
+        when (not firing) do set shots := 0 end
         let armed:Bool := (if (eq gun 1) true (gt (if (eq gun 2) bullets cells) 0))
         when (and firing (and armed (eq cool 0))) do
           set kick := 125
@@ -322,8 +345,13 @@ proc Play in [demo:Bool] read [] edit [] fx [console.write] out I32
           when (eq gun 2) do set bullets := (sub bullets 1) end
           when (eq gun 3) do set cells := (sub cells 1) end
           run shot:Bool := (M.Tone [(if (eq gun 1) 598 (if (eq gun 2) 110 1120)) (if (eq gun 2) 145 65)] [] [])
-          run da:I32 := (Target [p angle a gun] [] [])
-          run db:I32 := (Target [p angle b gun] [] [])
+          # First round is centered. Sustained hip fire alternates left and right.
+          let spread:I32 := (if (eq gun 1) 0 (if (eq gun 2) 9 18))
+          let sign:I32 := (if (eq shots 0) 0 (if (eq shots 1) 1 -1))
+          let bearing:I32 := (add angle (div (mul (mul sign spread) (sub 150 ads)) 150))
+          set shots := (if (eq shots 1) 2 1)
+          run da:I32 := (Target [p bearing a gun] [] [])
+          run db:I32 := (Target [p bearing b gun] [] [])
           let damage:I32 := (if (eq gun 1) 24 (if (eq gun 2) 30 42))
           when (and (gt da 0) (or (eq db 0) (le da db))) do set a := (Hit a damage) end
           when (and (gt db 0) (or (eq da 0) (lt db da))) do set b := (Hit b damage) end
@@ -362,9 +390,9 @@ proc Play in [demo:Bool] read [] edit [] fx [console.write] out I32
       set held := action
       let score:I32 := (add (if key 50 0) (add (if (eq (get a hp) 0) 100 0) (if (eq (get b hp) 0) 200 0)))
       let hint:Bool := (or (Near p (At 6500 5500) 1580) (Near p (At 12500 3500) 1580))
-      run drawn:Bool := (Render [p angle a b key kit box gun kick map] [] [])
+      run drawn:Bool := (Render [p angle a b key kit box gun kick map ads sway] [] [])
       when (not drawn) do return -1 end
-      run bar:Unit := (Hud [hp gun (if (eq gun 1) 0 (if (eq gun 2) bullets cells)) score key hurt mode hint] [] [])
+      run bar:Unit := (Hud [hp gun (if (eq gun 1) 0 (if (eq gun 2) bullets cells)) score key hurt mode hint ads] [] [])
       when (and demo (eq mode 3)) do return (if (and box (and (eq west 0) (eq score 350))) 0 -1) end
       set frame := (add frame 1)
     end

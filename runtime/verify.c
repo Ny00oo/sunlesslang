@@ -61,6 +61,7 @@ static bool graphics_host(const Function *f,int out){
     else if(out==Int&&!strcmp(f->name,"std.console.ray.Clear")) n=4;
     else if(out==Int&&!strcmp(f->name,"std.console.ray.Aim")) n=5;
     else if(out==Int&&!strcmp(f->name,"std.console.ray.View")) n=3;
+    else if(out==Int&&!strcmp(f->name,"std.console.ray.Scope")) n=5;
     else if(out==Int&&!strcmp(f->name,"std.console.ray.Billboard")) {n=5;ray_text=true;}
     else if(out==Int&&!strcmp(f->name,"std.console.ray.Stamp")) {n=4;ray_text=true;}
     else if(out==Int&&!strcmp(f->name,"std.console.ray.Present")) n=1;
