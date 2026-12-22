@@ -26,6 +26,8 @@ typedef struct {
     const unsigned char *data;
     size_t length;
 } WinImage;
+bool win_circle(int cx,int cy,int radius,int rgb);
+bool win_line(int x1,int y1,int x2,int y2,int rgb);
 bool win_camera(int x,int y);
 bool win_hud_rect(int x,int y,int w,int h,int rgb);
 bool win_region(int x,int y,int w,int h,int sx,int sy,int sw,int sh,WinImage img);
