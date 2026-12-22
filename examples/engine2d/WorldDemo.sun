@@ -70,12 +70,12 @@ end
 # leading edge to the obstacle and allow sliding along the other axis.
 op Walk in [x:I32 y:I32 delta:I32 horizontal:Bool] read [cells:Bytes] edit [] fx [] out I32
   let pos:I32 := (if horizontal x y)
-  let next:I32 := (max (if horizontal 0 40000) (min (if horizontal 992000 736000) (add pos delta)))
-  let clear:Bool := (Fits (if horizontal next x) (if horizontal y next) cells)
+  let candidate:I32 := (max (if horizontal 0 40000) (min (if horizontal 992000 736000) (add pos delta)))
+  let clear:Bool := (Fits (if horizontal candidate x) (if horizontal y candidate) cells)
   let inset:I32 := (if horizontal 4000 8000)
   let edge:I32 := (add pos (if (lt delta 0) inset (add inset 23999)))
   let start:I32 := (mul (div edge 32000) 32000)
-  give (if clear next (sub (if (lt delta 0) start (add start 8000)) inset))
+  give (if clear candidate (sub (if (lt delta 0) start (add start 8000)) inset))
 end
 
 op Nearby in [x:I32 y:I32] read [cells:Bytes] edit [] fx [] out Bool
