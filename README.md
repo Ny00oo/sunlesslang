@@ -1,6 +1,6 @@
-# Sunless · M8.7 · Engine 2D
+# Sunless · M8.8 · Engine 2D
 
-A [WorldDemo](examples/engine2d/WorldDemo.sun) 1024 × 768 képpontos pályáján a WASD vagy a nyilak mozgatják a rókát. A kamera finoman követi, a felső sáv a világkoordinátákat és az animációs képkockát mutatja. Az Esc kilép. A kibontott Windows-csomag gyökeréből futtasd.
+A [WorldDemo](examples/engine2d/WorldDemo.sun) 1024 × 768 képpontos pályáján a WASD vagy a nyilak mozgatják a rókát. A róka a tábla mellett indul. A **Space** megmutatja az útirányokat, újabb lenyomásra vagy távolodásra a buborék eltűnik. A fák, kövek és a tábla megállítják a rókát. A folyón csak a keleti hídon lehet átkelni. Az Esc kilép. A kibontott Windows-csomag gyökeréből futtasd.
 
 ~~~powershell
 .\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun

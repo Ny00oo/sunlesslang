@@ -29,9 +29,15 @@ try {
 using System;
 using System.Runtime.InteropServices;
 public static class WorldWindow {
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint msg, IntPtr key, IntPtr flags);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr target, uint flags);
 }
 '@
+        # Exercise the actual input edge, hold it across frames and release.
+        if (![WorldWindow]::PostMessage($app.MainWindowHandle,256,32,0)) { throw 'Space down' }
+        Start-Sleep -Milliseconds 250
+        if (![WorldWindow]::PostMessage($app.MainWindowHandle,257,32,0)) { throw 'Space up' }
+        Start-Sleep -Milliseconds 150
         $bmp = [Drawing.Bitmap]::new(600,400,[Drawing.Imaging.PixelFormat]::Format24bppRgb)
         try {
             $graphics = [Drawing.Graphics]::FromImage($bmp)
@@ -42,11 +48,13 @@ public static class WorldWindow {
             $hud = $bmp.GetPixel(2,2).ToArgb() -band 0xffffff
             $land = $bmp.GetPixel(5,220).ToArgb() -band 0xffffff
             if ($hud -ne 1586241 -or $land -eq $hud) { throw "World pixels $hud $land" }
+            $paper = $bmp.GetPixel(180,120).ToArgb() -band 0xffffff
+            if ($paper -ne 16774343) { throw "Missing sign bubble $paper" }
             $file = [IO.File]::Open(".tmp\WorldDemo.png",'CreateNew')
             try { $bmp.Save($file,[Drawing.Imaging.ImageFormat]::Png) } finally { $file.Dispose() }
         } finally { $bmp.Dispose() }
         if (!$app.CloseMainWindow() -or !$app.WaitForExit(5000) -or $app.ExitCode -ne 0) { throw 'World close failed' }
     } finally { if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }; $app.Dispose() }
-    Write-Output 'WorldDemo atlas, camera, HUD capture, permissions, smoke, run and close OK'
+    Write-Output 'WorldDemo bridge crossing, blocked routes, Space bubble, atlas, camera, HUD capture, permissions, smoke, run and close OK'
 } finally { Remove-Item -LiteralPath $root -Recurse -Force }
 exit 0

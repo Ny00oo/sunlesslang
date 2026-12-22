@@ -1,12 +1,27 @@
-# Sunless Engine 2D · M8.7
+# Sunless Engine 2D · M8.8
 
-## Kamera, képkockák és csempetérkép · M8.7
+## WorldDemo · Ütközés és útjelző
 
-A [WorldDemo](../examples/engine2d/WorldDemo.sun) 1024 × 768 képpontos pályáján a WASD vagy a nyilak mozgatják a rókát. A kamera finoman követi, a felső sáv a világkoordinátákat és az animációs képkockát mutatja. Az Esc kilép. A kibontott Windows-csomag gyökeréből futtasd.
+A [WorldDemo](../examples/engine2d/WorldDemo.sun) 1024 × 768 képpontos pályáján a WASD vagy a nyilak mozgatják a rókát. A róka a tábla mellett indul. A **Space** megmutatja az útirányokat, újabb lenyomásra vagy távolodásra a buborék eltűnik. A fák, kövek és a tábla megállítják a rókát. A folyón csak a keleti hídon lehet átkelni. Az Esc kilép. A kibontott Windows-csomag gyökeréből futtasd.
 
 ~~~powershell
 .\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
 ~~~
+
+A mozgás és a rajzolás ugyanazt a 32 × 24-es, sorfolytonos world.map fájlt olvassa. A szabályok a WorldDemo Sunless-forrásában vannak.
+
+| Csempekód | Viselkedés |
+|---|---|
+| 0–3, 6, 8–12 | Járható fű, virág, gomba és út |
+| 4, 5, 7 | Fa, kő és útjelző tábla, mindhárom akadály |
+| 13–16 | Víz, part és tavirózsa, nem járható |
+| 17 | Járható híd |
+
+A Fits a 32 × 32-es karakteren belüli 24 × 24-es téglalap négy sarkát vizsgálja (balról 4, felülről 8 képpont). A Walk előbb az X, majd az Y tengely mentén lép. Ütközéskor a róka az akadály szélén áll meg, a másik tengely mentén tovább csúszhat. Az időlépés maximum 80 ms, így a legnagyobb elmozdulás 14,4 képpont, kisebb egy csempénél.
+
+A Nearby a karakter középpontjának négy oldalszomszédjában keres táblát. A Reading csak új gombnyomásra vált állapotot. A Bubble a kamera helyzetét kivonva rajzolja a szöveget a róka fölé.
+
+## Kamera, képkockák és csempetérkép · M8.7
 
 ~~~sun
 use std.console.draw as D

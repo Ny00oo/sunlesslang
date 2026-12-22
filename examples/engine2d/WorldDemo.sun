@@ -35,6 +35,93 @@ proc Load in [] read [] edit [] fx [fs.read] out Result<Bytes,IoError>
     [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 3]))])
 end
 
+# World positions are millipixels. Convert only bounded cell indices to U64.
+op Index in [n:I32] read [] edit [] fx [] out U64
+  let low:U64 := (if (eq (rem n 2) 1) 1 0)
+  let pair:U64 := (if (eq (rem (div n 2) 2) 1) 2 0)
+  let four:U64 := (if (eq (rem (div n 4) 2) 1) 4 0)
+  let eight:U64 := (if (eq (rem (div n 8) 2) 1) 8 0)
+  let high:U64 := (if (ge n 16) 16 0)
+  give (add (add low pair) (add four (add eight high)))
+end
+
+op Tile in [col:I32 row:I32] read [cells:Bytes] edit [] fx [] out U64
+  let outside:Bool := (or (or (lt col 0) (ge col 32)) (or (lt row 0) (ge row 24)))
+  let offset:U64 := (add (mul (Index (max 0 row)) 32) (Index (max 0 col)))
+  give (if outside 256 (match (B.At offset cells) [Some [v] v] [None [] 256]))
+end
+
+# Grass, flowers, mushrooms, roads and bridge. Unknown IDs block movement.
+op OpenTile in [id:U64] read [] edit [] fx [] out Bool
+  give (or (or (lt id 4) (eq id 6)) (or (and (ge id 8) (le id 12)) (eq id 17)))
+end
+
+# The fox occupies [4,28) x [8,32) inside its 32 px frame.
+op Fits in [x:I32 y:I32] read [cells:Bytes] edit [] fx [] out Bool
+  let l:I32 := (div (add x 4000) 32000)
+  let r:I32 := (div (add x 27999) 32000)
+  let t:I32 := (div (add y 8000) 32000)
+  let b:I32 := (div (add y 31999) 32000)
+  give (and (and (OpenTile (Tile l t cells)) (OpenTile (Tile r t cells)))
+            (and (OpenTile (Tile l b cells)) (OpenTile (Tile r b cells))))
+end
+
+# At 80 ms the largest step is 14.4 px, below one tile. Snap the
+# leading edge to the obstacle and allow sliding along the other axis.
+op Walk in [x:I32 y:I32 delta:I32 horizontal:Bool] read [cells:Bytes] edit [] fx [] out I32
+  let pos:I32 := (if horizontal x y)
+  let candidate:I32 := (max (if horizontal 0 40000) (min (if horizontal 992000 736000) (add pos delta)))
+  let clear:Bool := (Fits (if horizontal candidate x) (if horizontal y candidate) cells)
+  let inset:I32 := (if horizontal 4000 8000)
+  let edge:I32 := (add pos (if (lt delta 0) inset (add inset 23999)))
+  let start:I32 := (mul (div edge 32000) 32000)
+  give (if clear candidate (sub (if (lt delta 0) start (add start 8000)) inset))
+end
+
+op Nearby in [x:I32 y:I32] read [cells:Bytes] edit [] fx [] out Bool
+  let col:I32 := (div (add x 16000) 32000)
+  let row:I32 := (div (add y 16000) 32000)
+  let side:Bool := (or (eq (Tile (sub col 1) row cells) 7) (eq (Tile (add col 1) row cells) 7))
+  give (or side (or (eq (Tile col (sub row 1) cells) 7) (eq (Tile col (add row 1) cells) 7)))
+end
+
+op Reading in [near:Bool shown:Bool key:Bool held:Bool] read [] edit [] fx [] out Bool
+  give (and near (if (and key (not held)) (not shown) shown))
+end
+
+proc Bubble in [x:I32 y:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let l:I32 := (max 4 (min 344 (sub x 110)))
+    let t:I32 := (max 44 (sub y 88))
+    run rim:Unit := (D.HudRect [l t 252 74 1586241] [] [])
+    run paper:Unit := (D.HudRect [(add l 2) (add t 2) 248 70 16774343] [] [])
+    run tip:Unit := (D.HudRect [(add x 10) (add t 72) 12 6 16774343] [] [])
+    run point:Unit := (D.HudRect [(add x 13) (add t 78) 6 4 16774343] [] [])
+    let title:Text := "MOHA-VÖLGY"
+    let west:Text := "<  Nyugat   /   Erdei elágazás"
+    let east:Text := ">  Kelet      /   Híd a túlpartra"
+    run header:Unit := (D.Label [(add l 14) (add t 8) 2242399] [title] [])
+    run first:Unit := (D.Label [(add l 14) (add t 30) 1586241] [west] [])
+    run second:Unit := (D.Label [(add l 14) (add t 49) 1586241] [east] [])
+  give unit
+end
+
+# Exercise the actual map and the same movement functions as Main.
+op Routes in [] read [cells:Bytes] edit [] fx [] out Bool
+  let tree:Bool := (not (Fits 480000 320000 cells))
+  let stone:Bool := (not (Fits 192000 320000 cells))
+  let sign:Bool := (eq (Walk 416000 352000 (sub 0 14400) false cells) 344000)
+  let bank:Bool := (eq (Walk 576000 320000 14400 true cells) 580000)
+  let shore:Bool := (eq (Walk 736000 320000 (sub 0 14400) true cells) 732000)
+  let edge:Bool := (eq (Walk 640000 384000 14400 false cells) 384000)
+  let near:Bool := (Nearby 416000 360000 cells)
+  let opened:Bool := (Reading near false true false)
+  let held:Bool := (Reading near opened true true)
+  let closed:Bool := (not (Reading near held true false))
+  let away:Bool := (not (Reading (Nearby 576000 368000 cells) held false false))
+  give (and (and (and tree stone) (and sign bank)) (and (and edge shore) (and (and opened held) (and closed away))))
+end
+
 proc Digit in [x:I32 n:I32] read [] edit [] fx [console.write] out Unit
   do
     let glyph:Text := (if (eq n 0) "0" (if (eq n 1) "1" (if (eq n 2) "2" (if (eq n 3) "3" (if (eq n 4) "4" (if (eq n 5) "5" (if (eq n 6) "6" (if (eq n 7) "7" (if (eq n 8) "8" "9")))))))))
@@ -50,7 +137,7 @@ proc Coord in [x:I32 n:I32] read [] edit [] fx [console.write] out Unit
   give unit
 end
 
-proc Hud in [x:I32 y:I32 pose:I32] read [] edit [] fx [console.write] out Unit
+proc Hud in [x:I32 y:I32 pose:I32 near:Bool shown:Bool] read [] edit [] fx [console.write] out Unit
   do
     run panel:Unit := (D.HudRect [0 0 600 40 1586241] [] [])
     run line:Unit := (D.HudRect [0 38 600 2 6086875] [] [])
@@ -58,7 +145,7 @@ proc Hud in [x:I32 y:I32 pose:I32] read [] edit [] fx [console.write] out Unit
     let xLabel:Text := "X"
     let yLabel:Text := "Y"
     let frameLabel:Text := "FRAME"
-    let keys:Text := "WASD    /    ESC"
+    let keys:Text := (if near (if shown "SPACE   /   BEZÁR" "SPACE   /   OLVAS") "WASD    /    ESC")
     run name:Unit := (D.Label [16 12 6086875] [title] [])
     run lx:Unit := (D.Label [145 12 6086875] [xLabel] [])
     run xx:Unit := (Coord [165 x] [] [])
@@ -83,10 +170,15 @@ proc Explore in [limit:I32] read [] edit [] fx [fs.read console.write] out Resul
     when (ne (byteLength cells) 768) do
       return (tag Result<Unit,IoError> Err (make IoError [code := 4]))
     end
-    var x:I32 := 480000
-    var y:I32 := 368000
-    var cx:I32 := 196000
-    var cy:I32 := 164000
+    when (and (gt limit 0) (not (Routes cells))) do
+      return (tag Result<Unit,IoError> Err (make IoError [code := 6]))
+    end
+    var held:Bool := false
+    var shown:Bool := false
+    var x:I32 := 416000
+    var y:I32 := 360000
+    var cx:I32 := 132000
+    var cy:I32 := 156000
     var phase:I32 := 0
     var face:I32 := 0
     var count:I32 := 0
@@ -108,22 +200,31 @@ proc Explore in [limit:I32] read [] edit [] fx [fs.read console.write] out Resul
       let dx:I32 := (if autoMove 1 (sub (if (or right d) 1 0) (if (or left a) 1 0)))
       let dy:I32 := (if autoMove 0 (sub (if (or down s) 1 0) (if (or up w) 1 0)))
       let step:I32 := (mul dt (if (and (ne dx 0) (ne dy 0)) 127 180))
-      set x := (max 0 (min 992000 (add x (mul step dx))))
-      set y := (max 40000 (min 736000 (add y (mul step dy))))
+      let oldX:I32 := x
+      let oldY:I32 := y
+      set x := (Walk x y (mul step dx) true cells)
+      set y := (Walk x y (mul step dy) false cells)
+      run space:Bool := (G.Down [32] [] [])
+      let near:Bool := (Nearby x y cells)
+      set shown := (Reading near shown space held)
+      set held := space
       set cx := (Follow cx (sub x 284000) 424000 dt)
       set cy := (Follow cy (sub y 204000) 368000 dt)
       when (ne dx 0) do set face := (if (lt dx 0) 64 0) end
-      set phase := (if (and (eq dx 0) (eq dy 0)) 0 (rem (add phase dt) 400))
+      set phase := (if (and (eq x oldX) (eq y oldY)) 0 (rem (add phase dt) 400))
       let pose:I32 := (div phase 100)
       let px:I32 := (div x 1000)
       let py:I32 := (div y 1000)
       run camera:Unit := (D.Camera [(div cx 1000) (div cy 1000)] [] [])
       run land:Unit := (D.Tilemap [0 0 32 24 16 16 32 32 128 64] [sheet cells] [])
       run fox:Unit := (D.Region [px py 32 32 (add face (mul pose 16)) 48 16 16 128 64] [sheet] [])
-      run overlay:Unit := (Hud [px py pose] [] [])
+      when shown do
+        run message:Unit := (Bubble [(sub px (div cx 1000)) (sub py (div cy 1000))] [] [])
+      end
+      run overlay:Unit := (Hud [px py pose near shown] [] [])
       set count := (add count 1)
     end
-    when (or (le cx 196000) (ne phase 112)) do
+    when (or (ne x 784640) (ne phase 48)) do
       return (tag Result<Unit,IoError> Err (make IoError [code := 5]))
     end
   give (tag Result<Unit,IoError> Ok unit)
@@ -137,6 +238,6 @@ end
 
 pub proc Smoke in [] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
   do
-    run result:Result<Unit,IoError> := (Explore [32] [] [])
+    run result:Result<Unit,IoError> := (Explore [128] [] [])
   give result
 end

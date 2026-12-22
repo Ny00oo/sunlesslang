@@ -1,4 +1,16 @@
-# Sunless · M8.7 lezárva · Sprite-animáció, kamera és csempetérkép · 2026-12-22
+# Sunless · M8.8 lezárva · Csempeütközés és olvasható útjelző · 2026-12-22
+
+A [WorldDemo](examples/engine2d/WorldDemo.sun) rókája a tábla déli szomszédjából indul. A Space megnyitja a róka fölötti szövegbuborékot. Nyugatra az erdei elágazás, keletre a túlpartra vezető híd található. Újabb gombnyomásra vagy távolodásra a buborék bezárul. A nyilak és a WASD mozgatják a rókát, az Esc kilép.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
+~~~
+
+A [mozgásszabályok](docs/engine_2d.md) ugyanazt a world.map rácsot használják, amelyet a Tilemap kirajzol. A 24 × 24-es ütköződoboz a fák, kövek, táblák és vízcsempék szélén megáll. A két tengely külön kezelése lehetővé teszi az akadályok melletti elcsúszást. A folyón csak a 17-es hídcsempéken lehet átkelni.
+
+A [Windows x64 teszt](https://github.com/Ny00oo/sunlesslang/actions/runs/50988799726) ellenőrizte a két partot, a híd szélét, a fát, a követ, a táblát, valamint a buborék nyitását és bezárását. A Smoke 128 lépésben átkelt a hídon. A run próba Space billentyűüzenettel nyitotta meg a buborékot, majd elmentette a kliensablak képét a Windows-csomag WorldDemo.png fájljába. Sikeres volt a négy korábbi demó, a hat gazdaadapterteszt, a 37 modul 61 referenciafuttatása és az önfordítási fixpont.
+
+## Sunless · M8.7 lezárva · Sprite-animáció, kamera és csempetérkép · 2026-12-22
 
 A [WorldDemo](examples/engine2d/WorldDemo.sun) 32 × 24 csempés, 1024 × 768 képpontos pályán fut. A nyilak vagy a WASD mozgatják a rókát, az Esc kilép. A karakter irányonként négy képkockát használ. A kamera a pályahatárok között követi a mozgást, a HUD a világkoordinátákat és az aktuális képkockát mutatja.
 
