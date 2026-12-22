@@ -20,9 +20,9 @@ op Near in [p:Pos q:Pos radius:I32] read [] edit [] fx [] out Bool
 end
 
 # 50 simulation ticks per second. Roles 1/2/3 are Blader, Crosser and Trapper.
+record Kit [rush:I32 a:I32 b:I32 c:I32 trap:Pos life:I32] end
 record Hero [role:I32 hp:I32 cap:I32 mana:I32 stam:I32 level:I32 xp:I32 speed:I32
-  guard:I32 dash:I32 combo:I32 wait:I32 chain:I32 rush:I32 a:I32 b:I32 c:I32
-  trap:Pos life:I32 notice:I32 ttl:I32] end
+  guard:I32 dash:I32 combo:I32 wait:I32 chain:I32 kit:Kit notice:I32 ttl:I32] end
 record Foe [id:I32 kind:I32 p:Pos hp:I32 cap:I32 delay:I32 stun:I32 bleed:I32
   wound:I32 cold:I32 flash:I32] end
 
@@ -30,7 +30,7 @@ op Born in [role:I32] read [] edit [] fx [] out Hero
   let cap:I32 := (if (eq role 1) 82 (if (eq role 2) 120 102))
   give (make Hero [role := role hp := cap cap := cap mana := 100 stam := 100 level := 1 xp := 0
     speed := (if (eq role 1) 86 (if (eq role 2) 60 78)) guard := 0 dash := 0 combo := 0
-    wait := 0 chain := 0 rush := 0 a := 0 b := 0 c := 0 trap := (At 0 0) life := 0 notice := 0 ttl := 0])
+    wait := 0 chain := 0 kit := (make Kit [rush := 0 a := 0 b := 0 c := 0 trap := (At 0 0) life := 0]) notice := 0 ttl := 0])
 end
 
 op Enemy in [id:I32 kind:I32 x:I32 y:I32] read [] edit [] fx [] out Foe
@@ -63,7 +63,7 @@ op Dec in [x:I32] read [] edit [] fx [] out I32
 end
 
 op Recover in [h:Hero tick:I32 guarding:Bool dash:Bool] read [] edit [] fx [] out Hero
-  let charge:Bool := (and (eq (get h role) 2) (gt (get h rush) 0))
+  let charge:Bool := (and (eq (get h role) 2) (gt (get (get h kit) rush) 0))
   let regen:I32 := (if charge 3 (if guarding 0 (if (eq (get h role) 3) 2 1)))
   let dodge:Bool := (and dash (and (ge (get h stam) 35) (eq (get h dash) 0)))
   let magic:I32 := (if charge 2 (if (eq (rem tick 8) 0) 1 0))
@@ -71,12 +71,12 @@ op Recover in [h:Hero tick:I32 guarding:Bool dash:Bool] read [] edit [] fx [] ou
     dash := (if dodge 9 (Dec (get h dash)))
     stam := (min 100 (add (get h stam) (if dodge -35 regen)))
     mana := (min 100 (add (get h mana) magic)) wait := (Dec (get h wait))
-    chain := (Dec (get h chain)) rush := (Dec (get h rush)) life := (Dec (get h life))
-    a := (Dec (get h a)) b := (Dec (get h b)) c := (Dec (get h c)) ttl := (Dec (get h ttl))])
+    chain := (Dec (get h chain)) kit := (with (get h kit) [rush := (Dec (get (get h kit) rush)) life := (Dec (get (get h kit) life))
+    a := (Dec (get (get h kit) a)) b := (Dec (get (get h kit) b)) c := (Dec (get (get h kit) c))]) ttl := (Dec (get h ttl))])
 end
 
 op Ready in [h:Hero slot:I32] read [] edit [] fx [] out I32
-  give (if (eq slot 1) (get h a) (if (eq slot 2) (get h b) (get h c)))
+  give (if (eq slot 1) (get (get h kit) a) (if (eq slot 2) (get (get h kit) b) (get (get h kit) c)))
 end
 
 # Action 4 denotes a normal strike. The third strike is a critical.
@@ -90,12 +90,22 @@ op Cast in [h:Hero act:I32 p:Pos] read [] edit [] fx [] out Hero
   let combo:I32 := (if (eq (get h chain) 0) 1 (add 1 (rem (get h combo) 3)))
   let paid:Hero := (with h [mana := (sub (get h mana) 20) wait := 14 chain := 0 combo := 0])
   let step:Hero := (with h [combo := combo chain := 43 wait := (if (eq role 3) 10 (if (eq role 1) 13 17))])
-  let boost:Hero := (with paid [c := 450 rush := 200])
+  let boost:Hero := (with paid [kit := (with (get paid kit) [c := 450 rush := 200])])
   give (if (eq act 0) h
     (if (eq act 4) step
-    (if (eq act 1) (with paid [a := 145])
-    (if (eq act 2) (with paid [b := 240 trap := p life := (if (eq role 3) 200 0)])
+    (if (eq act 1) (with paid [kit := (with (get paid kit) [a := 145])])
+    (if (eq act 2) (with paid [kit := (with (get paid kit) [b := 240 trap := p life := (if (eq role 3) 200 0)])])
     (if (eq role 3) (with boost [dash := 10 hp := (min (get h cap) (add (get h hp) 44))]) boost)))))
+end
+
+# Resolve every projectile independently against the current sight line.
+op Shot in [h:Hero last:I32 act:I32] read [] edit [] fx [] out I32
+  let t:I32 := (get h wait)
+  let cross:Bool := (eq (get h role) 2)
+  let volley:Bool := (and (ne (get h role) 1) (eq last 1))
+  let burst:Bool := (if cross (and (le t 10) (eq (rem t 4) 2)) (eq (rem t 3) 2))
+  give (if volley (if burst 1 0)
+    (if (and cross (eq last 4)) (if (eq t 13) 4 0) act))
 end
 
 op Damage in [m:Foe n:I32] read [] edit [] fx [] out Foe
@@ -105,8 +115,8 @@ end
 op Strike in [m:Foe h:Hero act:I32] read [] edit [] fx [] out Foe
   let blade:Bool := (eq (get h role) 1)
   let base:I32 := (add (mul 6 (get h level)) (if blade 24 (if (eq (get h role) 2) 12 7)))
-  let bonus:I32 := (if (and blade (and (gt (get h rush) 0) (gt (get m bleed) 0))) 18 0)
-  let count:I32 := (if (eq act 1) (if blade 2 (if (eq (get h role) 2) 3 5)) (if (eq (get h combo) 3) 2 1))
+  let bonus:I32 := (if (and blade (and (gt (get (get h kit) rush) 0) (gt (get m bleed) 0))) 18 0)
+  let count:I32 := (if (eq act 1) (if blade 2 1) (if (eq (get h combo) 3) 2 1))
   let hit:Foe := (Damage m (mul count (add base bonus)))
   give (if blade (with hit [bleed := 200 wound := (if (eq act 1) 14 (max 7 (get m wound)))])
     (if (eq act 2) (with hit [stun := 95]) hit))
@@ -262,11 +272,11 @@ proc Battle in [p:Pos target:I32 act:I32 old:List<Foe>] read [] edit [h:Hero won
       let q:Pos := (get m p)
       let kind:I32 := (get m kind)
       run sight:I32 := (V.Clear [(get p x) (get p y) (get q x) (get q y)] [] [])
-      when (and (eq role 3) (and (gt (get h life) 0) (Near q (get h trap) 1550))) do
-        run path:I32 := (V.Clear [(get (get h trap) x) (get (get h trap) y) (get q x) (get q y)] [] [])
+      when (and (eq role 3) (and (gt (get (get h kit) life) 0) (Near q (get (get h kit) trap) 1550))) do
+        run path:I32 := (V.Clear [(get (get (get h kit) trap) x) (get (get (get h kit) trap) y) (get q x) (get q y)] [] [])
         when (eq path 1) do
           set m := (with m [cold := 100])
-          when (eq (rem (get h life) 20) 0) do set m := (Damage m 15) end
+          when (eq (rem (get (get h kit) life) 20) 0) do set m := (Damage m 15) end
         end
       end
       when (eq sight 1) do
@@ -385,7 +395,7 @@ proc Weapon in [h:Hero spin:I32 lift:I32 pose:I32 last:I32] read [glass:Bytes] e
   do
     let guarding:Bool := (gt (get h guard) 0)
     let kick:I32 := (mul 4 (get h wait))
-    let active:Bool := (gt kick 0)
+    let active:Bool := (and (gt kick 0) (or (eq last 1) (eq last 4)))
     let role:I32 := (get h role)
     let style:I32 := (get h combo)
     when (eq role 2) do
@@ -405,7 +415,7 @@ proc Weapon in [h:Hero spin:I32 lift:I32 pose:I32 last:I32] read [glass:Bytes] e
         run bar:Unit := (Stroke [cx cy x y color] [] [])
         run node:Unit := (D.Circle [x y 7 1255736] [] [])
         run jewel:Unit := (D.Circle [x y 4 color] [] [])
-        when (and (not guarding) (and (ge lift 8) (and active (lt arm (if (eq last 1) 3 1))))) do
+        when (and (not guarding) (and (ge lift 8) (and active (eq arm (if (eq last 1) (div (get h wait) 4) (rem style 4)))))) do
           run beam:Unit := (D.Line [x y 300 166 4325375] [] [])
           run flare:Unit := (D.Circle [300 166 4 16777215] [] [])
         end
@@ -425,7 +435,7 @@ proc Weapon in [h:Hero spin:I32 lift:I32 pose:I32 last:I32] read [glass:Bytes] e
           run hilt:Unit := (Stroke [(sub x 24) 294 (add x 24) 291 15897662] [] [])
           run grip:Unit := (Stroke [x 307 (add x (mul side 10)) 332 8073256] [] [])
         else
-          let y:I32 := (sub (if guarding 220 278) kick)
+          let y:I32 := (sub (if guarding 220 278) (add kick (mul style 5)))
           run limb:Unit := (Stroke [300 292 x y 13338938] [] [])
           run string:Unit := (D.Line [x y 300 328 16769197] [] [])
           run shaft:Unit := (Stroke [300 332 300 (sub 256 kick) 6998516] [] [])
@@ -533,6 +543,7 @@ proc Hud in [h:Hero foe:Foe lock:I32 mode:I32 hint:I32] read [] edit [] fx [cons
       run enemy:Unit := (Ink [182 12 16770986 (if (eq kind 1) "SENTINEL" (if (eq kind 2) "HEXER" "CRYPT KING"))] [] [])
       when (eq kind 3) do
         run phase:Unit := (Digit [302 12 (Phase foe)] [] [])
+        run tactic:Unit := (Ink [316 12 16750935 (if (eq (Phase foe) 1) "BLADE" (if (eq (Phase foe) 2) "HEX" "RAGE"))] [] [])
       end
       run hp:Unit := (G.Rect [182 33 (max 1 (div (mul 190 (get foe hp)) (get foe cap))) 5 15482704] [] [])
       when (gt (get foe bleed) 0) do
@@ -574,7 +585,7 @@ end
 
 proc Walk in [p:Pos h:Hero angle:I32 forward:I32 side:I32 retreat:Bool] read [] edit [] fx [console.write] out Pos
   do
-    let haste:Bool := (and (eq (get h role) 1) (gt (get h rush) 0))
+    let haste:Bool := (and (eq (get h role) 1) (gt (get (get h kit) rush) 0))
     let speed:I32 := (if (gt (get h dash) 0) 212 (if haste 114 (get h speed)))
     let f:I32 := (if retreat -1 (if (and (gt (get h dash) 0) (and (eq forward 0) (eq side 0))) 1 forward))
     let strafe:I32 := (if retreat 0 side)
@@ -606,9 +617,9 @@ proc World in [p:Pos angle:I32 h:Hero altar:Bool chest:Bool] read [pack:List<Foe
       run gold:I32 := (Idol [(At 9500 7500) 5 -1] [] [])
       when (lt gold 0) do return false end
     end
-    when (gt (get h life) 0) do
+    when (gt (get (get h kit) life) 0) do
       let net:Text := "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffff00000f00ff00ff00f000f0ff00ff00ff0f0000ffffffffff00"
-      run snare:I32 := (V.Billboard [(get (get h trap) x) (get (get h trap) y) 730 -1] [net] [])
+      run snare:I32 := (V.Billboard [(get (get (get h kit) trap) x) (get (get (get h kit) trap) y) 730 -1] [net] [])
     end
     run shown:I32 := (V.Present [1] [] [])
     when altar do
@@ -705,7 +716,7 @@ proc Play in [demo:I32] read [glass:Bytes] edit [panel:Mix.Panel] fx [console.wr
               set altar := false
             end
             when (eq hint 2) do
-              set h := (Notify (Reward h 100) 9)
+              set h := (Reward h 100)
               set chest := false
             end
             when (eq hint 3) do set west := 1 end
@@ -734,7 +745,7 @@ proc Play in [demo:I32] read [glass:Bytes] edit [panel:Mix.Panel] fx [console.wr
             end
             let turn:I32 := (sub (if right 1 0) (if left 1 0))
             set angle := (rem (add 3600 (add angle (mul 30 turn))) 3600)
-            let retreat:Bool := (and (eq role 3) (and (eq last 3) (gt (get h dash) 0)))
+            let retreat:Bool := (and (eq role 3) (gt (get (get h kit) rush) 190))
             run moved:Pos := (Walk [p h angle forward side retreat] [] [])
             set p := moved
             run target:Foe := (Find [p angle lock (eq lock 0)] [pack] [])
@@ -745,11 +756,15 @@ proc Play in [demo:I32] read [glass:Bytes] edit [panel:Mix.Panel] fx [console.wr
                 set angle := direction
               end
             end
-            run updated:List<Foe> := (Battle [p (get target id) act (take pack)] [] [h won])
+            let shot:I32 := (Shot h last act)
+            when (and (eq shot 1) (eq act 0)) do
+              run burst:Bool := (M.Tone [(if (eq role 2) 1250 740) 44] [] [])
+            end
+            run updated:List<Foe> := (Battle [p (get target id) shot (take pack)] [] [h won])
             set pack := (take updated)
             when (eq (get h hp) 0) do set mode := 2 end
             when won do set mode := 3 end
-            let firing:Bool := (and (gt (get h wait) 0) (not guard))
+            let firing:Bool := (and (ne last 3) (and (gt (get h wait) 0) (not guard)))
             set spin := (rem (add spin (if firing 156 19)) 3600)
             set pose := (if guard (min 10 (add pose 2)) (max 0 (sub pose 2)))
             set lift := (if firing (min 10 (add lift 2)) (max 0 (sub lift 2)))
@@ -770,7 +785,7 @@ proc Play in [demo:I32] read [glass:Bytes] edit [panel:Mix.Panel] fx [console.wr
       set used := e
       set clicked := lmb
       set frame := (add frame 1)
-      when (and (gt demo 0) (ge frame 50)) do return (if (and (eq role demo) (gt (get h b) 0)) 0 -1) end
+      when (and (gt demo 0) (ge frame 50)) do return (if (and (eq role demo) (gt (get (get h kit) b) 0)) 0 -1) end
     end
   give 0
 end
@@ -861,7 +876,7 @@ pub proc Smoke in [] read [] edit [] fx [] out I32
     when (or (ne (get h level) 2) (or (ne (get h xp) 20) (ne (get h cap) 102))) do return 10 end
     when (ge (get (Strike guard h 4) hp) (get (Strike guard blade 4) hp)) do return 11 end
     let net:Hero := (Cast hunt 2 p)
-    when (or (ne (get net life) 200) (ne (Action (with net [wait := 0]) 2 false) 0)) do return 12 end
+    when (or (ne (get (get net kit) life) 200) (ne (Action (with net [wait := 0]) 2 false) 0)) do return 12 end
     let king:Foe := (Enemy 4 3 16500 5500)
     when (or (ne (Phase king) 1) (or (ne (Phase (Damage king 180)) 2) (ne (Phase (Damage king 360)) 3))) do return 13 end
   give 0
