@@ -161,6 +161,7 @@ static int tails[2][RELEASE][2];
 static unsigned cursor;
 static void release_voice(Voice *v,bool background){
     if(!v->used||v->slot<0) return;
+    if(!background&&!v->phase){v->used=0;return;}
     Clip *c=&clips[v->slot];
     uint64_t phase=v->phase;
     int volume=background?100:(int)v->volume;
@@ -501,12 +502,16 @@ static bool test_headroom(void){
 }
 
 bool win_audio_test(void){
-    if(thread||!test_headroom()||!test_gm()||!test_music()||clips[0].rate!=16000||clips[0].channels!=1||clips[0].frames!=5760||
+    if(thread||!test_headroom()) return false;
+    if(!test_gm()){puts("GM instruments failed");return false;}
+    if(!test_music()){puts("Loop or bus isolation failed");return false;}
+    if(clips[0].rate!=16000||clips[0].channels!=1||clips[0].frames!=5760||
        clips[1].rate!=22050||clips[1].channels!=2||clips[1].frames!=11025) return false;
     int16_t wav[BLOCK*2],ogg[BLOCK*2],both[BLOCK*2];
+    mix(both,BLOCK); // drain the final MIDI stop before isolating WAV
     Voice a={.used=1,.slot=0,.volume=100},b={.used=1,.slot=1,.volume=65};
     if(!enqueue(a)) return false;
-    mix(wav,BLOCK);silence(0);mix(both,BLOCK);
+    mix(wav,BLOCK);silence(0);mix(both,BLOCK); // release before isolating Ogg
     if(!enqueue(b)) return false;
     mix(ogg,BLOCK);silence(1);mix(both,BLOCK);
     if(!enqueue(a)||!enqueue(b)) return false;
@@ -514,7 +519,10 @@ bool win_audio_test(void){
     int overlap=0;
     for(int i=0;i<2*BLOCK;i++){
         if(wav[i]&&ogg[i]) overlap++;
-        if(both[i]!=limit_pcm(wav[i]+ogg[i])) return false;
+        if(both[i]!=limit_pcm(wav[i]+ogg[i])){
+            printf("Bus overlap mismatch at %d: %d + %d -> %d\n",i,wav[i],ogg[i],both[i]);
+            return false;
+        }
     }
     if(overlap<200||!win_stop(0,false)||!voices[1].used) return false;
     silence(1);
