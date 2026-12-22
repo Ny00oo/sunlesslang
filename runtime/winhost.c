@@ -98,7 +98,7 @@ static LONGLONG deadline,carry;
 
 static bool supported_key(WPARAM key){
     return (key>=VK_LEFT&&key<=VK_DOWN)||key=='W'||key=='A'||key=='S'||
-           key=='D'||key=='R'||key==VK_SPACE||key==VK_ESCAPE;
+           key=='P'||key=='D'||key=='R'||key==VK_SPACE||key==VK_ESCAPE;
 }
 
 bool win_down(int key){
@@ -119,9 +119,62 @@ bool win_button(int button){
     return win_mouse_x()>=0&&((button==1&&mouse_left)||(button==2&&mouse_right));
 }
 
+static bool fullscreen;
+static RECT restored;
+static LONG framed;
+
+// Both output and mouse picking use this exact integer viewport.
+static RECT viewport(HWND hwnd){
+    RECT area={0};
+    GetClientRect(hwnd,&area);
+    int w=area.right,h=area.bottom;
+    int width=w<h*3/2?w:h*3/2,height=h<w*2/3?h:w*2/3;
+    int x=(w-width)/2,y=(h-height)/2;
+    return (RECT){x,y,x+width,y+height};
+}
+
+bool win_toggle_fullscreen(void){
+    if(!gfx_hwnd||IsIconic(gfx_hwnd)) return false;
+    MONITORINFO info={0};
+    info.cbSize=sizeof info;
+    if(!fullscreen){
+        if(!GetMonitorInfoW(MonitorFromWindow(gfx_hwnd,MONITOR_DEFAULTTONEAREST),&info)||
+           !GetWindowRect(gfx_hwnd,&restored)) return false;
+        framed=GetWindowLongW(gfx_hwnd,GWL_STYLE);
+    }
+    RECT r=fullscreen?restored:info.rcMonitor;
+    LONG style=fullscreen?framed:(LONG)(WS_VISIBLE|WS_POPUP);
+    LONG old=SetWindowLongW(gfx_hwnd,GWL_STYLE,style);
+    if(!old) return false;
+    if(!SetWindowPos(gfx_hwnd,HWND_TOP,r.left,r.top,r.right-r.left,r.bottom-r.top,
+                     SWP_FRAMECHANGED|SWP_NOOWNERZORDER)){
+        SetWindowLongW(gfx_hwnd,GWL_STYLE,old);
+        return false;
+    }
+    fullscreen=!fullscreen;
+    forget_mouse();
+    return true;
+}
+
+static bool paint_buffer(HWND hwnd,HDC dc){
+    RECT v=viewport(hwnd),area;
+    if(!GetClientRect(hwnd,&area)) return false;
+    int w=v.right-v.left,h=v.bottom-v.top;
+    if(!w||!h) return true;
+    if(area.right==600&&area.bottom==400)
+        return BitBlt(dc,0,0,600,400,gfx_mem,0,0,SRCCOPY)!=0;
+    RECT bars[]={{0,0,area.right,v.top},{0,v.bottom,area.right,area.bottom},
+                 {0,v.top,v.left,v.bottom},{v.right,v.top,area.right,v.bottom}};
+    for(int i=0;i<4;i++) if(!IsRectEmpty(&bars[i]))
+        FillRect(dc,&bars[i],(HBRUSH)GetStockObject(BLACK_BRUSH));
+    SetStretchBltMode(dc,COLORONCOLOR);
+    return StretchBlt(dc,v.left,v.top,w,h,gfx_mem,0,0,600,400,SRCCOPY)!=0;
+}
+
 static void mouse_event_at(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
     int x=(short)LOWORD(lp),y=(short)HIWORD(lp);
-    if(GetFocus()!=hwnd||x<0||y<0||x>=600||y>=400){
+    RECT v=viewport(hwnd);
+    if(GetFocus()!=hwnd||x<v.left||y<v.top||x>=v.right||y>=v.bottom){
         forget_mouse();
         return;
     }
@@ -129,8 +182,8 @@ static void mouse_event_at(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         TRACKMOUSEEVENT track={sizeof track,TME_LEAVE,hwnd,0};
         if(!TrackMouseEvent(&track)) return;
     }
-    mouse_x=x;
-    mouse_y=y;
+    mouse_x=(x-v.left)*600/(v.right-v.left);
+    mouse_y=(y-v.top)*400/(v.bottom-v.top);
     mouse_left=msg==WM_LBUTTONDOWN||(msg!=WM_LBUTTONUP&&(wp&MK_LBUTTON));
     mouse_right=msg==WM_RBUTTONDOWN||(msg!=WM_RBUTTONUP&&(wp&MK_RBUTTON));
 }
@@ -156,7 +209,12 @@ static void gfx_cleanup(void) {
 
 static LRESULT CALLBACK gfx_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if(msg==WM_PRINTCLIENT&&gfx_old){
-        BitBlt((HDC)wp,0,0,600,400,gfx_mem,0,0,SRCCOPY);
+        paint_buffer(hwnd,(HDC)wp);
+        return 0;
+    }
+    if((msg==WM_KEYDOWN&&wp==VK_F11)||
+       (msg==WM_SYSKEYDOWN&&wp==VK_RETURN&&(lp&(1L<<29)))){
+        if(!(lp&(1L<<30))&&GetFocus()==hwnd) win_toggle_fullscreen();
         return 0;
     }
     if (msg == WM_ERASEBKGND) return 1;
@@ -225,7 +283,7 @@ static bool pump_window(void){
 static bool present(void){
     HDC hdc=GetDC(gfx_hwnd);
     if(!hdc) return false;
-    BOOL shown=BitBlt(hdc,0,0,600,400,gfx_mem,0,0,SRCCOPY);
+    bool shown=paint_buffer(gfx_hwnd,hdc);
     ReleaseDC(gfx_hwnd,hdc);
     return shown!=0;
 }
