@@ -1,4 +1,17 @@
-# Sunless · M8.6 lezárva · General MIDI hangszerek és dobok · 2026-12-21
+# Sunless · M8.7 lezárva · Sprite-animáció, kamera és csempetérkép · 2026-12-22
+
+A [WorldDemo](examples/engine2d/WorldDemo.sun) 32 × 24 csempés, 1024 × 768 képpontos pályán fut. A nyilak vagy a WASD mozgatják a rókát, az Esc kilép. A karakter irányonként négy képkockát használ. A kamera a pályahatárok között követi a mozgást, a HUD a világkoordinátákat és az aktuális képkockát mutatja.
+
+~~~powershell
+mingw32-make windows
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
+~~~
+
+A [std.console.draw](docs/engine_2d.md) négy új művelete a Camera, HudRect, Region és Tilemap. A háttérpufferbe egyetlen AlphaBlend hívás másolja a térkép látható részét. A forrás a 128 × 64-es SLAS v1 RGBA8 kép és a 768 bájtos, sorfolytonos world.map. A régi példák forrása és az SLB4 formátum változatlan.
+
+A [Windows x64 tesztfutás](https://github.com/Ny00oo/sunlesslang/actions/runs/50985901788) ellenőrizte a kivágott képpontokat, a csempék láthatóságát, a szélső koordinátákat és a fix HUD-ot. A WorldDemo Smoke 32 lépésen át mozgatta a karaktert. A run próba a kliensablak képét a Windows-csomag WorldDemo.png fájljába mentette. Sikeres volt a Pulse, Arena, SpriteDemo és AudioDemo próbája, a hat gazdaadapterteszt, a 37 modul 61 referenciafuttatása és az önfordítási fixpont.
+
+## Sunless · M8.6 lezárva · General MIDI hangszerek és dobok · 2026-12-21
 
 A [MIDI-szintetizátor](docs/engine_2d.md) 128 dallamhangszert és a 10. csatorna 47 ütőhangját támogatja. A [hangszíntáblázat](runtime/gm_bank.h) saját szintézisparamétereket tartalmaz. Külső hangbank nem szükséges. Egy MIDI-fájlban egyszerre 24 hang szólhat. A nyolc effektushely és a külön zenecsatorna változatlanul elérhető.
 

@@ -1,4 +1,38 @@
-# Sunless Engine 2D · M8.6
+# Sunless Engine 2D · M8.7
+
+## Kamera, képkockák és csempetérkép · M8.7
+
+A [WorldDemo](../examples/engine2d/WorldDemo.sun) 1024 × 768 képpontos pályáján a WASD vagy a nyilak mozgatják a rókát. A kamera finoman követi, a felső sáv a világkoordinátákat és az animációs képkockát mutatja. Az Esc kilép. A kibontott Windows-csomag gyökeréből futtasd.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
+~~~
+
+~~~sun
+use std.console.draw as D
+
+pub proc Camera in [x:I32 y:I32] read [] edit [] fx [console.write] out Unit
+pub proc HudRect in [x:I32 y:I32 w:I32 h:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
+pub proc Region in [x:I32 y:I32 w:I32 h:I32 sx:I32 sy:I32 sw:I32 sh:I32 width:U64 height:U64] read [pixels:Bytes] edit [] fx [console.write] out Unit
+pub proc Tilemap in [x:I32 y:I32 cols:I32 rows:I32 tw:I32 th:I32 dw:I32 dh:I32 width:U64 height:U64] read [pixels:Bytes ids:Bytes] edit [] fx [console.write] out Unit
+~~~
+
+- A `Camera` az ablak bal felső sarkának világkoordinátáját állítja be. A `G.Rect`, `D.Sprite`, `D.Region` és `D.Tilemap` a kamera pozícióját levonja a célpontból. A beállítás a következő képkockákon is megmarad. A `Camera [0 0]` visszavisz az origóhoz. Az első kamerahívás után a motor a kilógó téglalapot és sprite-ot a 600 × 400-as ablakhoz vágja. A `Region` és a `Tilemap` mindig vág.
+- A `HudRect` és a `Label` képernyő-koordinátákat használ. A HUD hátterének teljesen el kell férnie az ablakban. A HUD-ot rajzold utoljára.
+- A `Region` az (sx, sy) ponttól sw × sh forrásképpontot nagyít vagy kicsinyít az (x, y) ponttól kezdődő w × h célba. A teljes forrásterületnek a képen belül kell lennie. A méretek pozitívak. A mintavétel a legközelebbi képpontot használja.
+- A `Tilemap` a (x, y) ponttól rajzol. A kép mindkét mérete osztható legyen a megfelelő forráscsempe-mérettel (tw, th). A célcsempe dw × dh képpont. Az ids puffer pontosan cols × rows bájt, sorfolytonos, bal felül kezdődik. A nulla az első csempe. A motor csak a látható cellák azonosítóit olvassa. A képen kívülre mutató látható azonosító rajzolási hibát okoz.
+- A pixels puffer mindkét hívásnál a teljes kép nyers RGBA8 tartalma. A demó a fejléc ellenőrzése után a `B.Slice 28 32768 data` hívással nyeri ki a 128 × 64-es képet. A 8 MiB-os korlát és az olvasási jogosultság változatlan.
+
+A következő példa a játékhurokban, a `G.Frame` után használható. A sheet és a cells a betöltött képpontok és a térkép, a pose értéke 0–3.
+
+~~~sun
+run camera:Unit := (D.Camera [196 164] [] [])
+run land:Unit := (D.Tilemap [0 0 32 24 16 16 32 32 128 64] [sheet cells] [])
+run fox:Unit := (D.Region [480 368 32 32 (mul pose 16) 48 16 16 128 64] [sheet] [])
+run panel:Unit := (D.HudRect [0 0 600 40 1586241] [] [])
+let title:Text := "MOSSVALE"
+run name:Unit := (D.Label [16 12 6086875] [title] [])
+~~~
 
 A Windows x64 csomag gyökeréből indítható. A hosszabb interaktív futáshoz a példa megemeli a VM utasításkeretét.
 
@@ -182,7 +216,7 @@ proc Paint in [x:I32 y:I32 fast:Bool] read [ship:Bytes] edit [] fx [console.writ
 end
 ~~~
 
-- **Sprite** – Az első négy argumentum a cél bal felső sarka és mérete. A teljes téglalap férjen a 600 × 400-as képbe. A további két argumentum a forrás szélessége és magassága. Mind a négy méret pozitív. A kölcsönzött puffer pontosan `width × height × 4` bájt, legfeljebb 8 MiB. A sorok felülről lefelé, a pixelek balról jobbra követik egymást, kitöltés nélkül. Csatornasorrend R, G, B, A. Minden csatorna 0–255. Az alfát a gazda szorozza be a színcsatornákba.
+- **Sprite** – Az első négy argumentum a cél bal felső sarka és mérete. Kamerahívás előtt a teljes téglalap férjen a 600 × 400-as képbe. A további két argumentum a forrás szélessége és magassága. Mind a négy méret pozitív. A kölcsönzött puffer pontosan `width × height × 4` bájt, legfeljebb 8 MiB. A sorok felülről lefelé, a pixelek balról jobbra követik egymást, kitöltés nélkül. Csatornasorrend R, G, B, A. Minden csatorna 0–255. Az alfát a gazda szorozza be a színcsatornákba.
 - **Label** – Az x, y az ablakon belüli bal felső pont, az rgb a Rect színkódja. Egy sor UTF-8 szöveget fogad, legfeljebb 8192 bájtot. A háttér átlátszó, a szélen túlnyúló szöveg levágódik. Változó felirat előtt rajzold újra a hátteret.
 - **SLAS v1** – A demó 16 × 16 pixeles fájlt vár. A 16 bájtos fejlécben a verzió 1, a típus 2, a jelzők nullák, az adatmező hossza 1036 bájt, az azonosító nem nulla. Az `RGBA` jelölést két 32 bites little-endian méret követi. A `B.Slice 28 1024 data` adja a nyers képet. Fájlbetöltéshez a `fs.read` hatás és a `--allow-read` könyvtárengedély is kell. A rajzolás önmagában nem igényel fájlhozzáférést.
 
@@ -196,7 +230,7 @@ Importáld a `use std.console.gfx as G` modult. Mindhárom művelet `proc`, a h�
 | `run held:Bool := (G.Down [37] [] [])` | Bool | A legutóbbi üzenetfeldolgozás szerinti állapot. Fókuszvesztéskor törlődik. Ismeretlen kódra false. |
 | `run fill:Unit := (G.Rect [0 0 600 400 1120046] [] [])` | Unit | Kitöltött téglalapot rajzol a háttérpufferbe. A paraméterek sorrendje x, y, szélesség, magasság, RGB. |
 
-A szín 0 és 16777215 közötti egész, értéke vörös × 65536 + zöld × 256 + kék. A méret legyen pozitív, a téglalap férjen a képre. Ablak nélküli rajzolás vagy hibás határ esetén a VM hibát jelez.
+A szín 0 és 16777215 közötti egész, értéke vörös × 65536 + zöld × 256 + kék. A méret legyen pozitív, kamerahívás előtt a téglalap férjen a képre. Ablak nélküli rajzolás vagy hibás határ esetén a VM hibát jelez.
 
 | Billentyű | Bal | Fel | Jobb | Le | W | A | S | D | Space | R | Esc |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

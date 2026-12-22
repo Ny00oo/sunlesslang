@@ -1,0 +1,142 @@
+module WorldDemo
+use std.console.gfx as G
+use std.console.draw as D
+use std.fs as Fs
+use std.bytes as B
+
+op Number in [v:Option<U64>] read [] edit [] fx [] out U64
+  give (match v [Some [n] n] [None [] 0])
+end
+
+# The demo accepts precisely the 128 x 64 SLAS v1 RGBA8 profile.
+op Valid in [] read [data:Bytes] edit [] fx [] out Bool
+  let magic:Bool := (eq (Number (B.ReadU32BE 0 data)) 1397506387)
+  let kind:Bool := (eq (Number (B.ReadU16LE 4 data)) 513)
+  let flags:Bool := (eq (Number (B.ReadU16LE 6 data)) 0)
+  let lengthOk:Bool := (eq (Number (B.ReadU32LE 8 data)) 32780)
+  let idOk:Bool := (ne (Number (B.ReadU32BE 12 data)) 0)
+  let rgba:Bool := (eq (Number (B.ReadU32BE 16 data)) 1380401729)
+  let width:Bool := (eq (Number (B.ReadU32LE 20 data)) 128)
+  let height:Bool := (eq (Number (B.ReadU32LE 24 data)) 64)
+  give (and (and (and magic kind) (and flags lengthOk)) (and (and idOk rgba) (and width height)))
+end
+
+proc Load in [] read [] edit [] fx [fs.read] out Result<Bytes,IoError>
+  do
+    try data:Bytes := (Fs.ReadAll ["tileset.slas" 32796] [] [])
+    when (ne (byteLength data) 32796) do
+      return (tag Result<Bytes,IoError> Err (make IoError [code := 1]))
+    end
+    when (not (Valid data)) do
+      return (tag Result<Bytes,IoError> Err (make IoError [code := 2]))
+    end
+  give (match (B.Slice 28 32768 data)
+    [Some [pixels] (tag Result<Bytes,IoError> Ok (take pixels))]
+    [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 3]))])
+end
+
+proc Digit in [x:I32 n:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let glyph:Text := (if (eq n 0) "0" (if (eq n 1) "1" (if (eq n 2) "2" (if (eq n 3) "3" (if (eq n 4) "4" (if (eq n 5) "5" (if (eq n 6) "6" (if (eq n 7) "7" (if (eq n 8) "8" "9")))))))))
+    run ink:Unit := (D.Label [x 12 16774343] [glyph] [])
+  give unit
+end
+
+proc Coord in [x:I32 n:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run a:Unit := (Digit [x (div n 100)] [] [])
+    run b:Unit := (Digit [(add x 10) (rem (div n 10) 10)] [] [])
+    run c:Unit := (Digit [(add x 20) (rem n 10)] [] [])
+  give unit
+end
+
+proc Hud in [x:I32 y:I32 pose:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run panel:Unit := (D.HudRect [0 0 600 40 1586241] [] [])
+    run line:Unit := (D.HudRect [0 38 600 2 6086875] [] [])
+    let title:Text := "MOSSVALE"
+    let xLabel:Text := "X"
+    let yLabel:Text := "Y"
+    let frameLabel:Text := "FRAME"
+    let keys:Text := "WASD    /    ESC"
+    run name:Unit := (D.Label [16 12 6086875] [title] [])
+    run lx:Unit := (D.Label [145 12 6086875] [xLabel] [])
+    run xx:Unit := (Coord [165 x] [] [])
+    run ly:Unit := (D.Label [220 12 6086875] [yLabel] [])
+    run yy:Unit := (Coord [240 y] [] [])
+    run lf:Unit := (D.Label [296 12 6086875] [frameLabel] [])
+    run no:Unit := (Digit [365 pose] [] [])
+    run hint:Unit := (D.Label [450 12 14342376] [keys] [])
+  give unit
+end
+
+# Millipixels. Ease toward a clamped camera target, including the HUD inset.
+op Follow in [pos:I32 target:I32 cap:I32 dt:I32] read [] edit [] fx [] out I32
+  let delta:I32 := (sub (max 0 (min cap target)) pos)
+  give (add pos (div (mul delta dt) 128))
+end
+
+proc Explore in [limit:I32] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    try sheet:Bytes := (Load [] [] [])
+    try cells:Bytes := (Fs.ReadAll ["world.map" 768] [] [])
+    when (ne (byteLength cells) 768) do
+      return (tag Result<Unit,IoError> Err (make IoError [code := 4]))
+    end
+    var x:I32 := 480000
+    var y:I32 := 368000
+    var cx:I32 := 196000
+    var cy:I32 := 164000
+    var phase:I32 := 0
+    var face:I32 := 0
+    var count:I32 := 0
+    while (or (eq limit 0) (lt count limit)) do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return (tag Result<Unit,IoError> Ok unit) end
+      run esc:Bool := (G.Down [27] [] [])
+      when esc do return (tag Result<Unit,IoError> Ok unit) end
+      run left:Bool := (G.Down [37] [] [])
+      run right:Bool := (G.Down [39] [] [])
+      run up:Bool := (G.Down [38] [] [])
+      run down:Bool := (G.Down [40] [] [])
+      run a:Bool := (G.Down [65] [] [])
+      run d:Bool := (G.Down [68] [] [])
+      run w:Bool := (G.Down [87] [] [])
+      run s:Bool := (G.Down [83] [] [])
+      let autoMove:Bool := (gt limit 0)
+      let dt:I32 := (if autoMove 16 (min ms 80))
+      let dx:I32 := (if autoMove 1 (sub (if (or right d) 1 0) (if (or left a) 1 0)))
+      let dy:I32 := (if autoMove 0 (sub (if (or down s) 1 0) (if (or up w) 1 0)))
+      let step:I32 := (mul dt (if (and (ne dx 0) (ne dy 0)) 127 180))
+      set x := (max 0 (min 992000 (add x (mul step dx))))
+      set y := (max 40000 (min 736000 (add y (mul step dy))))
+      set cx := (Follow cx (sub x 284000) 424000 dt)
+      set cy := (Follow cy (sub y 204000) 368000 dt)
+      when (ne dx 0) do set face := (if (lt dx 0) 64 0) end
+      set phase := (if (and (eq dx 0) (eq dy 0)) 0 (rem (add phase dt) 400))
+      let pose:I32 := (div phase 100)
+      let px:I32 := (div x 1000)
+      let py:I32 := (div y 1000)
+      run camera:Unit := (D.Camera [(div cx 1000) (div cy 1000)] [] [])
+      run land:Unit := (D.Tilemap [0 0 32 24 16 16 32 32 128 64] [sheet cells] [])
+      run fox:Unit := (D.Region [px py 32 32 (add face (mul pose 16)) 48 16 16 128 64] [sheet] [])
+      run overlay:Unit := (Hud [px py pose] [] [])
+      set count := (add count 1)
+    end
+    when (or (le cx 196000) (ne phase 112)) do
+      return (tag Result<Unit,IoError> Err (make IoError [code := 5]))
+    end
+  give (tag Result<Unit,IoError> Ok unit)
+end
+
+pub proc Main in [] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    run result:Result<Unit,IoError> := (Explore [0] [] [])
+  give result
+end
+
+pub proc Smoke in [] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    run result:Result<Unit,IoError> := (Explore [32] [] [])
+  give result
+end

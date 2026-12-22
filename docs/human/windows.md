@@ -1,4 +1,10 @@
-# Sunless M8.6 · Windows x64
+# Sunless M8.7 · Windows x64
+
+A [WorldDemo](../../examples/engine2d/WorldDemo.sun) 1024 × 768 képpontos pályáján a WASD vagy a nyilak mozgatják a rókát. A kamera finoman követi, a felső sáv a világkoordinátákat és az animációs képkockát mutatja. Az Esc kilép. A kibontott Windows-csomag gyökeréből futtasd.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
+~~~
 
 Az [AudioDemo](../../examples/engine2d/AudioDemo.sun) az Orbit című, négysávos MIDI-zenét ismétli. A vibrafont a második ütemben elektromos zongora váltja, a kíséretet basszusgitár és a 10. csatorna dobjai adják. A motor 128 General MIDI programot és 47 ütőhangot szintetizál külső hangminták nélkül. A **bal és jobb nyíl** a zene, a **le és fel nyíl** a hangeffektek hangerejét állítja. A két sáv mutatja az aktuális szinteket. Az **A** a WAV-mintát, az **S** az Ogg Vorbis-mintát, a **D** a szintetizált hangot indítja. A Space újra lejátssza az akkordot, az Esc kilép. A kibontott csomag gyökeréből futtasd.
 

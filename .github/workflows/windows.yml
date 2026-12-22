@@ -1,7 +1,7 @@
 name: Sunless Windows x64
 on:
   push:
-    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli', 'm7-3/gdi-cli', 'm8-0/engine2d', 'm8-1/arena', 'm8-2/sprites', 'm8-3/audio-mouse', 'm8-4/polyphony', 'm8-5/midi', 'm8-6/general-midi']
+    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli', 'm7-3/gdi-cli', 'm8-0/engine2d', 'm8-1/arena', 'm8-2/sprites', 'm8-3/audio-mouse', 'm8-4/polyphony', 'm8-5/midi', 'm8-6/general-midi', 'm8-7/world']
   workflow_dispatch:
 
 permissions:
@@ -48,6 +48,9 @@ jobs:
           ./win-engine.exe
           ./win-names.exe
           if objdump -p sunless.exe | grep -Ei 'DLL Name:.*(ogg|vorbis)'; then exit 1; fi
+      - name: WorldDemo animation, scrolling and client capture
+        shell: pwsh
+        run: .\tests\m87.ps1
       - name: General MIDI instruments, drums, loop, music and SFX volumes, audio samples and polyphony
         shell: pwsh
         run: .\tests\m84.ps1
@@ -79,7 +82,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          foreach ($item in @(".tmp\build.log", ".tmp\cli-x64.json")) {
+          foreach ($item in @(".tmp\WorldDemo.png", ".tmp\build.log", ".tmp\cli-x64.json")) {
             if (Test-Path -LiteralPath $item) { Remove-Item -LiteralPath $item }
           }
           if (Test-Path .tmp) {

@@ -216,7 +216,7 @@ static int invoke(int argc,char **argv,bool app){
                         s[f->sp++]=(Value){.type=Bool,.i=result};
                     }else{
                         int n=f->fn->params;
-                        if(!draw_unit(s+f->sp-n,n))
+                        if(!draw_unit(f->fn->name,s+f->sp-n,n))
                             return trap(depth,"SL-R005 invalid drawing arguments or GDI failure");
                         while(n--) drop(s[--f->sp]);
                         s[f->sp++]=(Value){.type=Unit};

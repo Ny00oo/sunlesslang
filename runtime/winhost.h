@@ -19,6 +19,16 @@ bool win_volume(bool background,int percent);
 bool win_play(int slot,int volume);
 bool win_stop(int slot,bool unload);
 void win_audio_close(void);
+typedef struct {
+    uint64_t width,height;
+    const unsigned char *data;
+    size_t length;
+} WinImage;
+bool win_camera(int x,int y);
+bool win_hud_rect(int x,int y,int w,int h,int rgb);
+bool win_region(int x,int y,int w,int h,int sx,int sy,int sw,int sh,WinImage img);
+bool win_tilemap(int x,int y,int cols,int rows,int tw,int th,int dw,int dh,
+                 WinImage img,const unsigned char *ids,size_t size);
 bool win_rect(int x,int y,int w,int h,int rgb);
 bool win_sprite(int x,int y,int w,int h,uint64_t width,uint64_t height,
                 const unsigned char *pixels,size_t length);
