@@ -43,6 +43,8 @@ public static class RayWindow {
             $hud = $bmp.GetPixel(2,395).ToArgb() -band 0xffffff
             $land = $bmp.GetPixel(5,220).ToArgb() -band 0xffffff
             if ($hud -ne 1055790 -or $land -eq $hud) { throw "Ray pixels $hud $land" }
+            if (($bmp.GetPixel(20,352).ToArgb() -band 0xffffff) -ne 6488049) { throw 'Damaged before first input' }
+            if (($bmp.GetPixel(290,165).ToArgb() -band 0xffffff) -ne 0xffffff) { throw 'Missing crosshair' }
             $file = [IO.File]::Open(".tmp\RaycasterDemo.png",'CreateNew')
             try { $bmp.Save($file,[Drawing.Imaging.ImageFormat]::Png) } finally { $file.Dispose() }
         } finally { $bmp.Dispose() }

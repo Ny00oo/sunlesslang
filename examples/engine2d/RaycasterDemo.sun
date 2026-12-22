@@ -208,7 +208,7 @@ proc Hud in [hp:I32 gun:I32 ammo:I32 score:I32 key:Bool hurt:I32 mode:I32 hint:B
     run shells:Unit := (Coord [289 ammo] [] [])
     run totalInk:Unit := (Coord [370 score] [] [])
     when (or hint (ne mode 0)) do
-      let notice:Text := (if (eq mode 1) "PAUSED    /    P" (if (eq mode 2) "OFFLINE    /    R" (if (eq mode 3) "ESCAPED    /    R" "E   /   OPEN")))
+      let notice:Text := (if (eq mode 4) "MOVE  /  FIRE" (if (eq mode 1) "PAUSED    /    P" (if (eq mode 2) "OFFLINE    /    R" (if (eq mode 3) "ESCAPED    /    R" "E   /   OPEN"))))
       run bg:Unit := (G.Rect [212 36 176 34 1055790] [] [])
       run ink:Unit := (D.Label [229 44 accent] [notice] [])
     end
@@ -236,7 +236,7 @@ proc Play in [demo:Bool] read [] edit [] fx [console.write] out I32
     var box:Bool := false
     var key:Bool := false
     var map:Bool := true
-    var mode:I32 := 0
+    var mode:I32 := (if demo 0 4)
     var held:Bool := false
     var mapped:Bool := false
     var paused:Bool := false
@@ -268,18 +268,23 @@ proc Play in [demo:Bool] read [] edit [] fx [console.write] out I32
       when (and (not demo) esc) do return 0 end
       when (and (not demo) reset) do return 1 end
       when (and toggle (not mapped)) do set map := (not map) end
+      let move:Bool := (or (or w s) (or (or up down) (or strafeL strafeR)))
+      let start:Bool := (or move (or (or left right) (or mouse (or ctrl enter))))
+      when (and (eq mode 4) start) do set mode := 0 end
       when (and (le mode 1) (and pause (not paused))) do set mode := (sub 1 mode) end
       set paused := pause
       set mapped := toggle
       let dt:I32 := (if demo 40 (min 50 ms))
       let action:Bool := (or space e)
-      when (eq mode 0) do
+      when (or (eq mode 0) (eq mode 4)) do
         set hurt := (max 0 (sub hurt dt))
         set kick := (max 0 (sub kick dt))
         set cool := (max 0 (sub cool dt))
         when one do set gun := 1 end
         when two do set gun := 2 end
         when three do set gun := 3 end
+      end
+      when (eq mode 0) do
         var forward:I32 := (sub (if (or up w) 1 0) (if (or down s) 1 0))
         var side:I32 := (sub (if strafeR 1 0) (if strafeL 1 0))
         var press:Bool := (and action (not held))
