@@ -1,0 +1,32 @@
+module Sound
+use std.console.gfx as G
+use std.console.draw as D
+use std.console.audio as A
+
+# Keep the latch and both bus settings across round restarts.
+pub record Panel [mode:I32 held:Bool gain:I32] end
+
+pub op Start in [gain:I32] read [] edit [] fx [] out Panel
+  give (make Panel [mode := 0 held := false gain := gain])
+end
+
+pub proc Draw in [y:I32] read [] edit [panel:Panel] fx [console.write] out Unit
+  do
+    run down:Bool := (G.Down [77] [] [])
+    let edge:Bool := (and down (not (get panel held)))
+    let mode:I32 := (rem (add (get panel mode) (if edge 1 0)) 4)
+    let music:Bool := (or (eq mode 0) (eq mode 3))
+    let effects:Bool := (lt mode 2)
+    when edge do
+      run bg:Bool := (A.MusicVolume [(if music (get panel gain) 0)] [] [])
+      run fxOk:Bool := (A.SfxVolume [(if effects 100 0)] [] [])
+    end
+    set panel := (with panel [mode := mode held := down])
+    let label:Text := (if music (if effects "[M] Zene: BE  Hang: BE" "[M] Zene: BE  Hang: KI")
+      (if effects "[M] Zene: KI  Hang: BE" "[M] Zene: KI  Hang: KI"))
+    run backing:Unit := (G.Rect [393 y 207 24 1055790] [] [])
+    run left:Unit := (G.Rect [396 (add y 5) 3 6 (if music 5037265 16736870)] [] [])
+    run right:Unit := (G.Rect [396 (add y 13) 3 6 (if effects 5037265 16736870)] [] [])
+    run ink:Unit := (D.Label [404 (add y 4) 14150633] [label] [])
+  give unit
+end

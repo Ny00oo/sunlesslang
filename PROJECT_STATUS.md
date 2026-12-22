@@ -1,4 +1,18 @@
-# Sunless · M9.2 lezárva · Ember Vale · 2026-12-22
+# Sunless · M9.2b · Hangkeverés és Ember Vale · 2026-12-22
+
+Az [Ember Vale](examples/engine2d/SurvivorDemo.sun) új, 64 másodperces, ötsávos [MIDI-zenét](examples/engine2d/audio/ember_vale.mid) kapott. A 32 ütemes d-moll témát a [generátor](tools/ember_vale.py) készíti. A játék futtatásához nem kell Python.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
+~~~
+
+Az Ember Vale, Orbit 09, Nightfall és Relay 11 közös [hangvezérlője](examples/engine2d/Sound.sun) az M minden lenyomására vált. A sorrend mindkettő → csak effektek → csend → csak zene → mindkettő. A HUD mutatja az állapotot. A Relay 11 térképe az N gombbal kapcsolható.
+
+A MIDI-renderelés és a végső PCM-keverés kemény levágását lágy határolás váltotta fel. A hangerő fokozatosan változik, a megszakított hangok röviden lecsengenek. A WinMM-kimenet 3 helyett 6 darab 10 ms-os pufferrel indul.
+
+A [Windows x64 tesztsor](https://github.com/Ny00oo/sunlesslang/actions/runs/51124045959) figyelmeztetésmentes MinGW-fordítással zárult. A MIDI és nyolc egyidejű effekt mért csúcsa 26 877, a 24 hangos akkordé 27 872 volt. Az AudioDemo, a játékok, az M és N ablaktesztjei, a 37 modul 61 referenciafuttatása, a bootstrap és a csomagellenőrzés sikerült. Ezek digitális mintákon végzett mérések. A fizikai hangkimenet minőségét és a felhasználó gépén esetleg előforduló pufferkiürülést a CI nem méri.
+
+## Sunless · M9.2 lezárva · Ember Vale · 2026-12-22
 
 Az [Ember Vale](examples/engine2d/SurvivorDemo.sun) túlélőjátékban a kard automatikusan a legutóbbi mozgásirányba vág. A kamera követi a játékost, a közeli XP-kristályok maguktól hozzárepülnek. A denevérek, zombik és páncélozott démonok hullámai 15 másodpercenként erősödnek.
 

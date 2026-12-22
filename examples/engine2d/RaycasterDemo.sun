@@ -1,5 +1,6 @@
 module RaycasterDemo
 use std.console.ray as V
+use Sound as Mix
 use std.console.gfx as G
 use std.console.draw as D
 use std.console.audio as A
@@ -216,14 +217,14 @@ proc Hud in [hp:I32 gun:I32 ammo:I32 score:I32 key:Bool hurt:I32 mode:I32 hint:B
     run shells:Unit := (Coord [289 ammo] [] [])
     run totalInk:Unit := (Coord [370 score] [] [])
     when (or hint (ne mode 0)) do
-      let notice:Text := (if (eq mode 4) "MOVE  /  FIRE" (if (eq mode 1) "PAUSED    /    P" (if (eq mode 2) "OFFLINE    /    R" (if (eq mode 3) "ESCAPED    /    R" "E   /   OPEN"))))
+      let notice:Text := (if (eq mode 4) "MOVE / N MAP" (if (eq mode 1) "PAUSED    /    P" (if (eq mode 2) "OFFLINE    /    R" (if (eq mode 3) "ESCAPED    /    R" "E   /   OPEN"))))
       run bg:Unit := (G.Rect [212 36 176 34 1055790] [] [])
       run ink:Unit := (D.Label [229 44 accent] [notice] [])
     end
   give unit
 end
 
-proc Play in [demo:Bool] read [] edit [] fx [console.write] out I32
+proc Play in [demo:Bool] read [] edit [panel:Mix.Panel] fx [console.write] out I32
   do
     run valid:Bool := (Station [] [] [])
     when (not valid) do return -1 end
@@ -260,7 +261,7 @@ proc Play in [demo:Bool] read [] edit [] fx [console.write] out I32
       run esc:Bool := (G.Down [27] [] [])
       run reset:Bool := (G.Down [82] [] [])
       run pause:Bool := (G.Down [80] [] [])
-      run toggle:Bool := (G.Down [77] [] [])
+      run toggle:Bool := (G.Down [78] [] [])
       run space:Bool := (G.Down [32] [] [])
       run e:Bool := (G.Down [69] [] [])
       run w:Bool := (G.Down [87] [] [])
@@ -393,6 +394,7 @@ proc Play in [demo:Bool] read [] edit [] fx [console.write] out I32
       run drawn:Bool := (Render [p angle a b key kit box gun kick map ads sway] [] [])
       when (not drawn) do return -1 end
       run bar:Unit := (Hud [hp gun (if (eq gun 1) 0 (if (eq gun 2) bullets cells)) score key hurt mode hint ads] [] [])
+      run audioHud:Unit := (Mix.Draw [4] [] [panel])
       when (and demo (eq mode 3)) do return (if (and box (and (eq west 0) (eq score 350))) 0 -1) end
       set frame := (add frame 1)
     end
@@ -403,7 +405,8 @@ proc Session in [demo:Bool] read [] edit [] fx [fs.read console.write] out Resul
   do
     try music:Bytes := (Fs.ReadAll ["orbit.mid" 8388608] [] [])
     run loaded:Bool := (A.Load [0] [music] [])
-    run volume:Bool := (A.MusicVolume [38] [] [])
+    var panel:Mix.Panel := (Mix.Start 38)
+    run volume:Bool := (A.MusicVolume [(get panel gain)] [] [])
     run looped:Bool := (A.Loop [0] [] [])
     when (not (and loaded (and volume looped))) do
       return (tag Result<Unit,IoError> Err (make IoError [code := 89]))
@@ -411,7 +414,7 @@ proc Session in [demo:Bool] read [] edit [] fx [fs.read console.write] out Resul
 
     var again:I32 := 1
     while (eq again 1) do
-      run status:I32 := (Play [demo] [] [])
+      run status:I32 := (Play [demo] [] [panel])
       set again := status
     end
     when (lt again 0) do return (tag Result<Unit,IoError> Err (make IoError [code := 93])) end

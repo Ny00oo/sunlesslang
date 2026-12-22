@@ -2,6 +2,7 @@ module ShooterDemo
 use std.fs as Fs
 use std.fs.scores as Journal
 use std.bytes as B
+use Sound as Mix
 use std.console.gfx as G
 use std.console.draw as D
 use std.console.audio as A
@@ -674,7 +675,7 @@ proc Banner in [cam:I32 mantis:Bool] read [] edit [] fx [console.write] out Unit
   give unit
 end
 
-proc Round in [demo:Bool start:Bool board:Board encounter:U64] read [] edit [] fx [fs.read fs.write console.write] out I32
+proc Round in [demo:Bool start:Bool board:Board encounter:U64] read [] edit [panel:Mix.Panel] fx [fs.read fs.write console.write] out I32
   do
     let trial:Bool := (gt encounter 0)
     var table:Board := board
@@ -886,6 +887,7 @@ proc Round in [demo:Bool start:Bool board:Board encounter:U64] read [] edit [] f
         run banner:Unit := (Banner [cam (get a mantis)] [] [])
       end
       run ui:Unit := (Hud [mode (get stats hp) (get stats power) (get stats guard) (get stats points) wave table recordSet gun] [] [])
+      run audioHud:Unit := (Mix.Draw [376] [] [panel])
       when (and demo (eq mode 3)) do
         run disk:Board := (Load [] [] [])
         return (if (and (gt (get stats points) 0) (eq (get disk a) (add (mul (get stats points) 1000) wave))) 0 -1)
@@ -899,14 +901,15 @@ proc Session in [demo:Bool] read [] edit [] fx [fs.read fs.write console.write] 
   do
     try music:Bytes := (Fs.ReadAll ["audio/orbit.mid" 8388608] [] [])
     run loaded:Bool := (A.Load [0] [music] [])
-    run volume:Bool := (A.MusicVolume [32] [] [])
+    var panel:Mix.Panel := (Mix.Start 32)
+    run volume:Bool := (A.MusicVolume [(get panel gain)] [] [])
     run looped:Bool := (A.Loop [0] [] [])
     when (not (and loaded (and volume looped))) do return (tag Result<Unit,IoError> Err (make IoError [code := 89])) end
     var restart:Bool := demo
     var again:I32 := 1
     while (eq again 1) do
       run table:Board := (Load [] [] [])
-      run status:I32 := (Round [demo restart table 0] [] [])
+      run status:I32 := (Round [demo restart table 0] [] [panel])
       set again := status
       set restart := true
     end
@@ -917,9 +920,10 @@ end
 # Deterministic encounter for Windows capture. No leaderboard writes.
 pub proc BossRun in [] read [] edit [] fx [fs.read fs.write console.write] out I32
   do
-    run warden:I32 := (Round [true true (Blank 2) 3] [] [])
+    var panel:Mix.Panel := (Mix.Start 32)
+    run warden:I32 := (Round [true true (Blank 2) 3] [] [panel])
     when (ne warden 0) do return 1 end
-    run mantis:I32 := (Round [true true (Blank 2) 6] [] [])
+    run mantis:I32 := (Round [true true (Blank 2) 6] [] [panel])
   give mantis
 end
 

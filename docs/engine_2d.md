@@ -1,10 +1,12 @@
-# Sunless Engine 2D és 2.5D · M9.2
+# Sunless Engine 2D és 2.5D · M9.2b
 
 ## Ember Vale · Túlélés és képességfejlesztés
 
 Az [Ember Vale](../examples/engine2d/SurvivorDemo.sun) túlélőjátékban a képességeid automatikusan elsülnek. Kezdetben csak a kardod van. Fordulj a közeledő ellenfelek felé, térj ki, majd menj közel a türkiz kristályokhoz. A felső XP-sáv megtelésekor a harc megáll, és három fejlesztés közül választhatsz.
 
-A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orbit MIDI-zenéhez kell. A játék nem ír mentésfájlt.
+A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az `ember_vale.mid` lejátszásához kell. A játék nem ír mentésfájlt.
+
+Az Ember Vale saját, 64 másodperces d-moll zenéje folyamatosan ismétlődik. Az Ember Vale, az Orbit 09, a Nightfall és a Relay 11 játékban az **M** négy állapot között léptet. Induláskor mindkét hangcsatorna szól. Az első lenyomás után csak az effektek szólnak, a második után teljes a csend, a harmadik után csak a zene szól. A negyedik visszaállítja mindkettőt. A HUD mutatja a beállítást. A zene némítás közben is halad.
 
 ~~~powershell
 .\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
@@ -16,6 +18,7 @@ A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orb
 | Mozgás és fordulás | WASD vagy nyilak |
 | Kártya választása | 1, 2, 3 vagy bal kattintás a kártyán |
 | Kártyák közötti léptetés | Balra és jobbra nyíl, majd Enter vagy Space |
+| Zene és hangeffektek | M |
 | Szünet és folytatás | P |
 | Újrakezdés vereség után | R |
 | Teljes képernyő | F11 vagy Alt+Enter |
@@ -64,6 +67,7 @@ A kibontott Windows-csomag gyökeréből futtasd. A csomag tartalmazza a mentés
 | --- | --- |
 | Indítás és folyamatos tűz | Space, Enter vagy bal egérgomb |
 | Mozgás | WASD vagy nyilak |
+| Zene és hangeffektek | M |
 | Szünet és folytatás | P |
 | Újrakezdés vereség után | R |
 | Teljes képernyő | F11 vagy Alt+Enter |
@@ -149,7 +153,8 @@ A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orb
 | Penge, pisztoly, plazmapuska | 1, 2, 3 |
 | Célzás pisztollyal vagy plazmapuskával | Tartsd nyomva a jobb egérgombot vagy a Q-t |
 | Támadás | Bal egérgomb, Ctrl vagy Enter |
-| Térkép, szünet, újrakezdés | M, P, R |
+| Zene és hangeffektek | M |
+| Térkép, szünet, újrakezdés | N, P, R |
 | Teljes képernyő, kilépés | F11 vagy Alt+Enter, Esc |
 
 ### Fegyverpozíció és célzás
@@ -211,7 +216,7 @@ end
 
 A [Nightfall](../examples/engine2d/PlatformerDemo.sun) három pályáján összesen kilenc kristályt gyűjthetsz össze. A sárga platformok magukkal visznek. Ugord át a piros őröket, és juss el a világító kapuig. A második pályán balra kell haladnod.
 
-A **Space** indít, ugrik és a kapunál továbbléptet. Magasabb ugráshoz tartsd lenyomva. Az A/D vagy a vízszintes nyilak mozgatnak. A P szünetet tart vagy folytat. Vereség után az R az aktuális pályát indítja újra, győzelem után az elsőt. Az Esc kilép. Az F11 és az Alt+Enter teljes képernyőre vált és vissza.
+A **Space** indít, ugrik és a kapunál továbbléptet. Magasabb ugráshoz tartsd lenyomva. Az A/D vagy a vízszintes nyilak mozgatnak. A P szünetet tart vagy folytat. Az M a zenét és az effekteket kapcsolja. Vereség után az R az aktuális pályát indítja újra, győzelem után az elsőt. Az Esc kilép. Az F11 és az Alt+Enter teljes képernyőre vált és vissza.
 
 A kibontott Windows-csomag gyökeréből futtasd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
 
@@ -389,7 +394,15 @@ proc Bell in [] read [] edit [] fx [fs.read console.write] out Result<Bool,IoErr
 end
 ~~~
 
-A program maradjon futásban a lejátszás idejére. A `Play` és a `Tone` együtt nyolc szólamot használhat. Ha minden szólam foglalt, az új kérés false értékkel tér vissza, a többi hang folytatódik. A WinMM keverő 44,1 kHz-es, 16 bites sztereó jelet ad ki. Több hang együttes lejátszásakor csökkentsd a hangerőt a túlvezérlés elkerülésére.
+A program maradjon futásban a lejátszás idejére. A `Play` és a `Tone` együtt nyolc szólamot használhat. Ha minden szólam foglalt, az új kérés false értékkel tér vissza, a többi hang folytatódik. A WinMM keverő 44,1 kHz-es, 16 bites sztereó jelet ad ki. A MIDI-szólamok összegzésekor és a végső sztereó kimeneten is lágy határoló működik. A 16 384 alatti abszolút mintaszinteket változatlanul hagyja, fölötte fokozatosan közelít a 30 000-es határhoz.
+
+### M9.2b · Hangváltás és ismétlés
+
+A [Sound.sun](../examples/engine2d/Sound.sun) modulban a `Start` a játék eredeti zenei hangerejét tárolja. A `Draw` képkockánként egyszer fut, a HUD után. Az M (77) lenyomásakor egyszer vált, a billentyű nyomva tartása nem ismétel. A panel a menetek között is megmarad. A Relay 11 térképe az N (78) gombbal kapcsolható.
+
+Az [Ember Vale](../examples/engine2d/audio/ember_vale.mid) öt sávja a tempót, a klarinétdallamot, a vonóskíséretet, a csellóbasszust és a 10. csatorna dobjait tárolja. A 32 négynegyedes ütem 120 BPM mellett 64 másodperc. A `py -3 tools/ember_vale.py --check` bájtonként ellenőrzi a generált zenét. A kapcsoló nélkül csak új fájlt hoz létre.
+
+A keverő hat 10 ms-os WinMM-puffert tölt elő. A teljes hangerőváltás 200 kimeneti mintán át tart, a betöltött hangok elejét és végét legfeljebb 5 ms-os átmenet simítja. Leállításkor a motor a következő 200 mintából lecsengést készít, így a fájl memóriája azonnal felszabadítható. A MIDI-szintetizátor külön kezeli a szólamcsere és az egymást elnémító dobok lecsengését.
 
 ## Ismétlődő háttérzene és hangerő · M8.5
 
@@ -541,9 +554,9 @@ Importáld a `use std.console.gfx as G` modult. Mindhárom művelet `proc`, a h�
 
 A szín 0 és 16777215 közötti egész, értéke vörös × 65536 + zöld × 256 + kék. A méret legyen pozitív, kamerahívás előtt a téglalap férjen a képre. Ablak nélküli rajzolás vagy hibás határ esetén a VM hibát jelez.
 
-| Billentyű | Bal | Fel | Jobb | Le | W | A | S | D | Space | R | P | Esc |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Kód | 37 | 38 | 39 | 40 | 87 | 65 | 83 | 68 | 32 | 82 | 80 | 27 |
+| Billentyű | Bal | Fel | Jobb | Le | W | A | S | D | Space | R | P | Esc | M | N |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Kód | 37 | 38 | 39 | 40 | 87 | 65 | 83 | 68 | 32 | 82 | 80 | 27 | 77 | 78 |
 
 ## Hurok
 

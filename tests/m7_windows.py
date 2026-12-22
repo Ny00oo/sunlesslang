@@ -72,7 +72,7 @@ def corpus(vm, driver, ref, work):
     require(files.pop('engine2d/ShooterDemo', None) is not None, 'missing ShooterDemo')
     require(files.pop('engine2d/RaycasterDemo', None) is not None, 'missing RaycasterDemo')
     require(files.pop('engine2d/AudioDemo', None) is not None, 'missing AudioDemo')
-    for module in ('PlatformerDemo','Platform','Particles'):
+    for module in ('PlatformerDemo','Platform','Particles','Sound'):
         require(files.pop('engine2d/'+module, None) is not None, 'missing '+module)
     names = {row['source'] for row in ref['cases']}
     require(len(names) == len(ref['cases']) == 37 and

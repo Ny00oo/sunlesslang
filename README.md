@@ -1,8 +1,10 @@
-# Sunless · M9.2 · Ember Vale
+# Sunless · M9.2b · Ember Vale
 
 Az [Ember Vale](examples/engine2d/SurvivorDemo.sun) túlélőjátékban a képességeid automatikusan elsülnek. Kezdetben csak a kardod van. Fordulj a közeledő ellenfelek felé, térj ki, majd menj közel a türkiz kristályokhoz. A felső XP-sáv megtelésekor a harc megáll, és három fejlesztés közül választhatsz.
 
-A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orbit MIDI-zenéhez kell. A játék nem ír mentésfájlt.
+A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az `ember_vale.mid` lejátszásához kell. A játék nem ír mentésfájlt.
+
+Az Ember Vale saját, 64 másodperces d-moll zenéje folyamatosan ismétlődik. Az Ember Vale, az Orbit 09, a Nightfall és a Relay 11 játékban az **M** négy állapot között léptet. Induláskor mindkét hangcsatorna szól. Az első lenyomás után csak az effektek szólnak, a második után teljes a csend, a harmadik után csak a zene szól. A negyedik visszaállítja mindkettőt. A HUD mutatja a beállítást. A zene némítás közben is halad.
 
 ~~~powershell
 .\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
@@ -14,6 +16,7 @@ A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orb
 | Mozgás és fordulás | WASD vagy nyilak |
 | Kártya választása | 1, 2, 3 vagy bal kattintás a kártyán |
 | Kártyák közötti léptetés | Balra és jobbra nyíl, majd Enter vagy Space |
+| Zene és hangeffektek | M |
 | Szünet és folytatás | P |
 | Újrakezdés vereség után | R |
 | Teljes képernyő | F11 vagy Alt+Enter |
@@ -39,6 +42,7 @@ A kibontott Windows-csomag gyökeréből futtasd. A csomag tartalmazza a mentés
 | --- | --- |
 | Indítás és folyamatos tűz | Space, Enter vagy bal egérgomb |
 | Mozgás | WASD vagy nyilak |
+| Zene és hangeffektek | M |
 | Szünet és folytatás | P |
 | Újrakezdés vereség után | R |
 | Teljes képernyő | F11 vagy Alt+Enter |
@@ -70,7 +74,8 @@ A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orb
 | Penge, pisztoly, plazmapuska | 1, 2, 3 |
 | Célzás pisztollyal vagy plazmapuskával | Tartsd nyomva a jobb egérgombot vagy a Q-t |
 | Támadás | Bal egérgomb, Ctrl vagy Enter |
-| Térkép, szünet, újrakezdés | M, P, R |
+| Zene és hangeffektek | M |
+| Térkép, szünet, újrakezdés | N, P, R |
 | Teljes képernyő, kilépés | F11 vagy Alt+Enter, Esc |
 
 A [motorreferencia](docs/engine_2d.md) bemutatja az ajtók, a látóvonal és a mélységpuffer használatát.
@@ -79,7 +84,7 @@ A [motorreferencia](docs/engine_2d.md) bemutatja az ajtók, a látóvonal és a 
 
 A [Nightfall](examples/engine2d/PlatformerDemo.sun) három pályáján összesen kilenc kristályt gyűjthetsz össze. A sárga platformok magukkal visznek. Ugord át a piros őröket, és juss el a világító kapuig. A második pályán balra kell haladnod.
 
-A **Space** indít, ugrik és a kapunál továbbléptet. Magasabb ugráshoz tartsd lenyomva. Az A/D vagy a vízszintes nyilak mozgatnak. A P szünetet tart vagy folytat. Vereség után az R az aktuális pályát indítja újra, győzelem után az elsőt. Az Esc kilép. Az F11 és az Alt+Enter teljes képernyőre vált és vissza.
+A **Space** indít, ugrik és a kapunál továbbléptet. Magasabb ugráshoz tartsd lenyomva. Az A/D vagy a vízszintes nyilak mozgatnak. A P szünetet tart vagy folytat. Az M a zenét és az effekteket kapcsolja. Vereség után az R az aktuális pályát indítja újra, győzelem után az elsőt. Az Esc kilép. Az F11 és az Alt+Enter teljes képernyőre vált és vissza.
 
 A kibontott Windows-csomag gyökeréből futtasd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
 
