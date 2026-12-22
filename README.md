@@ -1,4 +1,27 @@
-# Sunless · M8.11b · Engine 2D és 2.5D
+# Sunless · M9.0 · Orbit 09
+
+Az [Orbit 09](examples/engine2d/ShooterDemo.sun) felülnézetes űrlövölde. Törd át a drónok és elfogók hullámait, majd minden harmadik hullám végén küzdj meg a csatahajóval. A legjobb öt eredményt és az elért hullámot a játék megőrzi.
+
+A kibontott Windows-csomag gyökeréből futtasd. A csomag tartalmazza a mentési könyvtárat.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
+~~~
+
+| Művelet | Irányítás |
+| --- | --- |
+| Indítás és folyamatos tűz | Space, Enter vagy bal egérgomb |
+| Mozgás | WASD vagy nyilak |
+| Szünet és folytatás | P |
+| Újrakezdés vereség után | R |
+| Teljes képernyő | F11 vagy Alt+Enter |
+| Kilépés | Esc |
+
+A zöld csomag javít és rövid pajzsot ad, a türkiz 6,8 másodpercig tripla lézert biztosít, az arany kristály 500 pontot ér. A felső sáv mutatja a védelmet, a fegyvert, a hullámot és a pontszámot. A **NEW RECORD!** sikeresen mentett új első helyet jelez.
+
+A [motorreferencia](docs/engine_2d.md) bemutatja a toplista mentését, a parallaxis számítását és a hullámkezelést.
+
+## Sunless · M8.11b · Engine 2D és 2.5D
 
 A [Relay 11](examples/engine2d/RaycasterDemo.sun) belső nézetű játékban két őrrobot védi az állomást. A középső teremben délre keresd az aranykulcsot. A második ajtó északkeletre van, a zöld kijárat az utolsó terem keleti falán. A két őr és a kulcs együtt 350 pontot ér.
 

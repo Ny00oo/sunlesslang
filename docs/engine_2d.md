@@ -1,4 +1,61 @@
-# Sunless Engine 2D és 2.5D · M8.11b
+# Sunless Engine 2D és 2.5D · M9.0
+
+## Orbit 09 · Űrlövölde és perzisztens toplista
+
+Az [Orbit 09](../examples/engine2d/ShooterDemo.sun) felülnézetes űrlövölde. Törd át a drónok és elfogók hullámait, majd minden harmadik hullám végén küzdj meg a csatahajóval. A legjobb öt eredményt és az elért hullámot a játék megőrzi.
+
+A kibontott Windows-csomag gyökeréből futtasd. A csomag tartalmazza a mentési könyvtárat.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
+~~~
+
+| Művelet | Irányítás |
+| --- | --- |
+| Indítás és folyamatos tűz | Space, Enter vagy bal egérgomb |
+| Mozgás | WASD vagy nyilak |
+| Szünet és folytatás | P |
+| Újrakezdés vereség után | R |
+| Teljes képernyő | F11 vagy Alt+Enter |
+| Kilépés | Esc |
+
+A zöld csomag javít és rövid pajzsot ad, a türkiz 6,8 másodpercig tripla lézert biztosít, az arany kristály 500 pontot ér. A felső sáv mutatja a védelmet, a fegyvert, a hullámot és a pontszámot. A **NEW RECORD!** sikeresen mentett új első helyet jelez.
+
+### Mentési minta
+
+Az olvasási gyökér az `examples/engine2d`, így az Orbit MIDI az `audio/orbit.mid`, a toplista a `save/highscore.dat` relatív néven érhető el. Az írási gyökér szűkebb, közvetlenül a `save` könyvtár. A játék már a címképernyő előtt betölti a toplistát.
+
+~~~sunless
+use std.fs as Fs
+use std.fs.scores as Journal
+~~~
+
+A `Load` és a `Store` műveletei a következő mintát használják. A két írás külön ágon fut, mindkettő átveszi a bájtpuffer tulajdonjogát.
+
+~~~sunless
+run found:Result<Bytes,IoError> := (Fs.ReadAll ["save/highscore.dat" 8388608] [] [])
+~~~
+
+~~~sunless
+when fresh do
+  run init:Result<Unit,IoError> := (Fs.WriteAll ["highscore.dat" (take buf)] [] [])
+  return init
+end
+run saved:Result<Unit,IoError> := (Journal.WriteAll ["highscore.dat" (take buf)] [] [])
+~~~
+
+- A belépési pont hatásai `fx [fs.read fs.write console.write]`. Hiányzó fájlnál az első művelet öt üres helyet ment. A hagyományos `WriteAll` továbbra is csak új fájlt hoz létre.
+- A Windows-specifikus `std.fs.scores.WriteAll` szignatúrája `in [path:Text data:Bytes] read [] edit [] fx [fs.write] out Result<Unit,IoError>`. A gazda mindkét könyvtárengedélyt ellenőrzi. Csak az olvasási gyökér alatti `save` könyvtárral egyező írási gyökérben, kizárólag a `highscore.dat` fájlhoz fűzhet hozzá. Az adapter kizárólagos fájlkezelőt kér, tiltja a többszörös merev hivatkozásokat, és ellenőrzi, hogy az új sor egyetlen rangsorbeli beszúrás eredménye.
+- Egy bejegyzés 24 bájt. Az ASCII `SLS1` fejlécet öt csökkenő sorrendű, little-endian U32 követi. A kulcs `pont × 1000 + hullám`. Nulla jelenti az üres helyet. A felső határ 999 999 pont és 999 hullám. Pontegyenlőségnél a magasabb hullám nyer.
+- GameOver pillanatában a játék ismét beolvassa a táblát. Csak a bejutó eredmény kerül a naplóba. A fájl utolsó teljes sora az aktuális rangsor. Csonka vég, hibás adat vagy sikertelen mentés esetén a `SAVE UNAVAILABLE` felirat figyelmeztet. A méretkorlát 8 MiB. A napló újrakezdéséhez zárt játék mellett helyezd át a fájlt.
+
+### Háttér, harc és hullámok
+
+A `Space` a képkockaidőből számolja a függőleges görgetést. A három csillagréteg 5, 40 és 200 pixel/másodperc sebességű. Az oldalirányú eltolás `(300 − hajóX) / osztó`, ahol az osztó 32, 9 és 3. A köd és a gyűrűs bolygó külön sebességgel sodródik. A `D.Camera [0 0]` bekapcsolja a képszéli vágást.
+
+A `Round` 20 ms-os szimulációs lépéseket használ. A `Fly` az egyenesen repülő drónokat, a cikázó elfogókat és a csatahajót mozgatja. A `Strike` az első ütközésnél elhasználja a lövedéket. A `Paint` négy lépésig villantja fel az eltalált gépet. Az életerőcsík szélessége `max(1, szélesség × HP / maxHP)`. A 32 pixeles csík sérüléskor, a 136 pixeles főellenségcsík végig látszik.
+
+A `BossDue` minden harmadik hullámban külön csatahajófázist indít. A `Volley` öt eltérő irányú lövedéket bocsát ki 880 ms-onként. A következő hullám akkor indul, amikor az ellenfelek elfogytak, és a zsákmányt felvetted vagy elhagyta a képet. Az átengedett ellenfelek is sebzik a hajót. Szünetben a szimuláció, a háttér és az erősítők időzítői megállnak.
 
 ## Relay 11 · Sugárvetés és harc
 

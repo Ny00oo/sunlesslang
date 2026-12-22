@@ -9,6 +9,8 @@ try {
     if ($LASTEXITCODE) { throw 'Shooter build failed' }
     .\sunless.exe verify $out
     if ($LASTEXITCODE) { throw 'Shooter verify failed' }
+    $physics = .\sunless.exe exec $out Smoke
+    if ($LASTEXITCODE -or $physics -ne '0') { throw "Boss, upgrades or rankings failed $physics" }
     $opts = @('--steps','500000000','--allow','console.write','--allow-read',$root,'--allow-write',$save)
     foreach ($n in 1..3) {
         $result = .\sunless.exe @opts exec $out CheckScores
@@ -17,6 +19,12 @@ try {
     $path = "$save\highscore.dat"
     $bytes = [IO.File]::ReadAllBytes($path)
     if ($bytes.Length -ne 72 -or [BitConverter]::ToUInt32($bytes,52) -ne 67004 -or [BitConverter]::ToUInt32($bytes,56) -ne 54003) { throw 'Score mismatch' }
+    # A writable sibling must not serve as the journal read from save/.
+    $other = New-Item -ItemType Directory -Path "$root\other"
+    [IO.File]::WriteAllBytes($path,$bytes[0..47])
+    Copy-Item $path $other.FullName
+    $denied = .\sunless.exe --allow-read $root --allow-write "$root\other" exec $out CheckScores
+    if ($LASTEXITCODE -or $denied -ne '4' -or (Get-Item "$root\other\highscore.dat").Length -ne 48) { throw 'Wrong root accepted' }
     [IO.File]::WriteAllText($path,'wrong file')
     $bad = .\sunless.exe @opts exec $out CheckScores
     if ($LASTEXITCODE -or $bad -ne '2' -or [IO.File]::ReadAllText($path) -ne 'wrong file') { throw 'Corrupt save changed' }

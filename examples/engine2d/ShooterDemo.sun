@@ -56,11 +56,11 @@ end
 proc Encode in [t:Board] read [] edit [] fx [] out Result<Bytes,IoError>
   do
     let start:List<U64> := (PushWord (list<U64>) 827542611)
-  let a:List<U64> := (PushWord (take start) (get t a))
-  let b:List<U64> := (PushWord (take a) (get t b))
-  let c:List<U64> := (PushWord (take b) (get t c))
-  let d:List<U64> := (PushWord (take c) (get t d))
-  let e:List<U64> := (PushWord (take d) (get t e))
+    let a:List<U64> := (PushWord (take start) (get t a))
+    let b:List<U64> := (PushWord (take a) (get t b))
+    let c:List<U64> := (PushWord (take b) (get t c))
+    let d:List<U64> := (PushWord (take c) (get t d))
+    let e:List<U64> := (PushWord (take d) (get t e))
   give (match (toBytes e) [Some [buf] (tag Result<Bytes,IoError> Ok (take buf))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
 end
 
@@ -420,6 +420,31 @@ op Clear in [s:Ship] read [] edit [] fx [] out Bool
   give (and (eq (get s hp) 0) (or (eq (get s loot) 0) (gt (get s y) 412)))
 end
 
+
+op BossDue in [wave:U64 boss:Bool] read [] edit [] fx [] out Bool
+  give (and (not boss) (eq (rem wave 3) 0))
+end
+
+pub proc Smoke in [] read [] edit [] fx [] out I32
+  do
+    let low:Board := (Insert (Insert (Insert (Blank 1) 20001) 10001) 30002)
+    let top:Board := (Insert (Insert (Insert low 50003) 40002) 30004)
+    when (or (ne (get top a) 50003) (or (ne (get top c) 30004) (ne (get top e) 20001))) do return 1 end
+    let hull:Stats := (make Stats [hp := 80 guard := 0 power := 0 points := 0])
+    let buff:Stats := (Reward (Reward (Reward hull 1) 2) 3)
+    when (or (ne (get (Hurt buff) hp) 100) (or (ne (get buff power) 340) (ne (get buff points) 500))) do return 2 end
+    when (or (BossDue 2 false) (or (not (BossDue 3 false)) (or (BossDue 3 true) (not (BossDue 6 false))))) do return 3 end
+    var capital:Ship := (Spawn 300 94 3 3 0)
+    run fan:List<Bolt> := (Volley [capital 44 (list<Bolt>)] [] [])
+    when (ne (length fan) 5) do return 4 end
+    run miss:Bool := (Strike [(Shot 400 94 0 -11)] [] [capital])
+    run hit:Bool := (Strike [(Shot 300 94 0 -11)] [] [capital])
+    when (or miss (or (not hit) (ne (get capital hp) 27))) do return 5 end
+    run packet:Result<Bytes,IoError> := (Encode [top] [] [])
+    let decoded:Board := (match (take packet) [Ok [bytes] (Decode (take bytes))] [Err [err] (Blank 2)])
+  give (if (eq top decoded) 0 6)
+end
+
 proc Round in [demo:Bool start:Bool board:Board] read [] edit [] fx [fs.read fs.write console.write] out I32
   do
     var table:Board := board
@@ -578,7 +603,7 @@ proc Round in [demo:Bool start:Bool board:Board] read [] edit [] fx [fs.read fs.
         end
         when (and (eq mode 1) (and (and (Clear a) (Clear b)) (and (Clear c) (Clear d)))) do
           set launch := true
-          let nextBoss:Bool := (and (not boss) (eq (rem wave 3) 0))
+          let nextBoss:Bool := (BossDue wave boss)
           when boss do set tier := (min 3 (add tier 1)) end
           when (not nextBoss) do set wave := (min 999 (add wave 1)) end
           set boss := nextBoss

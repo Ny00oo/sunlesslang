@@ -1,4 +1,27 @@
-# Sunless M8.11b · Windows x64
+# Sunless M9.0 · Windows x64
+
+Az Orbit 09 felülnézetes űrlövölde. Törd át a drónok és elfogók hullámait, majd minden harmadik hullám végén küzdj meg a csatahajóval. A legjobb öt eredményt és az elért hullámot a játék megőrzi.
+
+A kibontott Windows-csomag gyökeréből futtasd. A csomag tartalmazza a mentési könyvtárat.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
+~~~
+
+| Művelet | Irányítás |
+| --- | --- |
+| Indítás és folyamatos tűz | Space, Enter vagy bal egérgomb |
+| Mozgás | WASD vagy nyilak |
+| Szünet és folytatás | P |
+| Újrakezdés vereség után | R |
+| Teljes képernyő | F11 vagy Alt+Enter |
+| Kilépés | Esc |
+
+A zöld csomag javít és rövid pajzsot ad, a türkiz 6,8 másodpercig tripla lézert biztosít, az arany kristály 500 pontot ér. A felső sáv mutatja a védelmet, a fegyvert, a hullámot és a pontszámot. A **NEW RECORD!** sikeresen mentett új első helyet jelez.
+
+A mentés helye `examples\engine2d\save\highscore.dat`. Ha a `SAVE UNAVAILABLE` felirat látszik, ellenőrizd a jogosultságokat, és őrizd meg a fájlt hibaelhárításhoz.
+
+## Relay 11
 
 A Relay 11 belső nézetű játékban két őrrobot védi az állomást. A középső teremben délre keresd az aranykulcsot. A második ajtó északkeletre van, a zöld kijárat az utolsó terem keleti falán. A két őr és a kulcs együtt 350 pontot ér.
 
