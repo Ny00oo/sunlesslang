@@ -111,6 +111,29 @@ int sunless_main(int argc,char **argv){
     }
     if(!ink||win_pixel(1,45)!=RGB(16,32,48)) return 16;
     puts("Sprite pixels: orientation, RGBA, alpha, scale, bounds and transparent text OK");
+    // Check native primitives against an exact disk and both line directions.
+    COLORREF gold=RGB(240,170,34),cyan=RGB(17,221,255);
+    if(!win_rect(0,0,40,40,0)||!win_circle(10,10,5,0xf0aa22)) return 61;
+    for(int y=4;y<=16;y++) for(int x=4;x<=16;x++){
+        int dx=x-10,dy=y-10;
+        if(win_pixel(x,y)!=(dx*dx+dy*dy<=25?gold:0)) return 62;
+    }
+    if(!win_circle(-2,0,3,0xf0aa22)||win_pixel(1,0)!=gold||win_pixel(2,0)!=0||
+       !win_circle(30,30,0,0xf0aa22)||win_pixel(30,30)!=gold||win_pixel(31,30)!=0||
+       win_circle(1,1,-1,0)||win_circle(1,1,1,0x1000000)||win_line(1,1,2,2,-1)) return 63;
+    if(!win_line(24,18,20,10,0x11ddff)||win_pixel(20,10)!=cyan||win_pixel(22,14)!=cyan||
+       win_pixel(24,18)!=cyan||win_pixel(23,14)!=0||!win_line(20,10,24,18,0xf0aa22)) return 64;
+    for(int y=10;y<=18;y++) if(win_pixel(20+(y-9)/2,y)!=gold) return 65;
+    if(!win_line(39,39,39,39,0x11ddff)||win_pixel(39,39)!=cyan||
+       !win_line(-100,35,800,35,0x11ddff)||win_pixel(0,35)!=cyan||win_pixel(599,35)!=cyan||
+       !win_line(599,400,599,-10,0xf0aa22)||win_pixel(599,399)!=gold||win_pixel(599,0)!=gold||
+       !win_line(INT32_MIN,INT32_MIN,INT32_MAX,INT32_MAX,0x11ddff)||
+       win_pixel(0,0)!=cyan||win_pixel(399,399)!=cyan) return 66;
+    if(!win_camera(105,60)||!win_circle(105,60,8,0xf0aa22)||win_pixel(0,8)!=gold||
+       !win_line(103,64,109,58,0x11ddff)||win_pixel(0,2)!=cyan||win_pixel(2,0)!=cyan||
+       !win_camera(INT32_MIN,INT32_MAX)||!win_circle(INT32_MIN,INT32_MAX,INT32_MAX,0x11ddff)||
+       !win_line(INT32_MAX,INT32_MIN,INT32_MAX,INT32_MAX,0)||win_pixel(599,399)!=cyan) return 67;
+    puts("Shapes: filled circle, line endpoints, clipping, camera and I32 extremes OK");
     WinImage img={2,2,rgba,sizeof rgba};
     if(!win_camera(105,60)||!win_rect(100,50,80,80,0x102030)||
        !win_region(100,60,10,10,0,1,1,1,img)||

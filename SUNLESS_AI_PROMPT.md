@@ -1,5 +1,5 @@
 ````text
-Sunless M9.3b | Windows | Engine 2D
+Sunless M9.4 | Windows | Engine 2D
 
 A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
 
@@ -36,6 +36,8 @@ pub proc Region in [x:I32 y:I32 w:I32 h:I32 sx:I32 sy:I32 sw:I32 sh:I32 width:U6
 pub proc Tilemap in [x:I32 y:I32 cols:I32 rows:I32 tw:I32 th:I32 dw:I32 dh:I32 width:U64 height:U64] read [pixels:Bytes ids:Bytes] edit [] fx [console.write] out Unit
 pub proc Sprite in [x:I32 y:I32 w:I32 h:I32 width:U64 height:U64] read [pixels:Bytes] edit [] fx [console.write] out Unit
 pub proc Label in [x:I32 y:I32 rgb:I32] read [message:Text] edit [] fx [console.write] out Unit
+pub proc Circle in [cx:I32 cy:I32 radius:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
+pub proc Line in [x1:I32 y1:I32 x2:I32 y2:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
 
 use std.console.media as M
 pub proc MouseX in [] read [] edit [] fx [console.write] out I32
@@ -61,8 +63,8 @@ ABLAK ÉS BEMENET
   run click:Bool := (M.Button [1] [] [])
 
 RAJZOLÁS
-• Bal felső origó, jobbra nő x, lefelé y. RGB = 65536×R + 256×G + B. Pozitív méretek. A G.Rect kitöltött téglalap. Külön Circle és Line nincs. Körhöz lásd az Orb vízszintes sávjait, tengelyirányú vonalhoz a rim sort. Ferde szakaszhoz lépj végig a hosszabb tengelyen, a rövidebb koordinátát lineárisan interpoláld, rajzolj 1×1-es téglalapokat.
-• A run cam:Unit := (D.Camera [x y] [] []) a nézet bal felső világpontját állítja. A G.Rect, D.Sprite, D.Region és D.Tilemap követi. Az első kamerahívás előtt a téglalap és a sprite férjen a képbe. A D.HudRect és D.Label mindig képernyő-koordinátákat használ. A felirat Text változó a read csoportban.
+• Bal felső origó, jobbra nő x, lefelé y. RGB = 65536×R + 256×G + B. Pozitív méretek. A G.Rect kitöltött téglalap. A D.Circle kitöltött kört rajzol a középpont és a sugár alapján. A 0 sugarú kör egy pixel, negatív sugár hibás. A D.Line egy pixel széles vonal mindkét végponttal. Mindkét művelet a látható területre vág, kamera nélkül is.
+• A run cam:Unit := (D.Camera [x y] [] []) a nézet bal felső világpontját állítja. A G.Rect, D.Circle, D.Line, D.Sprite, D.Region és D.Tilemap követi. Az első kamerahívás előtt a téglalap és a sprite férjen a képbe. A D.HudRect és D.Label mindig képernyő-koordinátákat használ. A felirat Text változó a read csoportban.
 • D.Region a forrás sx, sy, sw, sh részét méretezi a célra. D.Tilemap esetén az ids sorfolytonos, cols×rows bájt, az első csempe 0. tw, th a forrás, dw, dh a célcsempe mérete.
 
 FÁJLOK ÉS HANG
@@ -96,21 +98,6 @@ record Drop [x:I32 y:I32] end
 op Fall in [d:Drop dt:I32 points:I32] read [] edit [] fx [] out Drop
   let speed:I32 := (add 145 (mul 28 points))
   give (with d [y := (add (get d y) (mul speed dt))])
-end
-
-proc Orb in [x:I32 y:I32] read [] edit [] fx [console.write] out Unit
-  do
-    var i:I32 := -8
-    var radius:I32 := 0
-    while (le i 8) do
-      set radius := 8
-      while (gt (add (mul radius radius) (mul i i)) 64) do
-        set radius := (sub radius 1)
-      end
-      run row:Unit := (G.Rect [(sub x radius) (add y i) (add 1 (mul 2 radius)) 1 16766032] [] [])
-      set i := (add i 1)
-    end
-  give unit
 end
 
 pub proc Main in [] read [] edit [] fx [console.write] out I32
@@ -159,8 +146,12 @@ pub proc Main in [] read [] edit [] fx [console.write] out I32
         end
       end
       run sky:Unit := (G.Rect [0 0 600 400 529436] [] [])
-      run rim:Unit := (G.Rect [0 39 600 1 2834521] [] [])
-      run ball:Unit := (Orb [(get star x) (div (get star y) 1000)] [] [])
+      run rim:Unit := (D.Line [0 39 599 39 2834521] [] [])
+      let x:I32 := (get star x)
+      let y:I32 := (div (get star y) 1000)
+      run trail:Unit := (D.Line [(sub x 6) (sub y 17) x y 11955018] [] [])
+      run ball:Unit := (D.Circle [x y 8 16766032] [] [])
+      run shine:Unit := (D.Circle [(sub x 2) (sub y 3) 2 16775899] [] [])
       run pad:Unit := (G.Rect [(div px 1000) 350 88 10 5037265] [] [])
       let count:Text := (if (eq score 0) "0" (if (eq score 1) "1" (if (eq score 2) "2" (if (eq score 3) "3" (if (eq score 4) "4" "5")))))
       let keys:Text := " / 5     LEFT  RIGHT      P PAUSE      R RESET      ESC EXIT"

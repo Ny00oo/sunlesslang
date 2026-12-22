@@ -1,4 +1,12 @@
-# Sunless · M9.3b · Másolható játékfejlesztői útmutató
+# Sunless · M9.4 · Natív kör- és vonalrajzolás · 2026-12-23
+
+A `std.console.draw` modulban a `Circle` kitöltött körlemezt, a `Line` egy képpont széles, mindkét végpontját tartalmazó szakaszt rajzol. Mindkét művelet követi a kamerát, és csak a látható képrészletet járja be. A [motorreferencia](docs/engine_2d.md) tartalmazza az aláírásokat és a határeseteket.
+
+A `sunless.exe --ai-guide` és a `sunless-vm.exe --ai-guide` ugyanazt a [puskát](SUNLESS_AI_PROMPT.md) adja. A 77 soros Star Well sablon a csillagot és a csóváját már a két új művelettel rajzolja.
+
+A [Windows x64 ellenőrzés](https://github.com/Ny00oo/sunlesslang/actions/runs/51194805279) sikerült. A `mingw32-make windows` fordítás 0 hibát és 0 figyelmeztetést adott. A képponttesztek ellenőrizték a kör határát, a szakasz két irányát, a vágást, a kameraeltolást és az I32 szélsőértékeit. A 14 diagnosztikai és útmutatótesztben a sablon ellenőrzése és futtatása is sikerült. A demók, a 37 modul 61 futása és az önfordítási fixpont tesztje is átment.
+
+## Sunless · M9.3b · Másolható játékfejlesztői útmutató
 
 A [SUNLESS_AI_PROMPT.md](SUNLESS_AI_PROMPT.md) egyetlen másolható blokkban tartalmazza a nyelvi mintákat, a négy 2D modul 22 műveletének aláírását, a bemenet, a kamera, az SLAS-képek és a hang használatát, valamint a 88 soros Star Well játékot. A beillesztés után a végére írd a játékötletedet. A `Game.sun` sablon külső fájl nélkül fut.
 

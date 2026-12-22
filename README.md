@@ -1,6 +1,13 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M9.3b
+# Sunless · M9.4
+
+A `std.console.draw` két új natív művelete a `Circle` és a `Line`. A Star Well mintában a csillagot két kitöltött kör, a csóváját egy vonal rajzolja. A `use std.console.draw as D` importtal a `G.Frame` után így rajzolhatsz egy aranyszínű gömböt a vonal végére.
+
+~~~sun
+run trail:Unit := (D.Line [270 160 300 200 11955018] [] [])
+run ball:Unit := (D.Circle [300 200 12 16766032] [] [])
+~~~
 
 Másold a teljes promptblokkot a választott AI-nak, majd írd a végére a játékötletedet. A puska tartalmazza a Sunless szintaxisát, a 2D motor hívásait és a Star Well kezdőjátékot. A beépített változat a Markdown-fájl nélkül is elérhető.
 

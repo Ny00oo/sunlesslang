@@ -99,8 +99,13 @@ int ray_call(const char *op,const Value *args,int count){
 bool draw_unit(const char *name,const Value *p,int count){
     switch(count){
     case 2: return win_camera(p[0].i,p[1].i);
-    case 4: return win_label(p[0].i,p[1].i,p[2].i,bytes(p[3].obj));
+    case 4:
+        if(!strcmp(name,"std.console.draw.Circle"))
+            return win_circle(p[0].i,p[1].i,p[2].i,p[3].i);
+        return win_label(p[0].i,p[1].i,p[2].i,bytes(p[3].obj));
     case 5:
+        if(!strcmp(name,"std.console.draw.Line"))
+            return win_line(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
         if(!strcmp(name,"std.console.draw.HudRect"))
             return win_hud_rect(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
         return win_rect(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);

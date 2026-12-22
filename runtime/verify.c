@@ -80,6 +80,8 @@ static bool graphics_host(const Function *f,int out){
     else if(out==Bool&&!strcmp(f->name,"std.console.media.Tone")) n=2;
     else if(out==Bool&&!strcmp(f->name,"std.console.gfx.Down")) n=1;
     else if(out==Unit&&!strcmp(f->name,"std.console.gfx.Rect")) n=5;
+    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Circle")) n=4;
+    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Line")) n=5;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.Camera")) n=2;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.HudRect")) n=5;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.Region")) n=11;

@@ -2,6 +2,7 @@
 #include "diagnostic.h"
 #ifdef _WIN32
 #include <errno.h>
+#include <math.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
@@ -316,6 +317,57 @@ bool win_rect(int x,int y,int w,int h,int rgb){
     int64_t dx=(int64_t)x-cam_x,dy=(int64_t)y-cam_y;
     int l=edge(dx,600),r=edge(dx+w,600),t=edge(dy,400),b=edge(dy+h,400);
     return l==r||t==b||win_hud_rect(l,t,r-l,b-t,rgb);
+}
+
+// Inclusive integer disk. Scan only visible rows, even at I32_MAX radius.
+// Correct rounding near perfect squares before clipping each horizontal span.
+bool win_circle(int cx,int cy,int radius,int rgb){
+    if(!gfx_hwnd||!gfx_old||radius<0||rgb<0||rgb>0xffffff) return false;
+    int64_t x=(int64_t)cx-cam_x,y=(int64_t)cy-cam_y;
+    if(x+radius<0||x-radius>=600) return true;
+    int first=edge(y-radius,400),end=edge(y+radius+1,400);
+    for(int row=first;row<end;row++){
+        int64_t dy=row-y;
+        int64_t square=(int64_t)radius*radius-dy*dy;
+        int64_t half=(int64_t)sqrt((double)square);
+        if(half*half>square) half--;
+        if((half+1)*(half+1)<=square) half++;
+        int l=edge(x-half,600),r=edge(x+half+1,600);
+        if(l<r&&!win_hud_rect(l,row,r-l,1,rgb)) return false;
+    }
+    return true;
+}
+
+// Interpolate on the dominant axis from the smaller coordinate. This gives
+// identical pixels in reverse, without walking a potentially huge hidden prefix.
+bool win_line(int x1,int y1,int x2,int y2,int rgb){
+    if(!gfx_hwnd||!gfx_old||rgb<0||rgb>0xffffff) return false;
+    int64_t ax=(int64_t)x1-cam_x,ay=(int64_t)y1-cam_y;
+    int64_t bx=(int64_t)x2-cam_x,by=(int64_t)y2-cam_y;
+    bool steep=llabs(by-ay)>llabs(bx-ax);
+    int64_t a=steep?ay:ax,b=steep?by:bx,u=steep?ax:ay,v=steep?bx:by;
+    if(a>b){
+        int64_t tmp=a;a=b;b=tmp;
+        tmp=u;u=v;v=tmp;
+    }
+    int first=edge(a,steep?400:600),end=edge(b+1,steep?400:600);
+    int limit=steep?600:400;
+    if(first==end||(u<0&&v<0)||(u>=limit&&v>=limit)) return true;
+    if(u==v){
+        return steep?win_hud_rect((int)u,first,1,end-first,rgb):
+                     win_hud_rect(first,(int)u,end-first,1,rgb);
+    }
+    // Both differences are at most UINT32_MAX. Their product plus the
+    // rounding bias fits uint64_t. A zero-length line took the span path.
+    uint64_t length=(uint64_t)(b-a),rise=(uint64_t)llabs(v-u);
+    COLORREF color=RGB(rgb>>16,rgb>>8,rgb);
+    for(int i=first;i<end;i++){
+        int64_t step=(int64_t)(((uint64_t)(i-a)*rise+length/2)/length);
+        int64_t j=u+(v<u?-step:step);
+        if(j>=0&&j<limit&&!SetPixelV(gfx_mem,steep?(int)j:i,steep?i:(int)j,color))
+            return false;
+    }
+    return true;
 }
 
 static bool surface(void){

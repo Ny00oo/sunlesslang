@@ -1,4 +1,26 @@
-# Sunless Engine 2D és 2.5D · M9.2b
+# Sunless Engine 2D és 2.5D · M9.4
+
+## Kitöltött kör és vonal
+
+~~~sun
+use std.console.draw as D
+
+pub proc Circle in [cx:I32 cy:I32 radius:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
+pub proc Line in [x1:I32 y1:I32 x2:I32 y2:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
+~~~
+
+A két művelet a `G.Frame` megnyitása után az aktuális háttérpufferbe rajzol. A következő `G.Frame` mutatja meg az eredményt. Futtatáskor add meg a `--allow console.write` engedélyt.
+
+~~~sun
+run trail:Unit := (D.Line [270 160 300 200 11955018] [] [])
+run ball:Unit := (D.Circle [300 200 12 16766032] [] [])
+run shine:Unit := (D.Circle [297 196 3 16775899] [] [])
+~~~
+
+- A `Circle` középpontja `(cx, cy)`. A körlemez határán levő képpontok is színt kapnak. A 0 sugarú kör egy képpont, a negatív sugár hiba.
+- A `Line` egy képpont széles szakaszt rajzol mindkét végponttal. A végpontok felcserélése ugyanazt a képet adja. Azonos végpontokkal egy képpontot rajzol.
+- Az `rgb` értéke 0 és 16777215 közé eső egész, képlete `65536 × R + 256 × G + B`. A tartományon kívüli szín hiba.
+- Mindkét alakzat világkoordinátákat használ. A motor levonja a `D.Camera` eltolását, és az eredményt a 600×400-as képre vágja. A teljesen kívül eső alakzat is érvényes. Rögzített célkereszthez állítsd a kamerát `[0 0]` értékre a világ kirajzolása után, majd a következő világrajzolás előtt állítsd vissza.
 
 ## Ember Vale · Túlélés és képességfejlesztés
 
