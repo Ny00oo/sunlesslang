@@ -1,0 +1,403 @@
+module RaycasterDemo
+use std.console.ray as V
+use std.console.gfx as G
+use std.console.draw as D
+use std.console.audio as A
+use std.console.media as M
+use std.fs as Fs
+
+# Coordinates in millitiles. Screen angles increase clockwise in tenths of degrees.
+record Pos [x:I32 y:I32] end
+record Bot [p:Pos hp:I32 delay:I32 flash:I32] end
+
+op At in [x:I32 y:I32] read [] edit [] fx [] out Pos
+  give (make Pos [x := x y := y])
+end
+
+op Near in [p:Pos q:Pos radius:I32] read [] edit [] fx [] out Bool
+  let dx:I32 := (sub (get p x) (get q x))
+  let dy:I32 := (sub (get p y) (get q y))
+  give (le (add (mul dx dx) (mul dy dy)) (mul radius radius))
+end
+
+proc Station in [] read [] edit [] fx [console.write] out Bool
+  do
+    let row0:Text := "111111222222211111"
+    run ok0:I32 := (V.Row [0] [row0] [])
+    when (ne ok0 1) do return false end
+    let row1:Text := "100000200000200001"
+    run ok1:I32 := (V.Row [1] [row1] [])
+    when (ne ok1 1) do return false end
+    let row2:Text := "102200200220202001"
+    run ok2:I32 := (V.Row [2] [row2] [])
+    when (ne ok2 1) do return false end
+    let row3:Text := "100000200000500001"
+    run ok3:I32 := (V.Row [3] [row3] [])
+    when (ne ok3 1) do return false end
+    let row4:Text := "100000200000202201"
+    run ok4:I32 := (V.Row [4] [row4] [])
+    when (ne ok4 1) do return false end
+    let row5:Text := "100000400000200001"
+    run ok5:I32 := (V.Row [5] [row5] [])
+    when (ne ok5 1) do return false end
+    let row6:Text := "100000202000200001"
+    run ok6:I32 := (V.Row [6] [row6] [])
+    when (ne ok6 1) do return false end
+    let row7:Text := "100220200000200003"
+    run ok7:I32 := (V.Row [7] [row7] [])
+    when (ne ok7 1) do return false end
+    let row8:Text := "100000200000200001"
+    run ok8:I32 := (V.Row [8] [row8] [])
+    when (ne ok8 1) do return false end
+    let row9:Text := "100000200000200001"
+    run ok9:I32 := (V.Row [9] [row9] [])
+    when (ne ok9 1) do return false end
+    let row10:Text := "111111222222211111"
+    run ok10:I32 := (V.Row [10] [row10] [])
+    when (ne ok10 1) do return false end
+  give true
+end
+
+proc Slide in [p:Pos dx:I32 dy:I32] read [] edit [] fx [console.write] out Pos
+  do
+    let x:I32 := (add (get p x) dx)
+    let y:I32 := (add (get p y) dy)
+    run freeX:I32 := (V.Free [x (get p y)] [] [])
+    let u:I32 := (if (eq freeX 1) x (get p x))
+    run freeY:I32 := (V.Free [u y] [] [])
+  give (At u (if (eq freeY 1) y (get p y)))
+end
+
+op Blocking in [b:Bot door:Pos] read [] edit [] fx [] out Bool
+  give (and (gt (get b hp) 0) (Near (get b p) door 980))
+end
+
+# 500 ms opening, 3400 ms dwell, 500 ms closing. Reverse without a jump.
+proc Panel in [id:I32 center:Pos time:I32 dt:I32 useKey:Bool p:Pos a:Bot b:Bot] read [] edit [] fx [console.write] out I32
+  do
+    var t:I32 := (max 0 (sub time dt))
+    when (and useKey (Near p center 1580)) do
+      set t := (max t (sub 4400 (min 500 t)))
+      run motor:Bool := (M.Tone [225 190] [] [])
+    end
+    when (and (ge time 500) (or (Near p center 980) (or (Blocking a center) (Blocking b center)))) do
+      set t := (max t 550)
+    end
+    let phase:I32 := (min 1000 (mul 2 (min t (sub 4400 t))))
+    run moved:I32 := (V.Door [id phase] [] [])
+  give t
+end
+
+op UnitBot in [p:Pos hp:I32 delay:I32 flash:I32] read [] edit [] fx [] out Bot
+  give (make Bot [p := p hp := hp delay := delay flash := flash])
+end
+
+op Hit in [b:Bot damage:I32] read [] edit [] fx [] out Bot
+  give (UnitBot (get b p) (max 0 (sub (get b hp) damage)) (get b delay) 125)
+end
+
+# A just-fired bot reports a full cooldown. No sight or a hit interrupts pursuit.
+proc Think in [b:Bot p:Pos speed:I32 dt:I32] read [] edit [] fx [console.write] out Bot
+  do
+    when (eq (get b hp) 0) do return b end
+    var q:Pos := (get b p)
+    var wait:I32 := (max 0 (sub (get b delay) dt))
+    let lit:I32 := (max 0 (sub (get b flash) dt))
+    run sight:I32 := (V.Clear [(get q x) (get q y) (get p x) (get p y)] [] [])
+    when (and (eq sight 1) (eq lit 0)) do
+      when (not (Near q p 890)) do
+        let dx:I32 := (sub (get p x) (get q x))
+        let dy:I32 := (sub (get p y) (get q y))
+        let span:I32 := (max (max dx (sub 0 dx)) (max dy (sub 0 dy)))
+        let dist:I32 := (div (mul dt speed) 10)
+        run moved:Pos := (Slide [q (div (mul dist dx) span) (div (mul dist dy) span)] [] [])
+        set q := moved
+      end
+      when (and (eq wait 0) (Near q p 1950)) do set wait := 980 end
+    end
+  give (UnitBot q (get b hp) wait lit)
+end
+
+proc Target in [p:Pos angle:I32 b:Bot gun:I32] read [] edit [] fx [console.write] out I32
+  do
+    let q:Pos := (get b p)
+    when (or (eq (get b hp) 0) (and (eq gun 1) (not (Near p q 1420)))) do return 0 end
+    run dist:I32 := (V.Aim [(get p x) (get p y) angle (get q x) (get q y)] [] [])
+  give dist
+end
+
+proc Digit in [x:I32 n:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let glyph:Text := (if (eq n 0) "0" (if (eq n 1) "1" (if (eq n 2) "2" (if (eq n 3) "3" (if (eq n 4) "4" (if (eq n 5) "5" (if (eq n 6) "6" (if (eq n 7) "7" (if (eq n 8) "8" "9")))))))))
+    run ink:Unit := (D.Label [x 369 16774343] [glyph] [])
+  give unit
+end
+
+proc Coord in [x:I32 n:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run a:Unit := (Digit [x (div n 100)] [] [])
+    run b:Unit := (Digit [(add x 10) (rem (div n 10) 10)] [] [])
+    run c:Unit := (Digit [(add x 20) (rem n 10)] [] [])
+  give unit
+end
+
+
+proc DrawBot in [b:Bot elite:Bool] read [] edit [] fx [console.write] out Bool
+  do
+    when (eq (get b hp) 0) do return true end
+    let art:Text := (if elite "0010000000000100001c10000001c100001dc1cccc1cd1000001b455554b100000001c1111c1000000001b6dd6b1000001111123321111101dc432c55c234cd11cb321d66d123bc1123211cddc112321012101bbbb1012101dd1134444311dd11cc1132112311cc101101c2002c101100001db2002bd10000001111001111000" "0000001111000000000001444410000000001388883100000000181111810000000017aaa9710000000001222210000000111788887111000188313aa3138810017321399312371001232117711232100011138888311100001a12333321a1000011132112311100000018200281000000017320023710000001111001111000")
+    let p:Pos := (get b p)
+    run pixels:I32 := (V.Billboard [(get p x) (get p y) 950 (if (gt (get b flash) 0) 1 0)] [art] [])
+  give (ge pixels 0)
+end
+
+proc Render in [p:Pos angle:I32 a:Bot b:Bot key:Bool kit:Bool box:Bool gun:I32 kick:I32 map:Bool] read [] edit [] fx [console.write] out Bool
+  do
+    run view:I32 := (V.View [(get p x) (get p y) angle] [] [])
+    run red:Bool := (DrawBot [a false] [] [])
+    run blue:Bool := (DrawBot [b true] [] [])
+    when (not key) do
+      let keyArt:Text := "000001111100000000001aaaaa1000000001a91119a100000001a91019a100000001a91119a1000000001aaaaa10000000000119110000000000001a100000000000001a111000000000001aaa1000000000001a111000000000001aaa1000000000001999100000000000011100000000000000000000000000000000000000"
+      run keyPixels:I32 := (V.Billboard [10500 7500 460 -1] [keyArt] [])
+      when (lt keyPixels 0) do return false end
+    end
+    when (not kit) do
+      let kitArt:Text := "0000000000000000000000000000000000000111111000000000133333310000011111111111111015555555555555511555555885555551155555588555555115555888888555511555588888855551155555588555555115555558855555511444444444444441011111111111111000000000000000000000000000000000"
+      run kitPixels:I32 := (V.Billboard [8400 5500 460 -1] [kitArt] [])
+      when (lt kitPixels 0) do return false end
+    end
+    when (not box) do
+      let boxArt:Text := "000000000000000000000000000000000001111111110000001a91a91a910000001991991991000001111111111111101bbbbbbbbbbbbbb11cccccddddccccc111111111111111111bbccbccbccbbbb11bbddbddbddbbbb11bbddbddbddbbbb11bbbbbbbbbbbbbb1011111111111111000000000000000000000000000000000"
+      run boxPixels:I32 := (V.Billboard [3900 4800 460 -1] [boxArt] [])
+      when (lt boxPixels 0) do return false end
+    end
+    let weapon:Text := (if (eq gun 1) "00000000000600000000000000650000000000000654000000000000654300000000000654310000000000654310000000000654310000000000654310000000000165431000000000191431000000000001a11000000000001219a1000000000132219910000000143332111000000033323221000000003322211000000000" (if (eq gun 2) "0000001111000000000001344310000000001139931100000000145555310000000013222221000000001344442100000000139119210000000013333321000000001122221100000000012332100000000011344311000000014323323410000014322112234100001333322333310001222332233222100111122222211110" "0000001dd1000000000001bccb1000000001113443111000001dc134431cd100014cc132231cc410013bb146641bb31001dcc132231ccd10013bb136631bb31001dcc132231ccd10013bb134431bb3100123312dd2133210143221bccb122341132b212dd212b23112bc21344312cb2112cd21333312dc2112bc21222212cb21"))
+    let recoil:I32 := (div kick 9)
+    run held:I32 := (V.Stamp [(if (eq gun 1) (sub 161 (mul recoil 3)) 102) (add 73 recoil) 6] [weapon] [])
+    run shown:I32 := (V.Present [(if map 1 0)] [] [])
+    run l:Unit := (G.Rect [289 165 6 2 16777215] [] [])
+    run r:Unit := (G.Rect [305 165 6 2 16777215] [] [])
+    run t:Unit := (G.Rect [299 156 2 5 16777215] [] [])
+  give (and (and red blue) (and (gt held 0) (and (eq view 1) (eq shown 1))))
+end
+
+proc Hud in [hp:I32 gun:I32 ammo:I32 score:I32 key:Bool hurt:I32 mode:I32 hint:Bool] read [] edit [] fx [console.write] out Unit
+  do
+    let accent:I32 := (if (gt hurt 0) 16733243 (if (le hp 35) 16752698 6488049))
+    run bar:Unit := (G.Rect [0 332 600 68 1055790] [] [])
+    run line:Unit := (G.Rect [0 332 600 3 accent] [] [])
+    run icon:Unit := (G.Rect [18 350 39 34 accent] [] [])
+    run visor:Unit := (G.Rect [21 358 33 12 1055790] [] [])
+    run eye:Unit := (G.Rect [29 361 (if (gt hp 0) 17 2) 5 accent] [] [])
+    run mouth:Unit := (G.Rect [30 376 15 3 1055790] [] [])
+    let life:Text := "HP %"
+    let slot:Text := "WEAPON"
+    let name:Text := (if (eq gun 1) "01  BLADE" (if (eq gun 2) "02  PISTOL" "03  PLASMA"))
+    let loadout:Text := (if (eq gun 1) "FREE" "AMMO")
+    let points:Text := "SCORE"
+    let title:Text := "RELAY   /   11"
+    let task:Text := (if key "FIND EXIT" "FIND KEY")
+    run lifeInk:Unit := (D.Label [75 346 accent] [life] [])
+    run slotInk:Unit := (D.Label [157 346 accent] [slot] [])
+    run nameInk:Unit := (D.Label [157 369 16774343] [name] [])
+    run loadoutInk:Unit := (D.Label [289 346 accent] [loadout] [])
+    run pointsInk:Unit := (D.Label [370 346 accent] [points] [])
+    run titleInk:Unit := (D.Label [461 346 accent] [title] [])
+    run taskInk:Unit := (D.Label [461 369 16774343] [task] [])
+    run health:Unit := (Coord [75 hp] [] [])
+    run shells:Unit := (Coord [289 ammo] [] [])
+    run totalInk:Unit := (Coord [370 score] [] [])
+    when (or hint (ne mode 0)) do
+      let notice:Text := (if (eq mode 4) "MOVE  /  FIRE" (if (eq mode 1) "PAUSED    /    P" (if (eq mode 2) "OFFLINE    /    R" (if (eq mode 3) "ESCAPED    /    R" "E   /   OPEN"))))
+      run bg:Unit := (G.Rect [212 36 176 34 1055790] [] [])
+      run ink:Unit := (D.Label [229 44 accent] [notice] [])
+    end
+  give unit
+end
+
+proc Play in [demo:Bool] read [] edit [] fx [console.write] out I32
+  do
+    run valid:Bool := (Station [] [] [])
+    when (not valid) do return -1 end
+    var p:Pos := (At 2500 5500)
+    var a:Bot := (UnitBot (At 5200 5500) 60 700 0)
+    var b:Bot := (UnitBot (At 9500 5500) 120 600 0)
+    var angle:I32 := 0
+    var hp:I32 := 100
+    var gun:I32 := 2
+    var bullets:I32 := 18
+    var cells:I32 := 26
+    var cool:I32 := 0
+    var kick:I32 := 0
+    var hurt:I32 := 0
+    var west:I32 := 0
+    var east:I32 := 0
+    var kit:Bool := false
+    var box:Bool := false
+    var key:Bool := false
+    var map:Bool := true
+    var mode:I32 := (if demo 0 4)
+    var held:Bool := false
+    var mapped:Bool := false
+    var paused:Bool := false
+    var frame:I32 := 0
+    var leg:I32 := 0
+    while (or (not demo) (lt frame 265)) do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return (if demo -1 0) end
+      run esc:Bool := (G.Down [27] [] [])
+      run reset:Bool := (G.Down [82] [] [])
+      run pause:Bool := (G.Down [80] [] [])
+      run toggle:Bool := (G.Down [77] [] [])
+      run space:Bool := (G.Down [32] [] [])
+      run e:Bool := (G.Down [69] [] [])
+      run w:Bool := (G.Down [87] [] [])
+      run s:Bool := (G.Down [83] [] [])
+      run left:Bool := (G.Down [37] [] [])
+      run right:Bool := (G.Down [39] [] [])
+      run up:Bool := (G.Down [38] [] [])
+      run down:Bool := (G.Down [40] [] [])
+      run strafeL:Bool := (G.Down [65] [] [])
+      run strafeR:Bool := (G.Down [68] [] [])
+      run one:Bool := (G.Down [49] [] [])
+      run two:Bool := (G.Down [50] [] [])
+      run three:Bool := (G.Down [51] [] [])
+      run ctrl:Bool := (G.Down [17] [] [])
+      run enter:Bool := (G.Down [13] [] [])
+      run mouse:Bool := (M.Button [1] [] [])
+      when (and (not demo) esc) do return 0 end
+      when (and (not demo) reset) do return 1 end
+      when (and toggle (not mapped)) do set map := (not map) end
+      let move:Bool := (or (or w s) (or (or up down) (or strafeL strafeR)))
+      let start:Bool := (or move (or (or left right) (or mouse (or ctrl enter))))
+      when (and (eq mode 4) start) do set mode := 0 end
+      when (and (le mode 1) (and pause (not paused))) do set mode := (sub 1 mode) end
+      set paused := pause
+      set mapped := toggle
+      let dt:I32 := (if demo 40 (min 50 ms))
+      let action:Bool := (or space e)
+      when (or (eq mode 0) (eq mode 4)) do
+        set hurt := (max 0 (sub hurt dt))
+        set kick := (max 0 (sub kick dt))
+        set cool := (max 0 (sub cool dt))
+        when one do set gun := 1 end
+        when two do set gun := 2 end
+        when three do set gun := 3 end
+      end
+      when (eq mode 0) do
+        var forward:I32 := (sub (if (or up w) 1 0) (if (or down s) 1 0))
+        var side:I32 := (sub (if strafeR 1 0) (if strafeL 1 0))
+        var press:Bool := (and action (not held))
+        var firing:Bool := (or mouse (or ctrl enter))
+        let turn:I32 := (sub (if right 1 0) (if left 1 0))
+        set angle := (rem (add 3600 (add angle (div (mul (mul turn dt) 12) 10))) 3600)
+        # Scripted traversal uses the same movement, shooting and door logic.
+        when demo do
+          set angle := 0
+          when (and (eq leg 0) (ge (get p x) 10450)) do set leg := 1 end
+          when (and (eq leg 1) key) do set leg := 2 end
+          when (and (eq leg 2) (le (get p y) 3550)) do set leg := 3 end
+          when (and (eq leg 3) (ge (get p x) 16500)) do set leg := 4 end
+          set forward := (if (or (eq leg 0) (eq leg 3)) 1 0)
+          set side := (if (eq leg 2) -1 (if (or (eq leg 1) (eq leg 4)) 1 0))
+          set press := (or (and (eq west 0) (Near p (At 6500 5500) 1400)) (and (eq east 0) (Near p (At 12500 3500) 1400)))
+          set gun := (if (eq (get a hp) 0) 3 2)
+          set firing := (or (gt (get a hp) 0) (and (gt (get b hp) 0) (gt west 500)))
+        end
+        run first:I32 := (Panel [4 (At 6500 5500) west dt press p a b] [] [])
+        run second:I32 := (Panel [5 (At 12500 3500) east dt press p a b] [] [])
+        set west := first
+        set east := second
+        run c:I32 := (V.Cos [angle] [] [])
+        run sn:I32 := (V.Cos [(sub 900 angle)] [] [])
+        let pace:I32 := (if (ne (mul side forward) 0) (div (mul 21 dt) 10) (mul 3 dt))
+        let dx:I32 := (div (mul pace (sub (mul c forward) (mul sn side))) 1000)
+        let dy:I32 := (div (mul pace (add (mul sn forward) (mul c side))) 1000)
+        run moved:Pos := (Slide [p dx dy] [] [])
+        set p := moved
+        let armed:Bool := (if (eq gun 1) true (gt (if (eq gun 2) bullets cells) 0))
+        when (and firing (and armed (eq cool 0))) do
+          set kick := 125
+          set cool := (if (eq gun 1) 230 (if (eq gun 2) 350 115))
+          when (eq gun 2) do set bullets := (sub bullets 1) end
+          when (eq gun 3) do set cells := (sub cells 1) end
+          run shot:Bool := (M.Tone [(if (eq gun 1) 598 (if (eq gun 2) 110 1120)) (if (eq gun 2) 145 65)] [] [])
+          run da:I32 := (Target [p angle a gun] [] [])
+          run db:I32 := (Target [p angle b gun] [] [])
+          let damage:I32 := (if (eq gun 1) 24 (if (eq gun 2) 30 42))
+          when (and (gt da 0) (or (eq db 0) (le da db))) do set a := (Hit a damage) end
+          when (and (gt db 0) (or (eq da 0) (lt db da))) do set b := (Hit b damage) end
+        end
+        run guard:Bot := (Think [a p 9 dt] [] [])
+        run elite:Bot := (Think [b p 16 dt] [] [])
+        set a := guard
+        set b := elite
+        let loss:I32 := (add (if (and (gt (get a hp) 0) (eq (get a delay) 980)) 12 0) (if (and (gt (get b hp) 0) (eq (get b delay) 980)) 20 0))
+        when (gt loss 0) do
+          set hp := (max 0 (sub hp loss))
+          set hurt := 240
+          run pain:Bool := (M.Tone [88 200] [] [])
+        end
+        when (and (not kit) (and (gt hp 0) (and (lt hp 100) (Near p (At 8400 5500) 550)))) do
+          set kit := true
+          set hp := (min 100 (add hp 45))
+          run heal:Bool := (M.Tone [784 120] [] [])
+        end
+        when (and (not box) (Near p (At 3900 4800) 750)) do
+          set box := true
+          set bullets := (add bullets 12)
+          set cells := (add cells 20)
+          run reload:Bool := (M.Tone [490 120] [] [])
+        end
+        when (and (not key) (Near p (At 10500 7500) 550)) do
+          set key := true
+          run found:Bool := (M.Tone [980 280] [] [])
+        end
+        when (and key (Near p (At 16900 7500) 620)) do
+          set mode := 3
+          run win:Bool := (M.Tone [1318 510] [] [])
+        end
+        when (eq hp 0) do set mode := 2 end
+      end
+      set held := action
+      let score:I32 := (add (if key 50 0) (add (if (eq (get a hp) 0) 100 0) (if (eq (get b hp) 0) 200 0)))
+      let hint:Bool := (or (Near p (At 6500 5500) 1580) (Near p (At 12500 3500) 1580))
+      run drawn:Bool := (Render [p angle a b key kit box gun kick map] [] [])
+      when (not drawn) do return -1 end
+      run bar:Unit := (Hud [hp gun (if (eq gun 1) 0 (if (eq gun 2) bullets cells)) score key hurt mode hint] [] [])
+      when (and demo (eq mode 3)) do return (if (and box (and (eq west 0) (eq score 350))) 0 -1) end
+      set frame := (add frame 1)
+    end
+  give -1
+end
+
+proc Session in [demo:Bool] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    try music:Bytes := (Fs.ReadAll ["orbit.mid" 8388608] [] [])
+    run loaded:Bool := (A.Load [0] [music] [])
+    run volume:Bool := (A.MusicVolume [38] [] [])
+    run looped:Bool := (A.Loop [0] [] [])
+    when (not (and loaded (and volume looped))) do
+      return (tag Result<Unit,IoError> Err (make IoError [code := 89]))
+    end
+
+    var again:I32 := 1
+    while (eq again 1) do
+      run status:I32 := (Play [demo] [] [])
+      set again := status
+    end
+    when (lt again 0) do return (tag Result<Unit,IoError> Err (make IoError [code := 93])) end
+  give (tag Result<Unit,IoError> Ok unit)
+end
+
+pub proc Main in [] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    run result:Result<Unit,IoError> := (Session [false] [] [])
+  give result
+end
+
+pub proc Timed in [] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    run result:Result<Unit,IoError> := (Session [true] [] [])
+  give result
+end

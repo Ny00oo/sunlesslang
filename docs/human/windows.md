@@ -1,4 +1,28 @@
-# Sunless M8.10 · Windows x64
+# Sunless M8.11 · Windows x64
+
+A Relay 11 belső nézetű játékban két őrrobot védi az állomást. A középső teremben délre keresd az aranykulcsot. A második ajtó északkeletre van, a zöld kijárat az utolsó terem keleti falán. A két őr és a kulcs együtt 350 pontot ér.
+
+Az őrök az első mozgásig, fordulásig vagy támadásig várnak. Ezalatt fegyvert választhatsz és megnézheted a térképet.
+
+A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\RaycasterDemo.sun
+~~~
+
+| Művelet | Irányítás |
+| --- | --- |
+| Előre, hátra és oldalazás | W/S vagy fel/le, A/D |
+| Fordulás | Bal és jobb nyíl |
+| Közeli tolóajtó | E vagy Space |
+| Penge, pisztoly, plazmapuska | 1, 2, 3 |
+| Támadás | Bal egérgomb, Ctrl vagy Enter |
+| Térkép, szünet, újrakezdés | M, P, R |
+| Teljes képernyő, kilépés | F11 vagy Alt+Enter, Esc |
+
+A csomagban a `RaycasterDemo.png` a Windows-teszt során készült. A játékhoz a grafikus `sunless.exe` kell.
+
+## Nightfall
 
 A [Nightfall](../../examples/engine2d/PlatformerDemo.sun) három pályáján összesen kilenc kristályt gyűjthetsz össze. A sárga platformok magukkal visznek. Ugord át a piros őröket, és juss el a világító kapuig. A második pályán balra kell haladnod.
 

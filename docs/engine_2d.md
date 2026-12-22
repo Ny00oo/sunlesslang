@@ -1,4 +1,68 @@
-# Sunless Engine 2D · M8.10
+# Sunless Engine 2D és 2.5D · M8.11
+
+## Relay 11 · Sugárvetés és harc
+
+A [Relay 11](../examples/engine2d/RaycasterDemo.sun) belső nézetű játékban két őrrobot védi az állomást. A középső teremben délre keresd az aranykulcsot. A második ajtó északkeletre van, a zöld kijárat az utolsó terem keleti falán. A két őr és a kulcs együtt 350 pontot ér.
+
+Az őrök az első mozgásig, fordulásig vagy támadásig várnak. Ezalatt fegyvert választhatsz és megnézheted a térképet.
+
+A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\RaycasterDemo.sun
+~~~
+
+| Művelet | Irányítás |
+| --- | --- |
+| Előre, hátra és oldalazás | W/S vagy fel/le, A/D |
+| Fordulás | Bal és jobb nyíl |
+| Közeli tolóajtó | E vagy Space |
+| Penge, pisztoly, plazmapuska | 1, 2, 3 |
+| Támadás | Bal egérgomb, Ctrl vagy Enter |
+| Térkép, szünet, újrakezdés | M, P, R |
+| Teljes képernyő, kilépés | F11 vagy Alt+Enter, Esc |
+
+### A sugárvető használata
+
+A `std.console.ray` a Windows grafikus gazdáját használja. A játéklogika Sunlessben fut. A 300 oszlopos DDA, a padló és a mennyezet mintavétele, a felületek távolság és irány szerinti árnyalása és a 49 800 képpont mélységvizsgálata natív. Így a virtuális gép lépéskeretét elsősorban a játék állapotának frissítése fogyasztja.
+
+~~~sunless
+use std.console.ray as V
+
+pub proc Row in [y:I32] read [line:Text] edit [] fx [console.write] out I32
+pub proc Door in [id:I32 phase:I32] read [] edit [] fx [console.write] out I32
+pub proc Free in [x:I32 y:I32] read [] edit [] fx [console.write] out I32
+pub proc Cos in [angle:I32] read [] edit [] fx [console.write] out I32
+pub proc Clear in [x:I32 y:I32 tx:I32 ty:I32] read [] edit [] fx [console.write] out I32
+pub proc Aim in [x:I32 y:I32 angle:I32 tx:I32 ty:I32] read [] edit [] fx [console.write] out I32
+pub proc View in [x:I32 y:I32 angle:I32] read [] edit [] fx [console.write] out I32
+pub proc Billboard in [x:I32 y:I32 size:I32 flash:I32] read [art:Text] edit [] fx [console.write] out I32
+pub proc Stamp in [x:I32 y:I32 scale:I32] read [art:Text] edit [] fx [console.write] out I32
+pub proc Present in [map:I32] read [] edit [] fx [console.write] out I32
+~~~
+
+A szignatúrák a modul szerződését mutatják. A játékba csak a `use` sor kell.
+
+- **Pálya.** A `Row` nulladik sora új térképet kezd, az ajtókat bezárja. Növekvő sorrendben adj meg azonos szélességű, 3–32 jegyű sorokat, legfeljebb 32-t. A 0 üres, az 1 tégla, a 2 fém, a 3 kijárat, a 4–9 ajtóazonosító. Az azonos számú panelek együtt mozognak. A térképen kívül fal van.
+- **Egységek.** Egy cella 1000 egység. Az X jobbra, az Y lefelé nő. A szög tizedfokban értendő, a 0 kelet, a 900 dél. A `Cos` ezerszeres koszinuszt ad. A szinuszhoz használd a `(V.Cos [(sub 900 angle)] [] [])` hívást.
+- **Ajtó.** A `Door` a cella X-középvonalán álló panelt +Y felé tolja. A 0 zárt, az 1000 teljesen nyitott. A `Panel` fél másodpercig nyit, 3,4 másodpercet vár, majd fél másodpercig zár. A nyílásban álló játékos vagy élő robot késlelteti a zárást.
+- **Ütközés.** A `Free` 1-et ad, ha a 180 egység félméretű test elfér. Áthaladni csak teljesen nyitott ajtón lehet. A `Clear` 1-et ad szabad látóvonalnál. Az `Aim` a cél előre vetített távolságát adja egy egységgel növelve, ha látható, előttünk van és a célvonaltól legfeljebb 245 egységre esik. Különben 0-t ad. A `Target` a penge hatótávját 1420 egységre korlátozza. A két pozitív találat közül a közelebbi kap sebzést.
+- **Rajzolás.** A `G.Frame` után a `View` kezdi a képet. A `Billboard` talajra állított négyzet méretét világegységben várja. A negatív `flash` tárgyat jelöl, a nulla ellenfelet, a pozitív fehér találati villanást. Az átlátszó képpontok nem írják a mélységet. A `Stamp` képernyőn rögzített grafikát rajzol bal felső sarokkal és 1–16-szoros egész nagyítással. Mindkét hívás a megrajzolt képpontok számát adja.
+- **Grafika.** Az `art` 256 ASCII karakter, 16×16 képpont sorfolytonosan, felülről lefelé. A 0 átlátszó, az 1–6 sötétkéktől fehérig, a 7–a bordótól sárgáig, a b–d türkiz árnyalatok, e lila, f zöld.
+- **Megjelenítés.** A `Present` 600×332-re nagyítja a nézetet. Az 1 bekapcsolja a minitérképet. Ezután a `G.Rect` és a `D.Label` rajzolhat a maradék 68 pixel magas sávba. A `Row`, `Door`, `View` és `Present` sikerkódja 1. Hibás rajzolási hívásnál -1 érkezik.
+
+Példa betöltött térképnél, az aktív képkockán belül, a `Render` eljárás mintájára.
+
+~~~sunless
+proc DrawScene in [x:I32 y:I32 angle:I32] read [robot:Text blade:Text] edit [] fx [console.write] out Bool
+  do
+    run scene:I32 := (V.View [x y angle] [] [])
+    run guard:I32 := (V.Billboard [5200 5500 950 0] [robot] [])
+    run hand:I32 := (V.Stamp [161 73 6] [blade] [])
+    run done:I32 := (V.Present [1] [] [])
+  give (and (eq scene 1) (and (ge guard 0) (and (ge hand 0) (eq done 1))))
+end
+~~~
 
 ## Nightfall · Jelenetek, platformfizika és részecskék
 

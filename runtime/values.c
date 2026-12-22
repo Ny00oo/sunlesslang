@@ -76,6 +76,17 @@ bool audio_load(int slot,Value buffer){
     return win_load(slot,span_start(buffer),span_size(buffer));
 }
 
+int ray_call(const char *op,const Value *args,int count){
+    int a[5]={0};
+    const char *art=NULL;
+    if(count>5) return -1;
+    for(int i=0;i<count;i++){
+        if(args[i].type==Text) art=bytes(args[i].obj);
+        else a[i]=(int)args[i].i;
+    }
+    return win_ray(op,a,art);
+}
+
 // graphics_host verifies the unique signatures before execution. The caller
 // retains all arguments until the synchronous GDI operation has completed.
 bool draw_unit(const char *name,const Value *p,int count){

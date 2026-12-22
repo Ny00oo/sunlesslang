@@ -1,4 +1,18 @@
-# Sunless · M8.10 lezárva · Nightfall, három pálya és járőrök · 2026-12-22
+# Sunless · M8.11 lezárva · Relay 11 · 2026-12-22
+
+A [Relay 11](examples/engine2d/RaycasterDemo.sun) az első belső nézetű Sunless-demó. Mozgásig, fordulásig vagy támadásig az őrök várnak. Az E vagy a Space nyitja a közeli ajtót. A középső teremben vedd fel a kulcsot, majd a második ajtón túl menj a zöld kijárathoz.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\RaycasterDemo.sun
+~~~
+
+A [natív sugárvető](runtime/raycast.h) a falakhoz, az őrök látóvonalához és a lövésekhez közös DDA-t használ. A képpontonkénti mélységpuffer takarja a robotokat és a tárgyakat. A két ajtó időzítését, a három fegyvert, a robotok viselkedését, az életerőt, a lőszert és a pontozást a Sunless-program kezeli. Az SLB4 formátum és a verziózott fordító változatlan. Az irányítás és a tíz új művelet a [motorreferenciában](docs/engine_2d.md) található.
+
+A [Windows x64 teszt](https://github.com/Ny00oo/sunlesslang/actions/runs/51001235428) a zárt és részben nyitott panelt, a találatokat, a takarást, a jogosultságokat és az élő ablakot is ellenőrzi. A `Timed` mindkét őrt legyőzi, felveszi a lőszert és a kulcsot, áthalad mindkét ajtón, és 350 ponttal teljesíti a pályát. A kézi játékhoz a `Main` belépési pontot használja a fenti parancs.
+
+A MinGW Windows-build fordítói figyelmeztetés nélkül elkészült. A Pulse, Arena, SpriteDemo, AudioDemo, WorldDemo és PlatformerDemo ellenőrzése, a hat gazdateszt, a 37 modul 61 referenciafuttatása és az önfordítási fixpont sikerült.
+
+## Sunless · M8.10 lezárva · Nightfall, három pálya és járőrök · 2026-12-22
 
 A [Nightfall](examples/engine2d/PlatformerDemo.sun) három pályáján összesen kilenc kristályt gyűjthetsz össze. A sárga platformok magukkal visznek. Ugord át a piros őröket, és juss el a világító kapuig. A második pályán balra kell haladnod.
 
