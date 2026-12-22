@@ -559,6 +559,26 @@ bool win_console(const char *s,size_t n){
     return !left;
 }
 
+#ifndef SUNLESS_WIN_CHECK
+#include "../tools/cli/resource.h"
+bool win_ai_guide(void){
+    HRSRC resource=FindResourceW(NULL,MAKEINTRESOURCEW(SUNLESS_AI_GUIDE),MAKEINTRESOURCEW(10));
+    if(!resource) return false;
+    DWORD length=SizeofResource(NULL,resource);
+    HGLOBAL data=LoadResource(NULL,resource);
+    const void *bytes=data?LockResource(data):NULL;
+    if(!bytes||!length||length>8388608) return false;
+    // RCDATA has no terminator. win_console needs one for UTF-16 conversion.
+    char *text=malloc((size_t)length+1);
+    if(!text) return false;
+    memcpy(text,bytes,length);
+    text[length]=0;
+    bool ok=win_console(text,length);
+    free(text);
+    return ok;
+}
+#endif
+
 static int file_error(DWORD code){
     switch(code){
     case ERROR_FILE_NOT_FOUND:case ERROR_PATH_NOT_FOUND:return ENOENT;

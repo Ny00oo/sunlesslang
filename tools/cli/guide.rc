@@ -1,0 +1,2 @@
+#include "resource.h"
+SUNLESS_AI_GUIDE RCDATA "SUNLESS_AI_PROMPT.md"

@@ -27,7 +27,7 @@ def stage(folder, vm, report, native):
     for key,value in expected.items():
         if results.get(key) != value:
             raise ValueError(f'validation mismatch: {key}')
-    files = ['compiler_sun/driver.slb','tools/check_bundle.py','tools/stdlib.json',
+    files = ['SUNLESS_AI_PROMPT.md','compiler_sun/driver.slb','tools/check_bundle.py','tools/stdlib.json',
              'tools/sunlessc.py','examples/hello/src/App.sun','docs/human/windows.md',
              'tests/m7_host.py','demos/gdi/Frame.sun','demos/gdi/Pulse.sun','examples/engine2d/Arena.sun',
              'examples/engine2d/SpriteDemo.sun','examples/engine2d/data/ship.slas',

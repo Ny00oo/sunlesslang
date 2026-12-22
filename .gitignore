@@ -3,6 +3,7 @@
 /sunless-vm
 /sunless-vm-san
 /sunless-driver.o
+/sunless-guide.o
 *.exe
 *.dat
 *.slb
