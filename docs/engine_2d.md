@@ -554,9 +554,9 @@ Importáld a `use std.console.gfx as G` modult. Mindhárom művelet `proc`, a h�
 
 A szín 0 és 16777215 közötti egész, értéke vörös × 65536 + zöld × 256 + kék. A méret legyen pozitív, kamerahívás előtt a téglalap férjen a képre. Ablak nélküli rajzolás vagy hibás határ esetén a VM hibát jelez.
 
-| Billentyű | Bal | Fel | Jobb | Le | W | A | S | D | Space | R | P | Esc |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Kód | 37 | 38 | 39 | 40 | 87 | 65 | 83 | 68 | 32 | 82 | 80 | 27 |
+| Billentyű | Bal | Fel | Jobb | Le | W | A | S | D | Space | R | P | Esc | M | N |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Kód | 37 | 38 | 39 | 40 | 87 | 65 | 83 | 68 | 32 | 82 | 80 | 27 | 77 | 78 |
 
 ## Hurok
 

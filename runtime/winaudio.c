@@ -161,7 +161,7 @@ static int tails[2][RELEASE][2];
 static unsigned cursor;
 static void release_voice(Voice *v,bool background){
     if(!v->used||v->slot<0) return;
-    if(!background&&!v->phase){v->used=0;return;}
+    if(!v->phase){v->used=0;return;}
     Clip *c=&clips[v->slot];
     uint64_t phase=v->phase;
     int volume=background?100:(int)v->volume;
@@ -493,11 +493,14 @@ static bool test_headroom(void){
     init_synth(&s);
     for(int j=0;j<NOTES;j++) midi_message(&s,0x90,60,127);
     synthesize(&s,block,0,BLOCK);
+    int chord_peak=0;
+    for(int i=0;i<BLOCK;i++) if(abs(block[i])>chord_peak) chord_peak=abs(block[i]);
+    if(chord_peak<=16384||chord_peak>=30000) return false;
     int last=block[BLOCK-1];
     midi_message(&s,0xb0,120,0);
     synthesize(&s,block,0,BLOCK);
     if(!last||block[0]!=last||abs(block[BLOCK-1])>200) return false;
-    printf("Ember Vale: 64 s, 8 SFX + MIDI peak %d, gain ramps and 24-note release OK\n",peak);
+    printf("Ember Vale: 64 s, 8 SFX + MIDI peak %d, 24-note peak %d, gain ramps and release OK\n",peak,chord_peak);
     return true;
 }
 

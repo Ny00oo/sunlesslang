@@ -84,6 +84,18 @@ public static class RayWindow {
             Read-RayFrame
             if ((Get-RayPixel 388 236) -ne 0x62fff1 -or (Get-RayPixel 300 92) -ne $roof -or
                 (Get-RayPixel 300 166) -ne $center) { throw 'Plasma hip or FOV restore' }
+            Send-RayKey 77 $true
+            Send-RayKey 77 $false
+            Read-RayFrame
+            if ((Get-RayPixel 397 11) -ne 16736870 -or (Get-RayPixel 10 10) -ne 0x667587) {
+                throw 'M did not mute music independently of the map'
+            }
+            Send-RayKey 78 $true
+            Send-RayKey 78 $false
+            Read-RayFrame
+            if ((Get-RayPixel 397 11) -ne 16736870 -or (Get-RayPixel 10 10) -eq 0x667587) {
+                throw 'N did not hide the map independently of music'
+            }
         } finally { $bmp.Dispose() }
         if (!$app.CloseMainWindow() -or !$app.WaitForExit(5000) -or $app.ExitCode -ne 0) { throw 'Ray close failed' }
     } finally { if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }; $app.Dispose() }
