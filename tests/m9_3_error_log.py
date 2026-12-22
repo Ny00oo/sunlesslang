@@ -141,6 +141,22 @@ class DailyLog(unittest.TestCase):
         self.call(5, '--allow-write', '.', 'exec', ROOT / 'compiler_sun/driver.slb', 'Compile', 'a', 'b')
         self.assertIn('--allow-read', self.rows()[-1]['hint'])
 
+    def test_no_overwrite(self):
+        target = self.cwd / 'taken.slb'
+        target.write_bytes(b'keep')
+        self.call(1, 'build', 'Hello.sun', '-o', target.name)
+        row, = self.rows()
+        self.assertEqual((row['category'], row['code']), ('IO_ERROR', 'SL-C003'))
+        self.assertEqual(target.read_bytes(), b'keep')
+
+    def test_concurrent_append(self):
+        names = [f'missing-{i}.slb' for i in range(8)]
+        jobs = [subprocess.Popen([VM, 'verify', name], cwd=self.cwd,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                for name in names]
+        self.assertEqual([p.wait(timeout=30) for p in jobs], [3] * len(names))
+        self.assertCountEqual([row['input'] for row in self.rows()], names)
+
     def test_no_redirect(self):
         self.logs.mkdir()
         target = self.cwd / 'protected'

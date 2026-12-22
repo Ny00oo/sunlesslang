@@ -46,12 +46,16 @@ static int dispatch(int argc,char **argv){
             if(write_allowed()) return usage();
             if(!grant_write(argv[2])){
                 diag_error("PERMISSION_ERROR","SL-F002","Invalid write directory","Use --allow-write with an accessible existing directory.");
-                fputs("SL-F002 invalid write directory\n",stderr);return 2;}
+                fputs("SL-F002 invalid write directory\n",stderr);
+                return 2;
+            }
         }else if(!strcmp(argv[1],"--allow-read")){
             if(read_allowed()) return usage();
             if(!grant_read(argv[2])){
                 diag_error("PERMISSION_ERROR","SL-F002","Invalid read directory","Use --allow-read with an accessible existing directory.");
-                fputs("SL-F002 invalid read directory\n",stderr);return 2;}
+                fputs("SL-F002 invalid read directory\n",stderr);
+                return 2;
+            }
         }else{
             if(allow_console||strcmp(argv[2],"console.write")) return usage();
             allow_console=true;
@@ -89,7 +93,9 @@ static int dispatch(int argc,char **argv){
         if(only?argc!=3:argc<4) return usage();
         if(!read_module(argv[2])||!verify()){
             diag_error("VERIFY_ERROR","SL-B001","Invalid module","Check the SLB header, digest and bytecode or rebuild the module.");
-            fputs("SL-B001 invalid module\n",stderr);return 3;}
+            fputs("SL-B001 invalid module\n",stderr);
+            return 3;
+        }
         if(only){puts(slb4?"OK SLB4":effects?"OK SLB3":extended?"OK SLB2":"OK SLB1");return 0;}
         return execute(argc-3,argv+3);
     }
@@ -108,23 +114,30 @@ static int dispatch(int argc,char **argv){
     const char *file=argv[checking?argc-1:2];
     if(!load(file)){
         diag_error("IO_ERROR","INPUT","Cannot read input (limit 1 MiB)","Check the input path, size and permissions.");
-        fputs("Cannot read input (limit 1 MiB)\n",stderr);return 2;}
+        fputs("Cannot read input (limit 1 MiB)\n",stderr);
+        return 2;
+    }
     if(m3&&strcmp(cmd,"check3")) load_project(file,strict);
     else if(lex()){parse(); analyze();}
     if(graph&&!errors){graph_json();return 0;}
     if(checking||errors){report(file,checking&&argc==4,ast);return errors?1:0;}
     if(!no&&(template_count||type_template_count)){
         if(info) return describe(argv[3]);
+        diag_error("COMPILE_ERROR","SL-J005","No concrete entry point","Define a concrete entry point.");
         fputs("SL-J005 no concrete entry point\n",stderr);return 1;
     }
     if(!emit_module()||!lower()||!verify()){
         diag_error("COMPILE_ERROR","SL-B001","Module verification failed","Inspect the emitted code and module limits.");
-        fputs("SL-B001 module verification failed\n",stderr);return 3;}
+        fputs("SL-B001 module verification failed\n",stderr);
+        return 3;
+    }
     if(info) return describe(argv[3]);
     if(build){
         if(!(mapped?build_map(argv[3]):save_module(argv[3]))){
             diag_error("IO_ERROR","OUTPUT","Cannot create new module","Choose a new path in an existing writable directory.");
-            fputs("Cannot create new module\n",stderr);return 2;}
+            fputs("Cannot create new module\n",stderr);
+            return 2;
+        }
         return 0;
     }
     return execute(argc-3,argv+3);

@@ -1,4 +1,23 @@
-# Sunless M9.2b · Windows x64
+# Sunless M9.3 · Windows x64
+
+## M9.3 · Napi hibanapló
+
+A `sunless.exe` és a `sunless-vm.exe` minden nem nulla kilépési kódú parancs után egy JSON-sort fűz az indítási könyvtárban lévő `error/log_YYYY-MM-DD.log` fájlhoz. A dátum és az idő helyi. A mappa az első hibánál jön létre. Sikeres parancs nem ír bele, akkor sem, ha az `exec` eredménye egy kezelt `Err` érték. A `run` esetén a `Main` nem nulla visszatérési értéke hibás kilépésnek számít.
+
+~~~powershell
+.\sunless.exe check examples\hello\src\App.sun
+.\sunless.exe run examples\hello\src\App.sun
+Get-Content -Encoding UTF8 ".\error\log_$(Get-Date -Format yyyy-MM-dd).log" -Tail 1 | ConvertFrom-Json | Format-List
+.\sunless.exe --allow console.write run examples\hello\src\App.sun
+~~~
+
+A `check` fordít és ellenőriz, de nem futtatja a játékot, és nem hagy hátra bájtkódot. A második parancsból szándékosan hiányzik a konzoljog. A bejegyzésben a `PERMISSION_ERROR`, az `SL-F002` és a hiányzó `--allow console.write` látható. Az utolsó parancs már sikeres.
+
+A `timestamp`, `command`, `argv` és `exit` az indítást rögzíti. A `category`, `code`, `message` és `hint` a hibát és a javítási javaslatot tartalmazza. Az `input` a megadott bemenet, a `source`, `line` és `column` az ismert forráshely. A `trace` a legbelső hívással kezdődik, és függvénynevet, utasításszámot (`pc`), sort és oszlopot ad meg. Önálló SLB-fájl esetén a forrás elérési útja nincs a bájtkódban. A nem ismert mezők értéke `null`, végrehajtás előtt a hívási lánc üres.
+
+A gazda naplózása nem igényel `--allow-write` engedélyt, és nem ad írásjogot a programnak. Ha a naplóhely nem írható vagy nem biztonságos, az eredeti hibakimenet és kilépési kód megmarad. **A napló a teljes argumentumlistát tartalmazza.** Megosztás előtt töröld belőle a titkokat és a személyes útvonalakat. A naplókönyvtárat a Git figyelmen kívül hagyja.
+
+## Ember Vale
 
 Az [Ember Vale](../../examples/engine2d/SurvivorDemo.sun) túlélőjátékban a képességeid automatikusan elsülnek. Kezdetben csak a kardod van. Fordulj a közeledő ellenfelek felé, térj ki, majd menj közel a türkiz kristályokhoz. A felső XP-sáv megtelésekor a harc megáll, és három fejlesztés közül választhatsz.
 

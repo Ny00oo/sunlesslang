@@ -150,12 +150,16 @@ static int invoke(int argc,char **argv,bool app){
     if(!argc) return 2;
     if(strpbrk(argv[0],".<")){
         diag_error("CLI_ERROR","SL-I006","Invalid qualified entry","Use a root entry point.");
-        fputs("SL-I006 use a root entry point\n",stderr);return 2;}
+        fputs("SL-I006 use a root entry point\n",stderr);
+        return 2;
+    }
     Function *entry=NULL;
     for(int i=0;i<nfn;i++) if(!strcmp(argv[0],functions[i].name)) entry=functions+i;
     if(!entry||argc!=entry->params+1){
         diag_error("CLI_ERROR","ENTRY","Unknown entry or wrong arity","Check the entry name and argument count.");
-        fputs("Unknown entry or wrong arity\n",stderr);return 2;}
+        fputs("Unknown entry or wrong arity\n",stderr);
+        return 2;
+    }
     if(app&&(entry->params||(entry->out!=Int&&!io_result(entry->out,WRITE_TEXT)))){
         diag_error("CHECK_ERROR","SL-J005","Invalid Main signature","Use Main() returning I32 or Result<Unit,IoError>.");
         fputs("SL-J005 expected Main() returning I32 or Result<Unit,IoError>\n",stderr);
