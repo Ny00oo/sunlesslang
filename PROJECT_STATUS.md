@@ -1,4 +1,17 @@
-# Sunless · M9.3 · Napi diagnosztikai napló
+# Sunless · M9.3b · Másolható játékfejlesztői útmutató
+
+A [SUNLESS_AI_PROMPT.md](SUNLESS_AI_PROMPT.md) egyetlen másolható blokkban tartalmazza a nyelvi mintákat, a négy 2D modul 22 műveletének aláírását, a bemenet, a kamera, az SLAS-képek és a hang használatát, valamint a 88 soros Star Well játékot. A beillesztés után a végére írd a játékötletedet. A `Game.sun` sablon külső fájl nélkül fut.
+
+~~~powershell
+.\sunless.exe --ai-guide
+.\sunless-vm.exe --ai-guide
+.\sunless.exe check Game.sun
+.\sunless.exe --steps 500000000 --allow console.write run Game.sun
+~~~
+
+A Windows-build ugyanazt a Markdown-fájlt ágyazza mindkét futtatóba, a csomag külön is tartalmazza. A [Windows x64 teszt](https://github.com/Ny00oo/sunlesslang/actions/runs/51187773139) ellenőrizte a bájtpontos kimenetet és a naplómentes kilépést. A [tesztprogram](tests/m9_3_error_log.py) a modulok aláírásait a `tools/stdlib.json` alapján ellenőrizte, a játékot ideiglenes fájlba mentette, ellenőrizte és ablakban futtatta, majd törölte a fájlt. A MinGW-fordítás figyelmeztetés nélkül elkészült. A 14 CLI-teszt, a korábbi demók, a 37 modul 61 referenciafuttatása és az önfordítási fixpont is sikerült.
+
+## Sunless · M9.3 · Napi diagnosztikai napló
 
 A Windows CLI és a VM nem nulla kilépéskor az indítási mappa `error/log_YYYY-MM-DD.log` fájljához fűz egy UTF-8 JSON-sort. Sikeres parancs nem hoz létre naplót. A gazda a program írási engedélyeitől függetlenül dolgozik. Az eredeti kilépési kód és hibakimenet akkor is megmarad, ha a naplóhely nem írható.
 

@@ -1,4 +1,26 @@
-# Sunless · M9.3
+[**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
+
+# Sunless · M9.3b
+
+Másold a teljes promptblokkot a választott AI-nak, majd írd a végére a játékötletedet. A puska tartalmazza a Sunless szintaxisát, a 2D motor hívásait és a Star Well kezdőjátékot. A beépített változat a Markdown-fájl nélkül is elérhető.
+
+~~~powershell
+.\sunless.exe --ai-guide
+.\sunless-vm.exe --ai-guide
+~~~
+
+A teljes promptot a csomag gyökeréből egy lépésben a vágólapra másolhatod PowerShellben.
+
+~~~powershell
+Get-Content -Raw -Encoding UTF8 .\SUNLESS_AI_PROMPT.md | Set-Clipboard
+~~~
+
+A játék kipróbálásához csak a `module Game` sorral kezdődő Sunless-kódot mentsd `Game.sun` néven a csomag gyökerébe. A Space indít, a két vízszintes nyíllal öt csillagot kell elkapnod. A P szünetet kapcsol, az R újrakezd, az Esc kilép.
+
+~~~powershell
+.\sunless.exe check Game.sun
+.\sunless.exe --steps 500000000 --allow console.write run Game.sun
+~~~
 
 ## M9.3 · Napi hibanapló
 

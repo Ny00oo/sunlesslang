@@ -2,6 +2,7 @@
 from datetime import datetime
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -35,6 +36,78 @@ class DailyLog(unittest.TestCase):
                 self.assertTrue(row['message'] and row['hint'] and row['exit'])
                 rows.append(row)
         return rows
+
+    def test_ai_guide(self):
+        guide = (ROOT / 'SUNLESS_AI_PROMPT.md').read_bytes()
+        for exe in CLI, VM:
+            with self.subTest(exe=exe.name):
+                result = self.call(0, '--ai-guide', exe=exe)
+                self.assertEqual(result.stderr, b'')
+                self.assertEqual(result.stdout, guide)
+        self.assertFalse(self.logs.exists())
+
+    def test_guide_signatures(self):
+        std = json.loads((ROOT / 'tools/stdlib.json').read_text(encoding='utf-8'))
+        text = (ROOT / 'SUNLESS_AI_PROMPT.md').read_text(encoding='utf-8')
+        for module in ('std.console.gfx', 'std.console.draw', 'std.console.media', 'std.console.audio'):
+            self.assertIn('use ' + module + ' as ', text)
+            declarations = re.findall(r'pub proc .*?(?= do )', std[module])
+            self.assertTrue(declarations, module)
+            for decl in declarations:
+                self.assertIn(decl + '\n', text)
+
+    def test_guide_template(self):
+        guide = (ROOT / 'SUNLESS_AI_PROMPT.md').read_text(encoding='utf-8')
+        source, = re.findall(r'^```sun\n(.*?)^```$', guide, re.M | re.S)
+        self.assertIn(len(source.splitlines()), range(60, 91))
+        game = self.cwd / 'Game.sun'
+        try:
+            game.write_text(source, encoding='utf-8', newline='\n')
+            self.call(0, 'check', game.name)
+            self.assertFalse((self.cwd / 'Game.slb').exists())
+            self.assertFalse(self.logs.exists())
+            self.play_template(game.name)
+            self.assertFalse(self.logs.exists())
+        finally:
+            game.unlink(missing_ok=True)
+
+    def play_template(self, name):
+        # Send input only to the window owned by this test process.
+        import ctypes as ct
+        from ctypes import wintypes as wt
+        import time
+
+        user = ct.WinDLL('user32')
+        user.FindWindowExW.argtypes = [wt.HWND, wt.HWND, wt.LPCWSTR, wt.LPCWSTR]
+        user.FindWindowExW.restype = wt.HWND
+        user.GetWindowThreadProcessId.argtypes = [wt.HWND, ct.POINTER(wt.DWORD)]
+        user.PostMessageW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
+        args = [CLI, '--steps', '500000000', '--allow', 'console.write', 'run', name]
+        with subprocess.Popen(args, cwd=self.cwd) as app:
+            try:
+                owner = wt.DWORD()
+                hwnd = None
+                for _ in range(150):
+                    self.assertIsNone(app.poll(), 'Game exited before opening a window')
+                    hwnd = user.FindWindowExW(None, hwnd, 'SunlessGfxClass', None)
+                    if hwnd:
+                        user.GetWindowThreadProcessId(hwnd, ct.byref(owner))
+                        if owner.value == app.pid:
+                            break
+                    time.sleep(0.1)
+                else:
+                    self.fail('Star Well window missing')
+                time.sleep(0.3)
+                for key in (32, 39, 80, 80, 82, 27):
+                    self.assertTrue(user.PostMessageW(hwnd, 256, key, 0))
+                    time.sleep(0.12)
+                    if key != 27:
+                        self.assertTrue(user.PostMessageW(hwnd, 257, key, 0))
+                        time.sleep(0.1)
+                self.assertEqual(app.wait(timeout=5), 0)
+            finally:
+                if app.poll() is None:
+                    app.kill()
 
     def test_append_and_success(self):
         self.call(0, 'check', 'Hello.sun')

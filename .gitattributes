@@ -1,4 +1,5 @@
 # The bootstrap and example hashes include source bytes and line endings.
+SUNLESS_AI_PROMPT.md text eol=lf
 compiler_sun/*.sun text eol=lf
 examples/**/*.sun text eol=lf
 *.slb binary

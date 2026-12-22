@@ -1,7 +1,7 @@
 name: Sunless Windows x64
 on:
   push:
-    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli', 'm7-3/gdi-cli', 'm8-0/engine2d', 'm8-1/arena', 'm8-2/sprites', 'm8-3/audio-mouse', 'm8-4/polyphony', 'm8-5/midi', 'm8-6/general-midi', 'm8-7/world', 'm8-8/collision', 'm8-9/platformer', 'm8-10/patrol', 'm8-11/raycaster', 'm8-11b/ads', 'm9-0/shooter', 'm9-1/orbit', 'm9-2/survivor', 'm9-2b/audio', 'm9-3/diagnostics']
+    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli', 'm7-3/gdi-cli', 'm8-0/engine2d', 'm8-1/arena', 'm8-2/sprites', 'm8-3/audio-mouse', 'm8-4/polyphony', 'm8-5/midi', 'm8-6/general-midi', 'm8-7/world', 'm8-8/collision', 'm8-9/platformer', 'm8-10/patrol', 'm8-11/raycaster', 'm8-11b/ads', 'm9-0/shooter', 'm9-1/orbit', 'm9-2/survivor', 'm9-2b/audio', 'm9-3/diagnostics', 'm9-3b/ai-guide']
   workflow_dispatch:
 
 permissions:
@@ -48,7 +48,7 @@ jobs:
           ./win-engine.exe
           ./win-names.exe
           if objdump -p sunless.exe | grep -Ei 'DLL Name:.*(ogg|vorbis)'; then exit 1; fi
-      - name: Daily host diagnostics and CLI exit status
+      - name: AI guide, playable template and daily host diagnostics
         shell: pwsh
         run: py -3 tests/m9_3_error_log.py
       - name: Ember Vale combat, XP, level-up and window captures

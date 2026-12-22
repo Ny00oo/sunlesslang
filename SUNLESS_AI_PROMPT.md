@@ -1,0 +1,188 @@
+````text
+Sunless M9.3b | Windows | Engine 2D
+
+A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
+
+NYELV
+• module Game az első sor, utána a use sorok. A # sorvégi megjegyzés. Kis- és nagybetű számít. Nincs fn, pub fn, let mut vagy kapcsos zárójel.
+• Tiszta kifejezéshez op, utasításokhoz proc ... do ... give ... end. A pub teszi publikussá. Az op hívása (Fall star dt score), a proc hívása például run ms:I32 := (G.Frame [] [] []). Sorrendben az in értékek, a read kölcsönzések és az edit változók kerülnek a három kötelező zárójelpárba. Az fx felsorolja a hatásokat.
+• let x:I32 := 3 rögzített kötés. var x:I32 := 3 után set x := (add x 1). Használj prefix műveleteket vessző nélkül (add sub mul div rem min max eq ne lt le gt ge and or not). Az (if feltétel igen nem) kifejezés, a when feltétel do ... else ... end utasítás. A ciklus alakja while feltétel do ... end. A return korán kilép, a give adja a végeredményt.
+• Rekord és mezőfrissítés egy Pos típuson
+  record Pos [x:I32 y:I32] end
+  # A következő sorok egy proc do részébe kerülnek.
+  var p:Pos := (make Pos [x := 1 y := 2])
+  set p := (with p [x := (add (get p x) 9)])
+  A mozgást állapotból és eltelt időből számold, majd rajzolj.
+• Dinamikus tömbhöz List<T>. Ezt egy proc do részébe írd.
+  var xs:List<I32> := (list<I32>)
+  set xs := (append (take xs) 7)
+  let n:U64 := (length xs)
+  let first:I32 := (match (at xs 0) [Some [v] v] [None [] 0])
+  Az index U64, nullától indul. Az at Option<T>-t ad. A take átadja a tulajdont, az átadott értéket új kötés vagy értékadás előtt ne használd. Sok entitásnál járd be a régi listát, az élő elemek frissített állapotát új listába gyűjtsd.
+
+ENGINE 2D
+Az alábbiak a beépített modulok aláírásai. Csak a szükséges use sorokat másold a program elejére, a pub proc deklarációkat ne definiáld újra.
+
+use std.console.gfx as G
+pub proc ToggleFullscreen in [] read [] edit [] fx [console.write] out Bool
+pub proc Frame in [] read [] edit [] fx [console.write] out I32
+pub proc Down in [key:I32] read [] edit [] fx [console.write] out Bool
+pub proc Rect in [x:I32 y:I32 w:I32 h:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
+
+use std.console.draw as D
+pub proc Camera in [x:I32 y:I32] read [] edit [] fx [console.write] out Unit
+pub proc HudRect in [x:I32 y:I32 w:I32 h:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
+pub proc Region in [x:I32 y:I32 w:I32 h:I32 sx:I32 sy:I32 sw:I32 sh:I32 width:U64 height:U64] read [pixels:Bytes] edit [] fx [console.write] out Unit
+pub proc Tilemap in [x:I32 y:I32 cols:I32 rows:I32 tw:I32 th:I32 dw:I32 dh:I32 width:U64 height:U64] read [pixels:Bytes ids:Bytes] edit [] fx [console.write] out Unit
+pub proc Sprite in [x:I32 y:I32 w:I32 h:I32 width:U64 height:U64] read [pixels:Bytes] edit [] fx [console.write] out Unit
+pub proc Label in [x:I32 y:I32 rgb:I32] read [message:Text] edit [] fx [console.write] out Unit
+
+use std.console.media as M
+pub proc MouseX in [] read [] edit [] fx [console.write] out I32
+pub proc MouseY in [] read [] edit [] fx [console.write] out I32
+pub proc Button in [button:I32] read [] edit [] fx [console.write] out Bool
+pub proc Tone in [hz:I32 ms:I32] read [] edit [] fx [console.write] out Bool
+
+use std.console.audio as A
+pub proc Load in [slot:I32] read [data:Bytes] edit [] fx [console.write] out Bool
+pub proc Play in [slot:I32 volume:I32] read [] edit [] fx [console.write] out Bool
+pub proc Stop in [slot:I32] read [] edit [] fx [console.write] out Bool
+pub proc Unload in [slot:I32] read [] edit [] fx [console.write] out Bool
+pub proc Loop in [slot:I32] read [] edit [] fx [console.write] out Bool
+pub proc StopMusic in [] read [] edit [] fx [console.write] out Bool
+pub proc MusicVolume in [percent:I32] read [] edit [] fx [console.write] out Bool
+pub proc SfxVolume in [percent:I32] read [] edit [] fx [console.write] out Bool
+
+ABLAK ÉS BEMENET
+• Az első G.Frame nyitja meg a 600×400-as ablakot. Képkockánként egyszer hívd. Bemutatja az előző képet, feldolgozza a bemenetet, ezredmásodperceket ad vissza, bezáráskor 0-t. Cél 60 FPS. Korlátozd a dt-t. Ezredképpontban tárolt helyhez add hozzá a pixel/s sebesség és az eltelt ezredmásodpercek szorzatát. Rajzoláskor oszd 1000-rel.
+• A G.Down egész Windows-kódokat vár. Bal 37, fel 38, jobb 39, le 40, W 87, A 65, S 83, D 68, E 69, M 77, N 78, P 80, Q 81, R 82, 1/2/3 49/50/51, Space 32, Enter 13, Ctrl 17, Esc 27. Kapcsolóhoz figyeld a lenyomás élét. Az F11 és Alt+Enter automatikus. Programból így válthatsz teljes képernyőre vagy vissza.
+  run ok:Bool := (G.ToggleFullscreen [] [] [])
+• M.MouseX és M.MouseY logikai koordináta, érvénytelen helyen -1. M.Button 1 bal, 2 jobb. A bal gomb állapotát így kérdezd le.
+  run click:Bool := (M.Button [1] [] [])
+
+RAJZOLÁS
+• Bal felső origó, jobbra nő x, lefelé y. RGB = 65536×R + 256×G + B. Pozitív méretek. A G.Rect kitöltött téglalap. Külön Circle és Line nincs. Körhöz lásd az Orb vízszintes sávjait, tengelyirányú vonalhoz a rim sort. Ferde szakaszhoz lépj végig a hosszabb tengelyen, a rövidebb koordinátát lineárisan interpoláld, rajzolj 1×1-es téglalapokat.
+• A run cam:Unit := (D.Camera [x y] [] []) a nézet bal felső világpontját állítja. A G.Rect, D.Sprite, D.Region és D.Tilemap követi. Az első kamerahívás előtt a téglalap és a sprite férjen a képbe. A D.HudRect és D.Label mindig képernyő-koordinátákat használ. A felirat Text változó a read csoportban.
+• D.Region a forrás sx, sy, sw, sh részét méretezi a célra. D.Tilemap esetén az ids sorfolytonos, cols×rows bájt, az első csempe 0. tw, th a forrás, dw, dh a célcsempe mérete.
+
+FÁJLOK ÉS HANG
+use std.fs as Fs
+use std.bytes as B
+pub proc ReadAll in [path:Text limit:U64] read [] edit [] fx [fs.read] out Result<Bytes,IoError>
+pub op Slice in [offset:U64 count:U64] read [buffer:Bytes] edit [] fx [] out Option<Bytes>
+• Fájlokhoz a Main legyen fx [fs.read console.write] out Result<Unit,IoError>. A try továbbadja az Err ágat. Siker esetén a záró kifejezés legyen give (tag Result<Unit,IoError> Ok unit). A korai kilépéseket is ehhez igazítsd. Adj a run elé --allow-read examples\engine2d kapcsolót. A vendégút relatív, / elválasztóval, .. nélkül. Korlát 8 MiB.
+• try data:Bytes := (Fs.ReadAll ["data/ship.slas" 1052] [] [])
+  A minta SLAS v1 fájl 1052 bájt, 28 bájt fejléc után 16×16 RGBA8 képpont. Ellenőrizd a fájlhosszt, az SLAS és RGBA jelölést, a verziót, a szélességet és a magasságot. A (B.Slice 28 1024 data) Some ágából kapott pixels a nyers puffer. None esetén adj hibát. A sikeresen kibontott képet így rajzold ki.
+  run ship:Unit := (D.Sprite [40 80 64 64 16 16] [pixels] [])
+• A MIDI-, PCM WAV- és Ogg Vorbis-fájlokat egyszer töltsd be a ciklus előtt. Slot 0–7, hangerő 0–100. A Load és Loop Bool eredményét ellenőrizd.
+  try song:Bytes := (Fs.ReadAll ["audio/ember_vale.mid" 8388608] [] [])
+  run loaded:Bool := (A.Load [0] [song] [])
+  run playing:Bool := (A.Loop [0] [] [])
+  Az egyszeri effektet egy már betöltött 1-es slotból indítsd.
+  run hit:Bool := (A.Play [1 80] [] [])
+  Az M.Tone fájl nélkül működik, 40–4000 Hz, 1–1000 ms. M gombra a MusicVolume és SfxVolume értékeivel válts a következő sorrendben. Mindkettő → csak effektek → csend → csak zene → mindkettő.
+
+TELJES KIINDULÓ JÁTÉK | Game.sun
+Öt csillagot kell elkapni. Space indít, bal és jobb nyíl mozgat, P szünetet kapcsol, R újrakezd, Esc kilép. A csillag közepe legyen az ütő szélességén belül, amikor az alja eléri az ütőt.
+
+```sun
+module Game
+use std.console.gfx as G
+use std.console.draw as D
+use std.console.media as M
+
+record Drop [x:I32 y:I32] end
+
+op Fall in [d:Drop dt:I32 points:I32] read [] edit [] fx [] out Drop
+  let speed:I32 := (add 145 (mul 28 points))
+  give (with d [y := (add (get d y) (mul speed dt))])
+end
+
+proc Orb in [x:I32 y:I32] read [] edit [] fx [console.write] out Unit
+  do
+    var i:I32 := -8
+    var radius:I32 := 0
+    while (le i 8) do
+      set radius := 8
+      while (gt (add (mul radius radius) (mul i i)) 64) do
+        set radius := (sub radius 1)
+      end
+      run row:Unit := (G.Rect [(sub x radius) (add y i) (add 1 (mul 2 radius)) 1 16766032] [] [])
+      set i := (add i 1)
+    end
+  give unit
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    # 0 title, 1 playing, 2 paused, 3 lost, 4 won
+    var mode:I32 := 0
+    var px:I32 := 256000
+    var star:Drop := (make Drop [x := 300 y := 58000])
+    var score:I32 := 0
+    var wasP:Bool := false
+    var wasR:Bool := false
+    while true do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return 0 end
+      run esc:Bool := (G.Down [27] [] [])
+      when esc do return 0 end
+      run start:Bool := (G.Down [32] [] [])
+      run pause:Bool := (G.Down [80] [] [])
+      run reset:Bool := (G.Down [82] [] [])
+      run left:Bool := (G.Down [37] [] [])
+      run right:Bool := (G.Down [39] [] [])
+      when (and pause (not wasP)) do
+        set mode := (if (eq mode 1) 2 (if (eq mode 2) 1 mode))
+      end
+      when (or (and start (eq mode 0)) (and reset (not wasR))) do
+        set mode := 1
+        set score := 0
+        set px := 256000
+        set star := (make Drop [x := 300 y := 58000])
+      end
+      set wasP := pause
+      set wasR := reset
+      when (eq mode 1) do
+        let dt:I32 := (min 50 ms)
+        let dx:I32 := (sub (if right 390 0) (if left 390 0))
+        set px := (max 0 (min 512000 (add px (mul dx dt))))
+        set star := (Fall star dt score)
+        when (ge (get star y) 342000) do
+          let offset:I32 := (sub (get star x) (div px 1000))
+          when (or (lt offset 0) (gt offset 88)) do set mode := 3 else
+            set score := (add score 1)
+            run bell:Bool := (M.Tone [(add 440 (mul 90 score)) 90] [] [])
+            set star := (make Drop [x := (add 48 (rem (add (get star x) 173) 504)) y := 58000])
+            when (eq score 5) do set mode := 4 end
+          end
+        end
+      end
+      run sky:Unit := (G.Rect [0 0 600 400 529436] [] [])
+      run rim:Unit := (G.Rect [0 39 600 1 2834521] [] [])
+      run ball:Unit := (Orb [(get star x) (div (get star y) 1000)] [] [])
+      run pad:Unit := (G.Rect [(div px 1000) 350 88 10 5037265] [] [])
+      let count:Text := (if (eq score 0) "0" (if (eq score 1) "1" (if (eq score 2) "2" (if (eq score 3) "3" (if (eq score 4) "4" "5")))))
+      let keys:Text := " / 5     LEFT  RIGHT      P PAUSE      R RESET      ESC EXIT"
+      run points:Unit := (D.Label [18 11 16766032] [count] [])
+      run help:Unit := (D.Label [30 11 12641279] [keys] [])
+      when (ne mode 1) do
+        let title:Text := (if (eq mode 0) "STAR WELL  /  SPACE" (if (eq mode 2) "PAUSED  /  P" (if (eq mode 3) "MISSED  /  R" "YOU WIN  /  R")))
+        run panel:Unit := (G.Rect [180 167 240 60 1586241] [] [])
+        run heading:Unit := (D.Label [216 188 16766032] [title] [])
+      end
+    end
+  give 0
+end
+```
+
+ELLENŐRZÉS ÉS INDÍTÁS A CSOMAG GYÖKERÉBŐL
+.\sunless.exe check Game.sun
+.\sunless.exe --steps 500000000 --allow console.write run Game.sun
+
+Hiba esetén kérd az error/log_YYYY-MM-DD.log legutóbbi JSON-sorát. PowerShellben így olvasható ki.
+Get-Content -Encoding UTF8 ".\error\log_$(Get-Date -Format yyyy-MM-dd).log" -Tail 1
+A felhasználó megosztás előtt törölje a titkokat és személyes útvonalakat az argv mezőből és a többi mezőből is. A code, message, source, line, column, trace és hint alapján javítsd a kódot vagy a parancsot. Add vissza a javított teljes fájlt, és csak ténylegesen lefuttatott ellenőrzést nevezz sikeresnek.
+
+JÁTÉKÖTLETEM
+````

@@ -39,6 +39,7 @@ bool win_label(int x,int y,int rgb,const char *message);
 bool win_audio_test(void);
 uint32_t win_pixel(int x,int y);
 #endif
+bool win_ai_guide(void);
 bool win_console(const char *s,size_t n);
 void win_close(void *fd);
 int win_open(const char *path,void **out);

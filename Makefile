@@ -131,7 +131,7 @@ sanitize-base: sunless-san
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rolling.py
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/step.py
 clean:
-	rm -f sunless sunless.exe sunless-driver.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
+	rm -f sunless sunless.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
 
 # Standalone Windows VM. No source compiler, Linux syscalls or libcrypto.
 ifeq ($(OS),Windows_NT)
@@ -162,7 +162,11 @@ windows:
 	fi
 endif
 
-sunless-driver.o: tools/cli/driver.rc tools/cli/resource.h compiler_sun/driver.slb
+GUIDE = tools/cli/guide.rc tools/cli/resource.h SUNLESS_AI_PROMPT.md
+sunless-guide.o: $(GUIDE)
+	$(WINDRES) -I. -Itools/cli -i tools/cli/guide.rc -O coff -o $@
+
+sunless-driver.o: tools/cli/driver.rc $(GUIDE) compiler_sun/driver.slb
 	$(WINDRES) -I. -Itools/cli -i tools/cli/driver.rc -O coff -o $@
 
 CLISRC = tools/cli/packer.c
@@ -170,8 +174,8 @@ CLIHEADERS = tools/cli/cli_cmds.c tools/cli/cli_host.h tools/cli/cli_host.inc to
 sunless.exe: $(VMSRC) $(CLISRC) $(CLIHEADERS) $(wildcard compiler/*.h runtime/*.h) sunless-driver.o Makefile
 	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CLI -O2 -static-libgcc -municode $(VMSRC) $(CLISRC) sunless-driver.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 $(AUDIO_LIBS)
 
-sunless-vm.exe: $(VMSRC) $(wildcard compiler/*.h runtime/*.h) Makefile
-	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 $(AUDIO_LIBS)
+sunless-vm.exe: $(VMSRC) $(wildcard compiler/*.h runtime/*.h) sunless-guide.o Makefile
+	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) sunless-guide.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 $(AUDIO_LIBS)
 
 # Only a compiler check. The declaration fixture has no linkable API stubs.
 windows-check:
