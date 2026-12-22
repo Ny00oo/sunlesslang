@@ -114,7 +114,7 @@ op Routes in [] read [cells:Bytes] edit [] fx [] out Bool
   let bank:Bool := (eq (Walk 576000 320000 14400 true cells) 580000)
   let shore:Bool := (eq (Walk 736000 320000 (sub 0 14400) true cells) 732000)
   let edge:Bool := (eq (Walk 640000 384000 14400 false cells) 384000)
-  let near:Bool := (Nearby 416000 368000 cells)
+  let near:Bool := (Nearby 416000 360000 cells)
   let opened:Bool := (Reading near false true false)
   let held:Bool := (Reading near opened true true)
   let closed:Bool := (not (Reading near held true false))
@@ -176,9 +176,9 @@ proc Explore in [limit:I32] read [] edit [] fx [fs.read console.write] out Resul
     var held:Bool := false
     var shown:Bool := false
     var x:I32 := 416000
-    var y:I32 := 368000
+    var y:I32 := 360000
     var cx:I32 := 132000
-    var cy:I32 := 164000
+    var cy:I32 := 156000
     var phase:I32 := 0
     var face:I32 := 0
     var count:I32 := 0
