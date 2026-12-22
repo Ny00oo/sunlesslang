@@ -2,21 +2,59 @@ module Platform
 
 # Coordinates in millipixels. 8 ms ticks limit motion to < 6 px per axis.
 pub record Body [x:I32 y:I32 vx:I32 vy:I32 grounded:Bool] end
-pub record Game [mode:I32 hero:Body gems:I32] end
+pub record Game [mode:I32 hero:Body gems:I32 level:I32 time:I32 bank:I32] end
 
 pub op Between in [n:I32 lo:I32 hi:I32] read [] edit [] fx [] out Bool
   give (and (ge n lo) (le n hi))
 end
 
+# Physics always advances toward +X. Level two reverses presentation and input.
+pub op Moving in [level:I32 lane:I32] read [] edit [] fx [] out Bool
+  give (and (Between lane 1 3) (if (eq level 1) (eq lane 2) (or (eq level 3) (ne lane 2))))
+end
+
+# Triangle wave, in millipixels. All periods divide the 3000-tick clock.
+pub op Sweep in [time:I32 half:I32 span:I32] read [] edit [] fx [] out I32
+  let period:I32 := (mul 2 half)
+  let t:I32 := (rem time period)
+  give (div (mul (min t (sub period t)) span) half)
+end
+
+pub op Deck in [level:I32 lane:I32 time:I32] read [] edit [] fx [] out I32
+  let home:I32 := (sub (mul lane 120000) 20000)
+  let half:I32 := (if (eq level 3) 75 125)
+  let swing:I32 := (Sweep (add time (mul lane 43)) half 24000)
+  give (add home (sub swing 12000))
+end
+
+pub op Guard in [level:I32 time:I32 upper:Bool] read [] edit [] fx [] out I32
+  let floorX:I32 := (add 98000 (Sweep time (if (eq level 1) 125 75) 60000))
+  let roofX:I32 := (add 460000 (Sweep time 150 42000))
+  give (if upper roofX floorX)
+end
+
+pub op GuardY in [upper:Bool] read [] edit [] fx [] out I32
+  give (if upper 106000 346000)
+end
+
+pub op Caught in [b:Body level:I32 time:I32 upper:Bool] read [] edit [] fx [] out Bool
+  let dx:I32 := (sub (get b x) (Guard level time upper))
+  let dy:I32 := (sub (get b y) (GuardY upper))
+  give (and (Between dx -15999 17999) (Between dy -19999 13999))
+end
+
 # 30 x 20 map. 1 = solid, 2 = spikes, 3 = gate, 4/5/6 = gems.
-pub op Tile in [x:I32 y:I32] read [] edit [] fx [] out I32
+pub op Tile in [level:I32 x:I32 y:I32] read [] edit [] fx [] out I32
   let base:Bool := (or (ge y 18) (and (eq y 15) (Between x 5 8)))
   let middle:Bool := (or (and (eq y 12) (Between x 11 14)) (and (eq y 9) (Between x 17 20)))
   let high:Bool := (and (eq y 6) (Between x 23 28))
   let spikes:Bool := (and (eq y 17) (or (Between x 9 11) (Between x 20 24)))
+  let danger:Bool := (or spikes (and (eq y 17) (and (ge level 2) (Between x 13 (if (eq level 3) 18 15)))))
+  let lane:I32 := (div (sub 18 y) 3)
+  let solid:Bool := (and (or base (or middle high)) (not (Moving level lane)))
   let gate:Bool := (and (eq x 27) (Between y 4 5))
   let gem:I32 := (if (and (eq x 7) (eq y 14)) 4 (if (and (eq x 13) (eq y 11)) 5 (if (and (eq x 19) (eq y 8)) 6 0)))
-  give (if (or base (or middle high)) 1 (if spikes 2 (if gate 3 gem)))
+  give (if solid 1 (if danger 2 (if gate 3 gem)))
 end
 
 pub op Spawn in [x:I32 y:I32 vx:I32 vy:I32 ground:Bool] read [] edit [] fx [] out Body
@@ -24,30 +62,46 @@ pub op Spawn in [x:I32 y:I32 vx:I32 vy:I32 ground:Bool] read [] edit [] fx [] ou
 end
 
 # 16 x 20 box. Resolve X first, then Y using the new X.
-op SolidPair in [a:I32 b:I32 fixed:I32 vertical:Bool] read [] edit [] fx [] out Bool
-  let first:I32 := (if vertical (Tile a fixed) (Tile fixed a))
-  let last:I32 := (if vertical (Tile b fixed) (Tile fixed b))
+op SolidPair in [level:I32 a:I32 b:I32 fixed:I32 vertical:Bool] read [] edit [] fx [] out Bool
+  let first:I32 := (if vertical (Tile level a fixed) (Tile level fixed a))
+  let last:I32 := (if vertical (Tile level b fixed) (Tile level fixed b))
   give (or (eq first 1) (eq last 1))
 end
 
-pub op Step in [b:Body dir:I32 jump:Bool held:Bool] read [] edit [] fx [] out Body
+# A descending foot can cross only one deck height per tick.
+op Lane in [foot:I32] read [] edit [] fx [] out I32
+  give (div (sub 360000 foot) 60000)
+end
+
+op OnDeck in [level:I32 lane:I32 time:I32 x:I32] read [] edit [] fx [] out Bool
+  let dx:I32 := (sub x (Deck level lane time))
+  give (and (Moving level lane) (Between dx -15999 79999))
+end
+
+pub op Step in [level:I32 time:I32 b:Body dir:I32 jump:Bool held:Bool] read [] edit [] fx [] out Body
   let x:I32 := (get b x)
   let y:I32 := (get b y)
   let want:I32 := (mul dir 200)
   let vx:I32 := (max (sub (get b vx) 16) (min (add (get b vx) 16) want))
-  let nx:I32 := (max 0 (min 584000 (add x (mul vx 8))))
+  let foot:I32 := (add y 20000)
+  let lane:I32 := (Lane foot)
+  let deckY:I32 := (sub 360000 (mul lane 60000))
+  let riding:Bool := (and (and (get b grounded) (eq foot deckY)) (OnDeck level lane time x))
+  let carry:I32 := (if riding (sub (Deck level lane (add time 1)) (Deck level lane time)) 0)
+  let nx:I32 := (max 0 (min 584000 (add (add x carry) (mul vx 8))))
   let col:I32 := (div (if (lt vx 0) nx (add nx 15999)) 20000)
-  let wall:Bool := (SolidPair (div y 20000) (div (add y 19999) 20000) col false)
+  let wall:Bool := (SolidPair level (div y 20000) (div (add y 19999) 20000) col false)
   let px:I32 := (if wall (add (mul col 20000) (if (lt vx 0) 20000 (sub 0 16000))) nx)
   let launch:Bool := (and jump (get b grounded))
   let v:I32 := (if launch (sub 0 540) (get b vy))
   let vy:I32 := (min 700 (add 12 (if held v (max v (sub 0 240)))))
   let ny:I32 := (max 0 (add y (mul vy 8)))
   let row:I32 := (div (if (lt vy 0) ny (add ny 19999)) 20000)
-  let stop:Bool := (SolidPair (div px 20000) (div (add px 15999) 20000) row true)
+  let stop:Bool := (SolidPair level (div px 20000) (div (add px 15999) 20000) row true)
   let py:I32 := (if stop (mul (add row (if (lt vy 0) 1 (sub 0 1))) 20000) ny)
-  give (Spawn px py (if (or wall (or (eq px 0) (eq px 584000))) 0 vx)
-    (if (or stop (eq py 0)) 0 vy) (and stop (gt vy 0)))
+  let land:Bool := (and (and (gt vy 0) (ge (add ny 20000) deckY)) (OnDeck level lane (add time 1) px))
+  give (Spawn px (if land (sub deckY 20000) py) (if (or wall (or (eq px 0) (eq px 584000))) 0 vx)
+    (if (or land (or stop (eq py 0))) 0 vy) (or land (and stop (gt vy 0))))
 end
 
 pub op Has in [mask:I32 bit:I32] read [] edit [] fx [] out Bool
@@ -59,32 +113,48 @@ pub op Bit in [tile:I32] read [] edit [] fx [] out I32
 end
 
 # Interactive tiles are inset by 4 px so a near miss is safe.
-op Contact in [body:Body] read [] edit [] fx [] out I32
+op Contact in [level:I32 body:Body] read [] edit [] fx [] out I32
   let l:I32 := (div (add (get body x) 4000) 20000)
   let r:I32 := (div (add (get body x) 11999) 20000)
   let t:I32 := (div (add (get body y) 4000) 20000)
   let b:I32 := (div (add (get body y) 15999) 20000)
-  give (max (max (Tile l t) (Tile r t)) (max (Tile l b) (Tile r b)))
+  give (max (max (Tile level l t) (Tile level r t)) (max (Tile level l b) (Tile level r b)))
 end
 
-# Title 0, Playing 1, Paused 2, GameOver 3, Victory 4.
+# Title 0, Playing 1, Paused 2, GameOver 3, Victory 4, Cleared 5.
+pub op Points in [mask:I32] read [] edit [] fx [] out I32
+  give (add (if (Has mask 1) 1 0) (add (if (Has mask 2) 1 0) (if (Has mask 4) 1 0)))
+end
+
+pub op Start in [mode:I32 level:I32 bank:I32] read [] edit [] fx [] out Game
+  give (make Game [mode := mode hero := (Spawn 36000 340000 0 0 true) gems := 0 level := level time := 0 bank := bank])
+end
+
 pub op Begin in [mode:I32] read [] edit [] fx [] out Game
-  give (make Game [mode := mode hero := (Spawn 36000 340000 0 0 true) gems := 0])
+  give (Start mode 1 0)
 end
 
 pub op Scene in [g:Game start:Bool pause:Bool restart:Bool] read [] edit [] fx [] out Game
   let m:I32 := (get g mode)
-  let reset:Bool := (or (and (eq m 0) start) (and (ge m 3) restart))
+  let reset:Bool := (or (and (eq m 0) start) (and (eq m 4) restart))
   let changed:I32 := (if (and pause (Between m 1 2)) (sub 3 m) m)
-  give (if reset (Begin 1) (make Game [mode := changed hero := (get g hero) gems := (get g gems)]))
+  let keep:Game := (make Game [mode := changed hero := (get g hero) gems := (get g gems)
+    level := (get g level) time := (get g time) bank := (get g bank)])
+  give (if reset (Begin 1)
+    (if (and (eq m 3) restart) (Start 1 (get g level) (get g bank))
+    (if (and (eq m 5) start) (Start 1 (add (get g level) 1) (add (get g bank) (Points (get g gems)))) keep)))
 end
 
 pub op Tick in [g:Game dir:I32 jump:Bool held:Bool] read [] edit [] fx [] out Game
-  let b:Body := (Step (get g hero) dir jump held)
-  let tile:I32 := (Contact b)
+  let level:I32 := (get g level)
+  let time:I32 := (rem (add (get g time) 1) 3000)
+  let b:Body := (Step level (get g time) (get g hero) dir jump held)
+  let tile:I32 := (Contact level b)
   let mask:I32 := (get g gems)
   let found:Bool := (and (ge tile 4) (not (Has mask (Bit tile))))
-  let mode:I32 := (if (eq tile 2) 3 (if (eq tile 3) 4 1))
+  let hit:Bool := (or (Caught b level time false) (and (ge level 2) (Caught b level time true)))
+  let mode:I32 := (if (or hit (eq tile 2)) 3 (if (eq tile 3) (if (eq level 3) 4 5) 1))
   give (if (eq (get g mode) 1)
-    (make Game [mode := mode hero := b gems := (if found (add mask (Bit tile)) mask)]) g)
+    (make Game [mode := mode hero := b gems := (if found (add mask (Bit tile)) mask)
+      level := level time := time bank := (get g bank)]) g)
 end
