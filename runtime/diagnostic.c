@@ -11,8 +11,9 @@
 
 typedef struct { char name[NAMECAP]; int pc,line,col; } Site;
 static struct {
-    const char *command,*input,*hint,*category;
-    char code[48],message[4096],source[4096];
+    const char *command,*input,*category;
+    char hint[256];
+    char code[48],message[4352],source[4096];
     int line,col,count;
     Site stack[FRAMES];
 } failure;
@@ -26,7 +27,7 @@ void diag_error(const char *category,const char *code,const char *message,const 
     if(failure.category) return; // Cleanup must not hide the original error.
     failure.category=failure.command&&!strncmp(failure.command,"check",5)&&
         !strcmp(category,"COMPILE_ERROR")?"CHECK_ERROR":category;
-    failure.hint=hint;
+    snprintf(failure.hint,sizeof failure.hint,"%s",hint);
     snprintf(failure.code,sizeof failure.code,"%s",code);
     snprintf(failure.message,sizeof failure.message,"%s",message);
 }

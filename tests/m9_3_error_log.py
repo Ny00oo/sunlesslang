@@ -91,6 +91,50 @@ class DailyLog(unittest.TestCase):
         self.call(1, 'run', 'missing.sun')
         self.assertEqual(self.rows()[-1]['category'], 'IO_ERROR')
 
+    def test_propagated_io(self):
+        (self.cwd / 'App.sun').write_text(
+            'module App\nuse std.fs as Fs\n'
+            'pub proc Main in [] read [] edit [] fx [fs.read] out Result<Unit,IoError>\n'
+            '  do\n    try contents:Bytes := (Fs.ReadAll ["absent.bin" 32] [] [])\n'
+            '  give (tag Result<Unit,IoError> Ok unit)\nend\n')
+        self.call(1, '--allow-read', '.', 'run', 'App.sun')
+        row, = self.rows()
+        self.assertEqual(row['category'], 'IO_ERROR', row)
+        self.assertIn('absent.bin', row['message'])
+        self.assertEqual((row['source'], row['line']), ('App.sun', 5), row)
+        self.assertEqual(row['trace'][-1]['function'], 'Main')
+        (self.cwd / 'absent.bin').write_bytes(b'data')
+        self.call(0, '--allow-read', '.', 'run', 'App.sun')
+        self.assertEqual(self.rows(), [row])
+
+    def test_import(self):
+        (self.cwd / 'App.sun').write_text(
+            'module App\nuse Calc as C\npub op Main in [] read [] edit [] fx [] out I32\n'
+            '  give (C.Ratio 0)\nend\n')
+        lib = self.cwd / 'Calc.sun'
+        lib.write_text('module Calc\npub op Ratio in [x:I32] read [] edit [] fx [] out I32\n'
+                       '  give (div 7 x)\nend\n')
+        self.call(4, 'run', 'App.sun')
+        row, = self.rows()
+        self.assertEqual((row['source'], row['line']), ('Calc.sun', 3), row)
+        lib.write_text(lib.read_text().replace('(div 7 x)', 'false'))
+        self.call(1, 'build', 'App.sun')
+        row = self.rows()[-1]
+        self.assertEqual((row['source'], row['line'], row['code']), ('Calc.sun', 3, 'SL-T001'), row)
+
+    def test_exit_and_verify(self):
+        (self.cwd / 'Exit.sun').write_text(
+            'module Exit\npub op Main in [] read [] edit [] fx [] out I32 give 23 end\n')
+        self.call(23, 'run', 'Exit.sun')
+        row, = self.rows()
+        self.assertEqual(row['code'], 'EXIT_STATUS')
+        self.call(0, 'build', 'Exit.sun')
+        self.call(0, 'exec', 'Exit.slb', 'Main')
+        self.assertEqual(self.rows(), [row])
+        (self.cwd / 'bad.slb').write_bytes(b'broken')
+        self.call(3, 'verify', 'bad.slb')
+        self.assertEqual(self.rows()[-1]['category'], 'VERIFY_ERROR')
+
     def test_grants(self):
         self.call(5, 'exec', ROOT / 'compiler_sun/driver.slb', 'Compile', 'a', 'b')
         self.assertIn('--allow-write', self.rows()[-1]['hint'])

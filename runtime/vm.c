@@ -113,6 +113,19 @@ static void record_frame(Function *fn,int pc,bool top){
 #endif
 }
 
+// A recoverable I/O result is not itself a CLI failure. Snapshot the call
+// sites before try unwinds, and report only if that error escapes Main.
+static struct {Function *fn;int pc;} io_sites[FRAMES];
+static int io_depth;
+static void capture_io(int depth,Value result){
+    if(!result.obj->tag) return;
+    io_depth=depth;
+    for(int i=0;i<=depth;i++){
+        io_sites[i].fn=frames[i].fn;
+        io_sites[i].pc=frames[i].pc-1;
+    }
+}
+
 static int trap(int depth,const char *msg){
     vm_failure(msg);
     profile.trapped=true;
@@ -148,19 +161,19 @@ static int invoke(int argc,char **argv,bool app){
         fputs("SL-J005 expected Main() returning I32 or Result<Unit,IoError>\n",stderr);
         return 2;
     }
-    if((entry->fx&FX_WRITE)&&!write_allowed()){
-        vm_failure("SL-F002 host denied fs.write");
-        fputs("SL-F002 host denied fs.write\n",stderr);
-        return 5;
-    }
-    if((entry->fx&FX_READ)&&!read_allowed()){
-        vm_failure("SL-F002 host denied fs.read");
-        fputs("SL-F002 host denied fs.read\n",stderr);
-        return 5;
-    }
-    if((entry->fx&FX_CONSOLE)&&!allow_console){
-        vm_failure("SL-F002 host denied console.write");
-        fputs("SL-F002 host denied console.write\n",stderr);
+    bool write_denied=(entry->fx&FX_WRITE)&&!write_allowed();
+    bool read_denied=(entry->fx&FX_READ)&&!read_allowed();
+    bool console_denied=(entry->fx&FX_CONSOLE)&&!allow_console;
+    if(write_denied||read_denied||console_denied){
+        const char *msg=write_denied?"SL-F002 host denied fs.write":
+            read_denied?"SL-F002 host denied fs.read":"SL-F002 host denied console.write";
+        char hint[160];
+        snprintf(hint,sizeof hint,"Missing options before the command:%s%s%s",
+            write_denied?" --allow-write DIR":"",read_denied?" --allow-read DIR":"",
+            console_denied?" --allow console.write":"");
+        diag_error("PERMISSION_ERROR","SL-F002",msg,hint);
+        diag_site(NULL,code[entry->start].line,code[entry->start].col);
+        fprintf(stderr,"%s\n",msg);
         return 5;
     }
 #ifndef _WIN32
@@ -208,6 +221,7 @@ static int invoke(int argc,char **argv,bool app){
                 int count=ins.code==FILE_READ_AT?3:1;
                 if(!reader_call(ins.code,s+f->sp-count,(Type)a)) return trap(depth,"SL-R005 allocation failed");
                 f->sp-=count-1;
+                if(app) capture_io(depth,s[f->sp-1]);
                 break;
             }
             case READ_ALL: case READ_RANGE:{
@@ -216,12 +230,14 @@ static int invoke(int argc,char **argv,bool app){
                 int count=range?3:2;
                 if(!read_file(s+f->sp-count,(Type)a,range)) return trap(depth,"SL-R005 allocation failed");
                 f->sp-=count-1;
+                if(app) capture_io(depth,s[f->sp-1]);
                 break;
             }
             case WRITE_ALL:
                 if(!write_allowed()) return trap(depth,"SL-F002 host denied fs.write");
                 if(!write_file(s+f->sp-2,(Type)a,!strcmp(f->fn->name,"std.fs.scores.WriteAll"))) return trap(depth,"SL-R005 allocation failed");
                 f->sp--;
+                if(app) capture_io(depth,s[f->sp-1]);
                 break;
             case WRITE_TEXT:
                 if(!allow_console) return trap(depth,"SL-F002 host denied console.write");
@@ -273,6 +289,7 @@ static int invoke(int argc,char **argv,bool app){
 #endif
                 }
                 if(!write_text(s+f->sp-1,(Type)a)) return trap(depth,"SL-R005 allocation failed");
+                if(app) capture_io(depth,s[f->sp-1]);
                 break;
             case VALUE:
                 if(!evaluate(a,s,&f->sp)) return trap(depth,value_error);
@@ -333,16 +350,26 @@ static int invoke(int argc,char **argv,bool app){
                     if(app){
                         int64_t status=entry->out==Int?s[0].i:(s[0].obj->tag==0?0:1);
                         if(status){
-                            char detail[160];
+                            char detail[4352];
+                            bool from_host=false;
                             if(entry->out!=Int){
                                 int err=(int)s[0].obj->values[0].obj->values[0].i;
-                                snprintf(detail,sizeof detail,"Main returned Err(IoError {code=%d})",err);
+                                from_host=last_io_error==s[0].obj->values[0].obj;
+                                if(from_host) snprintf(detail,sizeof detail,"I/O error %d (%s) for %s",err,
+                                    err==ENOENT?"not found":err==EACCES?"access denied":err==EEXIST?"already exists":
+                                    err==EFBIG?"size limit":"host operation failed",last_io_path);
+                                else snprintf(detail,sizeof detail,"Main returned Err(IoError {code=%d})",err);
                                 diag_error("IO_ERROR","IoError",detail,"Check the file path, granted roots and I/O error code.");
                             }else{
                                 snprintf(detail,sizeof detail,"Main returned %" PRId64,status);
                                 diag_error("RUNTIME_ERROR",status<0||status>255?"SL-J006":"EXIT_STATUS",detail,"Inspect the return value of Main (0 means success).");
                             }
-                            record_frame(f->fn,f->pc-1,true);
+                            if(from_host){
+                                int user=io_depth;
+                                while(user>0&&!strncmp(io_sites[user].fn->name,"std.",4)) user--;
+                                for(int j=io_depth;j>=0;j--)
+                                    record_frame(io_sites[j].fn,io_sites[j].pc,j==user);
+                            }else record_frame(f->fn,f->pc-1,true);
                         }
                         finish(depth);
                         if(status>=0&&status<=255) return (int)status;

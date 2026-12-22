@@ -16,6 +16,9 @@ void cli_phase(const char *name,Object *state,Value result);
 void cli_trace_site(const char *name,int line,int col);
 void cli_release_map(void);
 #endif
+// Weak reference to the most recent host error. Never retains guest storage.
+extern const Object *last_io_error;
+extern char last_io_path[4096];
 Value hold(Value v);
 void drop(Value v);
 void clear(Value *v);
