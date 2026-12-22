@@ -1,4 +1,5 @@
 #include "values.h"
+#include "diagnostic.h"
 #ifdef _WIN32
 #include "winhost.h"
 #endif
@@ -85,7 +86,35 @@ static void finish(int depth){
 #endif
     if(!profile.json) audit();
 }
+static void vm_failure(const char *msg){
+    char id[16];
+    snprintf(id,sizeof id,"%.7s",msg);
+    if(!strcmp(id,"SL-F002")){
+        const char *hint=strstr(msg,"fs.read")?"Grant --allow-read DIR before the command.":
+            strstr(msg,"fs.write")?"Grant --allow-write DIR before the command.":
+            "Grant --allow console.write before the command.";
+        diag_error("PERMISSION_ERROR",id,msg,hint);
+    }else{
+        const char *hint=!strcmp(id,"SL-R003")?"Check for a loop or increase --steps N (maximum 500000000).":
+            !strcmp(id,"SL-R002")?"Check that the divisor is nonzero before div or rem.":
+            !strcmp(id,"SL-R004")?"Check recursion depth and the terminating condition.":
+            "Inspect the operands and the innermost stack frame.";
+        diag_error("RUNTIME_ERROR",id,msg,hint);
+    }
+}
+
+static void record_frame(Function *fn,int pc,bool top){
+    Ins i=code[pc];
+    diag_frame(fn->name,pc,i.line,i.col);
+#ifdef SUNLESS_CLI
+    if(top&&!cli_compiling) cli_trace_site(fn->name,i.line,i.col);
+#else
+    (void)top;
+#endif
+}
+
 static int trap(int depth,const char *msg){
+    vm_failure(msg);
     profile.trapped=true;
     profile.failure=msg;
     profile.frame_count=depth+1;
@@ -97,6 +126,7 @@ static int trap(int depth,const char *msg){
             profile.active[j].fn=(int)(f->fn-functions);
             profile.active[j].pc=f->pc-1;
         }
+        record_frame(f->fn,f->pc-1,j==depth);
         Ins i=code[f->pc-1];
         fprintf(stderr,"  at %s %d:%d\n",f->fn->name,i.line,i.col);
     }
@@ -105,23 +135,31 @@ static int trap(int depth,const char *msg){
 // The verifier establishes operand types and frame-local stack bounds.
 static int invoke(int argc,char **argv,bool app){
     if(!argc) return 2;
-    if(strpbrk(argv[0],".<")){fputs("SL-I006 use a root entry point\n",stderr);return 2;}
+    if(strpbrk(argv[0],".<")){
+        diag_error("CLI_ERROR","SL-I006","Invalid qualified entry","Use a root entry point.");
+        fputs("SL-I006 use a root entry point\n",stderr);return 2;}
     Function *entry=NULL;
     for(int i=0;i<nfn;i++) if(!strcmp(argv[0],functions[i].name)) entry=functions+i;
-    if(!entry||argc!=entry->params+1){fputs("Unknown entry or wrong arity\n",stderr);return 2;}
+    if(!entry||argc!=entry->params+1){
+        diag_error("CLI_ERROR","ENTRY","Unknown entry or wrong arity","Check the entry name and argument count.");
+        fputs("Unknown entry or wrong arity\n",stderr);return 2;}
     if(app&&(entry->params||(entry->out!=Int&&!io_result(entry->out,WRITE_TEXT)))){
+        diag_error("CHECK_ERROR","SL-J005","Invalid Main signature","Use Main() returning I32 or Result<Unit,IoError>.");
         fputs("SL-J005 expected Main() returning I32 or Result<Unit,IoError>\n",stderr);
         return 2;
     }
     if((entry->fx&FX_WRITE)&&!write_allowed()){
+        vm_failure("SL-F002 host denied fs.write");
         fputs("SL-F002 host denied fs.write\n",stderr);
         return 5;
     }
     if((entry->fx&FX_READ)&&!read_allowed()){
+        vm_failure("SL-F002 host denied fs.read");
         fputs("SL-F002 host denied fs.read\n",stderr);
         return 5;
     }
     if((entry->fx&FX_CONSOLE)&&!allow_console){
+        vm_failure("SL-F002 host denied console.write");
         fputs("SL-F002 host denied console.write\n",stderr);
         return 5;
     }
@@ -131,6 +169,9 @@ static int invoke(int argc,char **argv,bool app){
     frames[0].fn=entry; frames[0].pc=entry->start;
     for(int i=0;i<entry->params;i++){
         if(!argument(argv[i+1],(Type)entry->types[i],&frames[0].locals[i])){
+            char detail[512];
+            snprintf(detail,sizeof detail,"Expected %s at argument %d",type_name(entry->types[i]),i+1);
+            diag_error("CLI_ERROR","ARGUMENT",detail,"Check the entry parameter types.");
             fprintf(stderr,"Expected %s at argument %d\n",type_name(entry->types[i]),i+1); finish(0);return 2;
         }
     }
@@ -281,13 +322,28 @@ static int invoke(int argc,char **argv,bool app){
 #ifdef SUNLESS_CLI
                     if(cli_compiling){
                         bool success=data[entry->out].result&&s[0].obj->tag==0;
-                        if(!success) fputs("SL-C002 Compile returned Err\n",stderr);
+                        if(!success){
+                            diag_error("COMPILE_ERROR","SL-C002","Compile returned Err","Check source syntax, types and compiler limits.");
+                            fputs("SL-C002 Compile returned Err\n",stderr);
+                        }
                         finish(depth);
                         return success?0:1;
                     }
 #endif
                     if(app){
                         int64_t status=entry->out==Int?s[0].i:(s[0].obj->tag==0?0:1);
+                        if(status){
+                            char detail[160];
+                            if(entry->out!=Int){
+                                int err=(int)s[0].obj->values[0].obj->values[0].i;
+                                snprintf(detail,sizeof detail,"Main returned Err(IoError {code=%d})",err);
+                                diag_error("IO_ERROR","IoError",detail,"Check the file path, granted roots and I/O error code.");
+                            }else{
+                                snprintf(detail,sizeof detail,"Main returned %" PRId64,status);
+                                diag_error("RUNTIME_ERROR",status<0||status>255?"SL-J006":"EXIT_STATUS",detail,"Inspect the return value of Main (0 means success).");
+                            }
+                            record_frame(f->fn,f->pc-1,true);
+                        }
                         finish(depth);
                         if(status>=0&&status<=255) return (int)status;
                         fputs("SL-J006 Main result outside 0..255\n",stderr);
@@ -306,6 +362,13 @@ static int invoke(int argc,char **argv,bool app){
                     }
                     puts("");finish(depth);return 0;
                 }
+#ifdef SUNLESS_CLI
+                if(cli_compiling&&depth==1&&f->fn->reads<f->fn->params){
+                    Value state=f->locals[f->fn->reads];
+                    if(state.type>=FirstUser&&data[state.type].record)
+                        cli_phase(f->fn->name,state.obj,s[0]);
+                }
+#endif
                 Frame *caller=frames+(--depth);
                 caller->stack[caller->sp++]=hold(s[0]);
                 for(int j=f->fn->reads;j<f->fn->params;j++) caller->stack[caller->sp++]=hold(f->locals[j]);

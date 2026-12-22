@@ -11,6 +11,11 @@ struct Object {
     int count,tag;
     Value values[];
 };
+#ifdef SUNLESS_CLI
+void cli_phase(const char *name,Object *state,Value result);
+void cli_trace_site(const char *name,int line,int col);
+void cli_release_map(void);
+#endif
 Value hold(Value v);
 void drop(Value v);
 void clear(Value *v);

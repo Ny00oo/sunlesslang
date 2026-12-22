@@ -1,0 +1,115 @@
+"""Run with py -3 tests/m9_3_error_log.py after mingw32-make windows."""
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+CLI = ROOT / 'sunless.exe'
+VM = ROOT / 'sunless-vm.exe'
+
+
+class DailyLog(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.cwd = Path(tmp.name)
+        self.logs = self.cwd / 'error'
+        (self.cwd / 'Hello.sun').write_bytes((ROOT / 'examples/hello/src/App.sun').read_bytes())
+
+    def call(self, status, *args, exe=CLI):
+        p = subprocess.run([exe, *args], cwd=self.cwd, capture_output=True, timeout=60)
+        self.assertEqual(p.returncode, status, (args, p.stdout, p.stderr))
+        return p
+
+    def rows(self):
+        rows = []
+        for f in sorted(self.logs.glob('log_*.log')):
+            for line in f.read_text(encoding='utf-8').splitlines():
+                row = json.loads(line)
+                stamp = datetime.strptime(row['timestamp'], '%Y-%m-%d %H:%M:%S')
+                self.assertEqual(f.name, stamp.strftime('log_%Y-%m-%d.log'))
+                self.assertTrue(row['message'] and row['hint'] and row['exit'])
+                rows.append(row)
+        return rows
+
+    def test_append_and_success(self):
+        self.call(0, 'check', 'Hello.sun')
+        self.assertFalse((self.cwd / 'Hello.slb').exists())
+        self.call(0, '--allow', 'console.write', 'run', 'Hello.sun')
+        self.assertFalse(self.logs.exists())
+        before = datetime.now().date()
+        p = self.call(5, 'run', 'Hello.sun')
+        self.assertIn(b'SL-F002', p.stderr)
+        first, = self.rows()
+        self.assertEqual(first['category'], 'PERMISSION_ERROR')
+        self.assertEqual(first['code'], 'SL-F002')
+        self.assertIn('--allow console.write', first['hint'])
+        self.assertEqual(first['argv'][1:], ['run', 'Hello.sun'])
+        arg = 'árvíz "x"\nnext.slb'
+        self.call(3, 'verify', arg, exe=VM)
+        a, b = self.rows()
+        self.assertEqual(a, first)
+        self.assertEqual(b['argv'][-1], arg)
+        self.assertEqual(b['category'], 'IO_ERROR')
+        if before == datetime.now().date():
+            self.assertEqual(len(list(self.logs.iterdir())), 1)
+        self.call(0, 'build', 'Hello.sun')
+        self.call(0, 'verify', 'Hello.slb')
+        self.assertEqual(self.rows(), [a, b])
+
+    def test_traps(self):
+        (self.cwd / 'Crash.sun').write_text(
+            'module Crash\nop Ratio in [x:I32] read [] edit [] fx [] out I32\n'
+            '  give (div 7 x)\nend\npub op Main in [] read [] edit [] fx [] out I32\n'
+            '  give (Ratio 0)\nend\n', encoding='utf-8')
+        self.call(4, 'run', 'Crash.sun')
+        row, = self.rows()
+        self.assertEqual(row['code'], 'SL-R002')
+        self.assertEqual(row['source'], 'Crash.sun')
+        self.assertEqual(row['line'], 3)
+        self.assertGreater(row['column'], 0)
+        self.assertEqual([s['function'] for s in row['trace']], ['Ratio', 'Main'])
+        self.call(0, 'build', 'Crash.sun')
+        self.call(4, '--steps', '1', 'exec', 'Crash.slb', 'Main')
+        self.assertEqual(self.rows()[-1]['code'], 'SL-R003')
+        self.assertIn('--steps', self.rows()[-1]['hint'])
+
+    def test_compiler(self):
+        bad = self.cwd / 'Bad.sun'
+        bad.write_text('module Bad\npub op Main in [] read [] edit [] fx [] out I32\n  give true\nend\n')
+        self.call(1, 'check', bad.name)
+        row, = self.rows()
+        self.assertEqual((row['category'], row['code'], row['line']), ('CHECK_ERROR', 'SL-T001', 3), row)
+        bad.write_text('module Bad\nop Bad')
+        self.call(1, 'build', bad.name)
+        row = self.rows()[-1]
+        self.assertEqual((row['category'], row['code'], row['line']), ('COMPILE_ERROR', 'SL-P001', 2), row)
+        self.call(1, 'run', 'missing.sun')
+        self.assertEqual(self.rows()[-1]['category'], 'IO_ERROR')
+
+    def test_grants(self):
+        self.call(5, 'exec', ROOT / 'compiler_sun/driver.slb', 'Compile', 'a', 'b')
+        self.assertIn('--allow-write', self.rows()[-1]['hint'])
+        self.call(5, '--allow-write', '.', 'exec', ROOT / 'compiler_sun/driver.slb', 'Compile', 'a', 'b')
+        self.assertIn('--allow-read', self.rows()[-1]['hint'])
+
+    def test_no_redirect(self):
+        self.logs.mkdir()
+        target = self.cwd / 'protected'
+        target.write_bytes(b'unchanged')
+        os.link(target, self.logs / datetime.now().strftime('log_%Y-%m-%d.log'))
+        self.call(5, 'run', 'Hello.sun')
+        self.assertEqual(target.read_bytes(), b'unchanged')
+
+    def test_unavailable_directory(self):
+        self.logs.write_bytes(b'keep')
+        self.assertIn(b'SL-F002', self.call(5, 'run', 'Hello.sun').stderr)
+        self.assertEqual(self.logs.read_bytes(), b'keep')
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

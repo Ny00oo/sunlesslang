@@ -1,4 +1,5 @@
 #include "sun.h"
+#include "../runtime/diagnostic.h"
 typedef struct {
     const char *code,*message;
     int a,b,ref;
@@ -52,6 +53,12 @@ void report(const char *path,bool json,bool ast){
     for(int i=0;i<errors;i++){
         Issue *d=&list[i];
         Token t=tok[d->a],r=tok[d->ref];
+        if(!i){
+            char detail[1024];
+            snprintf(detail,sizeof detail,"%s%s%s%s%s",d->message,*d->want?" expected ":"",d->want,*d->got?", got ":"",d->got);
+            diag_error("CHECK_ERROR",d->code,detail,"Inspect the indicated declaration or expression and its types.");
+            diag_site(project&&*modules[file_id[d->a]].path?modules[file_id[d->a]].path:path,t.line,t.col);
+        }
         if(!json){
             fprintf(stderr,"%s:%d:%d %s %s",project&&*modules[file_id[d->a]].path?modules[file_id[d->a]].path:path,t.line,t.col,d->code,d->message);
             if(*d->want) fprintf(stderr," expected %s",d->want);
