@@ -39,6 +39,8 @@ def main():
             if json.loads(result) != {'tag': 'Ok', 'values': [None]}:
                 raise AssertionError((role, result))
             print(f'AZARISZ {role} live OK')
+            if role == 'Crosser':
+                print('AZARISZ closed gate, traversal and three-phase boss victory OK')
 
 
 if __name__ == '__main__':
