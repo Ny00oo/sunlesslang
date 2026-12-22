@@ -6,6 +6,7 @@
 int sunless_main(int argc,char **argv);
 FILE *win_module(const char *path,const char *mode);
 bool win_sha256(unsigned char *bytes,size_t n,unsigned char *digest);
+bool win_toggle_fullscreen(void);
 int win_frame(void);
 bool win_down(int key);
 int win_mouse_x(void);

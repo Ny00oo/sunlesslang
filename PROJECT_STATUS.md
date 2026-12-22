@@ -1,4 +1,20 @@
-# Sunless · M8.8 lezárva · Csempeütközés és olvasható útjelző · 2026-12-22
+# Sunless · M8.9 lezárva · Nightfall és keret nélküli teljes képernyő · 2026-12-22
+
+A [Nightfall](examples/engine2d/PlatformerDemo.sun) oldalnézetes játékban három kristályt gyűjthetsz össze a tetők között. A jobb felső kapuhoz kell eljutnod. A Space indít, utána ugyanazzal a billentyűvel ugorhatsz. Magasabb ugráshoz tartsd lenyomva. A/D vagy a vízszintes nyilak mozgatnak. A P szünetet tart vagy folytat, az R vereség és győzelem után újraindít. Az Esc kilép. Az F11 és az Alt+Enter minden grafikus demóban teljes képernyőre vált és vissza.
+
+A kibontott Windows-csomag gyökeréből futtasd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\PlatformerDemo.sun
+~~~
+
+A [motorreferencia](docs/engine_2d.md) bemutatja a ToggleFullscreen műveletet, a 600 × 400-as logikai kép arányos skálázását és az egér visszavetítését. A gyorsbillentyűk a régi grafikus demókban is működnek. A játék újrafelhasználható moduljai a [Platform](examples/engine2d/Platform.sun) és a [Particles](examples/engine2d/Particles.sun).
+
+A Nightfall öt jelenetet, 8 ms-os fizikai lépést, változó magasságú ugrást, gyorsítást, fékezést és tengelyenkénti csempeütközést használ. Az ugrást és a landolást por, a kristályfelvételt szikra, a tüskéket robbanás jelzi. Az Orbit MIDI-t a zenei csatorna ismétli, a játékesemények a Tone műveletet használják.
+
+A [Windows x64 ellenőrzés](https://github.com/Ny00oo/sunlesslang/actions/runs/50992918233) tesztelte az F11 és Alt+Enter váltást, az ablak visszaállítását, az egérkoordinátákat, az ütközéseket, a szünetet és a kétféle befejezést. A Timed a teljes képernyős API-val váltott oda és vissza, mindhárom kristályt begyűjtötte és elérte a kaput. Az önálló run próba a PlatformerDemo.png fájlba mentette a játék képét. A Pulse, Arena, SpriteDemo, AudioDemo és WorldDemo, a hat gazdaadapterteszt, a 37 modul 61 referenciafuttatása és az önfordítási fixpont is sikerült.
+
+## Sunless · M8.8 lezárva · Csempeütközés és olvasható útjelző · 2026-12-22
 
 A [WorldDemo](examples/engine2d/WorldDemo.sun) rókája a tábla déli szomszédjából indul. A Space megnyitja a róka fölötti szövegbuborékot. Nyugatra az erdei elágazás, keletre a túlpartra vezető híd található. Újabb gombnyomásra vagy távolodásra a buborék bezárul. A nyilak és a WASD mozgatják a rókát, az Esc kilép.
 
@@ -485,4 +501,3 @@ A korábbi M3 teszt, amely a build elutasítását várta, most fordítást, ell
 ## Ellenőrzés
 
 Linux x86-64, GCC 14.2.0. A docs/test-results.txt naplóban 12 M1, 16 M2, 18 M3 és 11 önálló modulpróba szerepel. Mind az 57 tesztcsoport átment normál, majd ASan és UBSan kiadásban. A teszt minden M3 végrehajtási próbájánál külön folyamatban összeveti a mentett és a közvetlen eredményt, a hibaüzenetet és az objektumszámlálókat. A nyolc minta-belépési ponthoz 11 bemenetsor készült, külön próba fut a tesztforrás törlése után. A sérült minták egy része újraszámolt SHA-256 lenyomatot kapott. A LeakSanitizer az előző fázisban tapasztalt környezeti korlát miatt ki volt kapcsolva. A teljes szivárgásmentesség és a platformok közötti hordozhatóság nem igazolt.
-

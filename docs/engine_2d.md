@@ -1,4 +1,64 @@
-# Sunless Engine 2D · M8.8
+# Sunless Engine 2D · M8.9
+
+## Nightfall · Jelenetek, platformfizika és részecskék
+
+A [Nightfall](../examples/engine2d/PlatformerDemo.sun) oldalnézetes játékban három kristályt gyűjthetsz össze a tetők között. A jobb felső kapuhoz kell eljutnod. A Space indít, utána ugyanazzal a billentyűvel ugorhatsz. Magasabb ugráshoz tartsd lenyomva. A/D vagy a vízszintes nyilak mozgatnak. A P szünetet tart vagy folytat, az R vereség és győzelem után újraindít. Az Esc kilép. Az F11 és az Alt+Enter minden grafikus demóban teljes képernyőre vált és vissza.
+
+A kibontott Windows-csomag gyökeréből futtasd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\PlatformerDemo.sun
+~~~
+
+### Teljes képernyő
+
+~~~sun
+use std.console.gfx as G
+pub proc ToggleFullscreen in [] read [] edit [] fx [console.write] out Bool
+~~~
+
+A beépített műveletet az első sikeres `G.Frame` után hívd. A `run changed:Bool := (G.ToggleFullscreen [] [] [])` egyszer vált módot. A false sikertelen váltást jelez. Az F11 és az Alt+Enter gyorsbillentyűt a gazda kezeli, ezeket a játékhurokban nem kell újra feldolgozni. Újabb váltáskor visszaáll az eredeti keret és ablakpozíció.
+
+A 600 × 400-as kép a legközelebbi monitoron jelenik meg 3:2 arányban. A fekete sávokon az egérkoordináták −1 értéket adnak, a gombok inaktívak. A játékterületen a MouseX és MouseY már logikai koordináta. A kamera világkoordinátáinak kiszámításához add hozzá a kamera eltolását. A P billentyű kódja 80.
+
+### Jelenetváltás és mozgás
+
+A [Platform.sun](../examples/engine2d/Platform.sun) modul tiszta függvényei ablak nélkül tesztelhetők. A Game rekord tárolja a jelenetet, a játékos állapotát és a begyűjtött kristályokat. A `Scene` három gombja csak új lenyomáskor legyen igaz.
+
+| mode | Jelenet | Átmenet |
+|---|---|---|
+| 0 | Title | Space indít |
+| 1 | Playing | P szüneteltet, tüske vereséget, kapu győzelmet jelent |
+| 2 | Paused | P folytat, a szimuláció és a részecskék állnak |
+| 3 | GameOver | R új játékot indít |
+| 4 | Victory | R új játékot indít |
+
+~~~sun
+use Platform as F
+use Particles as B
+
+# A Session eljárásból kiemelt hívásminták
+var g:F.Game := (F.Begin 0)
+set g := (F.Scene g true false false)
+set g := (F.Tick g 1 true true)
+~~~
+
+A Tick paraméterei a játékállapot, irány (−1, 0, 1), ugrás kezdete és az ugrógomb nyomva tartása. Egy lépés 8 ms. A hurok a Frame által mért időből legfeljebb 80 ms-ot dolgoz fel, a maradék részlépést megőrzi. Az ugrást csak talajon indítja. A Space felengedése korlátozza az emelkedési sebességet.
+
+A 30 × 20-as pálya csempéi 20 × 20 képpontosak. A Tile eredménye 0 üres tér, 1 fal vagy platform, 2 tüske, 3 kapu, 4–6 kristály. A Step először vízszintesen, majd függőlegesen igazítja a 16 × 20-as ütköződobozt a csempeszélre. A pozíció ezredképpontban, a sebesség képpont/másodpercben értendő. A BuildStage a Tile függvényből egyszer készít rajzlistát. A kristályok 1, 2 és 4 értékű bitje megakadályozza a dupla pontozást. A kapu kristályok nélkül is működik.
+
+### Részecskék és hang
+
+A [Particles.sun](../examples/engine2d/Particles.sun) egyetlen Burst rekordból számolja az egyes részecskék pályáját. A Draw előtt kapcsold be a kamerát a széleken kilógó téglalapok levágásához.
+
+~~~sun
+run camera:Unit := (D.Camera [0 0] [] [])
+var burst:B.Burst := (B.Emit 120 200 2)
+set burst := (B.Age burst 16)
+run flash:Unit := (B.Draw [burst] [] [])
+~~~
+
+A D a std.console.draw rövidítése. Az Emit első két argumentuma a hely képpontban. A harmadik a típus (0 kikapcsolt, 1 por, 2 szikra, 3 robbanás). Az Age ezredmásodperceket fogad. A játék külön tárolja a port és a szikrákat. A zene ismétlődő MIDI, az ugrás, a kristály, a sérülés és a kapu eltérő Tone hangot kap.
 
 ## WorldDemo · Ütközés és útjelző
 
@@ -247,9 +307,9 @@ Importáld a `use std.console.gfx as G` modult. Mindhárom művelet `proc`, a h�
 
 A szín 0 és 16777215 közötti egész, értéke vörös × 65536 + zöld × 256 + kék. A méret legyen pozitív, kamerahívás előtt a téglalap férjen a képre. Ablak nélküli rajzolás vagy hibás határ esetén a VM hibát jelez.
 
-| Billentyű | Bal | Fel | Jobb | Le | W | A | S | D | Space | R | Esc |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Kód | 37 | 38 | 39 | 40 | 87 | 65 | 83 | 68 | 32 | 82 | 27 |
+| Billentyű | Bal | Fel | Jobb | Le | W | A | S | D | Space | R | P | Esc |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Kód | 37 | 38 | 39 | 40 | 87 | 65 | 83 | 68 | 32 | 82 | 80 | 27 |
 
 ## Hurok
 

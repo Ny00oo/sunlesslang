@@ -1,0 +1,32 @@
+module Particles
+use std.console.gfx as G
+
+# One burst is a seed and an age. Derive each trajectory analytically.
+pub record Burst [x:I32 y:I32 kind:I32 age:I32] end
+
+pub op Emit in [x:I32 y:I32 kind:I32] read [] edit [] fx [] out Burst
+  give (make Burst [x := x y := y kind := kind age := 0])
+end
+
+pub op Age in [b:Burst ms:I32] read [] edit [] fx [] out Burst
+  give (make Burst [x := (get b x) y := (get b y) kind := (get b kind) age := (min 600 (add (get b age) ms))])
+end
+
+pub proc Draw in [b:Burst] read [] edit [] fx [console.write] out Unit
+  do
+    let k:I32 := (get b kind)
+    let t:I32 := (get b age)
+    let life:I32 := (if (eq k 1) 240 560)
+    var i:I32 := 0
+    while (and (gt k 0) (and (lt t life) (lt i (if (eq k 3) 26 12)))) do
+      let vx:I32 := (sub (rem (mul i 73) 267) 133)
+      let vy:I32 := (add 45 (rem (mul i 113) (if (eq k 1) 65 212)))
+      let x:I32 := (add (get b x) (div (mul vx t) 1000))
+      let y:I32 := (add (get b y) (div (mul t (sub (div t 3) vy)) 1000))
+      let size:I32 := (add 1 (div (mul 4 (sub life t)) life))
+      let color:I32 := (if (eq k 1) 12840691 (if (eq (rem i 3) 0) 16777215 (if (eq k 3) 16734551 16768080)))
+      run speck:Unit := (G.Rect [x y size size color] [] [])
+      set i := (add i 1)
+    end
+  give unit
+end

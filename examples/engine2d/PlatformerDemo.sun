@@ -1,0 +1,317 @@
+module PlatformerDemo
+use Platform as F
+use Particles as B
+use std.console.gfx as G
+use std.console.draw as D
+use std.console.audio as A
+use std.console.media as M
+use std.fs as Fs
+
+# Follow the same acceleration, collisions and pickups as the interactive game.
+pub proc Smoke in [] read [] edit [] fx [] out I32
+  do
+    let start:F.Game := (F.Scene (F.Begin 0) true false false)
+    let paused:F.Game := (F.Scene start false true false)
+    let frozen:F.Game := (F.Tick paused 1 true true)
+    when (or (ne (get frozen mode) 2) (ne (get (get frozen hero) x) 36000)) do return 1 end
+    let ceiling:F.Body := (F.Step (F.Spawn 120000 321000 0 (sub 0 400) false) 0 false true)
+    let wall:F.Body := (F.Step (F.Spawn 84000 300000 180 0 false) 1 false false)
+    when (or (ne (get ceiling y) 320000) (ne (get wall x) 84000)) do return 2 end
+    let leap:F.Body := (F.Step (get start hero) 0 true true)
+    when (ge (get (F.Step leap 0 false true) y) (get (F.Step leap 0 false false) y)) do return 3 end
+    var g:F.Game := (F.Scene paused false true false)
+    var i:I32 := 0
+    var goal:I32 := 46000
+    var hazard:F.Game := start
+    while (lt i 350) do
+      let hero:F.Body := (get g hero)
+      let jump:Bool := (and (get hero grounded) (ge (get hero x) goal))
+      when jump do set goal := (add goal 120000) end
+      set g := (F.Tick g 1 jump true)
+      set hazard := (F.Tick hazard 1 false false)
+      set i := (add i 1)
+    end
+    when (ne (get hazard mode) 3) do return 4 end
+    when (ne (get g mode) 4) do return (add 100 (get (get g hero) x)) end
+    when (ne (get g gems) 7) do return (add 10 (get g gems)) end
+    let fresh:F.Game := (F.Scene g false false true)
+    when (or (ne (get fresh gems) 0) (ne (get (F.Scene hazard false false true) mode) 1)) do return 5 end
+  give 0
+end
+
+# Art: twilight skyline, layered rooftops and lantern-lit masonry.
+proc Box in [x:I32 y:I32 w:I32 h:I32 color:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run fill:Unit := (G.Rect [x y w h color] [] [])
+  give unit
+end
+
+proc Sky in [clock:I32] read [] edit [] fx [console.write] out Unit
+  do
+    var i:I32 := 0
+    while (lt i 40) do
+      run band:Unit := (Box [0 (mul i 10) 600 10 (add 1381429 (mul i 328196))] [] [])
+      set i := (add i 1)
+    end
+    set i := 0
+    while (lt i 64) do
+      let shine:Bool := (eq (rem (add i (div clock 200)) 7) 0)
+      run star:Unit := (Box [(rem (mul i 173) 600) (rem (mul i 79) 230) 2 (if shine 3 1) (if shine 16774592 11243478)] [] [])
+      set i := (add i 1)
+    end
+    run halo:Unit := (Box [95 54 62 46 16769445] [] [])
+    run moon:Unit := (Box [103 46 46 62 16769445] [] [])
+    run glow:Unit := (Box [99 50 54 54 16769445] [] [])
+    run cloud:Unit := (Box [52 91 80 4 15638460] [] [])
+    run mist:Unit := (Box [68 87 36 4 15638460] [] [])
+    set i := 0
+    while (lt i 21) do
+      let x:I32 := (mul i 30)
+      let y:I32 := (add 175 (rem (mul i 73) 103))
+      run tower:Unit := (Box [x y 31 230 4470374] [] [])
+      run roof:Unit := (Box [(add x 7) (sub y 9) 17 10 4470374] [] [])
+      run antenna:Unit := (Box [(add x 15) (sub y 24) 2 17 4470374] [] [])
+      run lamp:Unit := (Box [(add x 7) (add y 9) 4 9 15699616] [] [])
+      run light:Unit := (Box [(add x 15) (add y 9) 4 9 13200795] [] [])
+      let front:I32 := (add 268 (rem (mul i 41) 68))
+      run house:Unit := (Box [x front 32 150 2432841] [] [])
+      run ridge:Unit := (Box [(sub x 2) front 36 4 4470121] [] [])
+      run slit:Unit := (Box [(add x 10) (add front 10) 5 13 8875422] [] [])
+      set i := (add i 1)
+    end
+  give unit
+end
+
+proc Cell in [x:I32 y:I32 id:I32 gems:I32 bob:I32] read [] edit [] fx [console.write] out Unit
+  do
+    when (eq id 1) do
+      run rock:Unit := (Box [x y 20 20 1055790] [] [])
+      run face:Unit := (Box [(add x 1) (add y 5) 18 11 2042428] [] [])
+      run ridge:Unit := (Box [x y 20 6 2652568] [] [])
+      run moss:Unit := (Box [x y 20 3 6298568] [] [])
+      run drip:Unit := (Box [(add x 3) (add y 4) 4 5 2652568] [] [])
+    end
+    when (eq id 2) do
+      var j:I32 := 0
+      while (lt j 5) do
+        run thorn:Unit := (Box [(add x (mul j 2)) (sub (add y 16) (mul j 3)) (sub 20 (mul j 4)) 4 (if (gt j 2) 16760463 15685728)] [] [])
+        set j := (add j 1)
+      end
+    end
+    when (and (eq id 3) (eq y 80)) do
+      run gate:Unit := (Box [(sub x 6) y 32 40 15113554] [] [])
+      run door:Unit := (Box [(sub x 2) (add y 4) 24 36 1459513] [] [])
+      run portal:Unit := (Box [(add x 2) (add y 8) 16 32 15103557] [] [])
+      run beam:Unit := (Box [(add x 7) (add y 12) 6 28 16774056] [] [])
+      run crown:Unit := (Box [(add x 6) (sub y 10) 8 8 16768080] [] [])
+    end
+    when (and (ge id 4) (not (F.Has gems (F.Bit id)))) do
+      let top:I32 := (sub y bob)
+      run glow:Unit := (Box [(add x 3) (add top 4) 14 9 16552505] [] [])
+      run gold:Unit := (Box [(add x 6) top 8 17 16767041] [] [])
+      run core:Unit := (Box [(add x 7) (add top 3) 4 6 16776099] [] [])
+    end
+  give unit
+end
+
+record Block [x:I32 y:I32 id:I32] end
+
+# Cache only occupied cells. The collider and renderer share F.Tile.
+proc BuildStage in [] read [] edit [] fx [] out List<Block>
+  do
+    var blocks:List<Block> := (list<Block>)
+    var row:I32 := 0
+    while (lt row 20) do
+      var col:I32 := 0
+      while (lt col 30) do
+        let id:I32 := (F.Tile col row)
+        when (ne id 0) do
+          set blocks := (append (take blocks) (make Block [x := (mul col 20) y := (mul row 20) id := id]))
+        end
+        set col := (add col 1)
+      end
+      set row := (add row 1)
+    end
+  give (take blocks)
+end
+
+proc Stage in [g:F.Game clock:I32 facing:I32] read [blocks:List<Block>] edit [] fx [console.write] out Unit
+  do
+    run sky:Unit := (Sky [clock] [] [])
+    let bob:I32 := (div (min clock (sub 1000 clock)) 88)
+    var i:U64 := 0
+    while (lt i (length blocks)) do
+      let tile:Block := (match (at blocks i) [Some [v] v] [None [] (make Block [x := 0 y := 0 id := 0])])
+      run cell:Unit := (Cell [(get tile x) (get tile y) (get tile id) (get g gems) bob] [] [])
+      set i := (add i 1)
+    end
+    let b:F.Body := (get g hero)
+    let x:I32 := (div (get b x) 1000)
+    let y:I32 := (div (get b y) 1000)
+    when (ne (get g mode) 3) do
+      let left:Bool := (lt facing 0)
+      let stride:I32 := (if (and (ne (get b vx) 0) (lt (rem clock 240) 120)) 3 0)
+      run scarf:Unit := (Box [(add x (if left 12 (sub 0 11))) (add y 10) 15 4 16736852] [] [])
+      run coat:Unit := (Box [x (add y 8) 16 10 1672599] [] [])
+      run hood:Unit := (Box [x y 16 11 5828566] [] [])
+      run ears:Unit := (Box [x (sub y 3) 4 4 5828566] [] [])
+      run ear:Unit := (Box [(add x 12) (sub y 3) 4 4 5828566] [] [])
+      let eye:I32 := (add x (if left 1 4))
+      run mask:Unit := (Box [eye (add y 3) 11 6 1055790] [] [])
+      run pupil:Unit := (Box [(add eye 2) (add y 4) 2 3 16777215] [] [])
+      run other:Unit := (Box [(add eye 7) (add y 4) 2 3 16777215] [] [])
+      run belt:Unit := (Box [x (add y 10) 16 3 16767041] [] [])
+      run foot:Unit := (Box [(sub (add x 2) stride) (add y 17) 5 3 5828566] [] [])
+      run boot:Unit := (Box [(add (add x 9) stride) (add y 17) 5 3 5828566] [] [])
+    end
+  give unit
+end
+
+proc Overlay in [mode:I32 gems:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let points:I32 := (add (if (F.Has gems 1) 1 0) (add (if (F.Has gems 2) 1 0) (if (F.Has gems 4) 1 0)))
+    let score:Text := (if (eq points 0) "0 / 3" (if (eq points 1) "1 / 3" (if (eq points 2) "2 / 3" "3 / 3")))
+    let title:Text := "NIGHTFALL    /    CRYSTALS"
+    let help:Text := "P   PAUSE      F11   FULLSCREEN      ESC   EXIT"
+    run top:Unit := (D.HudRect [0 0 600 32 1055790] [] [])
+    run name:Unit := (D.Label [14 8 5828566] [title] [])
+    run tally:Unit := (D.Label [210 8 16768080] [score] [])
+    run keys:Unit := (D.Label [282 8 14540538] [help] [])
+    when (ne mode 1) do
+      let headline:Text := (if (eq mode 0) "N I G H T F A L L" (if (eq mode 2) "PAUSED" (if (eq mode 3) "GAME OVER" "VICTORY")))
+      let action:Text := (if (eq mode 0) "SPACE    /    START" (if (eq mode 2) "P    /    RESUME" "R    /    RESTART"))
+      let tip:Text := (if (lt mode 3) "A / D   MOVE      HOLD SPACE   JUMP" "CRYSTALS")
+      let accent:I32 := (if (eq mode 3) 16741768 5828566)
+      run shadow:Unit := (D.HudRect [142 138 324 128 1055790] [] [])
+      run border:Unit := (D.HudRect [138 132 324 128 accent] [] [])
+      run card:Unit := (D.HudRect [140 134 320 124 2105415] [] [])
+      run titleText:Unit := (D.Label [236 151 16775899] [headline] [])
+      run guide:Unit := (D.Label [176 181 14278655] [tip] [])
+      when (ge mode 3) do
+        run result:Unit := (D.Label [330 181 16768080] [score] [])
+      end
+      run button:Unit := (D.HudRect [210 212 180 30 accent] [] [])
+      run label:Unit := (D.Label [230 219 1055790] [action] [])
+    end
+  give unit
+end
+
+proc Session in [demo:Bool] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    try music:Bytes := (Fs.ReadAll ["orbit.mid" 8388608] [] [])
+    run loaded:Bool := (A.Load [0] [music] [])
+    run volume:Bool := (A.MusicVolume [38] [] [])
+    run looped:Bool := (A.Loop [0] [] [])
+    when (not (and loaded (and volume looped))) do
+      return (tag Result<Unit,IoError> Err (make IoError [code := 89]))
+    end
+    run blocks:List<Block> := (BuildStage [] [] [])
+    var g:F.Game := (F.Begin (if demo 1 0))
+    var dust:B.Burst := (B.Emit 0 0 0)
+    var sparks:B.Burst := (B.Emit 0 0 0)
+    var held:Bool := false
+    var paused:Bool := false
+    var reset:Bool := false
+    var pending:Bool := false
+    var facing:I32 := 1
+    var clock:I32 := 0
+    var lag:I32 := 0
+    var goal:I32 := 46000
+    var frames:I32 := 0
+    while (or (not demo) (lt frames 180)) do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return (tag Result<Unit,IoError> Ok unit) end
+      run esc:Bool := (G.Down [27] [] [])
+      when esc do return (tag Result<Unit,IoError> Ok unit) end
+      when (eq frames 0) do
+        run camera:Unit := (D.Camera [0 0] [] [])
+        when demo do
+          run full:Bool := (G.ToggleFullscreen [] [] [])
+          when (not full) do return (tag Result<Unit,IoError> Err (make IoError [code := 90])) end
+        end
+      end
+      when (and demo (eq frames 8)) do
+        run restored:Bool := (G.ToggleFullscreen [] [] [])
+        when (not restored) do return (tag Result<Unit,IoError> Err (make IoError [code := 91])) end
+      end
+      run a:Bool := (G.Down [65] [] [])
+      run d:Bool := (G.Down [68] [] [])
+      run left:Bool := (G.Down [37] [] [])
+      run right:Bool := (G.Down [39] [] [])
+      run space:Bool := (G.Down [32] [] [])
+      run p:Bool := (G.Down [80] [] [])
+      run r:Bool := (G.Down [82] [] [])
+      let dir:I32 := (if demo 1 (sub (if (or right d) 1 0) (if (or left a) 1 0)))
+      let press:Bool := (and space (not held))
+      let before:I32 := (get g mode)
+      when (not demo) do
+        set g := (F.Scene g press (and p (not paused)) (and r (not reset)))
+      end
+      set paused := p
+      set reset := r
+      set held := space
+      when (ne before (get g mode)) do
+        set pending := false
+        set lag := 0
+        when (ge before 3) do
+          set dust := (B.Emit 0 0 0)
+          set sparks := (B.Emit 0 0 0)
+          set facing := 1
+        end
+      end
+      let dt:I32 := (if demo 16 (min ms 80))
+      when (ne (get g mode) 2) do
+        set clock := (rem (add clock dt) 1000)
+        set dust := (B.Age dust dt)
+        set sparks := (B.Age sparks dt)
+      end
+      when (eq (get g mode) 1) do
+        when (and press (eq before 1)) do set pending := true end
+        when (ne dir 0) do set facing := dir end
+        set lag := (add lag dt)
+      end
+      while (and (ge lag 8) (eq (get g mode) 1)) do
+        let old:F.Body := (get g hero)
+        let gems:I32 := (get g gems)
+        let jumping:Bool := (and (get old grounded) (if demo (ge (get old x) goal) pending))
+        when (and demo jumping) do set goal := (add goal 120000) end
+        set g := (F.Tick g dir jumping (or demo held))
+        set pending := false
+        set lag := (sub lag 8)
+        let b:F.Body := (get g hero)
+        let x:I32 := (add 8 (div (get b x) 1000))
+        let y:I32 := (div (get b y) 1000)
+        let landing:Bool := (and (not (get old grounded)) (get b grounded))
+        let found:Bool := (ne gems (get g gems))
+        let hurt:Bool := (eq (get g mode) 3)
+        let won:Bool := (eq (get g mode) 4)
+        when (or jumping landing) do set dust := (B.Emit x (add y 19) 1) end
+        when (or found (or hurt won)) do set sparks := (B.Emit x (add y 8) (if hurt 3 2)) end
+        let hz:I32 := (if hurt 126 (if won 1047 (if found 880 (if jumping 494 0))))
+        when (gt hz 0) do
+          run tone:Bool := (M.Tone [hz (if (or hurt won) 400 95)] [] [])
+        end
+      end
+      run stage:Unit := (Stage [g clock facing] [blocks] [])
+      run puff:Unit := (B.Draw [dust] [] [])
+      run flash:Unit := (B.Draw [sparks] [] [])
+      run hud:Unit := (Overlay [(get g mode) (get g gems)] [] [])
+      set frames := (add frames 1)
+    end
+    when (or (ne (get g mode) 4) (ne (get g gems) 7)) do
+      return (tag Result<Unit,IoError> Err (make IoError [code := 92]))
+    end
+  give (tag Result<Unit,IoError> Ok unit)
+end
+
+pub proc Main in [] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    run result:Result<Unit,IoError> := (Session [false] [] [])
+  give result
+end
+
+pub proc Timed in [] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    run result:Result<Unit,IoError> := (Session [true] [] [])
+  give result
+end

@@ -201,7 +201,8 @@ static int invoke(int argc,char **argv,bool app){
                         int n=f->fn->params;
                         Value *p=s+f->sp-n;
                         int first=n?(int)p[0].i:0;
-                        if(!strcmp(name,"std.console.audio.Load")) result=audio_load(first,p[1]);
+                        if(!strcmp(name,"std.console.gfx.ToggleFullscreen")) result=win_toggle_fullscreen();
+                        else if(!strcmp(name,"std.console.audio.Load")) result=audio_load(first,p[1]);
                         else if(!strcmp(name,"std.console.audio.Play")) result=win_play(first,(int)p[1].i);
                         else if(!strcmp(name,"std.console.audio.Loop")) result=win_loop(first);
                         else if(!strcmp(name,"std.console.audio.StopMusic")) result=win_stop_music();

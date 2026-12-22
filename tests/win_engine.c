@@ -52,13 +52,33 @@ int sunless_main(int argc,char **argv){
     if(!win_tone(400,1000)||win_frame()<=0||GetTickCount64()-start>=500) return 26;
     if(!win_tone(880,95)||!win_tone(440,45)||!win_tone(165,280)) return 27;
     puts("Audio: WAV + OGG sum, eight voices, PCM tones, clipping and nonblocking frame OK");
-    const int keys[]={VK_LEFT,VK_RIGHT,VK_UP,VK_DOWN,'W','A','S','D','R',VK_SPACE,VK_ESCAPE};
+    const int keys[]={VK_LEFT,VK_RIGHT,VK_UP,VK_DOWN,'W','A','S','D','R','P',VK_SPACE,VK_ESCAPE};
     for(size_t i=0;i<sizeof keys/sizeof *keys;i++){
         PostMessageW(window,WM_KEYDOWN,keys[i],0);
         if(win_frame()<=0||!win_down(keys[i])) return 3;
         PostMessageW(window,WM_KEYUP,keys[i],0);
         if(win_frame()<=0||win_down(keys[i])) return 4;
     }
+    RECT before,after,client;
+    MONITORINFO mi={0};
+    mi.cbSize=sizeof mi;
+    if(!GetWindowRect(window,&before)||
+       !GetMonitorInfoW(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&mi)) return 36;
+    SendMessageW(window,WM_KEYDOWN,VK_F11,0);
+    SendMessageW(window,WM_KEYDOWN,VK_F11,1L<<30);
+    if(win_frame()<=0||!GetWindowRect(window,&after)||!EqualRect(&after,&mi.rcMonitor)||
+       !GetClientRect(window,&client)||(GetWindowLongW(window,GWL_STYLE)&WS_CAPTION)) return 37;
+    int w=client.right,h=client.bottom;
+    SendMessageW(window,WM_MOUSEMOVE,MK_LBUTTON,MAKELPARAM(w/2,h/2));
+    if(abs(win_mouse_x()-300)>1||abs(win_mouse_y()-200)>1||!win_button(1)) return 38;
+    if(w*2!=h*3){
+        SendMessageW(window,WM_MOUSEMOVE,MK_LBUTTON,MAKELPARAM(w-1,h-1));
+        if(win_mouse_x()!=-1||win_button(1)) return 39;
+    }
+    SendMessageW(window,WM_SYSKEYDOWN,VK_RETURN,1L<<29);
+    if(win_frame()<=0||!GetWindowRect(window,&after)||!EqualRect(&before,&after)||
+       !win_toggle_fullscreen()||!win_toggle_fullscreen()) return 40;
+    puts("Fullscreen: F11, Alt+Enter, monitor bounds, mouse mapping and restore OK");
     // A quick tap between frames is visible for one poll, never two.
     PostMessageW(window,WM_KEYDOWN,'R',0);
     PostMessageW(window,WM_KEYUP,'R',0);
@@ -114,6 +134,6 @@ int sunless_main(int argc,char **argv){
     if(dt<75) return 7;
     PostMessageW(window,WM_CLOSE,0,0);
     if(win_frame()!=0||win_frame()!=0) return 8;
-    printf("Engine2D: 11 keys, focus loss, clipping bounds, close and delayed dt (%d ms) OK\n",dt);
+    printf("Engine2D: 12 keys, focus loss, clipping bounds, close and delayed dt (%d ms) OK\n",dt);
     return 0;
 }
