@@ -1,4 +1,27 @@
-# Sunless · M9.1 · Orbit 09
+# Sunless · M9.2 · Ember Vale
+
+Az [Ember Vale](examples/engine2d/SurvivorDemo.sun) túlélőjátékban a képességeid automatikusan elsülnek. Kezdetben csak a kardod van. Fordulj a közeledő ellenfelek felé, térj ki, majd menj közel a türkiz kristályokhoz. A felső XP-sáv megtelésekor a harc megáll, és három fejlesztés közül választhatsz.
+
+A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orbit MIDI-zenéhez kell. A játék nem ír mentésfájlt.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
+~~~
+
+| Művelet | Irányítás |
+| --- | --- |
+| Indítás | Space, Enter vagy bal kattintás |
+| Mozgás és fordulás | WASD vagy nyilak |
+| Kártya választása | 1, 2, 3 vagy bal kattintás a kártyán |
+| Kártyák közötti léptetés | Balra és jobbra nyíl, majd Enter vagy Space |
+| Szünet és folytatás | P |
+| Újrakezdés vereség után | R |
+| Teljes képernyő | F11 vagy Alt+Enter |
+| Kilépés | Esc |
+
+Az [öt képesség és három passzív fejlesztés](docs/engine_2d.md) minden új menetben más sorrendben jelenhet meg.
+
+## Sunless · M9.1 · Orbit 09
 
 Az [Orbit 09](examples/engine2d/ShooterDemo.sun) felülnézetes űrlövölde. Törd át a drónok és elfogók hullámait, majd minden harmadik hullám végén küzdj meg a csatahajóval. A legjobb öt eredményt és az elért hullámot a játék megőrzi.
 

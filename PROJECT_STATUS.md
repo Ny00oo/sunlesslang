@@ -1,4 +1,16 @@
-# Sunless · M9.1 lezárva · Orbit 09 · 2026-12-22
+# Sunless · M9.2 lezárva · Ember Vale · 2026-12-22
+
+Az [Ember Vale](examples/engine2d/SurvivorDemo.sun) túlélőjátékban a kard automatikusan a legutóbbi mozgásirányba vág. A kamera követi a játékost, a közeli XP-kristályok maguktól hozzárepülnek. A denevérek, zombik és páncélozott démonok hullámai 15 másodpercenként erősödnek.
+
+Szintlépéskor a harc megáll. A [nyolc fejlesztés](docs/engine_2d.md) közül három különbözőt kínál fel a játék. Fejleszthető a kard, az aura, a tűzgömb, a jéggömb és a láncvillám, valamint a futás, az életerő és a páncél. A választáshoz használd az 1–3 gombokat, a nyilakat és az Entert vagy a szóközt, illetve kattints a kártyára.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
+~~~
+
+A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/51116213463) során a MinGW-build fordítói figyelmeztetés nélkül elkészült. A Smoke ellenőrizte a képességeket, a kristálygyűjtést, a szintlépést és az újrakezdést. Az ablakteszt három indítással ellenőrizte a három választási módot és a szünetet. A korábbi demók, a 37 modul 61 referenciafuttatása, az önfordítási fixpont és a csomagellenőrzés is sikerült.
+
+## Sunless · M9.1 lezárva · Orbit 09 · 2026-12-22
 
 Az [Orbit 09](examples/engine2d/ShooterDemo.sun) játékban az 1 a lézert, a 2 az ötlövedékes szórófegyvert, a 3 az ionágyút választja. Lépcsőzetes támadások, páros rajok és páncélos kíséret váltják egymást. A harmadik hullám végén Warden, a hatodik végén Mantis jön, utána felváltva térnek vissza.
 
