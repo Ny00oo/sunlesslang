@@ -48,6 +48,9 @@ jobs:
           ./win-engine.exe
           ./win-names.exe
           if objdump -p sunless.exe | grep -Ei 'DLL Name:.*(ogg|vorbis)'; then exit 1; fi
+      - name: Relay 11 DDA, combat, two doors, key, exit and live capture
+        shell: pwsh
+        run: .\tests\m811.ps1
       - name: Three levels, moving platforms, enemies, fullscreen and live game
         shell: pwsh
         run: .\tests\m89.ps1
@@ -85,7 +88,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          foreach ($item in @(".tmp\PlatformerDemo.png", ".tmp\WorldDemo.png", ".tmp\build.log", ".tmp\cli-x64.json")) {
+          foreach ($item in @(".tmp\RaycasterDemo.png", ".tmp\PlatformerDemo.png", ".tmp\WorldDemo.png", ".tmp\build.log", ".tmp\cli-x64.json")) {
             if (Test-Path -LiteralPath $item) { Remove-Item -LiteralPath $item }
           }
           if (Test-Path .tmp) {

@@ -68,6 +68,7 @@ def corpus(vm, driver, ref, work):
     require(files.pop('engine2d/Arena', None) is not None, 'missing Arena')
     require(files.pop('engine2d/SpriteDemo', None) is not None, 'missing SpriteDemo')
     require(files.pop('engine2d/WorldDemo', None) is not None, 'missing WorldDemo')
+    require(files.pop('engine2d/RaycasterDemo', None) is not None, 'missing RaycasterDemo')
     require(files.pop('engine2d/AudioDemo', None) is not None, 'missing AudioDemo')
     for module in ('PlatformerDemo','Platform','Particles'):
         require(files.pop('engine2d/'+module, None) is not None, 'missing '+module)
