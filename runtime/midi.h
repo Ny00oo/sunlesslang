@@ -16,11 +16,12 @@ typedef struct {
     const Patch *patch;
     const Drum *drum;
     uint32_t phase,step,partial,partial_step,seed;
-    int previous;
+    int previous,last,gain;
     bool held;
 } Note;
 typedef struct {
     Note notes[NOTES];
+    int residual;
     unsigned volume[16],program[16],pedal[16];
     uint32_t steps[128];
     int16_t wave[WaveCount][1024];
@@ -62,6 +63,13 @@ static void init_synth(Synth *s){
     }
 }
 
+// Preserve the last contribution of a stolen voice or a choked drum.
+// The residual decays independently, even if its slot is immediately reused.
+static void cut_note(Synth *s,Note *n){
+    if(n->velocity) s->residual+=n->last;
+    n->velocity=0;
+}
+
 static void note_on(Synth *s,unsigned ch,unsigned key,unsigned velocity){
     const Drum *d=NULL;
     if(ch==DRUM_CHANNEL){
@@ -69,7 +77,7 @@ static void note_on(Synth *s,unsigned ch,unsigned key,unsigned velocity){
         d=&kit[key-35];
         if(d->group) for(int i=0;i<NOTES;i++){
             Note *v=&s->notes[i];
-            if(v->drum&&v->drum->group==d->group) v->velocity=0;
+            if(v->drum&&v->drum->group==d->group) cut_note(s,v);
         }
     }
     Note *n=s->notes;
@@ -78,7 +86,8 @@ static void note_on(Synth *s,unsigned ch,unsigned key,unsigned velocity){
         if(!v->velocity){n=v;break;}
         if(v->age>n->age) n=v;
     }
-    *n=(Note){.channel=ch,.key=key,.velocity=velocity,.held=true,
+    cut_note(s,n);
+    *n=(Note){.gain=(int)s->volume[ch],.channel=ch,.key=key,.velocity=velocity,.held=true,
               .seed=0x9e3779b9u*(key+1),.drum=d};
     if(d){
         n->step=phase_step(d->hz);
@@ -101,7 +110,7 @@ static void midi_message(Synth *s,unsigned status,unsigned a,unsigned b){
     for(int i=0;i<NOTES;i++){
         Note *n=&s->notes[i];
         if(!n->velocity||n->channel!=ch) continue;
-        if(cmd==11&&a==120) n->velocity=0;
+        if(cmd==11&&a==120) cut_note(s,n);
         if(n->drum) continue; // One-shot notes ignore key-up and pedal.
         if(((cmd==8||cmd==9)&&n->key==a)||(cmd==11&&a==123)) n->held=false;
         if(!n->held&&!s->pedal[ch]&&!n->release) n->release=n->tail;
@@ -132,6 +141,7 @@ static int drum_sample(const Synth *s,Note *n){
     int left=(int)(n->tail-n->age);
     int level=left*1000/(int)n->tail;
     if(left==1) n->velocity=0;
+    if(n->age<22) value=value*(int)n->age/22;
     return value*level/1000*level/1000;
 }
 
@@ -159,18 +169,22 @@ static int patch_sample(const Synth *s,Note *n){
 
 static void synthesize(Synth *s,int16_t *pcm,unsigned start,unsigned end){
     for(unsigned i=start;i<end;i++){
-        int sum=0;
+        int sum=s->residual;
+        s->residual=s->residual*63/64;
         for(int j=0;j<NOTES;j++){
             Note *n=&s->notes[j];
             if(!n->velocity) continue;
-            int gain=(int)(n->velocity*s->volume[n->channel]);
+            int target=(int)s->volume[n->channel];
+            n->gain+=(target>n->gain)-(target<n->gain);
+            int gain=(int)n->velocity*n->gain;
             int value=n->drum?drum_sample(s,n):patch_sample(s,n);
             n->partial+=n->partial_step;
-            sum+=value*gain/(127*127);
+            n->last=value*gain/(127*127);
+            sum+=n->last;
             n->phase+=n->step;
             n->age++;
         }
-        pcm[i]=saturate(sum);
+        pcm[i]=limit_pcm(sum);
     }
 }
 

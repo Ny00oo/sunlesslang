@@ -56,6 +56,21 @@ public static class ValeWindow {
             try {
                 Read-ValeFrame
                 if ((Get-ValePixel 145 116) -ne 16764251) { throw 'Title missing' }
+                if ($method -eq 'arrows') {
+                    $on = 5037265
+                    $off = 16736870
+                    foreach ($mode in 0,1,2,3,4) {
+                        if ($mode) { Send-ValeKey 77 $true }
+                        Read-ValeFrame
+                        $music = if ($mode -in 1,2) { $off } else { $on }
+                        $sfx = if ($mode -in 2,3) { $off } else { $on }
+                        if ((Get-ValePixel 397 383) -ne $music -or (Get-ValePixel 397 391) -ne $sfx) {
+                            throw "Incorrect M audio mode $mode"
+                        }
+                        if ($mode) { Send-ValeKey 77 $false }
+                    }
+                    Write-Output 'Ember Vale: M music and SFX cycle OK'
+                }
                 Send-ValeKey 32 $true
                 Send-ValeKey 32 $false
                 Read-ValeFrame

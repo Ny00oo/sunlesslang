@@ -1,4 +1,5 @@
 module SurvivorDemo
+use Sound as Mix
 use std.console.gfx as G
 use std.console.draw as D
 use std.console.audio as A
@@ -617,7 +618,7 @@ proc Opening in [] read [] edit [] fx [] out List<Mob>
 end
 
 # 0 title, 1 playing, 2 draft, 3 paused, 4 defeated.
-proc Round in [demo:Bool restart:Bool seed:I32] read [] edit [] fx [console.write] out I32
+proc Round in [demo:Bool restart:Bool seed:I32] read [] edit [panel:Mix.Panel] fx [console.write] out I32
   do
     var h:Hero := (Start seed)
     run initial:List<Mob> := (Opening [] [] [])
@@ -728,6 +729,7 @@ proc Round in [demo:Bool restart:Bool seed:I32] read [] edit [] fx [console.writ
       run hero:Unit := (Player [h] [] [])
       run screen:Unit := (D.Camera [0 0] [] [])
       run hud:Unit := (Overlay [h mode offer selected] [] [])
+      run audioHud:Unit := (Mix.Draw [376] [] [panel])
       when (and demo (and (gt (get h level) 1) (gt (get h tick) 65))) do return 0 end
       set frames := (add frames 1)
     end
@@ -736,15 +738,16 @@ end
 
 proc Session in [demo:Bool] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
   do
-    try music:Bytes := (Fs.ReadAll ["orbit.mid" 8388608] [] [])
+    try music:Bytes := (Fs.ReadAll ["ember_vale.mid" 8388608] [] [])
     run loaded:Bool := (A.Load [0] [music] [])
-    run volume:Bool := (A.MusicVolume [32] [] [])
+    var panel:Mix.Panel := (Mix.Start 32)
+    run volume:Bool := (A.MusicVolume [(get panel gain)] [] [])
     run looped:Bool := (A.Loop [0] [] [])
     when (not (and loaded (and volume looped))) do return (tag Result<Unit,IoError> Err (make IoError [code := 89])) end
     var restart:Bool := demo
     var again:I32 := 1
     while (gt again 0) do
-      run status:I32 := (Round [demo restart again] [] [])
+      run status:I32 := (Round [demo restart again] [] [panel])
       set again := status
       set restart := true
     end

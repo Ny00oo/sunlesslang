@@ -1,7 +1,7 @@
 name: Sunless Windows x64
 on:
   push:
-    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli', 'm7-3/gdi-cli', 'm8-0/engine2d', 'm8-1/arena', 'm8-2/sprites', 'm8-3/audio-mouse', 'm8-4/polyphony', 'm8-5/midi', 'm8-6/general-midi', 'm8-7/world', 'm8-8/collision', 'm8-9/platformer', 'm8-10/patrol', 'm8-11/raycaster', 'm8-11b/ads', 'm9-0/shooter', 'm9-1/orbit', 'm9-2/survivor']
+    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli', 'm7-3/gdi-cli', 'm8-0/engine2d', 'm8-1/arena', 'm8-2/sprites', 'm8-3/audio-mouse', 'm8-4/polyphony', 'm8-5/midi', 'm8-6/general-midi', 'm8-7/world', 'm8-8/collision', 'm8-9/platformer', 'm8-10/patrol', 'm8-11/raycaster', 'm8-11b/ads', 'm9-0/shooter', 'm9-1/orbit', 'm9-2/survivor', 'm9-2b/audio']
   workflow_dispatch:
 
 permissions:
@@ -50,7 +50,10 @@ jobs:
           if objdump -p sunless.exe | grep -Ei 'DLL Name:.*(ogg|vorbis)'; then exit 1; fi
       - name: Ember Vale combat, XP, level-up and window captures
         shell: pwsh
-        run: .\tests\m92.ps1
+        run: |
+          py -3 tools/ember_vale.py --check
+          if ($LASTEXITCODE) { throw 'Score mismatch' }
+          .\tests\m92.ps1
       - name: Orbit 09 weapons, formations, three boss cameras and scores
         shell: pwsh
         run: .\tests\m90.ps1

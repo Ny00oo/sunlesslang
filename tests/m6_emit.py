@@ -155,6 +155,7 @@ class Emitter(unittest.TestCase):
         self.compare('engine2d/PlatformerDemo', paths.pop('engine2d/PlatformerDemo'), ['Smoke'])
         paths.pop('engine2d/Platform')
         paths.pop('engine2d/Particles')
+        paths.pop('engine2d/Sound')
         self.compare('engine2d/SpriteDemo', paths.pop('engine2d/SpriteDemo'), [])
         self.compare('engine2d/WorldDemo', paths.pop('engine2d/WorldDemo'), [])
         self.compare('engine2d/SurvivorDemo', paths.pop('engine2d/SurvivorDemo'), ['Smoke'])

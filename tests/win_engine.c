@@ -33,8 +33,9 @@ int sunless_main(int argc,char **argv){
     if(win_button(1)||win_mouse_x()!=-1||win_mouse_y()!=-1) return 24;
     puts("Mouse: coordinates, both buttons, leave and focus loss OK");
     const char *files[]={"examples/engine2d/audio/bell.wav","examples/engine2d/audio/chime.ogg",
-                         "examples/engine2d/audio/orbit.mid"};
-    for(int i=0;i<3;i++){
+                         "examples/engine2d/audio/orbit.mid",NULL,"examples/engine2d/audio/ember_vale.mid"};
+    for(int i=0;i<5;i++){
+        if(!files[i]) continue; // slot 3 is reserved for the GM patch tests
         unsigned char buf[16384];
         FILE *file=fopen(files[i],"rb");
         if(!file) return 28;
@@ -52,7 +53,7 @@ int sunless_main(int argc,char **argv){
     if(!win_tone(400,1000)||win_frame()<=0||GetTickCount64()-start>=500) return 26;
     if(!win_tone(880,95)||!win_tone(440,45)||!win_tone(165,280)) return 27;
     puts("Audio: WAV + OGG sum, eight voices, PCM tones, clipping and nonblocking frame OK");
-    const int keys[]={VK_LEFT,VK_RIGHT,VK_UP,VK_DOWN,'W','A','S','D','R','P',VK_SPACE,VK_ESCAPE};
+    const int keys[]={VK_LEFT,VK_RIGHT,VK_UP,VK_DOWN,'W','A','S','D','R','P','M','N',VK_SPACE,VK_ESCAPE};
     for(size_t i=0;i<sizeof keys/sizeof *keys;i++){
         PostMessageW(window,WM_KEYDOWN,keys[i],0);
         if(win_frame()<=0||!win_down(keys[i])) return 3;

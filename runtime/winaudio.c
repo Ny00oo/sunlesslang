@@ -4,12 +4,13 @@
 #include <windows.h>
 #include <mmsystem.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #define OV_EXCLUDE_STATIC_CALLBACKS
 #include <vorbis/vorbisfile.h>
 
 // Clip memory never aliases the VM heap. Decode before taking the mixer lock.
-enum { RATE=44100, BLOCK=441, BUFFERS=3, SLOTS=8, VOICES=8, LIMIT_PCM=8388608 };
+enum { RATE=44100, BLOCK=441, BUFFERS=6, SLOTS=8, VOICES=8, LIMIT_PCM=8388608 };
 typedef struct {
     int16_t *pcm;
     unsigned rate,channels,frames;
@@ -120,17 +121,61 @@ static int sample(const Clip *c,unsigned frame,unsigned channel,unsigned fractio
     int a=c->pcm[i],b=frame+1<c->frames?c->pcm[i+c->channels]:a;
     return a+(int)(((int64_t)(b-a)*fraction)/RATE);
 }
-static int16_t saturate(int n){
-    return (int16_t)(n>32767?32767:n < -32768?-32768:n);
+// Linear below -6 dBFS, unit slope at the knee, asymptote below full scale.
+// Use this both before storing a MIDI clip and after adding the SFX bus.
+static int16_t limit_pcm(int n){
+    int excess=abs(n)-16384;
+    if(excess<=0) return (int16_t)n;
+    int peak=16384+(int)((int64_t)excess*13616/(13616+excess));
+    return (int16_t)(n<0?-peak:peak);
+}
+
+// Fade either edge without extending the clip or altering the loop clock.
+static void taper(Clip *c){
+    unsigned count=c->rate/200;
+    if(count>c->frames/2) count=c->frames/2;
+    for(unsigned i=0;i<count;i++) for(unsigned j=0;j<c->channels;j++){
+        unsigned a=i*c->channels+j,b=(c->frames-1-i)*c->channels+j;
+        c->pcm[a]=(int16_t)(c->pcm[a]*(int)i/(int)count);
+        c->pcm[b]=(int16_t)(c->pcm[b]*(int)i/(int)count);
+    }
 }
 #include "midi.h"
 
 static Voice music;
 static int music_volume=100,sfx_volume=100;
+static int music_gain=20000,sfx_gain=20000;
+
+// A full-scale bus change takes 200 output samples. Keep advancing muted voices.
+static int slew(int gain,int target){
+    int delta=target*200-gain;
+    return gain+(delta>100?100:delta < -100?-100:delta);
+}
+static int scale_gain(int value,int gain){
+    return (int)((int64_t)value*gain/20000);
+}
+
+// Copy a short release before a clip can be freed. No stale slot pointers.
+enum { RELEASE=200 };
+static int tails[2][RELEASE][2];
+static unsigned cursor;
+static void release_voice(Voice *v,bool background){
+    if(!v->used||v->slot<0) return;
+    Clip *c=&clips[v->slot];
+    uint64_t phase=v->phase;
+    int volume=background?100:(int)v->volume;
+    for(int i=0;i<RELEASE&&phase<(uint64_t)c->frames*RATE;i++,phase+=c->rate){
+        for(int ch=0;ch<2;ch++){
+            int value=sample(c,(unsigned)(phase/RATE),ch,(unsigned)(phase%RATE));
+            tails[background][(cursor+i)%RELEASE][ch]+=value*volume*(RELEASE-i)/(100*RELEASE);
+        }
+    }
+    v->used=0;
+}
 
 static void mix(int16_t *out,unsigned frames){
     for(unsigned i=0;i<frames;i++){
-        int left=0,right=0;
+        int left=tails[0][cursor][0],right=tails[0][cursor][1];
         for(int j=0;j<VOICES;j++){
             Voice *v=&voices[j];
             if(!v->used) continue;
@@ -151,17 +196,23 @@ static void mix(int16_t *out,unsigned frames){
                 if(v->phase>=(uint64_t)c->frames*RATE) v->used=0;
             }
         }
-        left=left*sfx_volume/100;
-        right=right*sfx_volume/100;
+        music_gain=slew(music_gain,music_volume);
+        sfx_gain=slew(sfx_gain,sfx_volume);
+        left=scale_gain(left,sfx_gain);
+        right=scale_gain(right,sfx_gain);
+        left+=scale_gain(tails[1][cursor][0],music_gain);
+        right+=scale_gain(tails[1][cursor][1],music_gain);
+        for(int bus=0;bus<2;bus++) tails[bus][cursor][0]=tails[bus][cursor][1]=0;
+        cursor=(cursor+1)%RELEASE;
         if(music.used){
             Clip *c=&clips[music.slot];
             unsigned frame=(unsigned)(music.phase/RATE),fraction=(unsigned)(music.phase%RATE);
-            left+=sample(c,frame,0,fraction)*music_volume/100;
-            right+=sample(c,frame,1,fraction)*music_volume/100;
+            left+=scale_gain(sample(c,frame,0,fraction),music_gain);
+            right+=scale_gain(sample(c,frame,1,fraction),music_gain);
             music.phase=(music.phase+c->rate)%((uint64_t)c->frames*RATE);
         }
-        out[2*i]=saturate(left);
-        out[2*i+1]=saturate(right);
+        out[2*i]=limit_pcm(left);
+        out[2*i+1]=limit_pcm(right);
     }
 }
 static void render(int16_t *out){
@@ -170,7 +221,7 @@ static void render(int16_t *out){
     ReleaseSRWLockExclusive(&lock);
 }
 
-// Three 10 ms output buffers. Only this worker interacts with the device.
+// Six 10 ms output buffers. Only this worker interacts with the device.
 // With no audio endpoint, advance the same mixer clock silently.
 static DWORD WINAPI audio_worker(void *arg){
     (void)arg;
@@ -188,6 +239,8 @@ static DWORD WINAPI audio_worker(void *arg){
             if(waveOutPrepareHeader(device,h,sizeof *h)!=MMSYSERR_NOERROR) break;
         }
         HANDLE events[]={shutdown_event,ready};
+        // Prime the queue before playback so the first block cannot run dry.
+        bool priming=waveOutPause(device)==MMSYSERR_NOERROR;
         unsigned next=0;
         while(prepared==BUFFERS&&WaitForSingleObject(shutdown_event,0)==WAIT_TIMEOUT){
             WAVEHDR *h=&headers[next];
@@ -198,6 +251,10 @@ static DWORD WINAPI audio_worker(void *arg){
             render(blocks[next]);
             if(waveOutWrite(device,h,sizeof *h)!=MMSYSERR_NOERROR) break;
             next=(next+1)%BUFFERS;
+            if(priming&&!next){
+                if(waveOutRestart(device)!=MMSYSERR_NOERROR) break;
+                priming=false;
+            }
         }
         waveOutReset(device);
         for(unsigned i=0;i<prepared;i++) waveOutUnprepareHeader(device,&headers[i],sizeof headers[i]);
@@ -240,6 +297,7 @@ bool win_play(int slot,int volume){
 }
 static bool loop_slot(int slot){
     if(slot<0||slot>=SLOTS||!clips[slot].pcm) return false;
+    release_voice(&music,true);
     music=(Voice){.used=1,.slot=slot};
     return true;
 }
@@ -252,7 +310,7 @@ bool win_loop(int slot){
 }
 bool win_stop_music(void){
     AcquireSRWLockExclusive(&lock);
-    music=(Voice){0};
+    release_voice(&music,true);
     ReleaseSRWLockExclusive(&lock);
     return true;
 }
@@ -265,8 +323,8 @@ bool win_volume(bool background,int percent){
     return true;
 }
 static void silence(int slot){
-    if(music.slot==slot) music.used=0;
-    for(int i=0;i<VOICES;i++) if(voices[i].slot==slot) voices[i].used=0;
+    if(music.slot==slot) release_voice(&music,true);
+    for(int i=0;i<VOICES;i++) if(voices[i].slot==slot) release_voice(&voices[i],false);
 }
 bool win_stop(int slot,bool unload){
     if(slot<0||slot>=SLOTS) return false;
@@ -286,8 +344,9 @@ bool win_load(int slot,const unsigned char *p,size_t size){
             (!memcmp(p,"MThd",4)&&decode_midi(&clip,p,size))||
             (!memcmp(p,"OggS",4)&&decode_vorbis(&clip,p,size));
     if(!ok){free(clip.pcm);return false;}
+    taper(&clip);
     AcquireSRWLockExclusive(&lock);
-    int16_t *old=clips[slot].pcm;
+    int16_t *old=clips[slot].pcm; // safe to free after swapping
     silence(slot);
     clips[slot]=clip;
     ReleaseSRWLockExclusive(&lock);
@@ -303,7 +362,9 @@ void win_audio_close(void){
     }
     music=(Voice){0};
     music_volume=sfx_volume=100;
+    music_gain=sfx_gain=20000;
     memset(voices,0,sizeof voices);
+    memset(tails,0,sizeof tails);
     for(int i=0;i<SLOTS;i++){free(clips[i].pcm);clips[i]=(Clip){0};}
 }
 
@@ -367,6 +428,7 @@ static bool test_music(void){
     if(music.phase||!music.used||loop_slot(7)) return false;
     mix(out,BLOCK);
     if(memcmp(m,out,sizeof m)||!win_stop_music()) return false;
+    mix(out,BLOCK); // drain StopMusic release
     Voice a={.used=1,.slot=0,.volume=100};
     if(!enqueue(a)) return false;
     mix(fx,BLOCK);
@@ -375,7 +437,9 @@ static bool test_music(void){
     for(int pass=0;pass<3;pass++){
         int bg=pass==0?0:60,effect=pass==1?0:25;
         if(!win_volume(true,bg)||!win_volume(false,effect)||
-           win_volume(true,-1)||win_volume(false,101)||!loop_slot(2)||!enqueue(a)) return false;
+           win_volume(true,-1)||win_volume(false,101)) return false;
+        mix(out,BLOCK); // settle the gain ramp before comparing isolated buses
+        if(!loop_slot(2)||!enqueue(a)) return false;
         mix(out,BLOCK);
         for(int i=0;i<2*BLOCK;i++){
             if(m[i]) audible++;
@@ -385,6 +449,7 @@ static bool test_music(void){
         silence(0);
     }
     if(!audible||!win_volume(true,100)||!win_volume(false,100)||!loop_slot(2)) return false;
+    mix(out,BLOCK);
     for(int i=0;i<VOICES;i++) if(!enqueue(a)) return false;
     if(enqueue(a)||!music.used||!win_stop(2,true)||music.used) return false;
     silence(0);
@@ -399,26 +464,63 @@ static bool test_music(void){
     return win_stop(2,true)&&!music.used;
 }
 
+static bool test_headroom(void){
+    Clip *song=&clips[4];
+    if(song->frames!=64*MIDI_RATE||song->rate!=MIDI_RATE||
+       song->pcm[0]||song->pcm[song->frames-1]||!loop_slot(4)) return false;
+    int16_t block[BLOCK*2];
+    int peak=0;
+    for(int j=0;j<VOICES;j++)
+        if(!enqueue((Voice){.used=1,.slot=-1,.hz=440,.length=4410})) return false;
+    for(int k=0;k<10;k++){
+        mix(block,BLOCK);
+        for(int i=0;i<BLOCK;i++){
+            int value=abs(block[i*2]);
+            if(value>peak) peak=value;
+        }
+    }
+    if(peak<=16384||peak>=30000||!win_volume(true,0)) return false;
+    mix(block,1);
+    if(music_gain!=19900) return false;
+    mix(block,BLOCK);
+    if(music_gain||block[BLOCK*2-1]||!win_volume(true,100)) return false;
+    mix(block,BLOCK);
+    if(!win_stop(4,true)) return false;
+    mix(block,BLOCK);
+    if(block[BLOCK*2-1]) return false;
+    Synth s={0};
+    init_synth(&s);
+    for(int j=0;j<NOTES;j++) midi_message(&s,0x90,60,127);
+    synthesize(&s,block,0,BLOCK);
+    int last=block[BLOCK-1];
+    midi_message(&s,0xb0,120,0);
+    synthesize(&s,block,0,BLOCK);
+    if(!last||block[0]!=last||abs(block[BLOCK-1])>200) return false;
+    printf("Ember Vale: 64 s, 8 SFX + MIDI peak %d, gain ramps and 24-note release OK\n",peak);
+    return true;
+}
+
 bool win_audio_test(void){
-    if(thread||!test_gm()||!test_music()||clips[0].rate!=16000||clips[0].channels!=1||clips[0].frames!=5760||
+    if(thread||!test_headroom()||!test_gm()||!test_music()||clips[0].rate!=16000||clips[0].channels!=1||clips[0].frames!=5760||
        clips[1].rate!=22050||clips[1].channels!=2||clips[1].frames!=11025) return false;
     int16_t wav[BLOCK*2],ogg[BLOCK*2],both[BLOCK*2];
     Voice a={.used=1,.slot=0,.volume=100},b={.used=1,.slot=1,.volume=65};
     if(!enqueue(a)) return false;
-    mix(wav,BLOCK);silence(0);
+    mix(wav,BLOCK);silence(0);mix(both,BLOCK);
     if(!enqueue(b)) return false;
-    mix(ogg,BLOCK);silence(1);
+    mix(ogg,BLOCK);silence(1);mix(both,BLOCK);
     if(!enqueue(a)||!enqueue(b)) return false;
     mix(both,BLOCK);
     int overlap=0;
     for(int i=0;i<2*BLOCK;i++){
         if(wav[i]&&ogg[i]) overlap++;
-        if(both[i]!=saturate(wav[i]+ogg[i])) return false;
+        if(both[i]!=limit_pcm(wav[i]+ogg[i])) return false;
     }
     if(overlap<200||!win_stop(0,false)||!voices[1].used) return false;
     silence(1);
+    mix(both,BLOCK);
     for(int i=0;i<VOICES;i++) if(!enqueue(a)) return false;
-    if(enqueue(b)||saturate(40000)!=32767||saturate(-40000)!=-32768) return false;
+    if(enqueue(b)||limit_pcm(40000)>=30000||limit_pcm(-40000)!=-limit_pcm(40000)) return false;
     if(!win_stop(0,true)||enqueue(a)||!win_stop(1,true)) return false;
     if(!enqueue((Voice){.used=1,.slot=-1,.hz=400,.length=4410})) return false;
     int falling=0,last=0;

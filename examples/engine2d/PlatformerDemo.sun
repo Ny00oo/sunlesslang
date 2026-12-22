@@ -1,6 +1,7 @@
 module PlatformerDemo
 use Platform as F
 use Particles as B
+use Sound as Mix
 use std.console.gfx as G
 use std.console.draw as D
 use std.console.audio as A
@@ -262,7 +263,8 @@ proc Session in [demo:Bool] read [] edit [] fx [fs.read console.write] out Resul
   do
     try music:Bytes := (Fs.ReadAll ["orbit.mid" 8388608] [] [])
     run loaded:Bool := (A.Load [0] [music] [])
-    run volume:Bool := (A.MusicVolume [38] [] [])
+    var panel:Mix.Panel := (Mix.Start 38)
+    run volume:Bool := (A.MusicVolume [(get panel gain)] [] [])
     run looped:Bool := (A.Loop [0] [] [])
     when (not (and loaded (and volume looped))) do
       return (tag Result<Unit,IoError> Err (make IoError [code := 89]))
@@ -365,6 +367,7 @@ proc Session in [demo:Bool] read [] edit [] fx [fs.read console.write] out Resul
       run puff:Unit := (B.Draw [dust] [] [])
       run flash:Unit := (B.Draw [sparks] [] [])
       run hud:Unit := (Overlay [(get g mode) (get g gems) level (get g bank)] [] [])
+      run audioHud:Unit := (Mix.Draw [376] [] [panel])
       set frames := (add frames 1)
     end
     when (or (ne (get g mode) 4) (or (ne (get g bank) 6) (ne (get g gems) 7))) do
