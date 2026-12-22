@@ -33,7 +33,7 @@ def stage(folder, vm, report, native):
              'examples/engine2d/SpriteDemo.sun','examples/engine2d/data/ship.slas',
              'examples/engine2d/PlatformerDemo.sun','examples/engine2d/Platform.sun','examples/engine2d/Particles.sun',
              'examples/engine2d/WorldDemo.sun','examples/engine2d/data/tileset.slas','examples/engine2d/data/world.map',
-             'examples/engine2d/ShooterDemo.sun',
+             'examples/engine2d/ShooterDemo.sun','examples/engine2d/save/README.md',
              'examples/engine2d/RaycasterDemo.sun',
              'examples/engine2d/AudioDemo.sun','examples/engine2d/audio/bell.wav',
              'examples/engine2d/audio/chime.ogg','examples/engine2d/audio/orbit.mid','AUDIO-LICENSES.txt',
@@ -45,6 +45,7 @@ def stage(folder, vm, report, native):
         shutil.copyfile(ROOT/name,dest)
     if native:
         shutil.copy2(ROOT/'sunless.exe',folder/'sunless.exe')
+        shutil.copyfile(ROOT/'.tmp/ShooterDemo.png',folder/'ShooterDemo.png')
         shutil.copyfile(ROOT/'.tmp/RaycasterDemo.png',folder/'RaycasterDemo.png')
         shutil.copyfile(ROOT/'.tmp/RaycasterADS.png',folder/'RaycasterADS.png')
         shutil.copyfile(ROOT/'.tmp/PlatformerDemo.png',folder/'PlatformerDemo.png')

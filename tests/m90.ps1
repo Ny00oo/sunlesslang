@@ -17,6 +17,71 @@ try {
     $path = "$save\highscore.dat"
     $bytes = [IO.File]::ReadAllBytes($path)
     if ($bytes.Length -ne 72 -or [BitConverter]::ToUInt32($bytes,52) -ne 67004 -or [BitConverter]::ToUInt32($bytes,56) -ne 54003) { throw 'Score mismatch' }
+    [IO.File]::WriteAllText($path,'wrong file')
+    $bad = .\sunless.exe @opts exec $out CheckScores
+    if ($LASTEXITCODE -or $bad -ne '2' -or [IO.File]::ReadAllText($path) -ne 'wrong file') { throw 'Corrupt save changed' }
+    Remove-Item -LiteralPath $path
+    Copy-Item examples\engine2d\audio "$root\audio" -Recurse
+    .\sunless.exe --allow console.write --allow-read $root exec $out Timed
+    if ($LASTEXITCODE -ne 5) { throw 'Missing write permission' }
+    .\sunless.exe --allow console.write --allow-write $save exec $out Timed
+    if ($LASTEXITCODE -ne 5) { throw 'Missing read permission' }
+    $run = .\sunless.exe @opts exec $out Timed
+    if ($LASTEXITCODE -or ($run | ConvertFrom-Json).tag -ne 'Ok') { throw "GameOver failed $run" }
+    $snapshot = [IO.File]::ReadAllBytes($path)
+    if ($snapshot.Length -ne 48 -or [BitConverter]::ToUInt32($snapshot,28) -lt 100001) { throw 'GameOver save' }
+    $app = Start-Process .\sunless.exe -ArgumentList ($opts + @('run',$src)) -NoNewWindow -PassThru
+    try {
+        for ($i=0; $i -lt 150; $i++) {
+            Start-Sleep -Milliseconds 100
+            $app.Refresh()
+            if ($app.HasExited -or $app.MainWindowHandle -ne 0) { break }
+        }
+        if ($app.HasExited -or $app.MainWindowTitle -notlike 'Sunless Engine 2D*') { throw 'Shooter window missing' }
+        Start-Sleep -Milliseconds 400
+        Add-Type -AssemblyName System.Drawing
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class ShooterWindow {
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint msg, IntPtr key, IntPtr flags);
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr target, uint flags);
+}
+'@
+        function Send-ShooterKey([int]$key,[bool]$down) {
+            $msg = if ($down) { 256 } else { 257 }
+            if (![ShooterWindow]::PostMessage($app.MainWindowHandle,$msg,$key,0)) { throw "Key $key" }
+            Start-Sleep -Milliseconds 250
+        }
+        function Read-ShooterFrame {
+            $graphics = [Drawing.Graphics]::FromImage($bmp)
+            $dc = $graphics.GetHdc()
+            try {
+                if (![ShooterWindow]::PrintWindow($app.MainWindowHandle,$dc,1)) { throw 'Shooter capture failed' }
+            } finally { $graphics.ReleaseHdc($dc); $graphics.Dispose() }
+        }
+        function Get-ShooterPixel([int]$x,[int]$y) {
+            return ($bmp.GetPixel($x,$y).ToArgb() -band 0xffffff)
+        }
+        $bmp = [Drawing.Bitmap]::new(600,400,[Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        try {
+            Read-ShooterFrame
+            if ((Get-ShooterPixel 148 57) -ne 6549730) { throw 'Missing title' }
+            Send-ShooterKey 32 $true
+            Start-Sleep -Milliseconds 850
+            Read-ShooterFrame
+            if ((Get-ShooterPixel 78 13) -ne 5364684 -or (Get-ShooterPixel 300 348) -notin @(6287598,16767312)) { throw 'Missing hull or fighter' }
+            $file = [IO.File]::Open(".tmp\ShooterDemo.png",'CreateNew')
+            try { $bmp.Save($file,[Drawing.Imaging.ImageFormat]::Png) } finally { $file.Dispose() }
+            Send-ShooterKey 32 $false
+            Send-ShooterKey 80 $true
+            Send-ShooterKey 80 $false
+            Read-ShooterFrame
+            if ((Get-ShooterPixel 148 57) -ne 6549730) { throw 'Pause failed' }
+        } finally { $bmp.Dispose() }
+        if (!$app.CloseMainWindow() -or !$app.WaitForExit(5000) -or $app.ExitCode -ne 0) { throw 'Shooter close failed' }
+    } finally { if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }; $app.Dispose() }
+    Write-Output 'Shooter: play, pause, GameOver, reload, malformed file and permissions OK'
     Write-Output 'Shooter: create, append twice and read back OK'
 } finally { Remove-Item -LiteralPath $root -Recurse -Force }
 exit 0
