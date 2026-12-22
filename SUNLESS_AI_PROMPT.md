@@ -5,10 +5,15 @@ A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. 
 
 NYELV
 • module Game az első sor, utána a use sorok. A # sorvégi megjegyzés. Kis- és nagybetű számít. Nincs fn, pub fn, let mut vagy kapcsos zárójel.
-• Tiszta kifejezéshez op, utasításokhoz proc ... do ... give ... end. A pub teszi publikussá. Az op hívása (Fall star dt score), a proc hívása run név:Típus := (Modul.Név [in értékek] [read kölcsönzések] [edit változók]). Mindhárom szögletes zárójel kell. Az fx felsorolja a hatásokat.
-• let x:I32 := 3 rögzített kötés. var x:I32 := 3 után set x := (add x 1). Prefix műveletek vessző nélkül: add sub mul div rem min max eq ne lt le gt ge and or not. Az (if feltétel igen nem) kifejezés, a when feltétel do ... else ... end utasítás. Ciklus: while feltétel do ... end. A return korán kilép, a give adja a végeredményt.
-• Rekord: record Pos [x:I32 y:I32] end. Létrehozás: (make Pos [x := 1 y := 2]). Mező: (get p x). Frissítés: set p := (with p [x := 9]). A mozgást állapotból és eltelt időből számold, majd rajzolj.
-• Dinamikus tömbhöz List<T>. Példa egy proc do részében:
+• Tiszta kifejezéshez op, utasításokhoz proc ... do ... give ... end. A pub teszi publikussá. Az op hívása (Fall star dt score), a proc hívása például run ms:I32 := (G.Frame [] [] []). Sorrendben az in értékek, a read kölcsönzések és az edit változók kerülnek a három kötelező zárójelpárba. Az fx felsorolja a hatásokat.
+• let x:I32 := 3 rögzített kötés. var x:I32 := 3 után set x := (add x 1). Használj prefix műveleteket vessző nélkül (add sub mul div rem min max eq ne lt le gt ge and or not). Az (if feltétel igen nem) kifejezés, a when feltétel do ... else ... end utasítás. A ciklus alakja while feltétel do ... end. A return korán kilép, a give adja a végeredményt.
+• Rekord és mezőfrissítés egy Pos típuson
+  record Pos [x:I32 y:I32] end
+  # A következő sorok egy proc do részébe kerülnek.
+  var p:Pos := (make Pos [x := 1 y := 2])
+  set p := (with p [x := (add (get p x) 9)])
+  A mozgást állapotból és eltelt időből számold, majd rajzolj.
+• Dinamikus tömbhöz List<T>. Ezt egy proc do részébe írd.
   var xs:List<I32> := (list<I32>)
   set xs := (append (take xs) 7)
   let n:U64 := (length xs)
@@ -49,13 +54,15 @@ pub proc MusicVolume in [percent:I32] read [] edit [] fx [console.write] out Boo
 pub proc SfxVolume in [percent:I32] read [] edit [] fx [console.write] out Bool
 
 ABLAK ÉS BEMENET
-• A G.Frame nyitja meg a 600×400-as ablakot. Képkockánként egyszer hívd. Bemutatja az előző képet, feldolgozza a bemenetet, ezredmásodperceket ad vissza, bezáráskor 0-t. Cél 60 FPS. Korlátozd a dt-t. Ezredképpontban tárolt helyhez add hozzá a pixel/s sebesség és a ms szorzatát. Rajzoláskor oszd 1000-rel.
-• G.Down egész Windows-kódjai: bal 37, fel 38, jobb 39, le 40, W 87, A 65, S 83, D 68, E 69, M 77, N 78, P 80, Q 81, R 82, 1/2/3 49/50/51, Space 32, Enter 13, Ctrl 17, Esc 27. Kapcsolóhoz figyeld a lenyomás élét. Az F11 és Alt+Enter automatikus. Programból: run ok:Bool := (G.ToggleFullscreen [] [] []).
-• M.MouseX és M.MouseY logikai koordináta, érvénytelen helyen -1. M.Button 1 bal, 2 jobb. Példa: run click:Bool := (M.Button [1] [] []).
+• Az első G.Frame nyitja meg a 600×400-as ablakot. Képkockánként egyszer hívd. Bemutatja az előző képet, feldolgozza a bemenetet, ezredmásodperceket ad vissza, bezáráskor 0-t. Cél 60 FPS. Korlátozd a dt-t. Ezredképpontban tárolt helyhez add hozzá a pixel/s sebesség és a ms szorzatát. Rajzoláskor oszd 1000-rel.
+• A G.Down egész Windows-kódokat vár. bal 37, fel 38, jobb 39, le 40, W 87, A 65, S 83, D 68, E 69, M 77, N 78, P 80, Q 81, R 82, 1/2/3 49/50/51, Space 32, Enter 13, Ctrl 17, Esc 27. Kapcsolóhoz figyeld a lenyomás élét. Az F11 és Alt+Enter automatikus. Programból így válthatsz teljes képernyőre vagy vissza.
+  run ok:Bool := (G.ToggleFullscreen [] [] [])
+• M.MouseX és M.MouseY logikai koordináta, érvénytelen helyen -1. M.Button 1 bal, 2 jobb. A bal gomb állapotát így kérdezd le.
+  run click:Bool := (M.Button [1] [] [])
 
 RAJZOLÁS
 • Bal felső origó, jobbra nő x, lefelé y. RGB = 65536×R + 256×G + B. Pozitív méretek. A G.Rect kitöltött téglalap. Külön Circle és Line nincs. Körhöz lásd az Orb vízszintes sávjait, tengelyirányú vonalhoz a rim sort. Ferde szakaszhoz lépj végig a hosszabb tengelyen, a rövidebb koordinátát lineárisan interpoláld, rajzolj 1×1-es téglalapokat.
-• D.Camera [x y] a nézet bal felső világpontját állítja. A G.Rect, D.Sprite, D.Region és D.Tilemap követi. Az első kamerahívás előtt a téglalap és a sprite férjen a képbe. A D.HudRect és D.Label mindig képernyőn rajzol. A felirat Text változó a read csoportban.
+• A run cam:Unit := (D.Camera [x y] [] []) a nézet bal felső világpontját állítja. A G.Rect, D.Sprite, D.Region és D.Tilemap követi. Az első kamerahívás előtt a téglalap és a sprite férjen a képbe. A D.HudRect és D.Label mindig képernyőn rajzol. A felirat Text változó a read csoportban.
 • D.Region a forrás sx, sy, sw, sh részét méretezi a célra. D.Tilemap esetén az ids sorfolytonos, cols×rows bájt, az első csempe 0. tw, th a forrás, dw, dh a célcsempe mérete.
 
 FÁJLOK ÉS HANG
@@ -65,12 +72,15 @@ pub proc ReadAll in [path:Text limit:U64] read [] edit [] fx [fs.read] out Resul
 pub op Slice in [offset:U64 count:U64] read [buffer:Bytes] edit [] fx [] out Option<Bytes>
 • Fájlokhoz a Main legyen fx [fs.read console.write] out Result<Unit,IoError>. A try továbbadja az Err ágat. Sikeres befejezés: give (tag Result<Unit,IoError> Ok unit). A korai kilépéseket is ehhez igazítsd. Adj a run elé --allow-read examples\engine2d kapcsolót. A vendégút relatív, / elválasztóval, .. nélkül. Korlát 8 MiB.
 • try data:Bytes := (Fs.ReadAll ["data/ship.slas" 1052] [] [])
-  A minta SLAS v1 fájl 1052 bájt, 28 bájt fejléc után 16×16 RGBA8 képpont. Ellenőrizd a méretet, a SLAS és RGBA jelölést, a verziót és a méreteket. A (B.Slice 28 1024 data) Some ágából kapott pixels a nyers puffer. None esetén adj hibát. Rajzolás: run ship:Unit := (D.Sprite [40 80 64 64 16 16] [pixels] []).
-• MIDI, PCM WAV, Ogg Vorbis: egyszer töltsd be a ciklus előtt. Slot 0–7, hangerő 0–100. A Load és Loop Bool eredményét ellenőrizd.
+  A minta SLAS v1 fájl 1052 bájt, 28 bájt fejléc után 16×16 RGBA8 képpont. Ellenőrizd a méretet, a SLAS és RGBA jelölést, a verziót és a méreteket. A (B.Slice 28 1024 data) Some ágából kapott pixels a nyers puffer. None esetén adj hibát. A sikeresen kibontott képet így rajzold ki.
+  run ship:Unit := (D.Sprite [40 80 64 64 16 16] [pixels] [])
+• A MIDI-, PCM WAV- és Ogg Vorbis-fájlokat egyszer töltsd be a ciklus előtt. Slot 0–7, hangerő 0–100. A Load és Loop Bool eredményét ellenőrizd.
   try song:Bytes := (Fs.ReadAll ["audio/ember_vale.mid" 8388608] [] [])
   run loaded:Bool := (A.Load [0] [song] [])
   run playing:Bool := (A.Loop [0] [] [])
-  Egyszeri effekt egy már betöltött 1-es slotból: run hit:Bool := (A.Play [1 80] [] []). A M.Tone fájl nélkül működik, 40–4000 Hz, 1–1000 ms. M gombra a MusicVolume és SfxVolume értékeivel válts: mindkettő → csak effektek → csend → csak zene → mindkettő.
+  Az egyszeri effektet egy már betöltött 1-es slotból indítsd.
+  run hit:Bool := (A.Play [1 80] [] [])
+  Az M.Tone fájl nélkül működik, 40–4000 Hz, 1–1000 ms. M gombra a MusicVolume és SfxVolume értékeivel válts a következő sorrendben. Mindkettő → csak effektek → csend → csak zene → mindkettő.
 
 TELJES KIINDULÓ JÁTÉK | Game.sun
 Öt csillagot kell elkapni. Space indít, bal és jobb nyíl mozgat, P szünetet kapcsol, R újrakezd, Esc kilép. A csillag közepe legyen az ütő szélességén belül, amikor az alja eléri az ütőt.
@@ -170,7 +180,7 @@ ELLENŐRZÉS ÉS INDÍTÁS A CSOMAG GYÖKERÉBŐL
 .\sunless.exe check Game.sun
 .\sunless.exe --steps 500000000 --allow console.write run Game.sun
 
-Hiba esetén kérd az error/log_YYYY-MM-DD.log legutóbbi JSON-sorát. PowerShell:
+Hiba esetén kérd az error/log_YYYY-MM-DD.log legutóbbi JSON-sorát. PowerShellben így olvasható ki.
 Get-Content -Encoding UTF8 ".\error\log_$(Get-Date -Format yyyy-MM-dd).log" -Tail 1
 A felhasználó megosztás előtt törölje a titkokat és személyes útvonalakat az argv mezőből és a többi mezőből is. A code, message, source, line, column, trace és hint alapján javítsd a kódot vagy a parancsot. Add vissza a javított teljes fájlt, és csak ténylegesen lefuttatott ellenőrzést nevezz sikeresnek.
 
