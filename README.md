@@ -1,6 +1,8 @@
-# Sunless · M8.9 · Engine 2D
+# Sunless · M8.10 · Engine 2D
 
-A [Nightfall](examples/engine2d/PlatformerDemo.sun) oldalnézetes játékban három kristályt gyűjthetsz össze a tetők között. A jobb felső kapuhoz kell eljutnod. A Space indít, utána ugyanazzal a billentyűvel ugorhatsz. Magasabb ugráshoz tartsd lenyomva. A/D vagy a vízszintes nyilak mozgatnak. A P szünetet tart vagy folytat, az R vereség és győzelem után újraindít. Az Esc kilép. Az F11 és az Alt+Enter minden grafikus demóban teljes képernyőre vált és vissza.
+A [Nightfall](examples/engine2d/PlatformerDemo.sun) három pályáján összesen kilenc kristályt gyűjthetsz össze. A sárga platformok magukkal visznek. Ugord át a piros őröket, és juss el a világító kapuig. A második pályán balra kell haladnod.
+
+A **Space** indít, ugrik és a kapunál továbbléptet. Magasabb ugráshoz tartsd lenyomva. Az A/D vagy a vízszintes nyilak mozgatnak. A P szünetet tart vagy folytat. Vereség után az R az aktuális pályát indítja újra, győzelem után az elsőt. Az Esc kilép. Az F11 és az Alt+Enter teljes képernyőre vált és vissza.
 
 A kibontott Windows-csomag gyökeréből futtasd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
 

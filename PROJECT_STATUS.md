@@ -1,4 +1,18 @@
-# Sunless · M8.9 lezárva · Nightfall és keret nélküli teljes képernyő · 2026-12-22
+# Sunless · M8.10 lezárva · Nightfall, három pálya és járőrök · 2026-12-22
+
+A [Nightfall](examples/engine2d/PlatformerDemo.sun) három pályáján összesen kilenc kristályt gyűjthetsz össze. A sárga platformok magukkal visznek. Ugord át a piros őröket, és juss el a világító kapuig. A második pályán balra kell haladnod.
+
+A **Space** indít, ugrik és a kapunál továbbléptet. Magasabb ugráshoz tartsd lenyomva. Az A/D vagy a vízszintes nyilak mozgatnak. A P szünetet tart vagy folytat. Vereség után az R az aktuális pályát indítja újra, győzelem után az elsőt. Az Esc kilép. Az F11 és az Alt+Enter teljes képernyőre vált és vissza.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\PlatformerDemo.sun
+~~~
+
+A [Platform.sun](examples/engine2d/Platform.sun) az aktív fizikai lépésekből számítja a platformok és az ellenfelek pozícióját. A Rooftops pályán egy, a tükrözött West Wind pályán kettő, a Skyline pályán három mozgó platform van. Szünetben a járőrök és a platformok megállnak. A [motorreferencia](docs/engine_2d.md) tartalmazza a pályák kiosztását, a Cleared állapotot és a pontozási szabályokat.
+
+A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/50996277124) során a Smoke ellenőrizte a landolást, a platformmal együtt mozgó karaktert, az őr fordulását, az ütközéseket és a pálya újraindítását. A Timed a teljes képernyős API használatával mindhárom pályát teljesítette és kilenc kristállyal ért célba. A korábbi demók, a hat gazdaadapterteszt, a 37 modul 61 referenciafuttatása és az önfordítási fixpont is sikerült.
+
+## Sunless · M8.9 lezárva · Nightfall és keret nélküli teljes képernyő · 2026-12-22
 
 A [Nightfall](examples/engine2d/PlatformerDemo.sun) oldalnézetes játékban három kristályt gyűjthetsz össze a tetők között. A jobb felső kapuhoz kell eljutnod. A Space indít, utána ugyanazzal a billentyűvel ugorhatsz. Magasabb ugráshoz tartsd lenyomva. A/D vagy a vízszintes nyilak mozgatnak. A P szünetet tart vagy folytat, az R vereség és győzelem után újraindít. Az Esc kilép. Az F11 és az Alt+Enter minden grafikus demóban teljes képernyőre vált és vissza.
 

@@ -56,6 +56,6 @@ public static class PlatformWindow {
         } finally { $bmp.Dispose() }
         if (!$app.CloseMainWindow() -or !$app.WaitForExit(5000) -or $app.ExitCode -ne 0) { throw 'Platform close failed' }
     } finally { if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }; $app.Dispose() }
-    Write-Output 'Platformer: jump height, AABB, pause, spikes, restart, three gems, victory, MIDI, fullscreen API and live capture OK'
+    Write-Output 'Platformer: jump height, AABB, pause, spikes, restart, three levels, moving decks, enemy patrols, nine gems, victory, MIDI, fullscreen API and live capture OK'
 } finally { Remove-Item -LiteralPath $root -Recurse -Force }
 exit 0

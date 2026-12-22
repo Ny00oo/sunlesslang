@@ -1,14 +1,40 @@
-# Sunless Engine 2D · M8.9
+# Sunless Engine 2D · M8.10
 
 ## Nightfall · Jelenetek, platformfizika és részecskék
 
-A [Nightfall](../examples/engine2d/PlatformerDemo.sun) oldalnézetes játékban három kristályt gyűjthetsz össze a tetők között. A jobb felső kapuhoz kell eljutnod. A Space indít, utána ugyanazzal a billentyűvel ugorhatsz. Magasabb ugráshoz tartsd lenyomva. A/D vagy a vízszintes nyilak mozgatnak. A P szünetet tart vagy folytat, az R vereség és győzelem után újraindít. Az Esc kilép. Az F11 és az Alt+Enter minden grafikus demóban teljes képernyőre vált és vissza.
+A [Nightfall](../examples/engine2d/PlatformerDemo.sun) három pályáján összesen kilenc kristályt gyűjthetsz össze. A sárga platformok magukkal visznek. Ugord át a piros őröket, és juss el a világító kapuig. A második pályán balra kell haladnod.
+
+A **Space** indít, ugrik és a kapunál továbbléptet. Magasabb ugráshoz tartsd lenyomva. Az A/D vagy a vízszintes nyilak mozgatnak. A P szünetet tart vagy folytat. Vereség után az R az aktuális pályát indítja újra, győzelem után az elsőt. Az Esc kilép. Az F11 és az Alt+Enter teljes képernyőre vált és vissza.
 
 A kibontott Windows-csomag gyökeréből futtasd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
 
 ~~~powershell
 .\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\PlatformerDemo.sun
 ~~~
+
+### Pályák és járőrök
+
+| Pálya | Haladási irány | Mozgó platformok | Járőrök |
+|---|---|---|---|
+| 01 · Rooftops | Jobbra | Középső | Egy a talajon |
+| 02 · West Wind | Balra | Alsó és felső | Egy a talajon és egy a kapunál |
+| 03 · Skyline | Jobbra | Mindhárom, gyorsabb mozgással | Egy a talajon és egy a kapunál |
+
+A `Game.level` 1-től számoz. A második pályán a ScreenX tükrözi a rajzolást, a bemenet előjele is megfordul. A fizika minden pályán ugyanabban a koordinátarendszerben működik.
+
+A `Game.time` az aktív 8 ms-os lépéseket számolja. A Deck és a Guard közös háromszögjelből számítja a pozíciót. A mozgó platformra felülről lehet érkezni, alulról át lehet ugrani rajta. Ha a játékos rajta áll, a Step hozzáadja a platform két lépés közötti elmozdulását a vízszintes mozgáshoz. A járőrök a kijelölt szakasz két végén megfordulnak. A 18 × 14 képpontos ütköződobozuk érintése vereséget jelent.
+
+~~~sun
+use Platform as F
+
+# Második pálya, három korábban megszerzett kristállyal
+var g:F.Game := (F.Start 1 2 3)
+let deckX:I32 := (F.Deck 2 1 (get g time))
+let guardX:I32 := (F.Guard 2 (get g time) false)
+set g := (F.Tick g 1 false false)
+~~~
+
+A koordináták ezredképpontban értendők. A Deck második argumentuma a platform sorszáma alulról (1–3). A Guard utolsó argumentuma a felső őrt választja ki. A `Game.bank` az előző pályák kristályait őrzi. Vereségkor csak az aktuális pálya kristályait kell újra összeszedni.
 
 ### Teljes képernyő
 
@@ -28,10 +54,11 @@ A [Platform.sun](../examples/engine2d/Platform.sun) modul tiszta függvényei ab
 | mode | Jelenet | Átmenet |
 |---|---|---|
 | 0 | Title | Space indít |
-| 1 | Playing | P szüneteltet, tüske vereséget, kapu győzelmet jelent |
+| 1 | Playing | P szüneteltet, a tüske vagy az őr vereséget, a kapu pályateljesítést jelent |
 | 2 | Paused | P folytat, a szimuláció és a részecskék állnak |
-| 3 | GameOver | R új játékot indít |
-| 4 | Victory | R új játékot indít |
+| 3 | GameOver | R az aktuális pályát indítja újra |
+| 4 | Victory | A harmadik kapu után R új játékot indít |
+| 5 | Cleared | Az első két kapu után Space indítja a következő pályát |
 
 ~~~sun
 use Platform as F
@@ -45,7 +72,7 @@ set g := (F.Tick g 1 true true)
 
 A Tick paraméterei a játékállapot, irány (−1, 0, 1), ugrás kezdete és az ugrógomb nyomva tartása. Egy lépés 8 ms. A hurok a Frame által mért időből legfeljebb 80 ms-ot dolgoz fel, a maradék részlépést megőrzi. Az ugrást csak talajon indítja. A Space felengedése korlátozza az emelkedési sebességet.
 
-A 30 × 20-as pálya csempéi 20 × 20 képpontosak. A Tile eredménye 0 üres tér, 1 fal vagy platform, 2 tüske, 3 kapu, 4–6 kristály. A Step először vízszintesen, majd függőlegesen igazítja a 16 × 20-as ütköződobozt a csempeszélre. A pozíció ezredképpontban, a sebesség képpont/másodpercben értendő. A BuildStage a Tile függvényből egyszer készít rajzlistát. A kristályok 1, 2 és 4 értékű bitje megakadályozza a dupla pontozást. A kapu kristályok nélkül is működik.
+A 30 × 20-as pálya csempéi 20 × 20 képpontosak. A Tile eredménye 0 üres tér, 1 fal vagy platform, 2 tüske, 3 kapu, 4–6 kristály. A Step először vízszintesen, majd függőlegesen igazítja a 16 × 20-as ütköződobozt a csempeszélre. A pozíció ezredképpontban, a sebesség képpont/másodpercben értendő. A BuildStage a Tile függvényből pályaváltáskor készít rajzlistát. A kristályok 1, 2 és 4 értékű bitje megakadályozza a dupla pontozást. A kapu kristályok nélkül is működik.
 
 ### Részecskék és hang
 
