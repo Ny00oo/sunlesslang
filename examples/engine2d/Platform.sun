@@ -1,0 +1,90 @@
+module Platform
+
+# Coordinates in millipixels. 8 ms ticks limit motion to < 6 px per axis.
+pub record Body [x:I32 y:I32 vx:I32 vy:I32 grounded:Bool] end
+pub record Game [mode:I32 hero:Body gems:I32] end
+
+pub op Between in [n:I32 lo:I32 hi:I32] read [] edit [] fx [] out Bool
+  give (and (ge n lo) (le n hi))
+end
+
+# 30 x 20 map. 1 = solid, 2 = spikes, 3 = gate, 4/5/6 = gems.
+pub op Tile in [x:I32 y:I32] read [] edit [] fx [] out I32
+  let base:Bool := (or (ge y 18) (and (eq y 15) (Between x 5 8)))
+  let middle:Bool := (or (and (eq y 12) (Between x 11 14)) (and (eq y 9) (Between x 17 20)))
+  let high:Bool := (and (eq y 6) (Between x 23 28))
+  let spikes:Bool := (and (eq y 17) (or (Between x 9 11) (Between x 20 24)))
+  let gate:Bool := (and (eq x 27) (Between y 4 5))
+  let gem:I32 := (if (and (eq x 7) (eq y 14)) 4 (if (and (eq x 13) (eq y 11)) 5 (if (and (eq x 19) (eq y 8)) 6 0)))
+  give (if (or base (or middle high)) 1 (if spikes 2 (if gate 3 gem)))
+end
+
+pub op Spawn in [x:I32 y:I32 vx:I32 vy:I32 ground:Bool] read [] edit [] fx [] out Body
+  give (make Body [x := x y := y vx := vx vy := vy grounded := ground])
+end
+
+# 16 x 20 box. Resolve X first, then Y using the new X.
+op SolidPair in [a:I32 b:I32 fixed:I32 vertical:Bool] read [] edit [] fx [] out Bool
+  let first:I32 := (if vertical (Tile a fixed) (Tile fixed a))
+  let last:I32 := (if vertical (Tile b fixed) (Tile fixed b))
+  give (or (eq first 1) (eq last 1))
+end
+
+pub op Step in [b:Body dir:I32 jump:Bool held:Bool] read [] edit [] fx [] out Body
+  let x:I32 := (get b x)
+  let y:I32 := (get b y)
+  let want:I32 := (mul dir 200)
+  let vx:I32 := (max (sub (get b vx) 16) (min (add (get b vx) 16) want))
+  let nx:I32 := (max 0 (min 584000 (add x (mul vx 8))))
+  let col:I32 := (div (if (lt vx 0) nx (add nx 15999)) 20000)
+  let wall:Bool := (SolidPair (div y 20000) (div (add y 19999) 20000) col false)
+  let px:I32 := (if wall (add (mul col 20000) (if (lt vx 0) 20000 (sub 0 16000))) nx)
+  let launch:Bool := (and jump (get b grounded))
+  let v:I32 := (if launch (sub 0 540) (get b vy))
+  let vy:I32 := (min 700 (add 12 (if held v (max v (sub 0 240)))))
+  let ny:I32 := (max 0 (add y (mul vy 8)))
+  let row:I32 := (div (if (lt vy 0) ny (add ny 19999)) 20000)
+  let stop:Bool := (SolidPair (div px 20000) (div (add px 15999) 20000) row true)
+  let py:I32 := (if stop (mul (add row (if (lt vy 0) 1 (sub 0 1))) 20000) ny)
+  give (Spawn px py (if (or wall (or (eq px 0) (eq px 584000))) 0 vx)
+    (if (or stop (eq py 0)) 0 vy) (and stop (gt vy 0)))
+end
+
+pub op Has in [mask:I32 bit:I32] read [] edit [] fx [] out Bool
+  give (eq (rem (div mask bit) 2) 1)
+end
+
+pub op Bit in [tile:I32] read [] edit [] fx [] out I32
+  give (if (eq tile 4) 1 (if (eq tile 5) 2 4))
+end
+
+# Interactive tiles are inset by 4 px so a near miss is safe.
+op Contact in [body:Body] read [] edit [] fx [] out I32
+  let l:I32 := (div (add (get body x) 4000) 20000)
+  let r:I32 := (div (add (get body x) 11999) 20000)
+  let t:I32 := (div (add (get body y) 4000) 20000)
+  let b:I32 := (div (add (get body y) 15999) 20000)
+  give (max (max (Tile l t) (Tile r t)) (max (Tile l b) (Tile r b)))
+end
+
+# Title 0, Playing 1, Paused 2, GameOver 3, Victory 4.
+pub op Begin in [mode:I32] read [] edit [] fx [] out Game
+  give (make Game [mode := mode hero := (Spawn 36000 340000 0 0 true) gems := 0])
+end
+
+pub op Scene in [g:Game start:Bool pause:Bool restart:Bool] read [] edit [] fx [] out Game
+  let m:I32 := (get g mode)
+  let reset:Bool := (or (and (eq m 0) start) (and (ge m 3) restart))
+  let changed:I32 := (if (and pause (Between m 1 2)) (sub 3 m) m)
+  give (if reset (Begin 1) (make Game [mode := changed hero := (get g hero) gems := (get g gems)]))
+end
+
+pub op Tick in [g:Game dir:I32 jump:Bool held:Bool] read [] edit [] fx [] out Game
+  let b:Body := (Step (get g hero) dir jump held)
+  let tile:I32 := (Contact b)
+  let mask:I32 := (get g gems)
+  let found:Bool := (and (ge tile 4) (not (Has mask (Bit tile))))
+  let mode:I32 := (if (eq tile 2) 3 (if (eq tile 3) 4 1))
+  give (if (eq (get g mode) 1)
+    (make Game [mode := mode hero := b gems := (if found (add mask (Bit tile)) mask)]) g)
+end

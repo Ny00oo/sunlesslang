@@ -48,6 +48,9 @@ jobs:
           ./win-engine.exe
           ./win-names.exe
           if objdump -p sunless.exe | grep -Ei 'DLL Name:.*(ogg|vorbis)'; then exit 1; fi
+      - name: Platformer physics, scenes, fullscreen and live game
+        shell: pwsh
+        run: .\tests\m89.ps1
       - name: WorldDemo collisions, sign, scrolling and client capture
         shell: pwsh
         run: .\tests\m87.ps1
@@ -82,7 +85,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          foreach ($item in @(".tmp\WorldDemo.png", ".tmp\build.log", ".tmp\cli-x64.json")) {
+          foreach ($item in @(".tmp\PlatformerDemo.png", ".tmp\WorldDemo.png", ".tmp\build.log", ".tmp\cli-x64.json")) {
             if (Test-Path -LiteralPath $item) { Remove-Item -LiteralPath $item }
           }
           if (Test-Path .tmp) {
