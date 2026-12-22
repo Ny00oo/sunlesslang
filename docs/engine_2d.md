@@ -1,8 +1,12 @@
-# Sunless Engine 2D és 2.5D · M9.0
+# Sunless Engine 2D és 2.5D · M9.1
 
 ## Orbit 09 · Űrlövölde és perzisztens toplista
 
 Az [Orbit 09](../examples/engine2d/ShooterDemo.sun) felülnézetes űrlövölde. Törd át a drónok és elfogók hullámait, majd minden harmadik hullám végén küzdj meg a csatahajóval. A legjobb öt eredményt és az elért hullámot a játék megőrzi.
+
+Az **1** a gyors lézer, a **2** az ötlövedékes szórófegyver, a **3** a lassabb, ötöt sebző ionágyú. A türkiz erősítő mindháromhoz két kísérőlézert ad. A fegyvereket tüzelés közben is válthatod.
+
+A harmadik hullám végén Warden, a hatodik végén Mantis érkezik, utána felváltva térnek vissza. A hajótest kétharmadánál oldalnézetbe vált a játék, és jobbra tüzelsz. Az utolsó harmadban a kamera a hajód mögé kerül. A mozgás mindig a képernyő irányait követi.
 
 A kibontott Windows-csomag gyökeréből futtasd. A csomag tartalmazza a mentési könyvtárat.
 
@@ -19,7 +23,7 @@ A kibontott Windows-csomag gyökeréből futtasd. A csomag tartalmazza a mentés
 | Teljes képernyő | F11 vagy Alt+Enter |
 | Kilépés | Esc |
 
-A zöld csomag javít és rövid pajzsot ad, a türkiz 6,8 másodpercig tripla lézert biztosít, az arany kristály 500 pontot ér. A felső sáv mutatja a védelmet, a fegyvert, a hullámot és a pontszámot. A **NEW RECORD!** sikeresen mentett új első helyet jelez.
+A zöld csomag javít és rövid pajzsot ad, a türkiz 6,8 másodpercig két plusz lézert biztosít, az arany kristály 500 pontot ér. A felső sáv mutatja a védelmet, a fegyvert, a hullámot és a pontszámot. A **NEW RECORD!** sikeresen mentett új első helyet jelez.
 
 ### Mentési minta
 
@@ -53,9 +57,29 @@ run saved:Result<Unit,IoError> := (Journal.WriteAll ["highscore.dat" (take buf)]
 
 A `Space` a képkockaidőből számolja a függőleges görgetést. A három csillagréteg 5, 40 és 200 pixel/másodperc sebességű. Az oldalirányú eltolás `(300 − hajóX) / osztó`, ahol az osztó 32, 9 és 3. A köd és a gyűrűs bolygó külön sebességgel sodródik. A `D.Camera [0 0]` bekapcsolja a képszéli vágást.
 
-A `Round` 20 ms-os szimulációs lépéseket használ. A `Fly` az egyenesen repülő drónokat, a cikázó elfogókat és a csatahajót mozgatja. A `Strike` az első ütközésnél elhasználja a lövedéket. A `Paint` négy lépésig villantja fel az eltalált gépet. Az életerőcsík szélessége `max(1, szélesség × HP / maxHP)`. A 32 pixeles csík sérüléskor, a 136 pixeles főellenségcsík végig látszik.
+A `Round` 20 ms-os szimulációs lépéseket használ. A `Fly` az egyenesen repülő drónokat, a cikázó elfogókat és a csatahajót mozgatja. A `Strike` az első ütközésnél elhasználja a lövedéket. A `Paint` négy lépésig villantja fel az eltalált gépet. Az életerőcsík szélessége `max(1, szélesség × HP / maxHP)`. A 32 pixeles csík sérüléskor, a főellenségcsík végig látszik.
 
-A `BossDue` minden harmadik hullámban külön csatahajófázist indít. A `Volley` öt eltérő irányú lövedéket bocsát ki 880 ms-onként. A következő hullám akkor indul, amikor az ellenfelek elfogytak, és a zsákmányt felvetted vagy elhagyta a képet. Az átengedett ellenfelek is sebzik a hajót. Szünetben a szimuláció, a háttér és az erősítők időzítői megállnak.
+A `BossDue` minden harmadik hullámban külön csatahajófázist indít. A `Phase` az életerőből választ nézetet és támadást. A következő hullám akkor indul, amikor az ellenfelek elfogytak, és a zsákmányt felvetted vagy elhagyta a képet. Az átengedett ellenfelek is sebzik a hajót. Szünetben a szimuláció, a háttér és az erősítők időzítői megállnak.
+
+### Orbit 09 · Fegyverek és nézetváltás
+
+| Gomb | Fegyver | Két lövés között | Sebzés találatonként |
+| --- | --- | --- | --- |
+| 1 | LASER | 140 ms | 1 |
+| 2 | FAN | 320 ms | 1, öt széttartó lövedék |
+| 3 | ION | 480 ms | 5 |
+
+A `Fire` az indításkor eltárolja a fegyvert a lövedékben. Váltáskor az úton lévő lövedék sebzése és a hátralévő töltési idő megmarad. A `Formation` három hullámtípust ismétel. Az elsőben a drónok és elfogók lépcsőzetesen jönnek, a másodikban két elfogó és két gyors drón párban támad, a harmadikban négy életerős páncélos halad a kíséret előtt.
+
+| Fázis | Nézet | Warden | Mantis |
+| --- | --- | --- | --- |
+| I · DECK | Felülről, űrháttér | 5 lövedék | 7 lövedék |
+| II · FLANK | Oldalról, bolygóperem | 3 összetartó lövedék | 3 párhuzamos lövedék váltott sodródással |
+| III · CHASE | Hátulról, perspektivikus folyosó | 7 lövedék váltott söpréssel | 7 keresztező lövedék |
+
+A sortüzek közötti idő fázisonként 880, 620 és 460 ms. A Mantis gyorsabban járőrözik. A `Capital` és a `Fighter` külön alakot rajzol minden nézethez. A `ScreenX` és a `ScreenY` közösen vetíti a szereplőket, lövedékeket és robbanásokat. Az ütközésvizsgálat végig a pálya eredeti koordinátáival dolgozik. Váltáskor a lövedékek eltűnnek, és legalább 900 ms pajzsidő marad. A HUD helye és a toplista fájlformátuma változatlan.
+
+A `Smoke` ellenőrzi a fegyvereket, a fázishatárokat és a támadási mintákat. A `BossRun` önálló, automatikusan célzó és védett tesztmenet mindkét főellenség ellen. Az ablakteszt a három fázist a `Boss1.png`, `Boss2.png` és `Boss3.png` fájlba menti. A próba nem ír a toplistába.
 
 ## Relay 11 · Sugárvetés és harc
 

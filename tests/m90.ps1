@@ -90,7 +90,7 @@ public static class ShooterWindow {
         if (!$app.CloseMainWindow() -or !$app.WaitForExit(5000) -or $app.ExitCode -ne 0) { throw 'Shooter close failed' }
     } finally { if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }; $app.Dispose() }
     # Reuse the client capture helpers against a deterministic, live encounter.
-    $app = Start-Process .\sunless.exe -ArgumentList ($opts + @('exec',$out,'BossRun')) -NoNewWindow -PassThru
+    $app = Start-Process .\sunless.exe -ArgumentList ($opts + @('exec',$out,'BossRun')) -RedirectStandardOutput "$root\boss.txt" -NoNewWindow -PassThru
     try {
         $bmp = [Drawing.Bitmap]::new(600,400,[Drawing.Imaging.PixelFormat]::Format24bppRgb)
         $expected = @(0,16767312,6549730,11499760)
@@ -113,6 +113,7 @@ public static class ShooterWindow {
             $stage++
         }
         if (!$app.WaitForExit(3000) -or $app.ExitCode -ne 0 -or $stage -ne 4) { throw "Boss encounter failed at $stage" }
+        if ((Get-Content "$root\boss.txt" -Raw).Trim() -ne '0') { throw 'BossRun did not finish both encounters' }
         Write-Output 'Orbit: weapons, Warden and Mantis patterns, deck, flank, chase and boss kill OK'
     } finally {
         $bmp.Dispose()

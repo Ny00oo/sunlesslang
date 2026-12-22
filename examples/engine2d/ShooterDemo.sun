@@ -187,7 +187,8 @@ op Fly in [s:Ship tick:I32 tier:I32] read [] edit [] fx [] out Ship
   let cycle:I32 := (if (and boss (get s mantis)) (add tick (div tick 2)) tick)
   let phase:I32 := (rem (add cycle (get s home)) 160)
   let zig:I32 := (sub (min phase (sub 160 phase)) 40)
-  let x:I32 := (add (get s home) (mul zig (if boss 4 (if (eq k 2) 2 0))))
+  let sweep:I32 := (if (eq (get s home) 380) -2 2)
+  let x:I32 := (add (get s home) (mul zig (if boss 4 (if (eq k 2) sweep 0))))
   let speed:I32 := (add (if (eq k 1) 4 (if (eq k 4) 1 2)) tier)
   let y:I32 := (add (get s y) (if dead 3 speed))
   give (with s [x := (if dead (get s x) x) y := (if dead (min 500 y) (if boss (min y 94) y)) flash := (max 0 (sub (get s flash) 1))])
@@ -673,15 +674,16 @@ proc Banner in [cam:I32 mantis:Bool] read [] edit [] fx [console.write] out Unit
   give unit
 end
 
-proc Round in [demo:Bool start:Bool board:Board trial:Bool] read [] edit [] fx [fs.read fs.write console.write] out I32
+proc Round in [demo:Bool start:Bool board:Board encounter:U64] read [] edit [] fx [fs.read fs.write console.write] out I32
   do
+    let trial:Bool := (gt encounter 0)
     var table:Board := board
     var recordSet:Bool := false
     var mode:I32 := (if start 1 0)
     var x:I32 := 300
     var y:I32 := 352
     var stats:Stats := (make Stats [hp := 100 guard := 0 power := 0 points := 0])
-    var wave:U64 := (if trial 3 1)
+    var wave:U64 := (if trial encounter 1)
     var tier:I32 := 0
     var boss:Bool := trial
     var gun:I32 := 1
@@ -729,7 +731,7 @@ proc Round in [demo:Bool start:Bool board:Board trial:Bool] read [] edit [] fx [
       run enter:Bool := (G.Down [13] [] [])
       run mouse:Bool := (M.Button [1] [] [])
       let fire:Bool := (if trial (gt frames 90) (if demo (lt frames 410) (or mouse (or space enter))))
-      when esc do return 0 end
+      when esc do return (if trial -1 0) end
       when (and (eq mode 3) reset) do return 1 end
       when (and (eq mode 0) fire) do set mode := 1 end
       when (and (and pause (not paused)) (or (eq mode 1) (eq mode 2))) do set mode := (sub 3 mode) end
@@ -904,7 +906,7 @@ proc Session in [demo:Bool] read [] edit [] fx [fs.read fs.write console.write] 
     var again:I32 := 1
     while (eq again 1) do
       run table:Board := (Load [] [] [])
-      run status:I32 := (Round [demo restart table false] [] [])
+      run status:I32 := (Round [demo restart table 0] [] [])
       set again := status
       set restart := true
     end
@@ -915,8 +917,10 @@ end
 # Deterministic encounter for Windows capture. No leaderboard writes.
 pub proc BossRun in [] read [] edit [] fx [fs.read fs.write console.write] out I32
   do
-    run result:I32 := (Round [true true (Blank 2) true] [] [])
-  give result
+    run warden:I32 := (Round [true true (Blank 2) 3] [] [])
+    when (ne warden 0) do return 1 end
+    run mantis:I32 := (Round [true true (Blank 2) 6] [] [])
+  give mantis
 end
 
 pub proc Main in [] read [] edit [] fx [fs.read fs.write console.write] out Result<Unit,IoError>
