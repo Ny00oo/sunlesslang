@@ -44,5 +44,6 @@ void win_close(void *fd);
 int win_open(const char *path,void **out);
 int win_info(void *fd,uint64_t *size,int64_t *sec,int64_t *nsec);
 int win_read(void *fd,unsigned char *buf,size_t n,bool range,uint64_t offset);
+int win_score(const unsigned char *data,size_t size);
 int win_write(const char *path,const unsigned char *data,size_t size);
 #endif

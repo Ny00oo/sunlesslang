@@ -1,0 +1,110 @@
+module ShooterDemo
+use std.fs as Fs
+use std.fs.scores as Journal
+use std.bytes as B
+use std.console.gfx as G
+use std.console.draw as D
+use std.console.audio as A
+use std.console.media as M
+use Particles as FX
+
+# Five descending score * 1000 + wave keys. State 0 missing, 1 valid, 2 read-only.
+record Board [a:U64 b:U64 c:U64 d:U64 e:U64 state:I32] end
+
+op Blank in [status:I32] read [] edit [] fx [] out Board
+  give (make Board [a := 0 b := 0 c := 0 d := 0 e := 0 state := status])
+end
+
+op Insert in [t:Board v:U64] read [] edit [] fx [] out Board
+  let a:U64 := (get t a)
+  let b:U64 := (get t b)
+  let c:U64 := (get t c)
+  let d:U64 := (get t d)
+  let e:U64 := (get t e)
+  give (with t [a := (max v a) b := (max b (min a v)) c := (max c (min b v)) d := (max d (min c v)) e := (max e (min d v))])
+end
+
+op Word in [offset:U64] read [buf:Bytes] edit [] fx [] out U64
+  give (match (B.ReadU32LE offset buf) [Some [v] v] [None [] 1000000000])
+end
+
+op Valid in [v:U64] read [] edit [] fx [] out Bool
+  give (and (lt v 1000000000) (or (eq v 0) (ne (rem v 1000) 0)))
+end
+
+op Decode in [data:Bytes] read [] edit [] fx [] out Board
+  let n:U64 := (byteLength data)
+  let pos:U64 := (sub (max 24 (sub n (rem n 24))) 24)
+  let header:Bool := (eq (Word pos data) 827542611)
+  let a:U64 := (Word (add pos 4) data)
+  let b:U64 := (Word (add pos 8) data)
+  let c:U64 := (Word (add pos 12) data)
+  let d:U64 := (Word (add pos 16) data)
+  let e:U64 := (Word (add pos 20) data)
+  let sorted:Bool := (and (and (ge a b) (ge b c)) (and (ge c d) (ge d e)))
+  let ok:Bool := (and (and (Valid a) (Valid b)) (and (Valid c) (and (Valid d) (Valid e))))
+  give (if (and header (and sorted ok)) (make Board [a := a b := b c := c d := d e := e state := (if (eq (rem n 24) 0) 1 2)]) (Blank 2))
+end
+
+op PushWord in [xs:List<U64> n:U64] read [] edit [] fx [] out List<U64>
+  let lo:List<U64> := (append (take xs) (rem n 256))
+  let mid:List<U64> := (append (take lo) (rem (div n 256) 256))
+  let hi:List<U64> := (append (take mid) (rem (div n 65536) 256))
+  give (append (take hi) (div n 16777216))
+end
+
+proc Encode in [t:Board] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+    let start:List<U64> := (PushWord (list<U64>) 827542611)
+  let a:List<U64> := (PushWord (take start) (get t a))
+  let b:List<U64> := (PushWord (take a) (get t b))
+  let c:List<U64> := (PushWord (take b) (get t c))
+  let d:List<U64> := (PushWord (take c) (get t d))
+  let e:List<U64> := (PushWord (take d) (get t e))
+  give (match (toBytes e) [Some [buf] (tag Result<Bytes,IoError> Ok (take buf))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc Store in [t:Board fresh:Bool] read [] edit [] fx [fs.write] out Result<Unit,IoError>
+  do
+    try buf:Bytes := (Encode [t] [] [])
+    when fresh do
+      run init:Result<Unit,IoError> := (Fs.WriteAll ["highscore.dat" (take buf)] [] [])
+      return init
+    end
+    run saved:Result<Unit,IoError> := (Journal.WriteAll ["highscore.dat" (take buf)] [] [])
+  give saved
+end
+
+proc Save in [t:Board fresh:Bool] read [] edit [] fx [fs.write] out Bool
+  do
+    run saved:Result<Unit,IoError> := (Store [t fresh] [] [])
+  give (match saved [Ok [u] true] [Err [err] false])
+end
+
+proc Load in [] read [] edit [] fx [fs.read fs.write] out Board
+  do
+    run found:Result<Bytes,IoError> := (Fs.ReadAll ["save/highscore.dat" 8388608] [] [])
+    let t:Board := (match (take found) [Ok [buf] (Decode (take buf))] [Err [err] (Blank (if (eq (get err code) 2) 0 2))])
+    when (eq (get t state) 0) do
+      run created:Bool := (Save [t true] [] [])
+      return (Blank (if created 1 2))
+    end
+  give t
+end
+
+# The persistence test runs in separate processes with a disposable save root.
+pub proc CheckScores in [] read [] edit [] fx [fs.read fs.write] out I32
+  do
+    run t:Board := (Load [] [] [])
+    when (ne (get t state) 1) do return 2 end
+    when (eq (get t a) 0) do
+      let first:Board := (Insert t 54003)
+      run ok:Bool := (Save [first false] [] [])
+      return (if ok 0 3)
+    end
+    when (eq (get t a) 54003) do
+      run again:Bool := (Save [(Insert t 67004) false] [] [])
+      return (if again 0 4)
+    end
+  give (if (and (eq (get t a) 67004) (eq (get t b) 54003)) 0 5)
+end

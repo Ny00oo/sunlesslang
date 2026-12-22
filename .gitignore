@@ -4,6 +4,7 @@
 /sunless-vm-san
 /sunless-driver.o
 *.exe
+*.dat
 *.slb
 /.tmp/
 /.sunless_key

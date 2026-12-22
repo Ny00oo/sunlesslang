@@ -576,7 +576,7 @@ static bool disk_object(HANDLE h,bool directory){
         !!(info.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==directory;
 }
 
-enum Action { HOST_DIR, HOST_INPUT, HOST_TEMP };
+enum Action { HOST_DIR, HOST_INPUT, HOST_TEMP, HOST_SCORE };
 static int child(HANDLE parent,wchar_t *leaf,enum Action action,HANDLE *out){
     if(!component(leaf)) return EACCES;
     USHORT bytes=(USHORT)(wcslen(leaf)*sizeof *leaf);
@@ -586,7 +586,10 @@ static int child(HANDLE parent,wchar_t *leaf,enum Action action,HANDLE *out){
     bool dir=action==HOST_DIR,create=action==HOST_TEMP;
     ULONG access=FILE_READ_ATTRIBUTES|SYNCHRONIZE|
         (dir?FILE_TRAVERSE:create?(FILE_WRITE_DATA|DELETE):FILE_READ_DATA);
-    ULONG share=create?0:(FILE_SHARE_READ|FILE_SHARE_WRITE);
+#ifndef SUNLESS_WIN_CHECK
+    if(action==HOST_SCORE) access|=FILE_APPEND_DATA;
+#endif
+    ULONG share=(create||action==HOST_SCORE)?0:(FILE_SHARE_READ|FILE_SHARE_WRITE);
     HANDLE h=NULL;
     NTSTATUS status=NtCreateFile(&h,access,&attr,&io,NULL,FILE_ATTRIBUTE_NORMAL,share,
         create?FILE_CREATE:FILE_OPEN,FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT|
@@ -702,6 +705,52 @@ int win_read(void *fd,unsigned char *buf,size_t n,bool range,uint64_t offset){
     }
     return (int)got;
 }
+
+#ifndef SUNLESS_WIN_CHECK
+// Only append a valid insertion to the existing, exclusively opened journal.
+// The regular WriteAll path remains create-only, including highscore.dat.
+static bool score_row(const unsigned char *row,uint32_t ranks[5]){
+    if(memcmp(row,"SLS1",4)) return false;
+    for(int i=0;i<5;i++){
+        const unsigned char *p=row+4+4*i;
+        uint32_t v=p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);
+        if(v>999999999||(v&&v%1000==0)||(i&&v>ranks[i-1])) return false;
+        ranks[i]=v;
+    }
+    return true;
+}
+
+int win_score(const unsigned char *data,size_t size){
+    uint32_t before[5],after[5];
+    if(size!=24||!score_row(data,after)||!input_root||!output_root) return EINVAL;
+    HANDLE dir=NULL,h=NULL;
+    int err=child(input_root,L"save",HOST_DIR,&dir);
+    if(err) return err;
+    BY_HANDLE_FILE_INFORMATION a,b;
+    bool same=GetFileInformationByHandle(dir,&a)&&GetFileInformationByHandle(output_root,&b)&&
+        a.dwVolumeSerialNumber==b.dwVolumeSerialNumber&&a.nFileIndexLow==b.nFileIndexLow&&
+        a.nFileIndexHigh==b.nFileIndexHigh;
+    CloseHandle(dir);
+    if(!same) return EACCES;
+    err=child(output_root,L"highscore.dat",HOST_SCORE,&h);
+    if(err) return err;
+    unsigned char last[24];
+    LARGE_INTEGER n;
+    if(!GetFileInformationByHandle(h,&a)||a.nNumberOfLinks!=1||!GetFileSizeEx(h,&n)||
+       n.QuadPart<24||n.QuadPart%24||n.QuadPart>8388608-24||
+       win_read(h,last,24,true,n.QuadPart-24)!=24||!score_row(last,before)) err=EACCES;
+    if(!err){
+        int i=0;
+        while(i<5&&after[i]==before[i]) i++;
+        if(i==5||after[i]<=before[i]) err=EINVAL;
+        for(int j=i+1;j<5;j++) if(after[j]!=before[j-1]) err=EINVAL;
+    }
+    DWORD wrote=0;
+    if(!err&&(!WriteFile(h,data,24,&wrote,NULL)||wrote!=24||!FlushFileBuffers(h))) err=EIO;
+    CloseHandle(h);
+    return err;
+}
+#endif
 
 // Rename relative to the same pinned directory, with ReplaceIfExists false.
 static int publish(HANDLE h,HANDLE parent,const wchar_t *leaf){

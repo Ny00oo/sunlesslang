@@ -25,6 +25,8 @@ const char *standard_source(const char *name){
         "pub proc Open in [path:Text] read [] edit [] fx [fs.read] out Result<FileReader,IoError> host end\n"
         "pub proc Size in [] read [file:FileReader] edit [] fx [fs.read] out Result<U64,IoError> host end\n"
         "pub proc ReadAt in [offset:U64 count:U64] read [file:FileReader] edit [] fx [fs.read] out Result<Bytes,IoError> host end\n";
+    if(!strcmp(name,"std.fs.scores")) return
+        "module std.fs.scores\npub proc WriteAll in [path:Text data:Bytes] read [] edit [] fx [fs.write] out Result<Unit,IoError> host end\n";
     if(!strcmp(name,"std.fs")) return
         "module std.fs\n"
         "pub proc ReadAll in [path:Text limit:U64] read [] edit [] fx [fs.read]\n"

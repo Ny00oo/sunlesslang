@@ -44,6 +44,6 @@ bool reader_call(int op,Value *args,Type result);
 void profile_file_reads(void);
 bool read_file(Value *args,Type result,bool range);
 int write_asset(const char *name,const unsigned char *data,size_t size);
-bool write_file(Value *args,Type result);
+bool write_file(Value *args,Type result,bool scores);
 bool write_text(Value *slot,Type result);
 #endif

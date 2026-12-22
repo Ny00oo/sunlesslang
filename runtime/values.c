@@ -494,14 +494,22 @@ bool byte_operation(int op,Type result,Value *stack,int *sp){
     return true;
 }
 
-bool write_file(Value *args,Type result){
+bool write_file(Value *args,Type result,bool scores){
     Object *r=allocate(1,0);
     if(!r) return false;
     Value answer={.type=result,.obj=r};
     Object *e=allocate(1,0);
     if(!e){drop(answer);return false;}
     Value error={.type=data[result].arms[1].types[0],.obj=e};
-    int err=write_asset(bytes(args[0].obj),span_start(args[1]),span_size(args[1]));
+    const char *path=bytes(args[0].obj);
+    const unsigned char *buf=span_start(args[1]);
+    size_t n=span_size(args[1]);
+    int err=EACCES;
+    if(!scores) err=write_asset(path,buf,n);
+#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK)
+    else if(!strcmp(path,"highscore.dat")&&read_allowed()&&write_allowed())
+        err=win_score(buf,n);
+#endif
     if(err){
         e->values[0]=(Value){.type=Int,.i=err};
         r->tag=1;r->values[0]=error;
