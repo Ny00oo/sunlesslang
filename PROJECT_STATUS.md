@@ -1,4 +1,16 @@
-# Sunless · M8.11b lezárva · Relay 11 célzás · 2026-12-22
+# Sunless · M9.0 lezárva · Orbit 09 · 2026-12-22
+
+A [ShooterDemo.sun](examples/engine2d/ShooterDemo.sun) felülnézetes űrlövölde. A három csillagréteg, a ködsáv és a gyűrűs bolygó eltérő sebességgel sodródik. A drónok és elfogók után minden harmadik hullám végén csatahajó érkezik. A Space, az Enter vagy a bal egérgomb indít és tüzel. A WASD vagy a nyilak mozgatnak. A P szünetet tart, az R vereség után újrakezd, az Esc kilép.
+
+~~~powershell
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
+~~~
+
+A játék a pontszám és az elért hullám alapján vezeti az öt legjobb eredményt. A `std.fs.WriteAll` hozza létre a hiányzó fájlt. A Windows gazda külön ellenőrzött művelettel fűzi hozzá az új rangsort. Más fájlok felülírására nincs lehetőség. A [motorreferencia](docs/engine_2d.md) tartalmazza a mentési formátumot, a jogosultságokat, az erősítőket és a hullámkezelést.
+
+A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/51098009594) során a MinGW-build fordítói figyelmeztetés nélkül elkészült. A teszt ellenőrizte az élő ablakot, a szünetet, a főellenség sortüzét, a három erősítőt és a toplistát. A külön folyamatokban végzett visszaolvasás, a GameOver utáni mentés, a sérült fájl megőrzése és az eltérő írási könyvtár elutasítása sikerült. A korábbi demók, a gazdatesztek, a 37 modul 61 referenciafuttatása és az önfordítási fixpont is átment.
+
+## Sunless · M8.11b lezárva · Relay 11 célzás · 2026-12-22
 
 Mindhárom fegyver az alsó harmadból indul. A jobb egérgombot vagy a Q-t nyomva tartva a pisztoly és a plazmapuska középre emelkedik. A nézet 1,3×-osra nagyít, csökken a lengés és a fordulási sebesség, megszűnik a sorozatlövések szórása. A plazmapuska áttetsző keretet kapott. A [motorreferencia](docs/engine_2d.md) tartalmazza a `Scope` hívást és a fegyverpozíciókat.
 

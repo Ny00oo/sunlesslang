@@ -179,7 +179,7 @@ static int invoke(int argc,char **argv,bool app){
             }
             case WRITE_ALL:
                 if(!write_allowed()) return trap(depth,"SL-F002 host denied fs.write");
-                if(!write_file(s+f->sp-2,(Type)a)) return trap(depth,"SL-R005 allocation failed");
+                if(!write_file(s+f->sp-2,(Type)a,!strcmp(f->fn->name,"std.fs.scores.WriteAll"))) return trap(depth,"SL-R005 allocation failed");
                 f->sp--;
                 break;
             case WRITE_TEXT:
