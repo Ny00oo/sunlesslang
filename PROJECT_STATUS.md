@@ -1,4 +1,32 @@
-# Sunless · M9.4 · Natív kör- és vonalrajzolás · 2026-12-23
+# Sunless · M9.5 · AZARISZ · 2026-12-23
+
+Az `examples/engine2d/azarisz.sun` belső nézetes akció-RPG. A katakomba három termét két tolóajtó választja el. A térképen a türkiz pont egyszer használható gyógyító oltár, az arany pont 100 XP-t érő láda. Nyisd ki a keleti kaput, és győzd le a Kriptakirályt. A második fázisban távolról támad, az utolsó harmadban felgyorsul.
+
+~~~powershell
+.\sunless.exe check examples\engine2d\azarisz.sun
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\azarisz.sun
+~~~
+
+A címképernyőn kattints egy kártyára, vagy nyomd meg az 1, 2, 3 egyikét. Harcban ugyanezek a billentyűk a képességeket indítják. Mindegyik 20 manába kerül.
+
+| Kaszt | 1 | 2 | 3 |
+|---|---|---|---|
+| Blader · Erő | Keresztvágás, erős vérzés | Pengepörgés körben | Vérszomj, gyorsítás és bónusz vérző cél ellen |
+| Crosser · Elme | Három lézersugár | Hátralökés és kábítás | Mana- és pajzstöltés |
+| Trapper · Ügyesség | Ötlövetű sorozat | Lassító, sebző csapda | Hátraugrás és gyógyítás |
+
+- **WASD** mozgat, **← / →** forgat. **F / Tab** a legközelebbi, fal által nem takart ellenfélre rögzíti a nézetet. Ismételt lenyomás feloldja.
+- **Bal egér / Enter** háromlépcsős kombó. **Jobb egér / Q** az első 220 ms-ban hárít és kábít, utána blokkol. A Crosser visszaveri a sebzést. A zöld sáv a védekezéshez is használt állóképesség.
+- **Shift / Space** kitérés 35 állóképességért. **E** használja az oltárt, a ládát vagy az ajtót.
+- **P** szünet, **R** új kasztválasztás, **M** négy hangállapot, **F11 / Alt+Enter** teljes képernyő, **Esc** kilépés.
+
+### Ellenőrzés
+
+A [Windows x64 tesztsor](https://github.com/Ny00oo/sunlesslang/actions/runs/51201039419) sikerült. A `mingw32-make windows` fordítás 0 hibát és 0 figyelmeztetést adott. A `py -3 tests/m9_5_azarisz.py` ellenőrzi a forrást, a bájtkódot, a kasztok statjait, a vérzést, a hárítást és blokkolást, a visszaverést, a kitérést, a szintlépést és a sorozatok lövésszámát. Mindhárom kaszt ablakos próbája sikerült. A Crosser végigjátszotta a főterem tesztjét a zárt kaputól a háromfázisú főellenfél legyőzéséig.
+
+A korábbi demók, a 37 referenciamodul 61 futása, az önfordítási fixpont és a Windows-csomag ellenőrzése is sikerült. Az SLB4 formátuma változatlan. Az új billentyűk a Shift, a Tab és az F.
+
+## Sunless · M9.4 · Natív kör- és vonalrajzolás · 2026-12-23
 
 A `std.console.draw` modulban a `Circle` kitöltött körlemezt, a `Line` egy képpont széles, mindkét végpontját tartalmazó szakaszt rajzol. Mindkét művelet követi a kamerát, és csak a látható képrészletet járja be. A [motorreferencia](docs/engine_2d.md) tartalmazza az aláírásokat és a határeseteket.
 
