@@ -12,6 +12,7 @@ public static class TerrainWindow {
 $app = Start-Process .\sunless.exe -ArgumentList '--steps','500000000','--allow','console.write','exec',$ModulePath,'Main' -NoNewWindow -PassThru
 $bmp = [Drawing.Bitmap]::new(600,400,[Drawing.Imaging.PixelFormat]::Format24bppRgb)
 try {
+    $ready = $null
     for ($i=0; $i -lt 100; $i++) {
         Start-Sleep -Milliseconds 100
         $app.Refresh()
@@ -22,7 +23,10 @@ try {
         try {
             if (![TerrainWindow]::PrintWindow($app.MainWindowHandle,$dc,1)) { throw 'PrintWindow failed' }
         } finally { $g.ReleaseHdc($dc); $g.Dispose() }
-        if (($bmp.GetPixel(2,395).ToArgb() -band 0xffffff) -eq 1121843) { break }
+        if (($bmp.GetPixel(2,395).ToArgb() -band 0xffffff) -eq 1121843) {
+            if (!$ready) { $ready = [Diagnostics.Stopwatch]::StartNew() }
+            if ($ready.ElapsedMilliseconds -ge 900) { break }
+        }
     }
     if ($i -eq 100) { throw 'Missing terrain HUD' }
     $colors = [Collections.Generic.HashSet[int]]::new()

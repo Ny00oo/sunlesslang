@@ -1,4 +1,49 @@
-# Sunless Engine 2D és 2.5D · M9.5
+# Sunless Engine 2D, 2.5D és 3D · M10.0
+
+## M10.0 · Sanctum Terrain
+
+A `SanctumTerrain.sun` harc nélküli, szabadon bejárható 3D völgy. Kövesd a boltozat alatt futó ösvényt a fahídig, majd mássz fel a túlparti szentélyhez. A lebegő szigeteket repülő kamerával is körbejárhatod. A jelenetet a CPU rajzolja, OpenGL és külön grafikus könyvtár nélkül.
+
+~~~powershell
+.\sunless.exe check examples\engine3d\SanctumTerrain.sun
+.\sunless.exe --steps 500000000 --allow console.write run examples\engine3d\SanctumTerrain.sun
+~~~
+
+| Vezérlés | Művelet |
+|---|---|
+| WASD | Mozgás a kamerához viszonyítva |
+| ← → / ↑ ↓ | Forgatás és döntés |
+| Space | Ugrás követőnézetben |
+| C | Váltás a követőnézet és a repülő kamera között |
+| Space / Ctrl | Emelkedés és süllyedés repülés közben |
+| R / F11 / Esc | Alaphelyzet, teljes képernyő, kilépés |
+
+A HUD a követett karakter vagy a szabad kamera koordinátáit és az alatta levő felszín magasságát centiméterben mutatja. A `--ai-guide` a `Begin3D`, `Tri3D` és `Quad3D` aláírását is tartalmazza.
+
+### A 3D rajzolás szerződése
+
+~~~sun
+use std.console.draw as D
+pub proc Begin3D in [width:I32 height:I32 fov_deg:I32 cam_x:I32 cam_y:I32 cam_z:I32 yaw:I32 pitch:I32] read [] edit [] fx [console.write] out Unit
+pub proc Tri3D in [x1:I32 y1:I32 z1:I32 x2:I32 y2:I32 z2:I32 x3:I32 y3:I32 z3:I32 color:I32] read [] edit [] fx [console.write] out Unit
+pub proc Quad3D in [x1:I32 y1:I32 z1:I32 x2:I32 y2:I32 z2:I32 x3:I32 y3:I32 z3:I32 x4:I32 y4:I32 z4:I32 color:I32] read [] edit [] fx [console.write] out Unit
+~~~
+
+A logikai kép bal felső sarkában legfeljebb 600×400 képpontot használhatsz. A `G.Frame` után rajzold meg a hátteret, majd a `D.Begin3D` hívásával indíts új mélységtesztet. A színpuffer megmarad. A függőleges látószög 15–150 fok. A forgatás és a döntés tizedfokban értendő. Nulla állásban +Z felé nézel, jobbra +X, felfelé +Y. Pozitív yaw jobbra fordít, pozitív pitch felfelé dönt. A 2D kamera eltolása nem érinti a 3D csúcsokat.
+
+~~~sun
+run camera:Unit := (D.Begin3D [600 400 65 0 0 0 0 0] [] [])
+run floor:Unit := (D.Quad3D [-200 -70 80 -200 -70 600 200 -70 600 200 -70 80 8257605] [] [])
+run peak:Unit := (D.Tri3D [-100 -70 300 0 90 300 100 -70 300 6549504] [] [])
+~~~
+
+Az elülső lap csúcsai a képernyőn az óramutató szerint következnek. A négyszög két háromszöge az 1–3 átlón osztozik. A közeli vágósík 10 egység. A motor képpontonként interpolálja a mélység reciprokát. A napfény a világkoordinátákból számolt normálistól függ, a köd a távolsággal erősödik.
+
+Az RGB szín átlátszatlan. Ha a felső bájt nem nulla, a motor azt használja fedettségként (1–255, az egész szín előjeles I32). Az áttetsző lapokat a tömör lapok után, távolról közelre rendezve rajzold. Utoljára jöhet a 2D HUD. A következő `G.Frame` lezárja a menetet.
+
+A terep 20×20 cellából áll. A `Ground` a négy sarokból bilineárisan számol magasságot. A `Surface` a hídon és a lépcsőkön az épített felületet használja. A `Step` 20 ms-os fizikai lépésben kezeli az ugrást és a talajfogást. A háromszögekre bontott felszín és a bilineáris magasság nem sík cellák belsejében kissé eltérhet.
+
+A `runtime/raster3d.c` önálló C17 modul. A grafikus ablakot és a felületet Windows alatt a Win32 adapter biztosítja. A `py -3 tests/m10_0_terrain3d.py` a `mingw32-make windows win-engine.exe` után futtatható.
 
 ## M9.5 · AZARISZ
 
