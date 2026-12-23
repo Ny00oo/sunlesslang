@@ -305,7 +305,7 @@ proc Battle in [p:Pos target:I32 act:I32 old:List<Foe>] read [] edit [h:Hero won
       let awake:Bool := (Near p q (if (eq kind 3) 960 820))
       run clear:Bool := (Sight [p q] [] [])
       let sight:Bool := (and clear (or awake (or (and (gt act 0) (eq target (get m id))) (lt (get m hp) (get m cap)))))
-      let leap:Bool := (and sight (and (eq (get m delay) 19) (and (ne kind 2) (eq (get m stun) 0))))
+      let leap:Bool := (and (and sight (Near q p 178)) (and (eq (get m delay) 19) (and (and (ne kind 2) (ne (Phase m) 2)) (eq (get m stun) 0))))
       set m := (with m [p := (Leap q leap)])
       when (and (eq role 3) (and (gt (get (get h kit) life) 0) (Near q (get (get h kit) trap) 190))) do
         run path:Bool := (Sight [(get (get h kit) trap) q] [] [])
@@ -482,7 +482,10 @@ proc Spire in [time:I32] read [] edit [] fx [console.write] out Unit
       let r:I32 := (add w (if (eq (rem i 4) 0) 14 0))
       let color:I32 := (Silver i time)
       run stone:Unit := (Tower [230 y 1670 r w 46 color] [] [])
-      run rib:Unit := (Tower [230 y (sub 1670 r) 12 10 46 (Silver i 0)] [] [])
+      for j from 0 until 3 do
+        let rib:I32 := (add 230 (mul (sub j 1) (div (mul r 3) 4)))
+        run glint:Unit := (Tower [rib y (sub 1670 r) 10 8 46 (Silver i (add time (mul j 6)))] [] [])
+      end
     end
   give unit
 end
@@ -496,7 +499,7 @@ proc Cyclone in [x:I32 z:I32 time:I32] read [] edit [] fx [console.write] out Un
     let center:I32 := (add x (DriftX time))
     for j from 0 until 11 do
       let y:I32 := (sub (mul j 46) 148)
-      let width:I32 := (add 18 (div (mul j j) 1))
+      let width:I32 := (add 18 (mul j j))
       let phase:I32 := (add (mul time 26) (mul j 175))
       run tilt:I32 := (V.Cos [phase] [] [])
       let u:I32 := (add center (div tilt 38))
@@ -788,6 +791,11 @@ proc Undead in [m:Foe b:Basis locked:Bool] read [] edit [] fx [console.write] ou
       run ribs:Unit := (Rod [(Local b (sub 0 size) rib (sub -8 size)) (Local b size rib (sub -8 size)) 3 bone] [] [])
     end
     when king do
+      for j from 0 until 3 do
+        let peak:Point := (Local b (mul (sub j 1) 32) 271 0)
+        run prong:Unit := (Tower [(get peak x) (get peak y) (get peak z) 14 0 (if (eq j 1) 44 31) 16770117] [] [])
+      end
+      run crown:Unit := (Tower [x (add y 256) z 49 48 18 16762321] [] [])
       run crest:Unit := (Tower [x (add y 48) z 48 59 42 16760118] [] [])
     end
     let bar:I32 := (add top (if king 126 58))
@@ -961,23 +969,23 @@ proc Hud in [h:Hero foe:Foe lock:I32 mode:I32 hint:I32] read [] edit [] fx [cons
       set i := (add i 1)
     end
     run aim:Unit := (D.Circle [300 166 (if (gt lock 0) 5 2) (if (gt lock 0) 16765244 16777215)] [] [])
-    when (gt (get foe id) 0) do
+    when (and (gt (get foe id) 0) (or (gt lock 0) (lt (get foe hp) (get foe cap)))) do
       let kind:I32 := (get foe kind)
-      run box:Unit := (G.Rect [175 8 204 55 858143] [] [])
-      run enemy:Unit := (Ink [182 12 16770986 (if (eq kind 1) "SENTINEL" (if (eq kind 2) "HEXER" "CRYPT KING"))] [] [])
+      run box:Unit := (G.Rect [8 8 204 55 858143] [] [])
+      run enemy:Unit := (Ink [15 12 16770986 (if (eq kind 1) "SENTINEL" (if (eq kind 2) "HEXER" "CRYPT KING"))] [] [])
       when (eq kind 3) do
-        run phase:Unit := (Digit [302 12 (Phase foe)] [] [])
-        run tactic:Unit := (Ink [316 12 16750935 (if (eq (Phase foe) 1) "BLADE" (if (eq (Phase foe) 2) "HEX" "RAGE"))] [] [])
+        run phase:Unit := (Digit [135 12 (Phase foe)] [] [])
+        run tactic:Unit := (Ink [149 12 16750935 (if (eq (Phase foe) 1) "BLADE" (if (eq (Phase foe) 2) "HEX" "RAGE"))] [] [])
       end
-      run hp:Unit := (G.Rect [182 33 (max 1 (div (mul 190 (get foe hp)) (get foe cap))) 5 15482704] [] [])
+      run hp:Unit := (G.Rect [15 33 (max 1 (div (mul 190 (get foe hp)) (get foe cap))) 5 15482704] [] [])
       when (gt (get foe bleed) 0) do
-        run blood:Unit := (Ink [182 41 16732241 "BLEED"] [] [])
+        run blood:Unit := (Ink [15 41 16732241 "BLEED"] [] [])
       end
       when (gt (get foe stun) 0) do
-        run stun:Unit := (Ink [244 41 16764749 "STUN"] [] [])
+        run stun:Unit := (Ink [77 41 16764749 "STUN"] [] [])
       end
       when (gt (get foe cold) 0) do
-        run slow:Unit := (Ink [302 41 6697439 "SLOW"] [] [])
+        run slow:Unit := (Ink [135 41 6697439 "SLOW"] [] [])
       end
       when (lt (get foe delay) 13) do
         run warn:Unit := (Ink [250 78 16758872 "Q  /  PARRY"] [] [])
@@ -995,7 +1003,8 @@ proc Hud in [h:Hero foe:Foe lock:I32 mode:I32 hint:I32] read [] edit [] fx [cons
     when (gt hint 0) do
       run useHint:Unit := (Ink [218 272 16771017 (if (eq hint 1) "E   Heal at altar" "E   Claim treasure")] [] [])
     end
-    run help:Unit := (Ink [14 308 16774878 "Space jump   Shift dash   F lock   Q guard   P pause"] [] [])
+    run strip:Unit := (G.Rect [0 305 600 27 1714999] [] [])
+    run help:Unit := (Ink [14 310 16774878 "Space jump   Shift dash   F lock   Q guard   P pause"] [] [])
     when (gt mode 0) do
       run card:Unit := (G.Rect [130 126 340 90 992025] [] [])
       run state:Unit := (Ink [186 143 16771437 (if (eq mode 1) "PAUSED  /  P to resume" (if (eq mode 2) "FALLEN  /  R to retry" "VICTORY  /  R to retry"))] [] [])
@@ -1031,6 +1040,34 @@ proc Draw in [y:I32] read [] edit [panel:Panel] fx [console.write] out Unit
     run right:Unit := (G.Rect [396 (add y 13) 3 6 (if effects 5037265 16736870)] [] [])
     run ink:Unit := (D.Label [404 (add y 4) 14150633] [label] [])
   give unit
+end
+
+# Drive the real lock, cooldown, damage and victory transitions in the courtyard.
+proc CourtTrial in [] read [] edit [] fx [console.write] out I32
+  do
+    let p:Pos := (At 2000 2690)
+    var h:Hero := (Reward (Reward (Born 2) 100) 100)
+    var pack:List<Foe> := (list<Foe>)
+    set pack := (append (take pack) (Enemy 4 3 2000 3140))
+    var tick:I32 := 0
+    var phase:I32 := 0
+    var won:Bool := false
+    while (and (not won) (lt tick 400)) do
+      run foe:Foe := (Find [p 900 4 false] [pack] [])
+      when (ne (get foe id) 4) do return 21 end
+      when (ne phase (Phase foe)) do
+        when (ne (Phase foe) (add phase 1)) do return 22 end
+        set phase := (Phase foe)
+      end
+      set h := (Recover h tick false false)
+      let act:I32 := (Action h 0 true)
+      set h := (Cast h act p)
+      run changed:List<Foe> := (Battle [p 4 (Shot h 4 act) (take pack)] [] [h won])
+      set pack := (take changed)
+      when (eq (get h hp) 0) do return 23 end
+      set tick := (add tick 1)
+    end
+  give (if (and won (and (eq phase 3) (eq (length pack) 0))) 0 24)
 end
 
 proc Play in [demo:I32] read [cells:List<Cell>] edit [panel:Panel] fx [console.write] out I32
@@ -1188,7 +1225,11 @@ proc Play in [demo:I32] read [cells:List<Cell>] edit [panel:Panel] fx [console.w
       set frame := (add frame 1)
       when (and (gt demo 0) (ge frame 53)) do
         when (or (ne role demo) (eq (Ready h 2) 0)) do return -1 end
-        when (eq (Ready h 3) 0) do return -1 end
+        when (or (eq (Ready h 1) 0) (eq (Ready h 3) 0)) do return -1 end
+        when (eq role 2) do
+          run trial:I32 := (CourtTrial [] [] [])
+          return trial
+        end
         return 0
       end
     end
@@ -1319,5 +1360,13 @@ pub proc Smoke in [] read [] edit [] fx [] out I32
     when (or (ne (Veil 18) 1) (eq (DriftX 0) (DriftX 50))) do return 18 end
     when (or (ne (get (Cast cross 1 p) mana) 80) (ne (get (Cast blade 2 p) mana) 80)) do return 19 end
     when (le (get (Leap p true) air) 0) do return 20 end
+    let first:Hero := (Cast blade 4 p)
+    let second:Hero := (Cast (with first [wait := 0]) 4 p)
+    let third:Hero := (Cast (with second [wait := 0]) 4 p)
+    when (or (ne (get third combo) 3) (ne (get (Cast third 4 p) combo) 1)) do return 25 end
+    when (or (ne (Hint (At 1510 1130) true true) 1) (ne (Hint (At 2470 1200) true true) 2)) do return 26 end
+    when (or (ne (Surface 2000 3120) 195) (not (Blocked 1350 1480))) do return 27 end
+    when (or (ne (Offset 2000 4) 0) (ne (Offset 1000 3) -44)) do return 28 end
+    when (or (eq (Silver 9 0) (Silver 9 6)) (lt (Silver 18 0) 16777216)) do return 29 end
   give 0
 end

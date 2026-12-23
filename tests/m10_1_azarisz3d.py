@@ -38,6 +38,8 @@ def main():
             if code != b'0':
                 raise AssertionError((role, code))
             print(f'Azarisz3D {role} live OK')
+            if role == 'Crosser':
+                print('Azarisz3D lock, all three Crypt King phases and victory OK')
         subprocess.run(['pwsh', '-NoProfile', '-File', 'tests/terrain_capture.ps1',
                         out, '-Desert'], cwd=ROOT, timeout=60, check=True)
 

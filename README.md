@@ -1,6 +1,36 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M10.0
+# Sunless · M10.1
+
+## M10.1 · AZARISZ 3D – Sivatagi romok
+
+Az `examples/engine3d/Azarisz3D.sun` külső nézetes akció-RPG. A türkiz oltár egyszer feltölti az erőforrásaidat, az aranyláda 100 XP-t ad. Az oszlopsorok között haladj a lépcsős térre. A Kriptakirály életerejének második harmadában távolról támad, az utolsó harmadban felgyorsul.
+
+~~~powershell
+.\sunless.exe check examples\engine3d\Azarisz3D.sun
+.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
+~~~
+
+A címképernyőn válassz kasztot az 1, 2, 3 billentyűvel vagy kattintással. Harcban ezek a gombok képességenként 20 manát használnak.
+
+| Kaszt | 1 | 2 | 3 |
+|---|---|---|---|
+| Blader | Keresztvágás és erős vérzés | Pengepörgés | Vérszomj |
+| Crosser | Három lézersugár | Lökés és kábítás | Mana- és pajzstöltés |
+| Trapper | Ötlövetű sorozat | Lassító csapda | Hátraugrás és gyógyítás |
+
+- **WASD** mozgat, a **nyilak** forgatják és döntik a kamerát. **F / Tab** célrögzítés, **E** interakció.
+- **Space** ugrás, **Shift** kitérés 35 állóképességért. **Bal egér / Enter** háromlépcsős kombó. **Jobb egér / Q** az első 220 ms-ban hárít, utána blokkol. A Crosser visszaveri a sebzést.
+- **M** négy hangállapot, **P** szünet, **R** kasztválasztás, **F11 / Alt+Enter** teljes képernyő, **Esc** kilépés.
+
+A háttérben piramisok és dűnék, sodródó homokfüggönyök, két forgószél és a párába vesző ezüst torony látszik. A négy réteg külön kamerával mozog, a járható területet a dűneperem határolja.
+
+Ha nincs hangmappa, az alábbi parancsokkal fájlolvasási engedély nélkül, hangeffektekkel játszhatsz. A buildhez válassz még nem létező kimeneti fájlt.
+
+~~~powershell
+.\sunless.exe build examples\engine3d\Azarisz3D.sun -o Azarisz3D.slb
+.\sunless.exe --steps 500000000 --allow console.write exec Azarisz3D.slb NoMusic
+~~~
 
 ## M10.0 · Sanctum Terrain
 
