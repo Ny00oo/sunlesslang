@@ -1,5 +1,5 @@
 ````text
-Sunless M9.4 | Windows | Engine 2D
+Sunless M10.0 | Windows | Engine 2D + 3D
 
 A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
 
@@ -36,6 +36,9 @@ pub proc Region in [x:I32 y:I32 w:I32 h:I32 sx:I32 sy:I32 sw:I32 sh:I32 width:U6
 pub proc Tilemap in [x:I32 y:I32 cols:I32 rows:I32 tw:I32 th:I32 dw:I32 dh:I32 width:U64 height:U64] read [pixels:Bytes ids:Bytes] edit [] fx [console.write] out Unit
 pub proc Sprite in [x:I32 y:I32 w:I32 h:I32 width:U64 height:U64] read [pixels:Bytes] edit [] fx [console.write] out Unit
 pub proc Label in [x:I32 y:I32 rgb:I32] read [message:Text] edit [] fx [console.write] out Unit
+pub proc Begin3D in [width:I32 height:I32 fov_deg:I32 cam_x:I32 cam_y:I32 cam_z:I32 yaw:I32 pitch:I32] read [] edit [] fx [console.write] out Unit
+pub proc Tri3D in [x1:I32 y1:I32 z1:I32 x2:I32 y2:I32 z2:I32 x3:I32 y3:I32 z3:I32 color:I32] read [] edit [] fx [console.write] out Unit
+pub proc Quad3D in [x1:I32 y1:I32 z1:I32 x2:I32 y2:I32 z2:I32 x3:I32 y3:I32 z3:I32 x4:I32 y4:I32 z4:I32 color:I32] read [] edit [] fx [console.write] out Unit
 pub proc Circle in [cx:I32 cy:I32 radius:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
 pub proc Line in [x1:I32 y1:I32 x2:I32 y2:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
 
@@ -63,6 +66,10 @@ ABLAK ÉS BEMENET
   run click:Bool := (M.Button [1] [] [])
 
 RAJZOLÁS
+• 3D sorrend képkockánként G.Frame, égbolt (G.Rect), D.Begin3D, tömör lapok, áttetsző víz, végül 2D HUD. A Begin3D csak a mélységet törli. Bal felső nézetablak 1..600 × 1..400, függőleges FOV 15..150 fok. Minden koordináta I32, 100 egység = 1 m, közeli sík 10. Jobbra +X, felfelé +Y, előre +Z. Yaw és pitch tizedfokban, pozitív jobbra és felfelé. A látható lapot a képen óramutató szerint add meg. A Quad3D átlója 1–3. Szín RGB vagy A×16777216 + RGB (A = 1..255, 0 tömör, előjeles I32). Példa a G.Frame után
+  run view:Unit := (D.Begin3D [600 400 65 0 0 0 0 0] [] [])
+  run peak:Unit := (D.Tri3D [-100 -70 300 0 90 300 100 -70 300 6549504] [] [])
+  A C gomb kódja 67. Teljes példa examples/engine3d/SanctumTerrain.sun.
 • Bal felső origó, jobbra nő x, lefelé y. RGB = 65536×R + 256×G + B. Pozitív méretek. A G.Rect kitöltött téglalap. A D.Circle kitöltött kört rajzol a középpont és a sugár alapján. A 0 sugarú kör egy pixel, negatív sugár hibás. A D.Line egy pixel széles vonal mindkét végponttal. Mindkét művelet a látható területre vág, kamera nélkül is.
 • A run cam:Unit := (D.Camera [x y] [] []) a nézet bal felső világpontját állítja. A G.Rect, D.Circle, D.Line, D.Sprite, D.Region és D.Tilemap követi. Az első kamerahívás előtt a téglalap és a sprite férjen a képbe. A D.HudRect és D.Label mindig képernyő-koordinátákat használ. A felirat Text változó a read csoportban.
 • D.Region a forrás sx, sy, sw, sh részét méretezi a célra. D.Tilemap esetén az ids sorfolytonos, cols×rows bájt, az első csempe 0. tw, th a forrás, dw, dh a célcsempe mérete.

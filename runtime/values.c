@@ -98,6 +98,13 @@ int ray_call(const char *op,const Value *args,int count){
 // retains all arguments until the synchronous GDI operation has completed.
 bool draw_unit(const char *name,const Value *p,int count){
     switch(count){
+    case 8:
+    case 10:
+    case 13:{
+        int args[13];
+        for(int i=0;i<count;i++) args[i]=(int)p[i].i;
+        return win_draw3d(args,count);
+    }
     case 2: return win_camera(p[0].i,p[1].i);
     case 4:
         if(!strcmp(name,"std.console.draw.Circle"))
