@@ -896,7 +896,9 @@ proc Scene in [p:Pos angle:I32 pitch:I32 h:Hero spin:I32 last:I32 tick:I32 foe:F
     run s:I32 := (V.Cos [(sub 900 yaw)] [] [])
     run stride:I32 := (V.Cos [(mul 163 (rem tick 3600))] [] [])
     let basis:Basis := (make Basis [p := here c := c s := s])
-    run shadowMap:Unit := (D.BeginShadow3D [2100 2100 4800 920 470] [] [])
+    # Horizon centers the sun at yaw 415 (41.5 degrees east of north).
+    # Its rays travel toward -X and -Z, independent of the orbit camera.
+    run shadowMap:Unit := (D.BeginShadow3D [2000 2000 4800 -796 -900] [] [])
     for pass from 0 until 2 do
       let casting:Bool := (eq pass 0)
       when (not casting) do
