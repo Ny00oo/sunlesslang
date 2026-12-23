@@ -65,6 +65,7 @@ def corpus(vm, driver, ref, work):
     files = {f.relative_to(ROOT/'examples').with_suffix('').as_posix():f
              for f in (ROOT/'examples').rglob('*.sun')}
     # The M8 interactive demo has its own bounded physics and GDI checks.
+    require(files.pop('engine3d/Azarisz3D', None) is not None, 'missing Azarisz3D')
     require(files.pop('engine3d/SanctumTerrain', None) is not None, 'missing SanctumTerrain')
     require(files.pop('engine2d/azarisz', None) is not None, 'missing AZARISZ')
     require(files.pop('engine2d/Arena', None) is not None, 'missing Arena')
