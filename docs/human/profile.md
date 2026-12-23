@@ -34,8 +34,8 @@ A profil szerkezeti költséget mér. Egy nagy fájlolvasás akár egyetlen VM-u
 
 Az M4.22 [strukturált hívási lánca](trace.md) a SUNLESS_PROFILE=json-v2 vagy a --report-version 3 beállítással kérhető.
 
-## 0.6.1 · A gazda által megadott utasításkeret
+## M10.2 · A gazda által megadott utasításkeret
 
-Az alapértelmezés továbbra is 1 000 000. A --steps N kapcsoló 1 és 500 000 000 közötti tízes számot fogad el, legfeljebb kilenc számjeggyel. A VM v1 és v2 profilsémái a megadható legnagyobb keretet is lefedik. Összehasonlításhoz mindkét futásban azonos keretet kell használni. A kapcsoló nem módosítja a verem- vagy kupackorlátot, és nem ad fájljogot.
+A `run` és az `exec` alapkerete 1 000 000 VM-utasítás. A `--steps 0` kikapcsolja az utasításlimitet, így a játék időkorlát nélkül folytatható. Csak megbízható kódhoz használd, mert egy végtelen ciklust ilyenkor kézzel kell leállítani. Véges kerethez adj meg 1 és 18446744073709551615 közötti egész számot, például `--steps 50000000000`. A memória-, verem- és fájlhozzáférési korlátok változatlanok. A `--compiler-budget` külön kapcsoló, a `--steps` mellett nem használható. Súgó: `.\sunless.exe --help`. A VM v1 és v2 profilsémái a megadható legnagyobb keretet is lefedik. Összehasonlításhoz mindkét futásban azonos keretet kell használni. A kapcsoló nem módosítja a verem- vagy kupackorlátot, és nem ad fájljogot.
 
-A [0.7.0 önfordítási keret](../M6.4b.md) külön kapcsolója a `--compiler-budget`. A v1 és v2 séma az utasítások és hívások számlálóiban 4 000 000 000-ig enged értékeket. A számlálókat a VM 64 biten kezeli.
+A [0.7.0 önfordítási keret](../M6.4b.md) külön kapcsolója a `--compiler-budget`. A v1 és v2 séma az utasítások és hívások számlálóiban 18446744073709551615-ig enged értékeket. A számlálókat a VM 64 biten kezeli.

@@ -1,4 +1,5 @@
 #include "vm.h"
+#include <errno.h>
 #include "diagnostic.h"
 #ifdef _WIN32
 #include "winhost.h"
@@ -7,27 +8,35 @@
 #include "project.h"
 bool m2,m3;
 #endif
-static int usage(void){
+static void print_usage(FILE *out){
 #ifdef _WIN32
-    fputs("--ai-guide  Print the Sunless Engine 2D game prompt and template\n",stderr);
+    fputs("--ai-guide  Print the Sunless Engine 2D/3D game prompt and template\n",out);
 #endif
 #ifdef VM_ONLY
 #ifdef SUNLESS_CLI
-    fputs("sunless check SOURCE.sun | sunless build SOURCE.sun [-o NEW.slb] | sunless [permissions] [--steps N] run SOURCE.sun\n",stderr);
+    fputs("sunless check SOURCE.sun | sunless build SOURCE.sun [-o NEW.slb] | sunless [permissions] [--steps N] run SOURCE.sun\n",out);
 #endif
-    fputs("sunless-vm [--steps N | --compiler-budget] [--allow console.write] [--allow-read DIR] [--allow-write DIR] exec FILE ENTRY [ARGS...] | verify FILE\n",stderr);
+    fputs("sunless-vm [--steps N | --compiler-budget] [--allow console.write] [--allow-read DIR] [--allow-write DIR] exec FILE ENTRY [ARGS...] | verify FILE\n",out);
 #else
     fputs("sunless [--steps N | --compiler-budget] [--allow console.write] [--allow-read DIR] [--allow-write DIR] run|exec ...\n"
           "sunless init NAME [--lib] | check [--json] | project --json | build | run\n"
           "sunless [--root DIR] check|check2|check3|check4 [--json] FILE | graph FILE | check --ast FILE\n"
-          "sunless run FILE ENTRY [ARGS...] | build FILE NEW.slb | build-map FILE NEW.slb | verify FILE.slb | describe FILE NAME | exec FILE.slb ENTRY [ARGS...]\n",stderr);
+          "sunless run FILE ENTRY [ARGS...] | build FILE NEW.slb | build-map FILE NEW.slb | verify FILE.slb | describe FILE NAME | exec FILE.slb ENTRY [ARGS...]\n",out);
 #endif
+    fputs("--steps N (0 = unlimited)  Decimal uint64 instruction budget, default 1000000.\n",out);
+}
+static int usage(void){
+    print_usage(stderr);
     return 2;
 }
 #if defined(VM_ONLY) && defined(SUNLESS_CLI)
 #include "cli_cmds.c"
 #endif
 static int dispatch(int argc,char **argv){
+    if(argc==2&&!strcmp(argv[1],"--help")){
+        print_usage(stdout);
+        return 0;
+    }
 #ifdef _WIN32
     if(argc==2&&!strcmp(argv[1],"--ai-guide")){
         if(win_ai_guide()) return 0;
@@ -37,7 +46,7 @@ static int dispatch(int argc,char **argv){
     }
 #endif
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     bool budget=false,compiler_budget=false;
@@ -50,11 +59,12 @@ static int dispatch(int argc,char **argv){
         }
         if(argc<4) return usage();
         if(!strcmp(argv[1],"--steps")){
-            size_t digits=strspn(argv[2],"0123456789");
-            if(budget||!digits||digits>9||argv[2][digits]) return usage();
-            int n=(int)strtol(argv[2],NULL,10);
-            if(n<1||n>500000000) return usage();
-            instruction_limit=n;
+            // strtoull alone would also accept signs and leading whitespace.
+            if(budget||!argv[2][0]||argv[2][strspn(argv[2],"0123456789")]) return usage();
+            errno=0;
+            unsigned long long n=strtoull(argv[2],NULL,10);
+            if(errno==ERANGE||n>UINT64_MAX) return usage();
+            instruction_limit=(uint64_t)n;
             budget=true;
         }else if(!strcmp(argv[1],"--allow-write")){
             if(write_allowed()) return usage();

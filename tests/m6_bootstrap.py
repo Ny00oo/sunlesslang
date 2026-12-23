@@ -50,7 +50,9 @@ class Bootstrap(unittest.TestCase):
             corpus.run(MACHINE, *flags, *args, expected=2)
         corpus.run(MACHINE, '--compiler-budget', 'exec', driver, 'Lex', 'input', 'false', expected=2)
         corpus.run(MACHINE, '--compiler-budget', *args, expected=5)
-        corpus.run(MACHINE, '--steps', 500000001, *args, expected=2)
+        # A large execution budget still grants no file permissions.
+        corpus.run(MACHINE, '--steps', 500000001, *args, expected=5)
+        corpus.run(MACHINE, '--steps', 2**64, *args, expected=2)
 
     def test_host_interfaces(self):
         self.assertEqual(dict(interfaces()), dict(reference_interfaces()))

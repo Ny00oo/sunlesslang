@@ -6,7 +6,7 @@ Az `examples/engine3d/Azarisz3D.sun` külső nézetes akció-RPG. A türkiz olt�
 
 ~~~powershell
 .\sunless.exe check examples\engine3d\Azarisz3D.sun
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
 ~~~
 
 A címképernyőn válassz kasztot az 1, 2, 3 billentyűvel vagy kattintással. Harcban ezek a gombok képességenként 20 manát használnak.
@@ -27,7 +27,7 @@ Ha nincs hangmappa, az alábbi parancsokkal fájlolvasási engedély nélkül, h
 
 ~~~powershell
 .\sunless.exe build examples\engine3d\Azarisz3D.sun -o Azarisz3D.slb
-.\sunless.exe --steps 500000000 --allow console.write exec Azarisz3D.slb NoMusic
+.\sunless.exe --steps 0 --allow console.write exec Azarisz3D.slb NoMusic
 ~~~
 
 ### Megvalósítás és ellenőrzés
@@ -46,7 +46,7 @@ A `SanctumTerrain.sun` harc nélküli, szabadon bejárható 3D völgy. Kövesd a
 
 ~~~powershell
 .\sunless.exe check examples\engine3d\SanctumTerrain.sun
-.\sunless.exe --steps 500000000 --allow console.write run examples\engine3d\SanctumTerrain.sun
+.\sunless.exe --steps 0 --allow console.write run examples\engine3d\SanctumTerrain.sun
 ~~~
 
 | Vezérlés | Művelet |
@@ -74,7 +74,7 @@ Az `examples/engine2d/azarisz.sun` belső nézetes akció-RPG. A katakomba háro
 
 ~~~powershell
 .\sunless.exe check examples\engine2d\azarisz.sun
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\azarisz.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\azarisz.sun
 ~~~
 
 A címképernyőn kattints egy kártyára, vagy nyomd meg az 1, 2, 3 egyikét. Harcban ugyanezek a billentyűk a képességeket indítják. Mindegyik 20 manába kerül.
@@ -112,7 +112,7 @@ A [SUNLESS_AI_PROMPT.md](SUNLESS_AI_PROMPT.md) egyetlen másolható blokkban tar
 .\sunless.exe --ai-guide
 .\sunless-vm.exe --ai-guide
 .\sunless.exe check Game.sun
-.\sunless.exe --steps 500000000 --allow console.write run Game.sun
+.\sunless.exe --steps 0 --allow console.write run Game.sun
 ~~~
 
 A Windows-build ugyanazt a Markdown-fájlt ágyazza mindkét futtatóba, a csomag külön is tartalmazza. A [Windows x64 teszt](https://github.com/Ny00oo/sunlesslang/actions/runs/51187773139) ellenőrizte a bájtpontos kimenetet és a naplómentes kilépést. A [tesztprogram](tests/m9_3_error_log.py) a modulok aláírásait a `tools/stdlib.json` alapján ellenőrizte, a játékot ideiglenes fájlba mentette, ellenőrizte és ablakban futtatta, majd törölte a fájlt. A MinGW-fordítás figyelmeztetés nélkül elkészült. A 14 CLI-teszt, a korábbi demók, a 37 modul 61 referenciafuttatása és az önfordítási fixpont is sikerült.
@@ -130,7 +130,7 @@ A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/511840
 Az [Ember Vale](examples/engine2d/SurvivorDemo.sun) új, 64 másodperces, ötsávos [MIDI-zenét](examples/engine2d/audio/ember_vale.mid) kapott. A 32 ütemes d-moll témát a [generátor](tools/ember_vale.py) készíti. A játék futtatásához nem kell Python.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
 ~~~
 
 Az Ember Vale, Orbit 09, Nightfall és Relay 11 közös [hangvezérlője](examples/engine2d/Sound.sun) az M minden lenyomására vált. A sorrend mindkettő → csak effektek → csend → csak zene → mindkettő. A HUD mutatja az állapotot. A Relay 11 térképe az N gombbal kapcsolható.
@@ -146,7 +146,7 @@ Az [Ember Vale](examples/engine2d/SurvivorDemo.sun) túlélőjátékban a kard a
 Szintlépéskor a harc megáll. A [nyolc fejlesztés](docs/engine_2d.md) közül három különbözőt kínál fel a játék. Fejleszthető a kard, az aura, a tűzgömb, a jéggömb és a láncvillám, valamint a futás, az életerő és a páncél. A választáshoz használd az 1–3 gombokat, a nyilakat és az Entert vagy a szóközt, illetve kattints a kártyára.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
 ~~~
 
 A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/51116213463) során a MinGW-build fordítói figyelmeztetés nélkül elkészült. A Smoke ellenőrizte a képességeket, a kristálygyűjtést, a szintlépést és az újrakezdést. Az ablakteszt három indítással ellenőrizte a három választási módot és a szünetet. A korábbi demók, a 37 modul 61 referenciafuttatása, az önfordítási fixpont és a csomagellenőrzés is sikerült.
@@ -158,7 +158,7 @@ Az [Orbit 09](examples/engine2d/ShooterDemo.sun) játékban az 1 a lézert, a 2 
 A [három fázisban](docs/engine_2d.md) a főellenség és a játékos hajójának rajza is változik. Kétharmad életerőnél a kamera felülnézetből oldalra vált, egyharmadnál a játékos mögé kerül. A vezérlés képernyőhöz igazodik. A nézetváltás eltávolítja a korábbi lövedékeket, és legalább 0,9 másodperc védelmet biztosít. Az M9.0 toplistái tovább használhatók.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
 ~~~
 
 A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/51107264983) során a MinGW-build fordítói figyelmeztetés nélkül elkészült. A Smoke a fegyvereket, a hullámokat, a vetítést és a támadási mintákat ellenőrizte. A BossRun automatikus célzással és pajzzsal mindkét főellenséget legyőzte. Az ablakteszt a Warden mindhárom fázisáról képet készített. A mentési tesztek, a korábbi demók, a 37 modul 61 referenciafuttatása és az önfordítási fixpont is sikerült.
@@ -168,7 +168,7 @@ A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/511072
 A [ShooterDemo.sun](examples/engine2d/ShooterDemo.sun) felülnézetes űrlövölde. A három csillagréteg, a ködsáv és a gyűrűs bolygó eltérő sebességgel sodródik. A drónok és elfogók után minden harmadik hullám végén csatahajó érkezik. A Space, az Enter vagy a bal egérgomb indít és tüzel. A WASD vagy a nyilak mozgatnak. A P szünetet tart, az R vereség után újrakezd, az Esc kilép.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
 ~~~
 
 A játék a pontszám és az elért hullám alapján vezeti az öt legjobb eredményt. A `std.fs.WriteAll` hozza létre a hiányzó fájlt. A Windows gazda külön ellenőrzött művelettel fűzi hozzá az új rangsort. Más fájlok felülírására nincs lehetőség. A [motorreferencia](docs/engine_2d.md) tartalmazza a mentési formátumot, a jogosultságokat, az erősítőket és a hullámkezelést.
@@ -180,7 +180,7 @@ A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/510980
 Mindhárom fegyver az alsó harmadból indul. A jobb egérgombot vagy a Q-t nyomva tartva a pisztoly és a plazmapuska középre emelkedik. A nézet 1,3×-osra nagyít, csökken a lengés és a fordulási sebesség, megszűnik a sorozatlövések szórása. A plazmapuska áttetsző keretet kapott. A [motorreferencia](docs/engine_2d.md) tartalmazza a `Scope` hívást és a fegyverpozíciókat.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\RaycasterDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\RaycasterDemo.sun
 ~~~
 
 A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/51004555755) ellenőrizte a három fegyver helyét, a célkeresztet, a nagyítást, a keret színkeverését és a normál látószög visszaállítását. Sikerült az automatikus végigjátszás, a korábbi demók ellenőrzése, a 37 modul 61 referenciafuttatása és az önfordítási fixpont. A csomag a normál és célzott nézetről is tartalmaz képet.
@@ -190,7 +190,7 @@ A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/510045
 A [Relay 11](examples/engine2d/RaycasterDemo.sun) az első belső nézetű Sunless-demó. Mozgásig, fordulásig vagy támadásig az őrök várnak. Az E vagy a Space nyitja a közeli ajtót. A középső teremben vedd fel a kulcsot, majd a második ajtón túl menj a zöld kijárathoz.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\RaycasterDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\RaycasterDemo.sun
 ~~~
 
 A [natív sugárvető](runtime/raycast.h) a falakhoz, az őrök látóvonalához és a lövésekhez közös DDA-t használ. A képpontonkénti mélységpuffer takarja a robotokat és a tárgyakat. A két ajtó időzítését, a három fegyvert, a robotok viselkedését, az életerőt, a lőszert és a pontozást a Sunless-program kezeli. Az SLB4 formátum és a verziózott fordító változatlan. Az irányítás és a tíz új művelet a [motorreferenciában](docs/engine_2d.md) található.
@@ -206,7 +206,7 @@ A [Nightfall](examples/engine2d/PlatformerDemo.sun) három pályáján összesen
 A **Space** indít, ugrik és a kapunál továbbléptet. Magasabb ugráshoz tartsd lenyomva. Az A/D vagy a vízszintes nyilak mozgatnak. A P szünetet tart vagy folytat. Vereség után az R az aktuális pályát indítja újra, győzelem után az elsőt. Az Esc kilép. Az F11 és az Alt+Enter teljes képernyőre vált és vissza.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\PlatformerDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\PlatformerDemo.sun
 ~~~
 
 A [Platform.sun](examples/engine2d/Platform.sun) az aktív fizikai lépésekből számítja a platformok és az ellenfelek pozícióját. A Rooftops pályán egy, a tükrözött West Wind pályán kettő, a Skyline pályán három mozgó platform van. Szünetben a járőrök és a platformok megállnak. A [motorreferencia](docs/engine_2d.md) tartalmazza a pályák kiosztását, a Cleared állapotot és a pontozási szabályokat.
@@ -220,7 +220,7 @@ A [Nightfall](examples/engine2d/PlatformerDemo.sun) oldalnézetes játékban há
 A kibontott Windows-csomag gyökeréből futtasd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\PlatformerDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\PlatformerDemo.sun
 ~~~
 
 A [motorreferencia](docs/engine_2d.md) bemutatja a ToggleFullscreen műveletet, a 600 × 400-as logikai kép arányos skálázását és az egér visszavetítését. A gyorsbillentyűk a régi grafikus demókban is működnek. A játék újrafelhasználható moduljai a [Platform](examples/engine2d/Platform.sun) és a [Particles](examples/engine2d/Particles.sun).
@@ -234,7 +234,7 @@ A [Windows x64 ellenőrzés](https://github.com/Ny00oo/sunlesslang/actions/runs/
 A [WorldDemo](examples/engine2d/WorldDemo.sun) rókája a tábla déli szomszédjából indul. A Space megnyitja a róka fölötti szövegbuborékot. Nyugatra az erdei elágazás, keletre a túlpartra vezető híd található. Újabb gombnyomásra vagy távolodásra a buborék bezárul. A nyilak és a WASD mozgatják a rókát, az Esc kilép.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
 ~~~
 
 A [mozgásszabályok](docs/engine_2d.md) ugyanazt a world.map rácsot használják, amelyet a Tilemap kirajzol. A 24 × 24-es ütköződoboz a fák, kövek, táblák és vízcsempék szélén megáll. A két tengely külön kezelése lehetővé teszi az akadályok melletti elcsúszást. A folyón csak a 17-es hídcsempéken lehet átkelni.
@@ -247,7 +247,7 @@ A [WorldDemo](examples/engine2d/WorldDemo.sun) 32 × 24 csempés, 1024 × 768 k�
 
 ~~~powershell
 mingw32-make windows
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
 ~~~
 
 A [std.console.draw](docs/engine_2d.md) négy új művelete a Camera, HudRect, Region és Tilemap. A háttérpufferbe egyetlen AlphaBlend hívás másolja a térkép látható részét. A forrás a 128 × 64-es SLAS v1 RGBA8 kép és a 768 bájtos, sorfolytonos world.map. A régi példák forrása és az SLB4 formátum változatlan.
@@ -264,7 +264,7 @@ Az [AudioDemo](examples/engine2d/AudioDemo.sun) az Orbit négysávos változatá
 
 ~~~powershell
 mingw32-make windows
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
 ~~~
 
 A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/50913959885) során mind a 175 hang külön MIDI-fájlból dekódolva mérhető és egymástól eltérő PCM-jelet adott. A teszt ellenőrizte a programok csatornánkénti függetlenségét, a dobok lecsengését, az egymást elnémító lábcineket és a CC120 némítást. Sikeres volt az ismétlés, a két hangerő, az AudioDemo futtatása és bezárása, a hat gazdaadapterteszt, a 37 modul 61 futtatása és az önfordítási fixpont. A fizikai hangkimenet kézi Windows 11-próbája még hátravan.
@@ -277,7 +277,7 @@ Az [AudioDemo](examples/engine2d/AudioDemo.sun) az Orbit című háromsávos MID
 
 ~~~powershell
 mingw32-make windows
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
 ~~~
 
 Az SMF 0 és 1 fájlokat a motor betöltéskor alakítja 22 050 Hz-es monó PCM-mé. A beépített szintetizátor 16 hangot kezel, három hangszínt kínál és követi a tempóváltásokat. A 8 MiB-os korlát a forrásra és a dekódolt hangra külön érvényes. A MIDI időtartama így körülbelül 190 másodpercig terjedhet. Az SLB4 formátum és az önfenntartó fordító változatlan.
@@ -292,7 +292,7 @@ Az MSYS2 UCRT64 fordításhoz szükséges a `mingw-w64-ucrt-x86_64-libvorbis` cs
 
 ~~~powershell
 mingw32-make windows
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
 ~~~
 
 Az A, S és D külön indítja a három hangot, a Space együtt játssza le őket, az Esc kilép.
@@ -305,7 +305,7 @@ Az [Arena](examples/engine2d/Arena.sun) ütője a bal egérgomb nyomva tartásak
 
 ~~~powershell
 mingw32-make windows
-.\sunless.exe --steps 500000000 --allow console.write run examples\engine2d\Arena.sun
+.\sunless.exe --steps 0 --allow console.write run examples\engine2d\Arena.sun
 ~~~
 
 A [std.console.media](docs/engine_2d.md) négy művelete a MouseX, MouseY, Button és Tone. A gazda csak a fókuszban lévő ablak ügyfélterületén követi az egeret. Az Arena az ütőtalálatot 880 Hz, a falról pattanást 440 Hz, a labdavesztést 165 Hz frekvenciájú hanggal jelzi.
@@ -331,7 +331,7 @@ A [SpriteDemo](examples/engine2d/SpriteDemo.sun) a [ship.slas](examples/engine2d
 
 ~~~powershell
 mingw32-make windows
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\SpriteDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\SpriteDemo.sun
 ~~~
 
 A [std.console.draw](docs/engine_2d.md) két műveletet ad a meglévő GDI-háttérpufferhez. A Sprite a kölcsönzött RGBA8 bájtokból felülről lefelé tárolt, előre beszorzott alfájú BGRA-képet készít és AlphaBlend segítségével méretezi. A Label UTF-8 szöveget fogad, majd átlátszó háttérrel, TextOutW hívással rajzol. A VM ellenőrzi a szignatúrákat és a jogosultságokat. A nyers puffer felső korlátja 8 MiB. A demó az 1052 bájtos SLAS v1 mintaprofilra szűkíti a beolvasást.
@@ -352,7 +352,7 @@ A [Windows Server 2022 x64 futás](https://github.com/Ny00oo/sunlesslang/actions
 Az [Arena](examples/engine2d/Arena.sun) minden sikeres visszaütésért egy pontot ad. Ha a labda eléri a pálya alját, a mozgás megáll, és a számláló középen mutatja a végeredményt. Az **R** játék közben és a kör végén is visszaállítja a kezdőhelyzetet és a nulla pontot. A nyilak vagy a WASD mozgatják az ütőt, a Space gyorsít, az Esc kilép.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write run examples\engine2d\Arena.sun
+.\sunless.exe --steps 0 --allow console.write run examples\engine2d\Arena.sun
 ~~~
 
 A játék Sunless-kódban számolja ki a labda és a mozgó ütő találkozási idejét. A lefelé tartó labda az ütő felső éléről pattan vissza. A számláló a meglévő Rect művelettel rajzolja a számjegyeket. A Windows-adapter a rövid R-leütéseket is megőrzi egy képkockára. A [motorreferencia](docs/engine_2d.md) tartalmazza a részletes szabályokat.
@@ -376,7 +376,7 @@ Az [Arena](examples/engine2d/Arena.sun) a beágyazott Sunless fordítóval és a
 
 ~~~powershell
 mingw32-make windows
-.\sunless.exe --steps 500000000 --allow console.write run examples\engine2d\Arena.sun
+.\sunless.exe --steps 0 --allow console.write run examples\engine2d\Arena.sun
 .\sunless.exe --allow console.write run demos\gdi\Pulse.sun
 ~~~
 
