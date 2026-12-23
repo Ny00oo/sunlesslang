@@ -1,5 +1,5 @@
 ````text
-Sunless M10.2 | Windows | Engine 2D + 3D
+Sunless M10.3 | Windows | Engine 2D + 3D
 
 A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
 
@@ -36,6 +36,9 @@ pub proc Region in [x:I32 y:I32 w:I32 h:I32 sx:I32 sy:I32 sw:I32 sh:I32 width:U6
 pub proc Tilemap in [x:I32 y:I32 cols:I32 rows:I32 tw:I32 th:I32 dw:I32 dh:I32 width:U64 height:U64] read [pixels:Bytes ids:Bytes] edit [] fx [console.write] out Unit
 pub proc Sprite in [x:I32 y:I32 w:I32 h:I32 width:U64 height:U64] read [pixels:Bytes] edit [] fx [console.write] out Unit
 pub proc Label in [x:I32 y:I32 rgb:I32] read [message:Text] edit [] fx [console.write] out Unit
+pub proc SetMouseCapture in [enabled:Bool] read [] edit [] fx [console.write] out Bool
+pub proc MouseDeltaX in [] read [] edit [] fx [console.write] out I32
+pub proc MouseDeltaY in [] read [] edit [] fx [console.write] out I32
 pub proc Begin3D in [width:I32 height:I32 fov_deg:I32 cam_x:I32 cam_y:I32 cam_z:I32 yaw:I32 pitch:I32] read [] edit [] fx [console.write] out Unit
 pub proc Tri3D in [x1:I32 y1:I32 z1:I32 x2:I32 y2:I32 z2:I32 x3:I32 y3:I32 z3:I32 color:I32] read [] edit [] fx [console.write] out Unit
 pub proc Quad3D in [x1:I32 y1:I32 z1:I32 x2:I32 y2:I32 z2:I32 x3:I32 y3:I32 z3:I32 x4:I32 y4:I32 z4:I32 color:I32] read [] edit [] fx [console.write] out Unit
@@ -70,7 +73,11 @@ RAJZOLÁS
   run view:Unit := (D.Begin3D [600 400 65 0 0 0 0 0] [] [])
   run peak:Unit := (D.Tri3D [-100 -70 300 0 90 300 100 -70 300 6549504] [] [])
   A C gomb kódja 67. Tereppélda examples/engine3d/SanctumTerrain.sun.
-• M10.1 – AZARISZ 3D (examples/engine3d/Azarisz3D.sun). TPS, három kaszt, dűnék, csontvázak és háromfázisú főellenfél. A Horizon hátulról előre rajzolja a tornyot, a forgószeleket, a homokfüggönyt, majd a piramisokat. Minden réteg külön D.Begin3D hívást és kameraeltolást kap. A Scene egy újabb D.Begin3D után közös mélységpufferrel rajzolja a játszóteret és a szereplőket. A függőleges tengely a Point.y, a harci Pos.y a világ Z koordinátája. Space ugrás, Shift (16) kitérés, Tab (9) vagy F (70) célrögzítés.
+• Csak aktív 3D játékban kérj egérzárat. Menüben, szünetben és kilépéskor hívd meg false értékkel. Fókuszvesztéskor a gazda elengedi a kurzort. G.Frame után képkockánként egyszer alkalmazd a fizikai pixelben mért elmozdulást (jobbra és lefelé pozitív), ne szorozd meg dt-vel. A 2D játékok maradjanak az M.MouseX/Y és M.Button hívásoknál.
+  run captured:Bool := (D.SetMouseCapture [(and playing aiming)] [] [])
+  run dx:I32 := (D.MouseDeltaX [] [] [])
+  run dy:I32 := (D.MouseDeltaY [] [] [])
+• M10.3 – AZARISZ 3D (examples/engine3d/Azarisz3D.sun). TPS, három kaszt, dűnék, csontvázak és háromfázisú főellenfél. A Horizon hátulról előre rajzolja a tornyot, a forgószeleket, a homokfüggönyt, majd a piramisokat. Minden réteg külön D.Begin3D hívást és kameraeltolást kap. A Scene egy újabb D.Begin3D után közös mélységpufferrel rajzolja a játszóteret és a szereplőket. A függőleges tengely a Point.y, a harci Pos.y a világ Z koordinátája. Space ugrás, Shift (16) kitérés, Tab (9) vagy F (70) célrögzítés. Esc nyitja és zárja az angol Options menüt, ahol átállíthatod a mozgást, a képességeket, az egércélzást és a két hangerőt.
   Megbízható játékhoz a --steps 0 korlátlan futást enged. Ismeretlen kódhoz tarts véges keretet (alapérték 1000000).
   .\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
   .\sunless.exe --steps 0 --allow console.write run examples\engine3d\SanctumTerrain.sun

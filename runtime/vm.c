@@ -254,6 +254,8 @@ static int invoke(int argc,char **argv,bool app){
                             result=ray_call(f->fn->name+16,s+f->sp-n,n);
                             while(n--) drop(s[--f->sp]);
                         }else if(!strcmp(f->fn->name,"std.console.media.MouseX")) result=win_mouse_x();
+                        else if(!strcmp(f->fn->name,"std.console.draw.MouseDeltaX")) result=win_delta_x();
+                        else if(!strcmp(f->fn->name,"std.console.draw.MouseDeltaY")) result=win_delta_y();
                         else if(!strcmp(f->fn->name,"std.console.media.MouseY")) result=win_mouse_y();
                         else{
                             result=win_frame();
@@ -266,7 +268,8 @@ static int invoke(int argc,char **argv,bool app){
                         int n=f->fn->params;
                         Value *p=s+f->sp-n;
                         int first=n?(int)p[0].i:0;
-                        if(!strcmp(name,"std.console.gfx.ToggleFullscreen")) result=win_toggle_fullscreen();
+                        if(!strcmp(name,"std.console.draw.SetMouseCapture")) result=win_mouse_capture(first!=0);
+                        else if(!strcmp(name,"std.console.gfx.ToggleFullscreen")) result=win_toggle_fullscreen();
                         else if(!strcmp(name,"std.console.audio.Load")) result=audio_load(first,p[1]);
                         else if(!strcmp(name,"std.console.audio.Play")) result=win_play(first,(int)p[1].i);
                         else if(!strcmp(name,"std.console.audio.Loop")) result=win_loop(first);

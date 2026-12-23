@@ -1,4 +1,26 @@
-# Sunless · M10.2 · Korlátlan játékmód · 2026-12-23
+# Sunless · M10.3 · 3D egércélzás és angol Options menü · 2026-12-23
+
+A `std.console.draw` új műveletei a `SetMouseCapture [enabled:Bool] -> Bool`, `MouseDeltaX [] -> I32` és `MouseDeltaY [] -> I32`. A két fordító a meglévő SLB4 konzolműveleteket használja. A VM ellenőrzi a pontos típusokat és a `console.write` jogosultságot.
+
+Az **AZARISZ 3D** és a **Sanctum Terrain** aktív 3D nézetében az egér mozgatásával körbefordulhatsz és döntheted a kamerát. Fókuszvesztéskor a kurzor felszabadul. Az AZARISZ címképernyőjén, szünetben és menüben, valamint a 2D játékokban szabadon használhatod az egeret.
+
+Az AZARISZ-ban az **Esc** megnyitja az Options menüt és megállítja a játékot. Újabb **Esc** visszavisz. Navigálj a nyilakkal és az Enterrel, vagy kattints a sorokra.
+
+- **Mouse Aiming** alapból ON. Kikapcsolva is használhatod a nyilakat, a bal gombos támadást és a jobb gombos védekezést.
+- **Key Bindings** alatt válassz műveletet, majd a *Press a key...* feliratnál nyomj betűt, számot, Space-t, Shiftet vagy Ctrl-t. Az M, P, Q és R foglalt. Ütközéskor a két művelet billentyűt cserél. A 11 beállítás kasztváltáskor megmarad, kilépéskor törlődik.
+- **Music Volume / SFX Volume** 0–100% között, 10 százalékpontos lépésekben állítható. A két nyílra kattintva is módosíthatod a hangerőt. Az SFX beállításakor próbahang szól. Az M némítása elsőbbséget élvez.
+- **Quit Game?** alatt a **Yes** kilép, a **No** visszavisz az Options menübe.
+
+~~~powershell
+mingw32-make windows
+.\sunless.exe check examples\engine3d\Azarisz3D.sun
+py -3 tests/m10_3_mouse_aim_options.py
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
+~~~
+
+A [Windows x64 tesztág](https://github.com/Ny00oo/sunlesslang/actions/runs/51338153937) mindkét binárist figyelmeztetés nélkül fordította. Sikeres volt a natív egérmozgás és a fókuszváltás próbája, a menüállapotok ellenőrzése és az ablakos hangerőállítás kattintással (40% → 50%). A csomag tartalmazza az `Options.png` képernyőképet. A 37 modul 61 futása sikerült, a bootstrap fixpont változatlan.
+
+## Sunless · M10.2 · Korlátlan játékmód · 2026-12-23
 
 A `--steps 0` a `run` és az `exec` parancsnál kikapcsolja az utasításlimitet. Csak megbízható játékhoz ajánlott. Kapcsoló nélkül a keret továbbra is 1 000 000 utasítás. Pozitív keretnél az N+1. utasítás előtt a VM `SL-R003` hibával leáll. A CLI előjel nélküli decimális értékeket fogad el 18446744073709551615-ig. A profilozás, a jogosultságok, a memóriakorlátok és a külön fordítói keret változatlanul működnek.
 
@@ -29,7 +51,7 @@ A címképernyőn válassz kasztot az 1, 2, 3 billentyűvel vagy kattintással. 
 
 - **WASD** mozgat, a **nyilak** forgatják és döntik a kamerát. **F / Tab** célrögzítés, **E** interakció.
 - **Space** ugrás, **Shift** kitérés 35 állóképességért. **Bal egér / Enter** háromlépcsős kombó. **Jobb egér / Q** az első 220 ms-ban hárít, utána blokkol. A Crosser visszaveri a sebzést.
-- **M** négy hangállapot, **P** szünet, **R** kasztválasztás, **F11 / Alt+Enter** teljes képernyő, **Esc** kilépés.
+- **M** négy hangállapot, **P** szünet, **R** kasztválasztás, **F11 / Alt+Enter** teljes képernyő, **Esc** Options.
 
 A háttérben piramisok és dűnék, sodródó homokfüggönyök, két forgószél és a párába vesző ezüst torony látszik. A négy réteg külön kamerával mozog, a járható területet a dűneperem határolja.
 
@@ -62,7 +84,7 @@ A `SanctumTerrain.sun` harc nélküli, szabadon bejárható 3D völgy. Kövesd a
 | Vezérlés | Művelet |
 |---|---|
 | WASD | Mozgás a kamerához viszonyítva |
-| ← → / ↑ ↓ | Forgatás és döntés |
+| Egér vagy ← → / ↑ ↓ | Forgatás és döntés |
 | Space | Ugrás követőnézetben |
 | C | Váltás a követőnézet és a repülő kamera között |
 | Space / Ctrl | Emelkedés és süllyedés repülés közben |

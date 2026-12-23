@@ -102,9 +102,9 @@ static LARGE_INTEGER frequency,previous;
 static LONGLONG deadline,carry;
 
 static bool supported_key(WPARAM key){
-    return (key>=VK_LEFT&&key<=VK_DOWN)||key=='W'||key=='A'||key=='S'||
-           key==VK_TAB||key==VK_SHIFT||key=='F'||key=='C'||key=='E'||key=='M'||key=='N'||key=='Q'||(key>='1'&&key<='3')||
-           key==VK_CONTROL||key==VK_RETURN||key=='P'||key=='D'||key=='R'||key==VK_SPACE||key==VK_ESCAPE;
+    return (key>=VK_LEFT&&key<=VK_DOWN)||(key>='A'&&key<='Z')||
+           (key>='0'&&key<='9')||key==VK_TAB||key==VK_SHIFT||
+           key==VK_CONTROL||key==VK_RETURN||key==VK_SPACE||key==VK_ESCAPE;
 }
 
 bool win_down(int key){
@@ -123,6 +123,60 @@ int win_mouse_x(void){return gfx_hwnd&&GetFocus()==gfx_hwnd?mouse_x:-1;}
 int win_mouse_y(void){return gfx_hwnd&&GetFocus()==gfx_hwnd?mouse_y:-1;}
 bool win_button(int button){
     return win_mouse_x()>=0&&((button==1&&mouse_left)||(button==2&&mouse_right));
+}
+
+// Mouse look is opt-in. Sample once per Frame so physics substeps and
+// repeated getters never consume motion twice or lose one axis.
+static bool looking;
+static POINT center, saved_cursor;
+static int delta_x,delta_y;
+
+int win_delta_x(void){return looking?delta_x:0;}
+int win_delta_y(void){return looking?delta_y:0;}
+
+static bool active_client(void){
+    return gfx_hwnd&&GetFocus()==gfx_hwnd&&GetForegroundWindow()==gfx_hwnd&&!IsIconic(gfx_hwnd);
+}
+
+bool win_mouse_capture(bool enabled){
+    if(!enabled||!active_client()){
+        if(looking){
+            looking=false;
+            ClipCursor(NULL);
+            SetCursor(LoadCursorW(NULL,(LPCWSTR)IDC_ARROW));
+            if(active_client()) SetCursorPos(saved_cursor.x,saved_cursor.y);
+            forget_mouse();
+        }
+        delta_x=delta_y=0;
+        return !enabled;
+    }
+    if(looking) return true;
+    RECT r;
+    POINT origin={0,0};
+    if(!GetClientRect(gfx_hwnd,&r)||r.right<2||r.bottom<2||
+       !ClientToScreen(gfx_hwnd,&origin)||!GetCursorPos(&saved_cursor)) return false;
+    OffsetRect(&r,origin.x,origin.y);
+    center=(POINT){(r.left+r.right)/2,(r.top+r.bottom)/2};
+    if(!ClipCursor(&r)) return false;
+    if(!SetCursorPos(center.x,center.y)){
+        ClipCursor(NULL);
+        return false;
+    }
+    looking=true;
+    SetCursor(NULL);
+    return true;
+}
+
+static void sample_mouse(void){
+    POINT pos;
+    delta_x=delta_y=0;
+    if(!looking) return;
+    if(!active_client()||!GetCursorPos(&pos)||!SetCursorPos(center.x,center.y)){
+        win_mouse_capture(false);
+        return;
+    }
+    delta_x=pos.x-center.x;
+    delta_y=pos.y-center.y;
 }
 
 static bool fullscreen;
@@ -200,6 +254,7 @@ static HGDIOBJ stage_old;
 static uint32_t *stage_pixels;
 
 static void gfx_cleanup(void) {
+    win_mouse_capture(false);
     if(stage_dc){
         SelectObject(stage_dc,stage_old);
         DeleteObject(stage_bmp);
@@ -225,11 +280,18 @@ static LRESULT CALLBACK gfx_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     if (msg == WM_ERASEBKGND) return 1;
     switch(msg){
+    case WM_SETCURSOR:
+        if(looking&&LOWORD(lp)==HTCLIENT){SetCursor(NULL);return TRUE;}
+        break;
+    case WM_MOVE: case WM_SIZE: case WM_KILLFOCUS: case WM_DESTROY:
+    case WM_CANCELMODE: case WM_CAPTURECHANGED:
+        win_mouse_capture(false);
+        break;
     case WM_MOUSEMOVE: case WM_LBUTTONDOWN: case WM_LBUTTONUP:
     case WM_RBUTTONDOWN: case WM_RBUTTONUP:
         mouse_event_at(hwnd,msg,wp,lp);
         return 0;
-    case WM_MOUSELEAVE: case WM_CANCELMODE: case WM_CAPTURECHANGED:
+    case WM_MOUSELEAVE:
         forget_mouse();
         break;
     }
@@ -524,6 +586,7 @@ int win_frame(void){
            WaitForSingleObject(frame_timer,INFINITE)!=WAIT_OBJECT_0) return -1;
     }
     if(!pump_window()) return 0;
+    sample_mouse();
     if(!present()||!QueryPerformanceCounter(&now)) return -1;
     if(now.QuadPart-deadline>=hz/60) deadline=now.QuadPart;
     LONGLONG ticks=now.QuadPart-previous.QuadPart;

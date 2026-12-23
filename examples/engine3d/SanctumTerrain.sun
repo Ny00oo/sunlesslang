@@ -431,7 +431,14 @@ proc Explore in [demo:Bool] read [] edit [] fx [console.write] out I32
       run down:Bool := (G.Down [40] [] [])
       run space:Bool := (G.Down [32] [] [])
       run ctrl:Bool := (G.Down [17] [] [])
+      run captured:Bool := (D.SetMouseCapture [(not (or demo esc))] [] [])
       when (and esc (not demo)) do return 0 end
+      when captured do
+        run dxLook:I32 := (D.MouseDeltaX [] [] [])
+        run dyLook:I32 := (D.MouseDeltaY [] [] [])
+        set yaw := (rem (add yaw (add 3600 (rem (mul dxLook 2) 3600))) 3600)
+        set pitch := (Clamp (sub pitch (mul dyLook 2)) (if free -850 -640) (if free 850 120))
+      end
       set frames := (add frames 1)
       set elapsed := (add elapsed ms)
       when (ge elapsed 500) do

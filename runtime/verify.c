@@ -52,6 +52,7 @@ static bool pop(Signature *s,int t){
 // SLB4 host signatures may use its scalar forms, never a generic text call.
 static bool graphics_host(const Function *f,int out){
     int n;
+    bool capture=!strcmp(f->name,"std.console.draw.SetMouseCapture");
     bool ray_text=false;
     bool audio_load=!strcmp(f->name,"std.console.audio.Load");
     if(out==Int&&!strcmp(f->name,"std.console.ray.Row")) {n=2;ray_text=true;}
@@ -66,7 +67,10 @@ static bool graphics_host(const Function *f,int out){
     else if(out==Int&&!strcmp(f->name,"std.console.ray.Stamp")) {n=4;ray_text=true;}
     else if(out==Int&&!strcmp(f->name,"std.console.ray.Present")) n=1;
     else if(out==Int&&!strcmp(f->name,"std.console.gfx.Frame")) n=0;
-    else if(out==Int&&(!strcmp(f->name,"std.console.media.MouseX")||
+    else if(out==Bool&&capture) n=1;
+    else if(out==Int&&(!strcmp(f->name,"std.console.draw.MouseDeltaX")||
+                       !strcmp(f->name,"std.console.draw.MouseDeltaY")||
+                       !strcmp(f->name,"std.console.media.MouseX")||
                        !strcmp(f->name,"std.console.media.MouseY"))) n=0;
     else if(out==Bool&&(audio_load||!strcmp(f->name,"std.console.audio.Play"))) n=2;
     else if(out==Bool&&(!strcmp(f->name,"std.console.audio.StopMusic")||
@@ -98,7 +102,9 @@ static bool graphics_host(const Function *f,int out){
         Ins load=code[f->start+i];
         if(load.code!=(i?LOAD:MOVE)||load.arg!=i) return false;
         int t=f->types[i];
-        if((n==7&&i==6)||((n==11||n==12)&&i>=10)||(audio_load&&i==1)){
+        if(capture){
+            if(t!=Bool) return false;
+        }else if((n==7&&i==6)||((n==11||n==12)&&i>=10)||(audio_load&&i==1)){
             if(t<FirstUser||!data[t].binary) return false;
         }else if(t!=((n==7&&i>=4)||((n==11||n==12)&&i>=8)?U64:(ray_text&&i==n-1)||(n==4&&i==3&&!strcmp(f->name,"std.console.draw.Label"))?Text:Int)) return false;
     }
