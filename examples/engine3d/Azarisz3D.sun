@@ -1,0 +1,1372 @@
+module Azarisz3D
+use std.console.ray as V
+use std.console.gfx as G
+use std.console.draw as D
+use std.console.audio as A
+use std.console.media as M
+use std.fs as Fs
+
+# Combat uses Pos.x/y on the XZ plane, air is height above sand in cm.
+record Pos [x:I32 y:I32 air:I32 vy:I32] end
+op At in [x:I32 y:I32] read [] edit [] fx [] out Pos
+  give (make Pos [x := x y := y air := 0 vy := 0])
+end
+
+op Near in [p:Pos q:Pos radius:I32] read [] edit [] fx [] out Bool
+  let dx:I32 := (sub (get p x) (get q x))
+  let dy:I32 := (sub (get p y) (get q y))
+  give (le (add (mul dx dx) (mul dy dy)) (mul radius radius))
+end
+
+# 50 simulation ticks per second. Roles 1/2/3 are Blader, Crosser and Trapper.
+record Kit [rush:I32 a:I32 b:I32 c:I32 trap:Pos life:I32] end
+record Hero [role:I32 hp:I32 cap:I32 mana:I32 stam:I32 level:I32 xp:I32 speed:I32
+  guard:I32 dash:I32 combo:I32 wait:I32 chain:I32 kit:Kit notice:I32 ttl:I32] end
+record Foe [id:I32 kind:I32 p:Pos hp:I32 cap:I32 delay:I32 stun:I32 bleed:I32
+  wound:I32 cold:I32 flash:I32] end
+
+op Born in [role:I32] read [] edit [] fx [] out Hero
+  let cap:I32 := (if (eq role 1) 82 (if (eq role 2) 120 102))
+  give (make Hero [role := role hp := cap cap := cap mana := 100 stam := 100 level := 1 xp := 0
+    speed := (if (eq role 1) 9 (if (eq role 2) 6 8)) guard := 0 dash := 0 combo := 0
+    wait := 0 chain := 0 kit := (make Kit [rush := 0 a := 0 b := 0 c := 0 trap := (At 0 0) life := 0]) notice := 0 ttl := 0])
+end
+
+op Enemy in [id:I32 kind:I32 x:I32 y:I32] read [] edit [] fx [] out Foe
+  let cap:I32 := (if (eq kind 3) 540 (if (eq kind 2) 96 128))
+  give (make Foe [id := id kind := kind p := (At x y) hp := cap cap := cap delay := 70
+    stun := 0 bleed := 0 wound := 0 cold := 0 flash := 0])
+end
+
+op ReadFoe in [i:U64] read [pack:List<Foe>] edit [] fx [] out Foe
+  give (match (at pack i) [Some [m] m] [None [] (Enemy 0 1 0 0)])
+end
+
+op Phase in [m:Foe] read [] edit [] fx [] out I32
+  give (if (ne (get m kind) 3) 0 (if (gt (get m hp) 360) 1 (if (gt (get m hp) 180) 2 3)))
+end
+
+op Notify in [h:Hero n:I32] read [] edit [] fx [] out Hero
+  give (with h [notice := n ttl := 36])
+end
+
+op Reward in [h:Hero amount:I32] read [] edit [] fx [] out Hero
+  let xp:I32 := (add (get h xp) amount)
+  give (if (lt xp 100) (with h [xp := xp])
+    (Notify (with h [xp := (sub xp 100) level := (add 1 (get h level))
+      hp := (add 20 (get h hp)) cap := (add 20 (get h cap)) mana := 100]) 5))
+end
+
+op Dec in [x:I32] read [] edit [] fx [] out I32
+  give (max 0 (sub x 1))
+end
+
+op Recover in [h:Hero tick:I32 guarding:Bool dash:Bool] read [] edit [] fx [] out Hero
+  let charge:Bool := (and (eq (get h role) 2) (gt (get (get h kit) rush) 0))
+  let regen:I32 := (if charge 3 (if guarding 0 (if (eq (get h role) 3) 2 1)))
+  let dodge:Bool := (and dash (and (ge (get h stam) 35) (eq (get h dash) 0)))
+  let magic:I32 := (if charge 2 (if (eq (rem tick 8) 0) 1 0))
+  give (with h [guard := (if guarding (min 100 (add 1 (get h guard))) 0)
+    dash := (if dodge 9 (Dec (get h dash)))
+    stam := (min 100 (add (get h stam) (if dodge -35 regen)))
+    mana := (min 100 (add (get h mana) magic)) wait := (Dec (get h wait))
+    chain := (Dec (get h chain)) kit := (with (get h kit) [rush := (Dec (get (get h kit) rush)) life := (Dec (get (get h kit) life))
+    a := (Dec (get (get h kit) a)) b := (Dec (get (get h kit) b)) c := (Dec (get (get h kit) c))]) ttl := (Dec (get h ttl))])
+end
+
+op Ready in [h:Hero slot:I32] read [] edit [] fx [] out I32
+  give (if (eq slot 1) (get (get h kit) a) (if (eq slot 2) (get (get h kit) b) (get (get h kit) c)))
+end
+
+# Action 4 denotes a normal strike. The third strike is a critical.
+op Action in [h:Hero slot:I32 attack:Bool] read [] edit [] fx [] out I32
+  let cast:Bool := (and (gt slot 0) (and (eq (Ready h slot) 0) (ge (get h mana) 20)))
+  give (if (or (gt (get h guard) 0) (gt (get h wait) 0)) 0 (if cast slot (if attack 4 0)))
+end
+
+op Cast in [h:Hero act:I32 p:Pos] read [] edit [] fx [] out Hero
+  let role:I32 := (get h role)
+  let combo:I32 := (if (eq (get h chain) 0) 1 (add 1 (rem (get h combo) 3)))
+  let paid:Hero := (with h [mana := (sub (get h mana) 20) wait := 14 chain := 0 combo := 0])
+  let step:Hero := (with h [combo := combo chain := 43 wait := (if (eq role 3) 10 (if (eq role 1) 13 17))])
+  let boost:Hero := (with paid [kit := (with (get paid kit) [c := 450 rush := 200])])
+  give (if (eq act 0) h
+    (if (eq act 4) step
+    (if (eq act 1) (with paid [kit := (with (get paid kit) [a := 145])])
+    (if (eq act 2) (with paid [kit := (with (get paid kit) [b := 240 trap := p life := (if (eq role 3) 200 0)])])
+    (if (eq role 3) (with boost [dash := 10 hp := (min (get h cap) (add (get h hp) 44))]) boost)))))
+end
+
+# Resolve every projectile independently against the current sight line.
+op Shot in [h:Hero last:I32 act:I32] read [] edit [] fx [] out I32
+  let t:I32 := (get h wait)
+  let cross:Bool := (eq (get h role) 2)
+  let volley:Bool := (and (ne (get h role) 1) (eq last 1))
+  let burst:Bool := (if cross (and (le t 10) (eq (rem t 4) 2)) (eq (rem t 3) 2))
+  give (if volley (if burst 1 0)
+    (if (and cross (eq last 4)) (if (eq t 13) 4 0) act))
+end
+
+op Damage in [m:Foe n:I32] read [] edit [] fx [] out Foe
+  give (with m [hp := (max 0 (sub (get m hp) n)) flash := 4])
+end
+
+op Strike in [m:Foe h:Hero act:I32] read [] edit [] fx [] out Foe
+  let blade:Bool := (eq (get h role) 1)
+  let base:I32 := (add (mul 6 (get h level)) (if blade 24 (if (eq (get h role) 2) 12 7)))
+  let bonus:I32 := (if (and blade (and (gt (get (get h kit) rush) 0) (gt (get m bleed) 0))) 18 0)
+  let count:I32 := (if (eq act 1) (if blade 2 1) (if (eq (get h combo) 3) 2 1))
+  let hit:Foe := (Damage m (mul count (add base bonus)))
+  give (if blade (with hit [bleed := 200 wound := (if (eq act 1) 14 (max 7 (get m wound)))])
+    (if (eq act 2) (with hit [stun := 95]) hit))
+end
+
+op Age in [m:Foe] read [] edit [] fx [] out Foe
+  let left:I32 := (Dec (get m bleed))
+  let tick:Bool := (and (gt (get m bleed) 0) (eq (rem left 50) 0))
+  let aged:Foe := (with m [bleed := left cold := (Dec (get m cold)) stun := (Dec (get m stun))
+    flash := (Dec (get m flash)) delay := (Dec (get m delay)) wound := (if (eq left 0) 0 (get m wound))])
+  give (if tick (Damage aged (get m wound)) aged)
+end
+
+# Resolve the incoming hit and its reflected component together.
+proc Defend in [power:I32] read [] edit [h:Hero m:Foe] fx [] out Unit
+  do
+    when (gt (get h dash) 0) do return unit end
+    let mirror:Bool := (eq (get h role) 2)
+    when (and (gt (get h guard) 0) (le (get h guard) 11)) do
+      set h := (Notify (with h [stam := 100]) (if mirror 2 1))
+      set m := (with m [stun := 85])
+      when mirror do set m := (Damage m (mul 2 power)) end
+      return unit
+    end
+    when (and (gt (get h guard) 0) (ge (get h stam) 24)) do
+      set h := (Notify (with h [stam := (sub (get h stam) 24)]) (if mirror 2 6))
+      when mirror do set m := (Damage m power) else
+        set h := (with h [hp := (max 0 (sub (get h hp) (div power 4)))])
+      end
+      return unit
+    end
+    set h := (Notify (with h [hp := (max 0 (sub (get h hp) power))]) 7)
+  give unit
+end
+
+
+record Point [x:I32 y:I32 z:I32] end
+record Cell [x:I32 z:I32 a:I32 b:I32 c:I32 d:I32 rgb:I32] end
+
+op P in [x:I32 y:I32 z:I32] read [] edit [] fx [] out Point
+  give (make Point [x := x y := y z := z])
+end
+
+op Clamp in [v:I32 lo:I32 hi:I32] read [] edit [] fx [] out I32
+  give (max lo (min hi v))
+end
+
+op Abs in [v:I32] read [] edit [] fx [] out I32
+  give (max v (sub 0 v))
+end
+
+
+op Height in [x:I32 z:I32] read [] edit [] fx [] out I32
+  let ridge:I32 := (Abs (sub (rem (add (mul x 2) z) 2300) 1150))
+  let wave:I32 := (Abs (sub (rem (add (mul z 3) x) 3100) 1550))
+  let sand:I32 := (add (div ridge 10) (div wave 18))
+  let rim:I32 := (max (Abs (sub x 2000)) (Abs (sub z 2000)))
+  give (add sand (max 0 (sub rim 1810)))
+end
+
+# The diagonal runs from (0,0) to (200,200), exactly as in Quad3D.
+op Ground in [x:I32 z:I32] read [] edit [] fx [] out I32
+  let u:I32 := (rem x 200)
+  let v:I32 := (rem z 200)
+  let i:I32 := (sub x u)
+  let j:I32 := (sub z v)
+  let a:I32 := (Height i j)
+  let c:I32 := (Height (add i 200) (add j 200))
+  let side:I32 := (if (lt u v) (Height i (add j 200)) (Height (add i 200) j))
+  give (div (add (mul a (sub 200 (max u v))) (add (mul c (min u v)) (mul side (Abs (sub u v))))) 200)
+end
+
+op Surface in [x:I32 z:I32] read [] edit [] fx [] out I32
+  let d:I32 := (max (Abs (sub x 2000)) (Abs (sub z 3120)))
+  give (max (Ground x z) (if (le d 300) 195 (if (le d 390) 164 (if (le d 480) 132 0))))
+end
+
+op Feet in [p:Pos] read [] edit [] fx [] out I32
+  give (add (get p air) (Surface (get p x) (get p y)))
+end
+
+op Leap in [p:Pos jump:Bool] read [] edit [] fx [] out Pos
+  let speed:I32 := (if (and jump (eq (get p air) 0)) 16 (sub (get p vy) 1))
+  let air:I32 := (max 0 (add (get p air) speed))
+  give (with p [air := air vy := (if (eq air 0) 0 speed)])
+end
+
+op Blocked in [x:I32 z:I32] read [] edit [] fx [] out Bool
+  let row:Bool := (lt (Abs (sub (Abs (sub x 2000)) 650)) 76)
+  give (and row (or (lt (Abs (sub z 1480)) 76) (or (lt (Abs (sub z 2120)) 76) (lt (Abs (sub z 2810)) 76))))
+end
+
+proc Slide in [p:Pos dx:I32 dy:I32] read [] edit [] fx [console.write] out Pos
+  do
+    let x:I32 := (Clamp (add (get p x) dx) 220 3780)
+    let z:I32 := (Clamp (add (get p y) dy) 220 3780)
+    let u:I32 := (if (Blocked x (get p y)) (get p x) x)
+  give (with p [x := u y := (if (Blocked u z) (get p y) z)])
+end
+
+proc Sight in [p:Pos q:Pos] read [] edit [] fx [] out Bool
+  do
+    let dx:I32 := (sub (get q x) (get p x))
+    let dz:I32 := (sub (get q y) (get p y))
+    let n:I32 := (add 1 (div (max (Abs dx) (Abs dz)) 48))
+    for i from 1 until n do
+      when (Blocked (add (get p x) (div (mul i dx) n)) (add (get p y) (div (mul i dz) n))) do return false end
+    end
+  give true
+end
+
+proc Guards in [] read [] edit [] fx [] out List<Foe>
+  do
+    var pack:List<Foe> := (list<Foe>)
+    set pack := (append (take pack) (Enemy 1 1 1760 1800))
+    set pack := (append (take pack) (Enemy 2 2 2370 2170))
+    set pack := (append (take pack) (Enemy 3 1 1060 2500))
+    set pack := (append (take pack) (Enemy 4 3 2000 3140))
+  give (take pack)
+end
+
+proc Bearing in [p:Pos q:Pos] read [] edit [] fx [console.write] out I32
+  do
+    let x:I32 := (sub (get q x) (get p x))
+    let y:I32 := (sub (get q y) (get p y))
+    var lo:I32 := (if (lt y 0) 1800 0)
+    var hi:I32 := (add lo 1800)
+    while (gt (sub hi lo) 1) do
+      let mid:I32 := (div (add lo hi) 2)
+      run c:I32 := (V.Cos [mid] [] [])
+      run s:I32 := (V.Cos [(sub 900 mid)] [] [])
+      when (gt (mul c y) (mul s x)) do set lo := mid else set hi := mid end
+    end
+  give lo
+end
+
+# wanted = 0 chooses the nearest visible guard. A locked id never sees through walls.
+proc Find in [p:Pos angle:I32 wanted:I32 crosshair:Bool] read [pack:List<Foe>] edit [] fx [console.write] out Foe
+  do
+    run c:I32 := (V.Cos [angle] [] [])
+    run s:I32 := (V.Cos [(sub 900 angle)] [] [])
+    var best:Foe := (Enemy 0 1 0 0)
+    var dist:I32 := 1000000000
+    var i:U64 := 0
+    while (lt i (length pack)) do
+      let m:Foe := (ReadFoe i pack)
+      let q:Pos := (get m p)
+      let x:I32 := (sub (get q x) (get p x))
+      let y:I32 := (sub (get q y) (get p y))
+      let d:I32 := (add (mul x x) (mul y y))
+      when (and (lt d dist) (or (eq wanted 0) (eq wanted (get m id)))) do
+        let along:I32 := (add (mul c x) (mul s y))
+        let lateral:I32 := (Abs (sub (mul s x) (mul c y)))
+        let aim:Bool := (and (gt along 0) (lt lateral (add 52000 (div along 4))))
+        run clear:Bool := (Sight [p q] [] [])
+        when (and (and clear (lt d 2250000)) (or (not crosshair) aim)) do
+          set best := m
+          set dist := d
+        end
+      end
+      set i := (add i 1)
+    end
+  give best
+end
+
+proc Drift in [q:Pos p:Pos speed:I32] read [] edit [] fx [console.write] out Pos
+  do
+    let dx:I32 := (sub (get p x) (get q x))
+    let dy:I32 := (sub (get p y) (get q y))
+    let span:I32 := (max 1 (max (max dx (sub 0 dx)) (max dy (sub 0 dy))))
+    run moved:Pos := (Slide [q (div (mul speed dx) span) (div (mul speed dy) span)] [] [])
+  give moved
+end
+
+
+proc Battle in [p:Pos target:I32 act:I32 old:List<Foe>] read [] edit [h:Hero won:Bool] fx [console.write] out List<Foe>
+  do
+    var src:List<Foe> := (take old)
+    var result:List<Foe> := (list<Foe>)
+    var i:U64 := 0
+    let role:I32 := (get h role)
+    while (lt i (length src)) do
+      let prior:Foe := (ReadFoe i src)
+      var m:Foe := (Age prior)
+      let q:Pos := (get m p)
+      let kind:I32 := (get m kind)
+      let awake:Bool := (Near p q (if (eq kind 3) 960 820))
+      run clear:Bool := (Sight [p q] [] [])
+      let sight:Bool := (and clear (or awake (or (and (gt act 0) (eq target (get m id))) (lt (get m hp) (get m cap)))))
+      let leap:Bool := (and (and sight (Near q p 178)) (and (eq (get m delay) 19) (and (and (ne kind 2) (ne (Phase m) 2)) (eq (get m stun) 0))))
+      set m := (with m [p := (Leap q leap)])
+      when (and (eq role 3) (and (gt (get (get h kit) life) 0) (Near q (get (get h kit) trap) 190))) do
+        run path:Bool := (Sight [(get (get h kit) trap) q] [] [])
+        when path do
+          set m := (with m [cold := 100])
+          when (eq (rem (get (get h kit) life) 20) 0) do set m := (Damage m 15) end
+        end
+      end
+      when sight do
+        let single:Bool := (and (or (eq act 1) (eq act 4)) (and (eq target (get m id)) (or (ne role 1) (Near p q 212))))
+        let wave:Bool := (and (eq act 2) (or (and (eq role 1) (Near p q 300)) (and (eq role 2) (Near p q 750))))
+        when (or single wave) do
+          set m := (Strike m h act)
+          when (eq (get h combo) 3) do set h := (Notify h 4) end
+          when (and wave (eq role 2)) do
+            var pushes:I32 := 0
+            while (lt pushes 6) do
+              run back:Pos := (Drift [(get m p) p -29] [] [])
+              set m := (with m [p := back])
+              set pushes := (add pushes 1)
+            end
+          end
+        end
+        let phase:I32 := (Phase m)
+        let ranged:Bool := (or (eq kind 2) (eq phase 2))
+        let reach:I32 := (if ranged 630 (if (eq phase 3) 235 178))
+        when (and (gt (get m hp) 0) (eq (get m stun) 0)) do
+          let pace:I32 := (if (gt (get m cold) 0) 1 (if (eq phase 3) 7 (if (eq kind 1) 4 3)))
+          when (not (Near q p (if ranged 430 136))) do
+            run walked:Pos := (Drift [(get m p) p pace] [] [])
+            set m := (with m [p := walked])
+          end
+          when (Near q p reach) do
+            when (eq (get m delay) 0) do
+              let power:I32 := (if (eq kind 3) (add 18 (mul 3 phase)) (if ranged 12 16))
+              when (or ranged (lt (get p air) 90)) do
+                run blocked:Unit := (Defend [power] [] [h m])
+              end
+              set m := (with m [delay := (if (eq phase 3) 38 (if ranged 65 58))])
+              when (eq (get h dash) 0) do
+                run impact:Bool := (M.Tone [(if (eq (get h notice) 2) 1320 (if (eq (get h notice) 1) 880 95)) 130] [] [])
+              end
+            end
+          else
+            set m := (with m [delay := (max 20 (get m delay))])
+          end
+        end
+      end
+      when (gt (get m hp) 0) do
+        set result := (append (take result) m)
+      else
+        when (eq kind 3) do set won := true end
+        let before:I32 := (get h level)
+        set h := (Reward h 60)
+        when (gt (get h level) before) do
+          run ding:Bool := (M.Tone [659 155] [] [])
+        end
+      end
+      set i := (add i 1)
+    end
+  give (take result)
+end
+
+
+op Hint in [p:Pos altar:Bool chest:Bool] read [] edit [] fx [] out I32
+  give (if (and altar (Near p (At 1510 1130) 185)) 1
+    (if (and chest (Near p (At 2470 1200) 185)) 2 0))
+end
+
+proc Walk in [p:Pos h:Hero angle:I32 forward:I32 side:I32 retreat:Bool] read [] edit [] fx [console.write] out Pos
+  do
+    let haste:Bool := (and (eq (get h role) 1) (gt (get (get h kit) rush) 0))
+    let speed:I32 := (if (gt (get h dash) 0) 23 (if haste 12 (get h speed)))
+    let f:I32 := (if retreat -1 (if (and (gt (get h dash) 0) (and (eq forward 0) (eq side 0))) 1 forward))
+    let strafe:I32 := (if retreat 0 (sub 0 side))
+    let scale:I32 := (if (and (ne f 0) (ne strafe 0)) 1414 1000)
+    run c:I32 := (V.Cos [angle] [] [])
+    run s:I32 := (V.Cos [(sub 900 angle)] [] [])
+    let dx:I32 := (div (mul speed (sub (mul c f) (mul s strafe))) scale)
+    let dy:I32 := (div (mul speed (add (mul s f) (mul c strafe))) scale)
+    run moved:Pos := (Slide [p dx dy] [] [])
+  give moved
+end
+
+
+op Tile in [x:I32 z:I32] read [] edit [] fx [] out Cell
+  let a:I32 := (Height x z)
+  let b:I32 := (Height x (add z 200))
+  let c:I32 := (Height (add x 200) (add z 200))
+  let d:I32 := (Height (add x 200) z)
+  let hi:I32 := (max (max a b) (max c d))
+  let lo:I32 := (min (min a b) (min c d))
+  let tint:I32 := (rem (add (div x 200) (div z 200)) 3)
+  let sand:I32 := (if (eq tint 0) 16764802 (if (eq tint 1) 16436608 16039793))
+  let rgb:I32 := (if (gt (sub hi lo) 125) 11561540 sand)
+  give (make Cell [x := x z := z a := a b := b c := c d := d rgb := rgb])
+end
+
+proc Bake in [] read [] edit [] fx [] out List<Cell>
+  do
+    var cells:List<Cell> := (list<Cell>)
+    for j from 0 until 20 do
+      for i from 0 until 20 do
+        set cells := (append (take cells) (Tile (mul i 200) (mul j 200)))
+      end
+    end
+  give (take cells)
+end
+
+proc Land in [] read [cells:List<Cell>] edit [] fx [console.write] out Unit
+  do
+    var i:U64 := 0
+    while (lt i (length cells)) do
+      let t:Cell := (match (at cells i) [Some [v] v] [None [] (Tile 0 0)])
+      let x:I32 := (get t x)
+      let z:I32 := (get t z)
+      let u:I32 := (add x 200)
+      let v:I32 := (add z 200)
+      run cell:Unit := (D.Quad3D [x (get t a) z x (get t b) v u (get t c) v u (get t d) z (get t rgb)] [] [])
+      set i := (add i 1)
+    end
+  give unit
+end
+
+# Open-bottom square frustum. Apex radius zero makes a faceted cone.
+proc Tower in [x:I32 y:I32 z:I32 r:I32 s:I32 h:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let l:I32 := (sub x r)
+    let u:I32 := (add x r)
+    let a:I32 := (sub z r)
+    let b:I32 := (add z r)
+    let m:I32 := (sub x s)
+    let n:I32 := (add x s)
+    let c:I32 := (sub z s)
+    let d:I32 := (add z s)
+    let t:I32 := (add y h)
+    run front:Unit := (D.Quad3D [l y a m t c n t c u y a rgb] [] [])
+    run right:Unit := (D.Quad3D [u y a n t c n t d u y b rgb] [] [])
+    run back:Unit := (D.Quad3D [u y b n t d m t d l y b rgb] [] [])
+    run left:Unit := (D.Quad3D [l y b m t d m t c l y a rgb] [] [])
+    when (gt s 0) do
+      run cap:Unit := (D.Quad3D [m t c m t d n t d n t c rgb] [] [])
+    end
+  give unit
+end
+
+
+
+# Back to front. Each pass has its own depth, and keeps the previous colours.
+op Factor in [layer:I32] read [] edit [] fx [] out I32
+  give (if (eq layer 1) 145 (if (eq layer 2) 85 (if (eq layer 3) 44 14)))
+end
+
+op Offset in [coord:I32 layer:I32] read [] edit [] fx [] out I32
+  give (div (mul (sub coord 2000) (Factor layer)) 1000)
+end
+
+op Veil in [band:I32] read [] edit [] fx [] out I32
+  let left:I32 := (Clamp (sub 18 band) 0 12)
+  give (add 1 (div (mul 251 (mul left left)) 144))
+end
+
+op Silver in [band:I32 time:I32] read [] edit [] fx [] out I32
+  let glint:Bool := (eq (rem (add band (div time 6)) 9) 0)
+  let rgb:I32 := (if glint 16777215 (if (eq (rem band 4) 0) 10534363 14806268))
+  give (add (mul (sub (Veil band) (if (ge (Veil band) 128) 256 0)) 16777216) rgb)
+end
+
+proc Spire in [time:I32] read [] edit [] fx [console.write] out Unit
+  do
+    for i from 0 until 19 do
+      let y:I32 := (sub (mul 46 i) 220)
+      let w:I32 := (sub 105 (mul 2 i))
+      let r:I32 := (add w (if (eq (rem i 4) 0) 14 0))
+      let color:I32 := (Silver i time)
+      run stone:Unit := (Tower [230 y 1670 r w 46 color] [] [])
+      for j from 0 until 3 do
+        let rib:I32 := (add 230 (mul (sub j 1) (div (mul r 3) 4)))
+        run glint:Unit := (Tower [rib y (sub 1670 r) 10 8 46 (Silver i (add time (mul j 6)))] [] [])
+      end
+    end
+  give unit
+end
+
+op DriftX in [time:I32] read [] edit [] fx [] out I32
+  give (sub (Abs (sub (rem (mul time 2) 840) 420)) 210)
+end
+
+proc Cyclone in [x:I32 z:I32 time:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let center:I32 := (add x (DriftX time))
+    for j from 0 until 11 do
+      let y:I32 := (sub (mul j 46) 148)
+      let width:I32 := (add 18 (mul j j))
+      let phase:I32 := (add (mul time 26) (mul j 175))
+      run tilt:I32 := (V.Cos [phase] [] [])
+      let u:I32 := (add center (div tilt 38))
+      run core:Unit := (Tower [u y z width (add width 13) 49 1877710665] [] [])
+      for k from 0 until 3 do
+        let a:I32 := (add phase (mul k 1200))
+        run cs:I32 := (V.Cos [a] [] [])
+        run sn:I32 := (V.Cos [(sub 900 a)] [] [])
+        let px:I32 := (add u (div (mul cs (add width 27)) 1000))
+        let pz:I32 := (add z (div (mul sn (add width 27)) 1000))
+        run fleck:Unit := (D.Tri3D [(sub px 19) y pz px (add y 23) pz (add px 32) (add y 29) pz 16764552] [] [])
+      end
+    end
+  give unit
+end
+
+proc Dust in [time:I32] read [] edit [] fx [console.write] out Unit
+  do
+    for j from 0 until 6 do
+      let y:I32 := (sub (mul j 38) 105)
+      let z:I32 := (sub 1600 (mul j 25))
+      let dx:I32 := (rem (add (mul time 3) (mul j 149)) 680)
+      for k from 0 until 8 do
+        let x:I32 := (sub (add dx (mul k 680)) 3060)
+        let h:I32 := (add y (add 75 (rem (mul j 79) 90)))
+        run cloud:Unit := (D.Quad3D [x y z (add x 210) h z (add x 520) (sub h 28) z (add x 880) y z 1191164769] [] [])
+      end
+    end
+  give unit
+end
+
+proc Horizon in [p:Pos yaw:I32 pitch:I32 time:I32] read [] edit [] fx [console.write] out Unit
+  do
+    for i from 0 until 24 do
+      run band:Unit := (G.Rect [0 (mul i 17) 600 (if (eq i 23) 9 17) (add 16758661 (mul (min i 9) 1030))] [] [])
+    end
+    run wave:I32 := (V.Cos [(sub 900 yaw)] [] [])
+    let sun:I32 := (sub 466 (div (mul (sub (rem (add yaw 1800) 3600) 1800) 2) 5))
+    run halo:Unit := (D.Circle [sun (add 113 (div pitch 2)) 41 16768152] [] [])
+    run disk:Unit := (D.Circle [sun (add 113 (div pitch 2)) 33 16774854] [] [])
+    for i from 0 until 4 do
+      let layer:I32 := (sub 4 i)
+      let turn:I32 := (add yaw (div (mul wave (Factor layer)) 1000))
+      run view:Unit := (D.Begin3D [600 400 70 (Offset (get p x) layer) 0 (Offset (get p y) layer) turn pitch] [] [])
+      when (eq layer 4) do
+        run spire:Unit := (Spire [time] [] [])
+      end
+      when (eq layer 3) do
+        run dustA:Unit := (Cyclone [-475 1630 time] [] [])
+        run dustB:Unit := (Cyclone [651 1860 (add time 145)] [] [])
+      end
+      when (eq layer 2) do
+        run storm:Unit := (Dust [time] [] [])
+      end
+      when (eq layer 1) do
+        for j from 0 until 12 do
+          run c:I32 := (V.Cos [(mul j 300)] [] [])
+          run s:I32 := (V.Cos [(sub 900 (mul j 300))] [] [])
+          run dune:Unit := (Tower [(mul c 2) -500 (mul s 2) 800 24 (add 522 (rem (mul j 137) 155)) 14320449] [] [])
+        end
+        run west:Unit := (Tower [-1060 -200 1380 570 3 670 15241792] [] [])
+        run east:Unit := (Tower [1310 -185 1410 500 5 546 16230225] [] [])
+        run south:Unit := (Tower [-310 -175 -1360 630 0 720 16758103] [] [])
+      end
+    end
+  give unit
+end
+
+proc Pillar in [x:I32 y:I32 z:I32 h:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run base:Unit := (Tower [x (sub y 40) z 72 58 76 12955835] [] [])
+    run stem:Unit := (Tower [x (add y 36) z 44 38 (sub h 58) 15655635] [] [])
+    run band:Unit := (Tower [x (sub (add y h) 64) z 43 43 16 15317568] [] [])
+    run cap:Unit := (Tower [x (sub (add y h) 22) z 50 62 30 15789789] [] [])
+  give unit
+end
+
+proc Arch in [x:I32 y:I32 z:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run west:Unit := (Pillar [(sub x 200) y z 320] [] [])
+    run east:Unit := (Pillar [(add x 200) y z 320] [] [])
+    let base:I32 := (add y 320)
+    let front:I32 := (sub z 36)
+    let back:I32 := (add z 36)
+    var a:I32 := (add x 160)
+    var b:I32 := base
+    var u:I32 := (add x 240)
+    var v:I32 := base
+    for i from 1 until 6 do
+      run c:I32 := (V.Cos [(mul i 150)] [] [])
+      run s:I32 := (V.Cos [(sub 900 (mul i 150))] [] [])
+      let l:I32 := (add x (div (mul 160 c) 1000))
+      let h:I32 := (add base (div (mul 160 s) 1000))
+      let m:I32 := (add x (div (mul 240 c) 1000))
+      let n:I32 := (add base (div (mul 240 s) 1000))
+      let tone:I32 := (if (eq (rem i 2) 0) 15838346 13539394)
+      run outer:Unit := (D.Quad3D [u v front m n front m n back u v back tone] [] [])
+      run inner:Unit := (D.Quad3D [a b front a b back l h back l h front 13280179] [] [])
+      run face:Unit := (D.Quad3D [a b front l h front m n front u v front tone] [] [])
+      run rear:Unit := (D.Quad3D [a b back u v back m n back l h back tone] [] [])
+      set a := l
+      set b := h
+      set u := m
+      set v := n
+    end
+
+  give unit
+end
+
+
+proc Ruins in [altar:Bool chest:Bool bob:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run gate:Unit := (Arch [710 65 2700] [] [])
+    run far:Unit := (Arch [3280 85 3290] [] [])
+    for i from 0 until 2 do
+      let x:I32 := (add 1350 (mul i 1300))
+      run a:Unit := (Pillar [x (Ground x 1480) 1480 (if (eq i 0) 272 163)] [] [])
+      run b:Unit := (Pillar [x (Ground x 2120) 2120 (if (eq i 0) 116 375)] [] [])
+      run c:Unit := (Pillar [x (Ground x 2810) 2810 320] [] [])
+    end
+    run stair:Unit := (Tower [2000 0 3120 480 480 132 12943703] [] [])
+    run slab:Unit := (Tower [2000 128 3120 390 390 36 14063206] [] [])
+    run court:Unit := (Tower [2000 160 3120 300 300 35 16039024] [] [])
+    when altar do
+      let y:I32 := (Ground 1510 1130)
+      run font:Unit := (Tower [1510 (sub y 34) 1130 70 40 122 755839] [] [])
+      run rim:Unit := (Tower [1510 (add y 83) 1130 63 60 14 5505005] [] [])
+      let v:I32 := (add y (add 160 bob))
+      run point:Unit := (Tower [1510 (sub v 42) 1130 0 31 42 1232581] [] [])
+      run glow:Unit := (Tower [1510 v 1130 31 0 61 7929850] [] [])
+    end
+    when chest do
+      let y:I32 := (Ground 2470 1200)
+      run box:Unit := (Tower [2470 (sub y 15) 1200 49 49 76 11619874] [] [])
+      run lid:Unit := (Tower [2470 (add y 61) 1200 54 38 36 16765234] [] [])
+      run gem:Unit := (Tower [2470 (add y 42) 1149 12 10 30 16772439] [] [])
+    end
+  give unit
+end
+
+# Local right, height, forward. Crossed ribbons keep narrow weapons visible edge-on.
+record Basis [p:Point c:I32 s:I32] end
+op Local in [b:Basis x:I32 y:I32 z:I32] read [] edit [] fx [] out Point
+  let p:Point := (get b p)
+  give (P (add (get p x) (div (add (mul (get b c) x) (mul (get b s) z)) 1000))
+          (add (get p y) y)
+          (add (get p z) (div (sub (mul (get b c) z) (mul (get b s) x)) 1000)))
+end
+
+proc Rod in [a:Point b:Point w:I32 color:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run x1:Unit := (D.Quad3D [(sub (get a x) w) (get a y) (get a z) (sub (get b x) w) (get b y) (get b z) (add (get b x) w) (get b y) (get b z) (add (get a x) w) (get a y) (get a z) color] [] [])
+    run x2:Unit := (D.Quad3D [(add (get a x) w) (get a y) (get a z) (add (get b x) w) (get b y) (get b z) (sub (get b x) w) (get b y) (get b z) (sub (get a x) w) (get a y) (get a z) color] [] [])
+    run y1:Unit := (D.Quad3D [(get a x) (sub (get a y) w) (get a z) (get b x) (sub (get b y) w) (get b z) (get b x) (add (get b y) w) (get b z) (get a x) (add (get a y) w) (get a z) color] [] [])
+    run y2:Unit := (D.Quad3D [(get a x) (add (get a y) w) (get a z) (get b x) (add (get b y) w) (get b z) (get b x) (sub (get b y) w) (get b z) (get a x) (sub (get a y) w) (get a z) color] [] [])
+    run z1:Unit := (D.Quad3D [(get a x) (get a y) (sub (get a z) w) (get b x) (get b y) (sub (get b z) w) (get b x) (get b y) (add (get b z) w) (get a x) (get a y) (add (get a z) w) color] [] [])
+    run z2:Unit := (D.Quad3D [(get a x) (get a y) (add (get a z) w) (get b x) (get b y) (add (get b z) w) (get b x) (get b y) (sub (get b z) w) (get a x) (get a y) (sub (get a z) w) color] [] [])
+  give unit
+end
+
+op Between in [a:Point b:Point t:I32] read [] edit [] fx [] out Point
+  give (P (Blend (get a x) (get b x) t) (Blend (get a y) (get b y) t) (Blend (get a z) (get b z) t))
+end
+
+op Blend in [a:I32 b:I32 t:I32] read [] edit [] fx [] out I32
+  give (div (add (mul a (sub 200 t)) (mul b t)) 200)
+end
+
+
+proc Ring in [p:Point r:I32 color:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let x:I32 := (get p x)
+    let y:I32 := (get p y)
+    let z:I32 := (get p z)
+    var a:Point := (P (add x r) y z)
+    for i from 1 until 17 do
+      run c:I32 := (V.Cos [(mul i 225)] [] [])
+      run s:I32 := (V.Cos [(sub 900 (mul i 225))] [] [])
+      let b:Point := (P (add x (div (mul r c) 1000)) y (add z (div (mul r s) 1000)))
+      run line:Unit := (Rod [a b 6 color] [] [])
+      set a := b
+    end
+  give unit
+end
+
+proc Avatar in [b:Basis h:Hero spin:I32 last:I32 foe:Foe stride:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let p:Point := (get b p)
+    let x:I32 := (get p x)
+    let y:I32 := (get p y)
+    let z:I32 := (get p z)
+    let t:I32 := (get h wait)
+    let role:I32 := (get h role)
+    let guard:Bool := (gt (get h guard) 0)
+    let col:I32 := (if (eq role 1) 12790082 (if (eq role 2) 4604080 1603168))
+    let accent:I32 := (if (eq role 1) 16749140 (if (eq role 2) 8452351 16697172))
+    let swing:I32 := (if (or (eq last 1) (eq last 4)) t 0)
+    let flash:Bool := (gt (get h dash) 0)
+    let shadow:I32 := (add 4 (Surface x z))
+    run shade:Unit := (D.Quad3D [(sub x 45) shadow z x shadow (add z 45) (add x 45) shadow z x shadow (sub z 45) 1713968692] [] [])
+    run robe:Unit := (Tower [x (add y 32) z 31 19 75 (if flash 16777215 col)] [] [])
+    run belt:Unit := (Tower [x (add y 72) z 27 27 9 16759113] [] [])
+    run scarf:Unit := (Tower [x (add y 101) z 33 21 24 accent] [] [])
+    run hood:Unit := (Tower [x (add y 122) z 23 19 39 3483715] [] [])
+    run crown:Unit := (Tower [x (add y 154) z 24 11 19 col] [] [])
+    for i from 0 until 2 do
+      let side:I32 := (if (eq i 0) -1 1)
+      let dx:I32 := (mul side 16)
+      run boot:Unit := (Rod [(Local b dx 45 0) (Local b dx 3 (mul side stride)) 12 3613498] [] [])
+      let hand:Point := (Local b (mul side 46) 87 19)
+      run arm:Unit := (Rod [(Local b (mul side 22) 108 0) hand 11 4665681] [] [])
+      when (eq role 1) do
+        let reach:I32 := (if guard -50 (sub 96 (mul 14 swing)))
+        let tip:Point := (Local b (mul side reach) (add 152 (mul 2 swing)) (add 57 (mul 5 swing)))
+        run blade:Unit := (Rod [hand tip 7 (if (gt (get (get h kit) rush) 0) 16725334 15072767)] [] [])
+        run guardBar:Unit := (Rod [(Local b (mul side 28) 98 24) (Local b (mul side 68) 98 24) 5 16760649] [] [])
+      end
+      when (eq role 3) do
+        let endBow:Point := (Local b (mul side 83) 107 34)
+        run limb:Unit := (Rod [(Local b 0 94 74) endBow 8 12675881] [] [])
+        run string:Unit := (Rod [endBow (Local b 0 92 (sub 14 swing)) 2 16772605] [] [])
+      end
+    end
+    let raise:I32 := (if guard 100 (if (gt swing 0) 209 95))
+    let origin:Point := (Local b 0 raise (if guard 68 -45))
+    when (eq role 2) do
+      for i from 0 until 4 do
+        let a:I32 := (add spin (mul i 900))
+        run cs:I32 := (V.Cos [a] [] [])
+        run sn:I32 := (V.Cos [(sub 900 a)] [] [])
+        let tip:Point := (Local b (div cs 16) (add raise (div sn 16)) (if guard 68 -45))
+        run cross:Unit := (Rod [origin tip 8 (if guard 3407730 4679935)] [] [])
+        run jewel:Unit := (Tower [(get tip x) (sub (get tip y) 9) (get tip z) 10 5 18 16773271] [] [])
+      end
+      when guard do
+        run shield:Unit := (Rod [(Local b -78 98 72) (Local b 78 98 72) 82 1426128793] [] [])
+      end
+    end
+    when (and (eq last 2) (and (gt t 0) (ne role 3))) do
+      run arc:Unit := (Ring [(Local b 0 80 0) (mul (sub 15 t) (if (eq role 1) 22 47)) accent] [] [])
+    end
+    when (and (eq role 3) (gt (get (get h kit) life) 0)) do
+      let trap:Pos := (get (get h kit) trap)
+      run snare:Unit := (Ring [(P (get trap x) (add 24 (Surface (get trap x) (get trap y))) (get trap y)) 176 16764011] [] [])
+    end
+    when (and (ne role 1) (gt swing 0)) do
+      let q:Pos := (get foe p)
+      let dest:Point := (if (eq (get foe id) 0) (Local b 0 104 1250) (P (get q x) (add (Feet q) 101) (get q y)))
+      when (eq role 2) do
+        let beam:I32 := (if (eq last 1) (div t 4) 1)
+        when (or (ne last 1) (and (le t 10) (ne (rem t 4) 3))) do
+          run laser:Unit := (Rod [(Local b (mul (sub beam 1) 46) raise -35) dest 4 7208959] [] [])
+        end
+      else
+        let start:Point := (Local b 0 95 70)
+        let age:I32 := (if (eq last 1) (rem (sub 14 t) 3) (min 2 (div (sub 10 t) 2)))
+        run bolt:Unit := (Rod [(Between start dest (mul age 65)) (Between start dest (add 64 (mul age 65))) 6 16766769] [] [])
+      end
+    end
+  give unit
+end
+
+proc Undead in [m:Foe b:Basis locked:Bool] read [] edit [] fx [console.write] out Unit
+  do
+    let p:Point := (get b p)
+    let x:I32 := (get p x)
+    let y:I32 := (get p y)
+    let z:I32 := (get p z)
+    let king:Bool := (eq (get m kind) 3)
+    let size:I32 := (if king 40 24)
+    let top:I32 := (if king 215 147)
+    let bone:I32 := (if (gt (get m flash) 0) 16777215 (if (gt (get m cold) 0) 7585791 16772548))
+    let tone:I32 := (if king (if (eq (Phase m) 3) 14037027 5709913) (if (eq (get m kind) 2) 2192759 8930097))
+    run body:Unit := (Tower [x (add y 52) z size (add size 9) (sub top 78) tone] [] [])
+    run head:Unit := (Tower [x (add y (sub top 27)) z size size (mul size 2) bone] [] [])
+    for i from 0 until 2 do
+      let s:I32 := (if (eq i 0) -1 1)
+      let d:I32 := (mul s (div size 2))
+      run eye:Unit := (Rod [(Local b d top (sub -2 size)) (Local b d (add top 10) (sub -2 size)) 7 4264740] [] [])
+      run leg:Unit := (Rod [(Local b d 62 0) (Local b (mul d 2) 1 4) 9 bone] [] [])
+      let hand:Point := (Local b (mul d 4) 85 -26)
+      run arm:Unit := (Rod [(Local b (mul d 2) (sub top 48) 0) hand 10 bone] [] [])
+      when (eq i 1) do
+        run sword:Unit := (Rod [hand (Local b (mul d 7) (add top 13) (if (lt (get m delay) 13) -112 -44)) 6 16753728] [] [])
+      end
+    end
+    for i from 0 until 3 do
+      let rib:I32 := (sub (sub top 44) (mul i 16))
+      run ribs:Unit := (Rod [(Local b (sub 0 size) rib (sub -8 size)) (Local b size rib (sub -8 size)) 3 bone] [] [])
+    end
+    when king do
+      for j from 0 until 3 do
+        let peak:Point := (Local b (mul (sub j 1) 32) 271 0)
+        run prong:Unit := (Tower [(get peak x) (get peak y) (get peak z) 14 0 (if (eq j 1) 44 31) 16770117] [] [])
+      end
+      run crown:Unit := (Tower [x (add y 256) z 49 48 18 16762321] [] [])
+      run crest:Unit := (Tower [x (add y 48) z 48 59 42 16760118] [] [])
+    end
+    let bar:I32 := (add top (if king 126 58))
+    let hp:I32 := (sub (div (mul 150 (get m hp)) (get m cap)) 75)
+    run rail:Unit := (Rod [(Local b -80 bar 0) (Local b 80 bar 0) 11 (if locked 16766489 2035749)] [] [])
+    run fill:Unit := (Rod [(Local b -75 bar -14) (Local b hp bar -14) 7 16277574] [] [])
+  give unit
+end
+
+
+proc Orbit in [p:Point yaw:I32 pitch:I32] read [] edit [] fx [console.write] out Point
+  do
+    run c:I32 := (V.Cos [yaw] [] [])
+    run s:I32 := (V.Cos [(sub 900 yaw)] [] [])
+    run cp:I32 := (V.Cos [pitch] [] [])
+    run sp:I32 := (V.Cos [(sub 900 pitch)] [] [])
+    let x:I32 := (sub (get p x) (div (mul cp s) 2000))
+    let z:I32 := (sub (get p z) (div (mul cp c) 2000))
+    let y:I32 := (sub (add (get p y) 165) (div sp 2))
+    let floor:I32 := (Surface (Clamp x 0 4000) (Clamp z 0 4000))
+  give (P x (max (add floor 40) y) z)
+end
+
+
+proc Scene in [p:Pos angle:I32 pitch:I32 h:Hero spin:I32 last:I32 tick:I32 foe:Foe lock:I32 altar:Bool chest:Bool moving:Bool] read [pack:List<Foe> cells:List<Cell>] edit [] fx [console.write] out Unit
+  do
+    let yaw:I32 := (rem (sub 4500 angle) 3600)
+    let here:Point := (P (get p x) (Feet p) (get p y))
+    run eye:Point := (Orbit [here yaw pitch] [] [])
+    run far:Unit := (Horizon [p yaw pitch tick] [] [])
+    run camera:Unit := (D.Begin3D [600 400 70 (get eye x) (get eye y) (get eye z) yaw pitch] [] [])
+    run land:Unit := (Land [] [cells] [])
+    run wave:I32 := (V.Cos [(mul (rem tick 3600) 48)] [] [])
+    run ruins:Unit := (Ruins [altar chest (div wave 65)] [] [])
+    run c:I32 := (V.Cos [yaw] [] [])
+    run s:I32 := (V.Cos [(sub 900 yaw)] [] [])
+    let basis:Basis := (make Basis [p := here c := c s := s])
+    var i:U64 := 0
+    while (lt i (length pack)) do
+      let m:Foe := (ReadFoe i pack)
+      let q:Pos := (get m p)
+      let base:Point := (P (get q x) (Feet q) (get q y))
+      let actor:Basis := (with basis [p := base])
+      run bones:Unit := (Undead [m actor (eq lock (get m id))] [] [])
+      when (and (lt (get m delay) 12) (Near p q 630)) do
+        when (or (eq (get m kind) 2) (eq (Phase m) 2)) do
+          let src:Point := (Local actor 0 135 -49)
+          let dst:Point := (Local basis 0 96 0)
+          let t:I32 := (mul 16 (sub 12 (get m delay)))
+          run hex:Unit := (Rod [(Between src dst t) (Between src dst (add t 16)) 14 16734226] [] [])
+        end
+      end
+      set i := (add i 1)
+    end
+    run stride:I32 := (V.Cos [(mul 163 (rem tick 3600))] [] [])
+    run body:Unit := (Avatar [basis h spin last foe (if moving (div stride 55) 0)] [] [])
+  give unit
+end
+
+proc Digit in [x:I32 y:I32 n:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let glyph:Text := (if (eq n 0) "0" (if (eq n 1) "1" (if (eq n 2) "2" (if (eq n 3) "3" (if (eq n 4) "4" (if (eq n 5) "5" (if (eq n 6) "6" (if (eq n 7) "7" (if (eq n 8) "8" "9")))))))))
+    run ink:Unit := (D.Label [x y 16774343] [glyph] [])
+  give unit
+end
+
+proc Ink in [x:I32 y:I32 rgb:I32 msg:Text] read [] edit [] fx [console.write] out Unit
+  do
+    run label:Unit := (D.Label [x y rgb] [msg] [])
+  give unit
+end
+
+proc Stroke in [x:I32 y:I32 u:I32 v:I32 color:I32] read [] edit [] fx [console.write] out Unit
+  do
+    var i:I32 := -3
+    while (le i 3) do
+      let col:I32 := (if (lt i -1) 1515821 (if (lt i 1) 16775909 color))
+      run edge:Unit := (D.Line [(add x i) y (add u i) v col] [] [])
+      run rim:Unit := (D.Line [x (add y i) u (add v i) col] [] [])
+      set i := (add i 1)
+    end
+  give unit
+end
+
+# Alpha disc generated once for the relic. The transparent corners preserve the scene.
+op Tint in [role:I32] read [] edit [] fx [] out I32
+  give (if (eq role 1) 16739689 (if (eq role 2) 6553579 16766555))
+end
+
+proc Name in [role:I32 x:I32 y:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run ink:Unit := (Ink [x y (Tint role) (if (eq role 1) "BLADER" (if (eq role 2) "CROSSER" "TRAPPER"))] [] [])
+  give unit
+end
+
+proc Skill in [role:I32 slot:I32 x:I32 y:I32 time:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let tint:I32 := (if (gt time 0) 7569295 (Tint role))
+    run disc:Unit := (D.Circle [x y 10 tint] [] [])
+    run hole:Unit := (D.Circle [x y 8 1186079] [] [])
+    run key:Unit := (Digit [(sub x 4) (sub y 8) slot] [] [])
+    let label:Text := (if (eq role 1) (if (eq slot 1) "Twin cut" (if (eq slot 2) "Whirl" "Bloodlust"))
+      (if (eq role 2) (if (eq slot 1) "Tri-beam" (if (eq slot 2) "Pulse" "Recharge"))
+        (if (eq slot 1) "Volley" (if (eq slot 2) "Snare" "Remedy"))))
+    run ink:Unit := (D.Label [(add x 16) (sub y 8) tint] [label] [])
+    when (gt time 0) do
+      run timer:Unit := (Digit [(add x 48) (add y 9) (div (add time 49) 50)] [] [])
+    end
+  give unit
+end
+
+proc Title in [hover:I32 spin:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run bg:Unit := (G.Rect [0 0 600 400 529175] [] [])
+    run sunset:Unit := (D.Circle [300 74 61 4595770] [] [])
+    run eclipse:Unit := (D.Circle [300 69 57 1186082] [] [])
+    run ray:Unit := (D.Line [51 71 549 71 15449675] [] [])
+    run plate:Unit := (G.Rect [221 56 158 30 529175] [] [])
+    run title:Unit := (Ink [240 63 16769645 "A Z A R I S Z"] [] [])
+    run subhead:Unit := (Ink [207 102 13948380 "3D / DUNE SANCTUM"] [] [])
+    var role:I32 := 1
+    while (le role 3) do
+      let x:I32 := (add 108 (mul 192 (sub role 1)))
+      let col:I32 := (Tint role)
+      run outer:Unit := (G.Rect [(sub x 90) 139 180 190 (if (eq role hover) col 3360082)] [] [])
+      run inner:Unit := (G.Rect [(sub x 88) 141 176 186 1120292] [] [])
+      run crest:Unit := (D.Circle [x 176 25 2436408] [] [])
+      var i:I32 := 0
+      while (lt i 4) do
+        let a:I32 := (add (if (eq role 2) spin 450) (mul i 900))
+        run c:I32 := (V.Cos [a] [] [])
+        run s:I32 := (V.Cos [(sub 900 a)] [] [])
+        run glyph:Unit := (Stroke [x 176 (add x (div c 60)) (add 176 (div s 60)) col] [] [])
+        set i := (add i 1)
+      end
+      run n:Unit := (Digit [(sub x 58) 209 role] [] [])
+      run name:Unit := (Name [role (sub x 31) 209] [] [])
+      run trait:Unit := (Ink [(sub x 72) 230 11259602 (if (eq role 1) "STR / bleed" (if (eq role 2) "MIND / mirror" "DEX / speed"))] [] [])
+      var j:I32 := 1
+      while (le j 3) do
+        run card:Unit := (Skill [role j (sub x 58) (add 241 (mul j 23)) 0] [] [])
+        set j := (add j 1)
+      end
+      set role := (add role 1)
+    end
+    run play:Unit := (Ink [123 341 16770937 "1 / 2 / 3   or   click a vow to descend"] [] [])
+    run help:Unit := (Ink [32 373 10008001 "WASD move   Arrows turn   F lock   E use   Esc exit"] [] [])
+  give unit
+end
+
+proc Hud in [h:Hero foe:Foe lock:I32 mode:I32 hint:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let role:I32 := (get h role)
+    run bg:Unit := (G.Rect [0 332 600 68 658965] [] [])
+    run trim:Unit := (D.Line [0 332 599 332 (Tint role)] [] [])
+    run name:Unit := (Name [role 10 340] [] [])
+    run lvl:Unit := (Ink [10 367 15648972 "LV"] [] [])
+    run level:Unit := (Digit [36 367 (get h level)] [] [])
+    run xp:Unit := (D.Line [10 390 (add 10 (get h xp)) 390 15253902] [] [])
+    var i:I32 := 1
+    while (le i 3) do
+      let y:I32 := (add 322 (mul i 21))
+      let amount:I32 := (if (eq i 1) (div (mul 100 (get h hp)) (get h cap)) (if (eq i 2) (get h mana) (get h stam)))
+      let color:I32 := (if (eq i 1) 15944534 (if (eq i 2) 4104191 5364102))
+      run tagBar:Unit := (Ink [112 (sub y 4) 14805221 (if (eq i 1) "HP" (if (eq i 2) "MP" "ST"))] [] [])
+      run rail:Unit := (G.Rect [141 y 160 9 2501693] [] [])
+      when (gt amount 0) do
+        run fill:Unit := (G.Rect [141 y (max 1 (div (mul 160 amount) 100)) 9 color] [] [])
+      end
+      run skill:Unit := (Skill [role i (add 330 (mul 90 (sub i 1))) 371 (Ready h i)] [] [])
+      set i := (add i 1)
+    end
+    run aim:Unit := (D.Circle [300 166 (if (gt lock 0) 5 2) (if (gt lock 0) 16765244 16777215)] [] [])
+    when (and (gt (get foe id) 0) (or (gt lock 0) (lt (get foe hp) (get foe cap)))) do
+      let kind:I32 := (get foe kind)
+      run box:Unit := (G.Rect [8 8 204 55 858143] [] [])
+      run enemy:Unit := (Ink [15 12 16770986 (if (eq kind 1) "SENTINEL" (if (eq kind 2) "HEXER" "CRYPT KING"))] [] [])
+      when (eq kind 3) do
+        run phase:Unit := (Digit [135 12 (Phase foe)] [] [])
+        run tactic:Unit := (Ink [149 12 16750935 (if (eq (Phase foe) 1) "BLADE" (if (eq (Phase foe) 2) "HEX" "RAGE"))] [] [])
+      end
+      run hp:Unit := (G.Rect [15 33 (max 1 (div (mul 190 (get foe hp)) (get foe cap))) 5 15482704] [] [])
+      when (gt (get foe bleed) 0) do
+        run blood:Unit := (Ink [15 41 16732241 "BLEED"] [] [])
+      end
+      when (gt (get foe stun) 0) do
+        run stun:Unit := (Ink [77 41 16764749 "STUN"] [] [])
+      end
+      when (gt (get foe cold) 0) do
+        run slow:Unit := (Ink [135 41 6697439 "SLOW"] [] [])
+      end
+      when (lt (get foe delay) 13) do
+        run warn:Unit := (Ink [250 78 16758872 "Q  /  PARRY"] [] [])
+      end
+    end
+    when (gt (get h ttl) 0) do
+      let n:I32 := (get h notice)
+      let msg:Text := (if (eq n 1) "PARRY!" (if (eq n 2) (if (gt (get foe stun) 0) "PARRY! REFLECT!" "REFLECT!") (if (eq n 4) "CRIT!" (if (eq n 5) "LEVEL UP!" (if (eq n 6) "BLOCK" (if (eq n 7) "WOUNDED" (if (eq n 8) "RESTORED" "TREASURE")))))))
+      run note:Unit := (D.Label [245 112 (if (eq n 7) 16731465 10485576)] [msg] [])
+    end
+    when (and (eq (get h notice) 2) (gt (get h ttl) 26)) do
+      run left:Unit := (D.Line [230 209 300 166 7667590] [] [])
+      run right:Unit := (D.Line [370 209 300 166 7667590] [] [])
+    end
+    when (gt hint 0) do
+      run useHint:Unit := (Ink [218 272 16771017 (if (eq hint 1) "E   Heal at altar" "E   Claim treasure")] [] [])
+    end
+    run strip:Unit := (G.Rect [0 305 600 27 1714999] [] [])
+    run help:Unit := (Ink [14 310 16774878 "Space jump   Shift dash   F lock   Q guard   P pause"] [] [])
+    when (gt mode 0) do
+      run card:Unit := (G.Rect [130 126 340 90 992025] [] [])
+      run state:Unit := (Ink [186 143 16771437 (if (eq mode 1) "PAUSED  /  P to resume" (if (eq mode 2) "FALLEN  /  R to retry" "VICTORY  /  R to retry"))] [] [])
+      run again:Unit := (Ink [171 179 11058392 "R   Choose a vow    Esc   Exit"] [] [])
+    end
+  give unit
+end
+
+
+# Keep the latch and both bus settings across round restarts.
+record Panel [mode:I32 held:Bool gain:I32] end
+
+op Start in [gain:I32] read [] edit [] fx [] out Panel
+  give (make Panel [mode := 0 held := false gain := gain])
+end
+
+proc Draw in [y:I32] read [] edit [panel:Panel] fx [console.write] out Unit
+  do
+    run down:Bool := (G.Down [77] [] [])
+    let edge:Bool := (and down (not (get panel held)))
+    let mode:I32 := (rem (add (get panel mode) (if edge 1 0)) 4)
+    let music:Bool := (or (eq mode 0) (eq mode 3))
+    let effects:Bool := (lt mode 2)
+    when edge do
+      run bg:Bool := (A.MusicVolume [(if music (get panel gain) 0)] [] [])
+      run fxOk:Bool := (A.SfxVolume [(if effects 100 0)] [] [])
+    end
+    set panel := (with panel [mode := mode held := down])
+    let label:Text := (if music (if effects "[M] Zene: BE  Hang: BE" "[M] Zene: BE  Hang: KI")
+      (if effects "[M] Zene: KI  Hang: BE" "[M] Zene: KI  Hang: KI"))
+    run backing:Unit := (G.Rect [393 y 207 24 1055790] [] [])
+    run left:Unit := (G.Rect [396 (add y 5) 3 6 (if music 5037265 16736870)] [] [])
+    run right:Unit := (G.Rect [396 (add y 13) 3 6 (if effects 5037265 16736870)] [] [])
+    run ink:Unit := (D.Label [404 (add y 4) 14150633] [label] [])
+  give unit
+end
+
+# Drive the real lock, cooldown, damage and victory transitions in the courtyard.
+proc CourtTrial in [] read [] edit [] fx [console.write] out I32
+  do
+    let p:Pos := (At 2000 2690)
+    var h:Hero := (Reward (Reward (Born 2) 100) 100)
+    var pack:List<Foe> := (list<Foe>)
+    set pack := (append (take pack) (Enemy 4 3 2000 3140))
+    var tick:I32 := 0
+    var phase:I32 := 0
+    var won:Bool := false
+    while (and (not won) (lt tick 400)) do
+      run foe:Foe := (Find [p 900 4 false] [pack] [])
+      when (ne (get foe id) 4) do return 21 end
+      when (ne phase (Phase foe)) do
+        when (ne (Phase foe) (add phase 1)) do return 22 end
+        set phase := (Phase foe)
+      end
+      set h := (Recover h tick false false)
+      let act:I32 := (Action h 0 true)
+      set h := (Cast h act p)
+      run changed:List<Foe> := (Battle [p 4 (Shot h 4 act) (take pack)] [] [h won])
+      set pack := (take changed)
+      when (eq (get h hp) 0) do return 23 end
+      set tick := (add tick 1)
+    end
+  give (if (and won (and (eq phase 3) (eq (length pack) 0))) 0 24)
+end
+
+proc Play in [demo:I32] read [cells:List<Cell>] edit [panel:Panel] fx [console.write] out I32
+  do
+    run start:List<Foe> := (Guards [] [] [])
+    var pack:List<Foe> := (take start)
+    var p:Pos := (At 2000 850)
+    var angle:I32 := 900
+    var pitch:I32 := -115
+    var role:I32 := 0
+    var h:Hero := (Born 1)
+    var mode:I32 := 0
+    var won:Bool := false
+    var lock:I32 := 0
+    var altar:Bool := true
+    var chest:Bool := true
+    var spin:I32 := 0
+    var last:I32 := 0
+    var tick:I32 := 0
+    var bank:I32 := 0
+    var paused:Bool := false
+    var focused:Bool := false
+    var dashed:Bool := false
+    var used:Bool := false
+    var prev:I32 := 0
+    var pending:I32 := 0
+    var clicked:Bool := false
+    var jumping:Bool := false
+    var pressed:Bool := false
+    var frame:I32 := 0
+    while true do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return (if (eq demo 0) 0 -1) end
+      run esc:Bool := (G.Down [27] [] [])
+      run reset:Bool := (G.Down [82] [] [])
+      run pause:Bool := (G.Down [80] [] [])
+      run w:Bool := (G.Down [87] [] [])
+      run s:Bool := (G.Down [83] [] [])
+      run a:Bool := (G.Down [65] [] [])
+      run d:Bool := (G.Down [68] [] [])
+      run up:Bool := (G.Down [38] [] [])
+      run down:Bool := (G.Down [40] [] [])
+      run left:Bool := (G.Down [37] [] [])
+      run right:Bool := (G.Down [39] [] [])
+      run e:Bool := (G.Down [69] [] [])
+      run one:Bool := (G.Down [49] [] [])
+      run two:Bool := (G.Down [50] [] [])
+      run three:Bool := (G.Down [51] [] [])
+      run enter:Bool := (G.Down [13] [] [])
+      run q:Bool := (G.Down [81] [] [])
+      run f:Bool := (G.Down [70] [] [])
+      run tab:Bool := (G.Down [9] [] [])
+      run space:Bool := (G.Down [32] [] [])
+      run shift:Bool := (G.Down [16] [] [])
+      run mx:I32 := (M.MouseX [] [] [])
+      run my:I32 := (M.MouseY [] [] [])
+      run lmb:Bool := (M.Button [1] [] [])
+      run rmb:Bool := (M.Button [2] [] [])
+      when (and esc (eq demo 0)) do return 0 end
+      when (and reset (and (gt role 0) (eq demo 0))) do return 1 end
+      let slot:I32 := (if one 1 (if two 2 (if three 3 0)))
+      let focus:Bool := (or f tab)
+      let dodge:Bool := shift
+      let forward:I32 := (sub (if w 1 0) (if s 1 0))
+      let side:I32 := (sub (if d 1 0) (if a 1 0))
+      when (eq role 0) do
+        let hover:I32 := (if (and (and (ge my 139) (lt my 329)) (and (ge mx 18) (lt mx 582)))
+          (if (lt (rem (sub mx 18) 192) 180) (add 1 (div (sub mx 18) 192)) 0) 0)
+        run menu:Unit := (Title [hover spin] [] [])
+        set spin := (rem (add spin ms) 3600)
+        set role := (if (gt demo 0) demo (if (and lmb (not clicked)) hover slot))
+        when (gt role 0) do
+          set h := (Born role)
+          set prev := slot
+        end
+      else
+        when (and (le mode 1) (and pause (not paused))) do set mode := (sub 1 mode) end
+        when (eq mode 0) do
+          when (and (gt slot 0) (ne slot prev)) do set pending := slot end
+          set prev := slot
+          when (and space (not pressed)) do set jumping := true end
+          set pressed := space
+          set bank := (add bank (if (gt demo 0) 40 (min 80 ms)))
+          when (and focus (not focused)) do
+            run nearest:Foe := (Find [p angle 0 false] [pack] [])
+            set lock := (if (gt lock 0) 0 (get nearest id))
+          end
+          when (and e (not used)) do
+            let hint:I32 := (Hint p altar chest)
+            when (eq hint 1) do
+              set h := (Notify (with h [hp := (get h cap) mana := 100 stam := 100]) 8)
+              set altar := false
+            end
+            when (eq hint 2) do
+              set h := (Reward h 100)
+              set chest := false
+            end
+            when (gt hint 0) do
+              run opened:Bool := (M.Tone [390 200] [] [])
+            end
+          end
+          while (and (ge bank 20) (eq mode 0)) do
+            set tick := (add tick 1)
+            set bank := (sub bank 20)
+            let guard:Bool := (if (eq demo 0) (or q rmb) (and (gt tick 26) (lt tick 49)))
+            set h := (Recover h tick guard (and dodge (not dashed)))
+            set dashed := dodge
+            let skill:I32 := (if (eq demo 0) pending (if (eq tick 6) 1 (if (eq tick 50) 2 (if (eq tick 67) 3 0))))
+            let act:I32 := (Action h skill (if (eq demo 0) (or lmb enter) (gt tick 84)))
+            when (and (eq (get h wait) 0) (not guard)) do set pending := 0 end
+            set h := (Cast h act p)
+            when (gt act 0) do
+              set last := act
+              run fxHit:Bool := (M.Tone [(if (eq role 1) 183 (if (eq role 2) 1080 (if (eq act 2) 340 695))) 82] [] [])
+            end
+            let turn:I32 := (sub (if left 1 0) (if right 1 0))
+            set pitch := (Clamp (add pitch (mul 14 (sub (if up 1 0) (if down 1 0)))) -560 70)
+            set angle := (rem (add 3600 (add angle (mul 30 turn))) 3600)
+            let retreat:Bool := (and (eq role 3) (gt (get (get h kit) rush) 190))
+            run moved:Pos := (Walk [p h angle forward side retreat] [] [])
+            set p := (Leap moved (or jumping (and (gt demo 0) (eq tick 17))))
+            set jumping := false
+            run target:Foe := (Find [p angle lock (eq lock 0)] [pack] [])
+            when (gt lock 0) do
+              set lock := (get target id)
+              when (gt lock 0) do
+                run direction:I32 := (Bearing [p (get target p)] [] [])
+                set angle := direction
+              end
+            end
+            let shot:I32 := (Shot h last act)
+            when (and (eq shot 1) (eq act 0)) do
+              run burst:Bool := (M.Tone [(if (eq role 2) 1250 740) 44] [] [])
+            end
+            run updated:List<Foe> := (Battle [p (get target id) shot (take pack)] [] [h won])
+            set pack := (take updated)
+            when (eq (get h hp) 0) do set mode := 2 end
+            when won do set mode := 3 end
+            let firing:Bool := (and (ne last 3) (and (gt (get h wait) 0) (not guard)))
+            set spin := (rem (add spin (if firing 156 19)) 3600)
+            when (and (eq (get h notice) 5) (eq (get h ttl) 28)) do
+              run chime:Bool := (M.Tone [988 210] [] [])
+            end
+          end
+        end
+        run foe:Foe := (Find [p angle lock (eq lock 0)] [pack] [])
+        run scene:Unit := (Scene [p angle pitch h spin last tick foe lock altar chest (or (ne forward 0) (ne side 0))] [pack cells] [])
+        run bars:Unit := (Hud [h foe lock mode (Hint p altar chest)] [] [])
+      end
+      run sound:Unit := (Draw [3] [] [panel])
+      set paused := pause
+      set focused := focus
+      set used := e
+      set clicked := lmb
+      set frame := (add frame 1)
+      when (and (gt demo 0) (ge frame 53)) do
+        when (or (ne role demo) (eq (Ready h 2) 0)) do return -1 end
+        when (or (eq (Ready h 1) 0) (eq (Ready h 3) 0)) do return -1 end
+        when (eq role 2) do
+          run trial:I32 := (CourtTrial [] [] [])
+          return trial
+        end
+        return 0
+      end
+    end
+  give 0
+end
+
+
+proc RunGame in [demo:I32] read [] edit [] fx [console.write] out I32
+  do
+    run cells:List<Cell> := (Bake [] [] [])
+    var panel:Panel := (Start 38)
+    var again:I32 := 1
+    while (eq again 1) do
+      run status:I32 := (Play [demo] [cells] [panel])
+      set again := status
+    end
+  give again
+end
+
+# Explicit entry for a machine without an audio folder or file capability.
+pub proc NoMusic in [] read [] edit [] fx [console.write] out I32
+  do
+    run status:I32 := (RunGame [0] [] [])
+  give status
+end
+
+proc Music in [] read [] edit [] fx [fs.read console.write] out Result<Unit,IoError>
+  do
+    try music:Bytes := (Fs.ReadAll ["ember_vale.mid" 8388608] [] [])
+    run loaded:Bool := (A.Load [0] [music] [])
+    when loaded do
+      run volume:Bool := (A.MusicVolume [38] [] [])
+      run looped:Bool := (A.Loop [0] [] [])
+    end
+  give (tag Result<Unit,IoError> Ok unit)
+end
+
+pub proc Main in [] read [] edit [] fx [fs.read console.write] out I32
+  do
+    run optional:Result<Unit,IoError> := (Music [] [] [])
+    let available:Bool := (match optional [Ok [u] true] [Err [err] false])
+    when (not available) do
+      run silent:I32 := (NoMusic [] [] [])
+      return silent
+    end
+    run result:I32 := (RunGame [0] [] [])
+  give result
+end
+
+pub proc Blader in [] read [] edit [] fx [console.write] out I32
+  do
+    run status:I32 := (RunGame [1] [] [])
+  give status
+end
+
+pub proc Crosser in [] read [] edit [] fx [console.write] out I32
+  do
+    run status:I32 := (RunGame [2] [] [])
+  give status
+end
+
+pub proc Trapper in [] read [] edit [] fx [console.write] out I32
+  do
+    run status:I32 := (RunGame [3] [] [])
+  give status
+end
+
+# Exercise the same rules as Play without a window or audio device.
+pub proc Smoke in [] read [] edit [] fx [] out I32
+  do
+    let blade:Hero := (Born 1)
+    let cross:Hero := (Born 2)
+    let hunt:Hero := (Born 3)
+    let p:Pos := (At 2300 5500)
+    when (or (ne (get blade cap) 82) (le (get blade speed) (get hunt speed))) do return 1 end
+    when (or (ne (get cross cap) 120) (ne (get cross speed) 6)) do return 2 end
+    let wind:Hero := (Recover (with hunt [stam := 10]) 1 false false)
+    when (or (ne (get hunt cap) 102) (ne (get wind stam) 12)) do return 3 end
+    let guard:Foe := (Enemy 1 1 3400 5500)
+    var cut:Foe := (Strike guard blade 1)
+    var t:I32 := 0
+    while (lt t 49) do
+      set cut := (Age cut)
+      set t := (add t 1)
+    end
+    when (or (ne (get cut hp) 68) (ne (get (Age cut) hp) 54)) do return 4 end
+    var h:Hero := (with blade [guard := 11 stam := 1])
+    var m:Foe := guard
+    run parry:Unit := (Defend [20] [] [h m])
+    when (or (ne (get h hp) 82) (or (ne (get h stam) 100) (ne (get m stun) 85))) do return 5 end
+    set h := (Recover h 1 true false)
+    run block:Unit := (Defend [20] [] [h m])
+    when (or (ne (get h hp) 77) (ne (get h stam) 76)) do return 6 end
+    set h := (with cross [guard := 1])
+    set m := guard
+    run reflect:Unit := (Defend [20] [] [h m])
+    when (or (ne (get h hp) 120) (or (ne (get m hp) 88) (eq (get m stun) 0))) do return 7 end
+    set h := (with cross [guard := 12])
+    set m := guard
+    run mirror:Unit := (Defend [20] [] [h m])
+    when (or (ne (get m hp) 108) (or (ne (get m stun) 0) (ne (get h stam) 76))) do return 8 end
+    set h := (Recover hunt 1 false true)
+    run dodge:Unit := (Defend [20] [] [h m])
+    when (or (ne (get h hp) 102) (ne (get h stam) 65)) do return 9 end
+    set h := (Reward (Reward blade 60) 60)
+    when (or (ne (get h level) 2) (or (ne (get h xp) 20) (ne (get h cap) 102))) do return 10 end
+    when (ge (get (Strike guard h 4) hp) (get (Strike guard blade 4) hp)) do return 11 end
+    let net:Hero := (Cast hunt 2 p)
+    when (or (ne (get (get net kit) life) 200) (ne (Action (with net [wait := 0]) 2 false) 0)) do return 12 end
+    var beams:I32 := 0
+    var arrows:I32 := 0
+    set t := 14
+    while (ge t 0) do
+      when (eq (Shot (with cross [wait := t]) 1 0) 1) do set beams := (add beams 1) end
+      when (eq (Shot (with hunt [wait := t]) 1 0) 1) do set arrows := (add arrows 1) end
+      set t := (sub t 1)
+    end
+    when (or (ne beams 3) (ne arrows 5)) do return 14 end
+    let king:Foe := (Enemy 4 3 16500 5500)
+    when (or (ne (Phase king) 1) (or (ne (Phase (Damage king 180)) 2) (ne (Phase (Damage king 360)) 3))) do return 13 end
+    when (ne (Offset 3000 1) 145) do return 15 end
+    for i from 1 until 4 do
+      when (le (Offset 3200 i) (Offset 3200 (add i 1))) do return 16 end
+    end
+    for i from 6 until 18 do
+      when (le (Veil i) (Veil (add i 1))) do return 17 end
+    end
+    when (or (ne (Veil 18) 1) (eq (DriftX 0) (DriftX 50))) do return 18 end
+    when (or (ne (get (Cast cross 1 p) mana) 80) (ne (get (Cast blade 2 p) mana) 80)) do return 19 end
+    when (le (get (Leap p true) air) 0) do return 20 end
+    let first:Hero := (Cast blade 4 p)
+    let second:Hero := (Cast (with first [wait := 0]) 4 p)
+    let third:Hero := (Cast (with second [wait := 0]) 4 p)
+    when (or (ne (get third combo) 3) (ne (get (Cast third 4 p) combo) 1)) do return 25 end
+    when (or (ne (Hint (At 1510 1130) true true) 1) (ne (Hint (At 2470 1200) true true) 2)) do return 26 end
+    when (or (ne (Surface 2000 3120) 195) (not (Blocked 1350 1480))) do return 27 end
+    when (or (ne (Offset 2000 4) 0) (ne (Offset 1000 3) -44)) do return 28 end
+    when (or (eq (Silver 9 0) (Silver 9 6)) (lt (Silver 18 0) 16777216)) do return 29 end
+  give 0
+end

@@ -1,5 +1,5 @@
 ````text
-Sunless M10.0 | Windows | Engine 2D + 3D
+Sunless M10.1 | Windows | Engine 2D + 3D
 
 A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
 
@@ -69,7 +69,9 @@ RAJZOLÁS
 • 3D sorrend képkockánként G.Frame, égbolt (G.Rect), D.Begin3D, tömör lapok, áttetsző víz, végül 2D HUD. A Begin3D csak a mélységet törli. Bal felső nézetablak 1..600 × 1..400, függőleges FOV 15..150 fok. Minden koordináta I32, 100 egység = 1 m, közeli sík 10. Jobbra +X, felfelé +Y, előre +Z. Yaw és pitch tizedfokban, pozitív jobbra és felfelé. A látható lapot a képen óramutató szerint add meg. A Quad3D átlója 1–3. Szín RGB vagy A×16777216 + RGB (A = 1..255, 0 tömör, előjeles I32). Példa a G.Frame után
   run view:Unit := (D.Begin3D [600 400 65 0 0 0 0 0] [] [])
   run peak:Unit := (D.Tri3D [-100 -70 300 0 90 300 100 -70 300 6549504] [] [])
-  A C gomb kódja 67. Teljes példa examples/engine3d/SanctumTerrain.sun.
+  A C gomb kódja 67. Tereppélda examples/engine3d/SanctumTerrain.sun.
+• M10.1 – AZARISZ 3D (examples/engine3d/Azarisz3D.sun). TPS, három kaszt, dűnék, csontvázak és háromfázisú főellenfél. A Horizon hátulról előre rajzolja a tornyot, a forgószeleket, a homokfüggönyt, majd a piramisokat. Minden réteg külön D.Begin3D hívást és kameraeltolást kap. A Scene egy újabb D.Begin3D után közös mélységpufferrel rajzolja a játszóteret és a szereplőket. A függőleges tengely a Point.y, a harci Pos.y a világ Z koordinátája. Space ugrás, Shift (16) kitérés, Tab (9) vagy F (70) célrögzítés.
+  .\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
 • Bal felső origó, jobbra nő x, lefelé y. RGB = 65536×R + 256×G + B. Pozitív méretek. A G.Rect kitöltött téglalap. A D.Circle kitöltött kört rajzol a középpont és a sugár alapján. A 0 sugarú kör egy pixel, negatív sugár hibás. A D.Line egy pixel széles vonal mindkét végponttal. Mindkét művelet a látható területre vág, kamera nélkül is.
 • A run cam:Unit := (D.Camera [x y] [] []) a nézet bal felső világpontját állítja. A G.Rect, D.Circle, D.Line, D.Sprite, D.Region és D.Tilemap követi. Az első kamerahívás előtt a téglalap és a sprite férjen a képbe. A D.HudRect és D.Label mindig képernyő-koordinátákat használ. A felirat Text változó a read csoportban.
 • D.Region a forrás sx, sy, sw, sh részét méretezi a célra. D.Tilemap esetén az ids sorfolytonos, cols×rows bájt, az első csempe 0. tw, th a forrás, dw, dh a célcsempe mérete.

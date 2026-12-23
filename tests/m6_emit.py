@@ -158,6 +158,7 @@ class Emitter(unittest.TestCase):
         paths.pop('engine2d/Sound')
         self.compare('engine2d/SpriteDemo', paths.pop('engine2d/SpriteDemo'), [])
         self.compare('engine2d/WorldDemo', paths.pop('engine2d/WorldDemo'), [])
+        self.compare('engine3d/Azarisz3D', paths.pop('engine3d/Azarisz3D'), ['Smoke'])
         self.compare('engine3d/SanctumTerrain', paths.pop('engine3d/SanctumTerrain'), ['Smoke'])
         self.compare('engine2d/azarisz', paths.pop('engine2d/azarisz'), ['Smoke'])
         self.compare('engine2d/SurvivorDemo', paths.pop('engine2d/SurvivorDemo'), ['Smoke'])
