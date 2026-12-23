@@ -100,6 +100,19 @@ int sunless_main(int argc,char **argv){
     if(win_frame()<=0||!GetWindowRect(window,&after)||!EqualRect(&before,&after)||
        !win_toggle_fullscreen()||!win_toggle_fullscreen()) return 40;
     puts("Fullscreen: F11, Alt+Enter, monitor bounds, mouse mapping and restore OK");
+    // Exercise the real pointer on an interactive desktop, including focus loss.
+    if(GetForegroundWindow()==window){
+        POINT c;
+        if(!win_mouse_capture(true)||!GetCursorPos(&c)||
+           !SetCursorPos(c.x+12,c.y-7)||win_frame()<=0||
+           win_delta_x()!=12||win_delta_y()!=-7||win_delta_x()!=12) return 80;
+        if(win_frame()<=0||win_delta_x()||win_delta_y()) return 81;
+        SetFocus(NULL);
+        if(win_mouse_capture(true)||win_delta_x()||win_delta_y()) return 82;
+        SetFocus(window);
+        if(!win_mouse_capture(true)||!win_mouse_capture(false)) return 83;
+        puts("Mouse look: relative motion, frame reset, focus and release OK");
+    }
     // A quick tap between frames is visible for one poll, never two.
     PostMessageW(window,WM_KEYDOWN,'R',0);
     PostMessageW(window,WM_KEYUP,'R',0);

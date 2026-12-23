@@ -534,7 +534,7 @@ end
 proc Horizon in [p:Pos yaw:I32 pitch:I32 time:I32] read [] edit [] fx [console.write] out Unit
   do
     for i from 0 until 24 do
-      run band:Unit := (G.Rect [0 (mul i 17) 600 (if (eq i 23) 9 17) (add 16758661 (mul (min i 9) 1030))] [] [])
+      run stripe:Unit := (G.Rect [0 (mul i 17) 600 (if (eq i 23) 9 17) (add 16758661 (mul (min i 9) 1030))] [] [])
     end
     run wave:I32 := (V.Cos [(sub 900 yaw)] [] [])
     let sun:I32 := (sub 466 (div (mul (sub (rem (add yaw 1800) 3600) 1800) 2) 5))
@@ -891,12 +891,12 @@ proc Name in [role:I32 x:I32 y:I32] read [] edit [] fx [console.write] out Unit
   give unit
 end
 
-proc Skill in [role:I32 slot:I32 x:I32 y:I32 time:I32] read [] edit [] fx [console.write] out Unit
+proc Skill in [role:I32 slot:I32 x:I32 y:I32 time:I32 hotkey:I32] read [] edit [] fx [console.write] out Unit
   do
     let tint:I32 := (if (gt time 0) 7569295 (Tint role))
     run disc:Unit := (D.Circle [x y 10 tint] [] [])
     run hole:Unit := (D.Circle [x y 8 1186079] [] [])
-    run key:Unit := (Digit [(sub x 4) (sub y 8) slot] [] [])
+    run key:Unit := (KeyLabel [(sub x (if (lt hotkey 48) 14 4)) (sub y 8) hotkey] [] [])
     let label:Text := (if (eq role 1) (if (eq slot 1) "Twin cut" (if (eq slot 2) "Whirl" "Bloodlust"))
       (if (eq role 2) (if (eq slot 1) "Tri-beam" (if (eq slot 2) "Pulse" "Recharge"))
         (if (eq slot 1) "Volley" (if (eq slot 2) "Snare" "Remedy"))))
@@ -936,7 +936,7 @@ proc Title in [hover:I32 spin:I32] read [] edit [] fx [console.write] out Unit
       run trait:Unit := (Ink [(sub x 72) 230 11259602 (if (eq role 1) "STR / bleed" (if (eq role 2) "MIND / mirror" "DEX / speed"))] [] [])
       var j:I32 := 1
       while (le j 3) do
-        run card:Unit := (Skill [role j (sub x 58) (add 241 (mul j 23)) 0] [] [])
+        run card:Unit := (Skill [role j (sub x 58) (add 241 (mul j 23)) 0 (add 48 j)] [] [])
         set j := (add j 1)
       end
       set role := (add role 1)
@@ -946,7 +946,7 @@ proc Title in [hover:I32 spin:I32] read [] edit [] fx [console.write] out Unit
   give unit
 end
 
-proc Hud in [h:Hero foe:Foe lock:I32 mode:I32 hint:I32] read [] edit [] fx [console.write] out Unit
+proc Hud in [h:Hero foe:Foe lock:I32 mode:I32 hint:I32 bindings:Keys] read [] edit [] fx [console.write] out Unit
   do
     let role:I32 := (get h role)
     run bg:Unit := (G.Rect [0 332 600 68 658965] [] [])
@@ -965,7 +965,7 @@ proc Hud in [h:Hero foe:Foe lock:I32 mode:I32 hint:I32] read [] edit [] fx [cons
       when (gt amount 0) do
         run fill:Unit := (G.Rect [141 y (max 1 (div (mul 160 amount) 100)) 9 color] [] [])
       end
-      run skill:Unit := (Skill [role i (add 330 (mul 90 (sub i 1))) 371 (Ready h i)] [] [])
+      run skill:Unit := (Skill [role i (add 330 (mul 90 (sub i 1))) 371 (Ready h i) (Binding bindings (add 6 i))] [] [])
       set i := (add i 1)
     end
     run aim:Unit := (D.Circle [300 166 (if (gt lock 0) 5 2) (if (gt lock 0) 16765244 16777215)] [] [])
@@ -1030,24 +1030,24 @@ op Binding in [k:Keys row:I32] read [] edit [] fx [] out I32
   give (if (eq row 1) (get k north) (if (eq row 2) (get k south) (if (eq row 3) (get k west) (if (eq row 4) (get k east) (if (eq row 5) (get k jump) (if (eq row 6) (get k dodge) (if (eq row 7) (get k first) (if (eq row 8) (get k second) (if (eq row 9) (get k third) (if (eq row 10) (get k useKey) (get k lockKey)))))))))))
 end
 
-op SwapKey in [key:I32 old:I32 next:I32] read [] edit [] fx [] out I32
-  give (if (eq key old) next (if (eq key next) old key))
+op SwapKey in [key:I32 old:I32 updatedKey:I32] read [] edit [] fx [] out I32
+  give (if (eq key old) updatedKey (if (eq key updatedKey) old key))
 end
 
-op Bind in [k:Keys row:I32 next:I32] read [] edit [] fx [] out Keys
+op Bind in [k:Keys row:I32 updatedKey:I32] read [] edit [] fx [] out Keys
   let old:I32 := (Binding k row)
   give (with k [
-    north := (SwapKey (get k north) old next)
-    south := (SwapKey (get k south) old next)
-    west := (SwapKey (get k west) old next)
-    east := (SwapKey (get k east) old next)
-    jump := (SwapKey (get k jump) old next)
-    dodge := (SwapKey (get k dodge) old next)
-    first := (SwapKey (get k first) old next)
-    second := (SwapKey (get k second) old next)
-    third := (SwapKey (get k third) old next)
-    useKey := (SwapKey (get k useKey) old next)
-    lockKey := (SwapKey (get k lockKey) old next)])
+    north := (SwapKey (get k north) old updatedKey)
+    south := (SwapKey (get k south) old updatedKey)
+    west := (SwapKey (get k west) old updatedKey)
+    east := (SwapKey (get k east) old updatedKey)
+    jump := (SwapKey (get k jump) old updatedKey)
+    dodge := (SwapKey (get k dodge) old updatedKey)
+    first := (SwapKey (get k first) old updatedKey)
+    second := (SwapKey (get k second) old updatedKey)
+    third := (SwapKey (get k third) old updatedKey)
+    useKey := (SwapKey (get k useKey) old updatedKey)
+    lockKey := (SwapKey (get k lockKey) old updatedKey)])
 end
 
 op Allowed in [key:I32] read [] edit [] fx [] out Bool
@@ -1115,16 +1115,16 @@ proc Options in [p:Panel] read [] edit [] fx [console.write] out Unit
           end
         else
           when (lt i 14) do
-            let value:I32 := (if (eq i 12) (get p gain) (get p sfx))
+            let percent:I32 := (if (eq i 12) (get p gain) (get p sfx))
             run rail:Unit := (G.Rect [221 (add y 8) 100 5 3820892] [] [])
-            when (gt value 0) do
-              run fill:Unit := (G.Rect [221 (add y 8) value 5 6225886] [] [])
+            when (gt percent 0) do
+              run fill:Unit := (G.Rect [221 (add y 8) percent 5 6225886] [] [])
             end
             run minus:Unit := (Ink [357 (add y 2) 6225886 "<"] [] [])
-            when (eq value 100) do
+            when (eq percent 100) do
               run hundred:Unit := (Digit [381 (add y 2) 1] [] [])
             end
-            run tens:Unit := (Digit [391 (add y 2) (rem (div value 10) 10)] [] [])
+            run tens:Unit := (Digit [391 (add y 2) (rem (div percent 10) 10)] [] [])
             run ones:Unit := (Ink [401 (add y 2) 16774343 "0%     >"] [] [])
           end
         end
@@ -1172,15 +1172,15 @@ proc MenuInput in [mx:I32 my:I32 click:Bool] read [] edit [p:Panel heldKey:I32] 
         end
       end
     end
-    let next:Panel := (MenuStep p edge hit mx)
-    let preview:Bool := (ne (get p sfx) (get next sfx))
-    when (or preview (ne (get p gain) (get next gain))) do
-      run mix:Unit := (Mixer [next] [] [])
+    let updatedKey:Panel := (MenuStep p edge hit mx)
+    let preview:Bool := (ne (get p sfx) (get updatedKey sfx))
+    when (or preview (ne (get p gain) (get updatedKey gain))) do
+      run mix:Unit := (Mixer [updatedKey] [] [])
       when preview do
         run test:Bool := (M.Tone [740 95] [] [])
       end
     end
-    set p := next
+    set p := updatedKey
   give unit
 end
 
@@ -1412,7 +1412,7 @@ proc Play in [demo:I32] read [cells:List<Cell>] edit [panel:Panel] fx [console.w
           when (and captured (ne mode 0)) do
             run freeCursor:Bool := (D.SetMouseCapture [false] [] [])
           end
-          run bars:Unit := (Hud [h foe lock mode (Hint p altar chest)] [] [])
+          run bars:Unit := (Hud [h foe lock mode (Hint p altar chest) keys] [] [])
         end
         run sound:Unit := (Draw [3] [] [panel])
       end
@@ -1447,7 +1447,6 @@ proc RunGame in [demo:I32] read [] edit [] fx [console.write] out I32
   give again
 end
 
-# Explicit entry for a machine without an audio folder or file capability.
 pub proc OptionsTrial in [] read [] edit [] fx [] out I32
   do
     var p:Panel := (MenuStep (Start 40) 27 -1 0)
@@ -1470,6 +1469,7 @@ pub proc OptionsTrial in [] read [] edit [] fx [] out I32
   give (if (get p quit) 0 9)
 end
 
+# Explicit entry for a machine without an audio folder or file capability.
 pub proc NoMusic in [] read [] edit [] fx [console.write] out I32
   do
     run status:I32 := (RunGame [0] [] [])

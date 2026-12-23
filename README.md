@@ -1,8 +1,19 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M10.2
+# Sunless · M10.3
 
 A `run` és az `exec` alapkerete 1 000 000 VM-utasítás. A `--steps 0` kikapcsolja az utasításlimitet, így a játék időkorlát nélkül folytatható. Csak megbízható kódhoz használd, mert egy végtelen ciklust ilyenkor kézzel kell leállítani. Véges kerethez adj meg 1 és 18446744073709551615 közötti egész számot, például `--steps 50000000000`. A memória-, verem- és fájlhozzáférési korlátok változatlanok. A `--compiler-budget` külön kapcsoló, a `--steps` mellett nem használható. Súgó: `.\sunless.exe --help`.
+
+## M10.3 · Egércélzás és angol Options menü
+
+Az **AZARISZ 3D** és a **Sanctum Terrain** aktív 3D nézetében az egér mozgatásával körbefordulhatsz és döntheted a kamerát. Fókuszvesztéskor a kurzor felszabadul. Az AZARISZ címképernyőjén, szünetben és menüben, valamint a 2D játékokban szabadon használhatod az egeret.
+
+Az AZARISZ-ban az **Esc** megnyitja az Options menüt és megállítja a játékot. Újabb **Esc** visszavisz. Navigálj a nyilakkal és az Enterrel, vagy kattints a sorokra.
+
+- **Mouse Aiming** alapból ON. Kikapcsolva is használhatod a nyilakat, a bal gombos támadást és a jobb gombos védekezést.
+- **Key Bindings** alatt válassz műveletet, majd a *Press a key...* feliratnál nyomj betűt, számot, Space-t, Shiftet vagy Ctrl-t. Az M, P, Q és R foglalt. Ütközéskor a két művelet billentyűt cserél. A 11 beállítás kasztváltáskor megmarad, kilépéskor törlődik.
+- **Music Volume / SFX Volume** 0–100% között, 10 százalékpontos lépésekben állítható. A két nyílra kattintva is módosíthatod a hangerőt. Az SFX beállításakor próbahang szól. Az M némítása elsőbbséget élvez.
+- **Quit Game?** alatt a **Yes** kilép, a **No** visszavisz az Options menübe.
 
 ## M10.1 · AZARISZ 3D – Sivatagi romok
 
@@ -23,7 +34,7 @@ A címképernyőn válassz kasztot az 1, 2, 3 billentyűvel vagy kattintással. 
 
 - **WASD** mozgat, a **nyilak** forgatják és döntik a kamerát. **F / Tab** célrögzítés, **E** interakció.
 - **Space** ugrás, **Shift** kitérés 35 állóképességért. **Bal egér / Enter** háromlépcsős kombó. **Jobb egér / Q** az első 220 ms-ban hárít, utána blokkol. A Crosser visszaveri a sebzést.
-- **M** négy hangállapot, **P** szünet, **R** kasztválasztás, **F11 / Alt+Enter** teljes képernyő, **Esc** kilépés.
+- **M** négy hangállapot, **P** szünet, **R** kasztválasztás, **F11 / Alt+Enter** teljes képernyő, **Esc** Options.
 
 A háttérben piramisok és dűnék, sodródó homokfüggönyök, két forgószél és a párába vesző ezüst torony látszik. A négy réteg külön kamerával mozog, a járható területet a dűneperem határolja.
 
@@ -46,7 +57,7 @@ A `SanctumTerrain.sun` harc nélküli, szabadon bejárható 3D völgy. Kövesd a
 | Vezérlés | Művelet |
 |---|---|
 | WASD | Mozgás a kamerához viszonyítva |
-| ← → / ↑ ↓ | Forgatás és döntés |
+| Egér vagy ← → / ↑ ↓ | Forgatás és döntés |
 | Space | Ugrás követőnézetben |
 | C | Váltás a követőnézet és a repülő kamera között |
 | Space / Ctrl | Emelkedés és süllyedés repülés közben |
