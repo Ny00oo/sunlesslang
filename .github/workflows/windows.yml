@@ -46,9 +46,11 @@ jobs:
           if grep -Ei 'warning:|error:' .tmp/build.log; then exit 1; fi
           mingw32-make windows win-names.exe win-engine.exe
           ./win-engine.exe
-          ./win-engine.exe --terrain
           ./win-names.exe
           if objdump -p sunless.exe | grep -Ei 'DLL Name:.*(ogg|vorbis)'; then exit 1; fi
+      - name: Sanctum Terrain 3D projection, depth and gameplay
+        shell: pwsh
+        run: py -3 tests/m10_0_terrain3d.py
       - name: AZARISZ class rules, combat and three live raycaster sessions
         shell: pwsh
         run: py -3 tests/m9_5_azarisz.py
@@ -104,7 +106,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          foreach ($item in @(".tmp\SurvivorDemo.png", ".tmp\LevelUp.png", ".tmp\Boss1.png", ".tmp\Boss2.png", ".tmp\Boss3.png", ".tmp\ShooterDemo.png", ".tmp\RaycasterDemo.png", ".tmp\RaycasterADS.png", ".tmp\PlatformerDemo.png", ".tmp\WorldDemo.png", ".tmp\build.log", ".tmp\cli-x64.json")) {
+          foreach ($item in @(".tmp\SanctumTerrain.png", ".tmp\SurvivorDemo.png", ".tmp\LevelUp.png", ".tmp\Boss1.png", ".tmp\Boss2.png", ".tmp\Boss3.png", ".tmp\ShooterDemo.png", ".tmp\RaycasterDemo.png", ".tmp\RaycasterADS.png", ".tmp\PlatformerDemo.png", ".tmp\WorldDemo.png", ".tmp\build.log", ".tmp\cli-x64.json")) {
             if (Test-Path -LiteralPath $item) { Remove-Item -LiteralPath $item }
           }
           if (Test-Path .tmp) {

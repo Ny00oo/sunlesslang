@@ -1,0 +1,498 @@
+module SanctumTerrain
+use std.console.gfx as G
+use std.console.draw as D
+use std.console.ray as V
+
+# Centimetres. Positive Y is up. Grid cells are two metres across.
+record Point [x:I32 y:I32 z:I32] end
+record Walker [p:Point vy:I32] end
+record Cell [x:I32 z:I32 a:I32 b:I32 c:I32 d:I32 rgb:I32] end
+
+op P in [x:I32 y:I32 z:I32] read [] edit [] fx [] out Point
+  give (make Point [x := x y := y z := z])
+end
+
+op Clamp in [v:I32 lo:I32 hi:I32] read [] edit [] fx [] out I32
+  give (max lo (min hi v))
+end
+
+op Abs in [v:I32] read [] edit [] fx [] out I32
+  give (max v (sub 0 v))
+end
+
+op Ridge in [x:I32 z:I32 cx:I32 cz:I32 peak:I32] read [] edit [] fx [] out I32
+  let dx:I32 := (sub x cx)
+  let dz:I32 := (sub z cz)
+  give (max 0 (sub peak (div (add (mul dx dx) (mul dz dz)) 2400)))
+end
+
+op Height in [x:I32 z:I32] read [] edit [] fx [] out I32
+  let bank:I32 := (Abs (sub z 1900))
+  let path:I32 := (Abs (sub x 2000))
+  let west:I32 := (Ridge x z 480 3080 720)
+  let east:I32 := (Ridge x z 3660 790 580)
+  let crest:I32 := (Ridge x z 3750 3800 690)
+  let roll:I32 := (rem (add (mul x 7) (mul z 11)) 137)
+  let hills:I32 := (add (max west (max east crest)) (div (mul roll (min path 900)) 1450))
+  let base:I32 := (add 54 (div (Abs (sub (rem z 1600) 800)) 12))
+  give (if (le bank 300) -85 (if (eq bank 500) 32
+    (add base (div (mul hills (min 700 (sub bank 500))) 700))))
+end
+
+op Blend in [a:I32 b:I32 t:I32] read [] edit [] fx [] out I32
+  give (div (add (mul a (sub 200 t)) (mul b t)) 200)
+end
+
+op Ground in [x:I32 z:I32] read [] edit [] fx [] out I32
+  let u:I32 := (rem x 200)
+  let v:I32 := (rem z 200)
+  let i:I32 := (sub x u)
+  let j:I32 := (sub z v)
+  let left:I32 := (Blend (Height i j) (Height i (add j 200)) v)
+  let right:I32 := (Blend (Height (add i 200) j) (Height (add i 200) (add j 200)) v)
+  give (Blend left right u)
+end
+
+op Deck in [z:I32] read [] edit [] fx [] out I32
+  let edge:I32 := (min 200 (min (sub z 1400) (sub 2400 z)))
+  give (add 32 (div (mul edge 88) 200))
+end
+
+op Surface in [x:I32 z:I32] read [] edit [] fx [] out I32
+  let bridge:Bool := (and (le (Abs (sub x 2000)) 144) (le (Abs (sub z 1900)) 500))
+  let stairs:Bool := (and (le (Abs (sub x 2000)) 350) (and (ge z 2800) (lt z 3600)))
+  give (if bridge (Deck z) (if stairs (add 130 (mul 23 (min 4 (div (sub z 2800) 80)))) (Ground x z)))
+end
+
+op Tile in [x:I32 z:I32] read [] edit [] fx [] out Cell
+  let a:I32 := (Height x z)
+  let b:I32 := (Height x (add z 200))
+  let c:I32 := (Height (add x 200) (add z 200))
+  let d:I32 := (Height (add x 200) z)
+  let hi:I32 := (max (max a b) (max c d))
+  let lo:I32 := (min (min a b) (min c d))
+  let tint:I32 := (rem (add (div x 200) (div z 200)) 3)
+  let meadow:I32 := (if (eq tint 0) 9555561 (if (eq tint 1) 8570983 9031536))
+  let track:Bool := (lt (Abs (sub x 1900)) 200)
+  let rgb:I32 := (if (lt lo 40) 16372597 (if track 15122290
+    (if (or (gt hi 600) (gt (sub hi lo) 157)) 10855849 meadow)))
+  give (make Cell [x := x z := z a := a b := b c := c d := d rgb := rgb])
+end
+
+proc Bake in [] read [] edit [] fx [] out List<Cell>
+  do
+    var cells:List<Cell> := (list<Cell>)
+    for j from 0 until 20 do
+      for i from 0 until 20 do
+        set cells := (append (take cells) (Tile (mul i 200) (mul j 200)))
+      end
+    end
+  give (take cells)
+end
+
+proc Land in [] read [cells:List<Cell>] edit [] fx [console.write] out Unit
+  do
+    var i:U64 := 0
+    while (lt i (length cells)) do
+      let t:Cell := (match (at cells i) [Some [v] v] [None [] (Tile 0 0)])
+      let x:I32 := (get t x)
+      let z:I32 := (get t z)
+      let u:I32 := (add x 200)
+      let v:I32 := (add z 200)
+      run cell:Unit := (D.Quad3D [x (get t a) z x (get t b) v u (get t c) v u (get t d) z (get t rgb)] [] [])
+      set i := (add i 1)
+    end
+  give unit
+end
+
+# Open-bottom square frustum. Apex radius zero makes a faceted cone.
+proc Tower in [x:I32 y:I32 z:I32 r:I32 s:I32 h:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let l:I32 := (sub x r)
+    let u:I32 := (add x r)
+    let a:I32 := (sub z r)
+    let b:I32 := (add z r)
+    let m:I32 := (sub x s)
+    let n:I32 := (add x s)
+    let c:I32 := (sub z s)
+    let d:I32 := (add z s)
+    let t:I32 := (add y h)
+    run front:Unit := (D.Quad3D [l y a m t c n t c u y a rgb] [] [])
+    run right:Unit := (D.Quad3D [u y a n t c n t d u y b rgb] [] [])
+    run back:Unit := (D.Quad3D [u y b n t d m t d l y b rgb] [] [])
+    run left:Unit := (D.Quad3D [l y b m t d m t c l y a rgb] [] [])
+    when (gt s 0) do
+      run cap:Unit := (D.Quad3D [m t c m t d n t d n t c rgb] [] [])
+    end
+  give unit
+end
+
+proc Tree in [x:I32 y:I32 z:I32 pink:Bool] read [] edit [] fx [console.write] out Unit
+  do
+    run trunk:Unit := (Tower [x (sub y 58) z 29 13 240 9791577] [] [])
+    run lower:Unit := (Tower [x (add y 98) z 133 20 175 (if pink 14578836 2393464)] [] [])
+    run crown:Unit := (Tower [x (add y 188) z 105 0 222 (if pink 16757184 4576423)] [] [])
+  give unit
+end
+
+proc Pillar in [x:I32 y:I32 z:I32 h:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run base:Unit := (Tower [x (sub y 40) z 72 58 76 12955835] [] [])
+    run stem:Unit := (Tower [x (add y 36) z 44 38 (sub h 58) 15655635] [] [])
+    run band:Unit := (Tower [x (sub (add y h) 64) z 43 43 16 15317568] [] [])
+    run cap:Unit := (Tower [x (sub (add y h) 22) z 50 62 30 15789789] [] [])
+  give unit
+end
+
+proc Arch in [x:I32 y:I32 z:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run west:Unit := (Pillar [(sub x 200) y z 320] [] [])
+    run east:Unit := (Pillar [(add x 200) y z 320] [] [])
+    let base:I32 := (add y 320)
+    let front:I32 := (sub z 36)
+    let back:I32 := (add z 36)
+    var a:I32 := (add x 160)
+    var b:I32 := base
+    var u:I32 := (add x 240)
+    var v:I32 := base
+    for i from 1 until 13 do
+      run c:I32 := (V.Cos [(mul i 150)] [] [])
+      run s:I32 := (V.Cos [(sub 900 (mul i 150))] [] [])
+      let l:I32 := (add x (div (mul 160 c) 1000))
+      let h:I32 := (add base (div (mul 160 s) 1000))
+      let m:I32 := (add x (div (mul 240 c) 1000))
+      let n:I32 := (add base (div (mul 240 s) 1000))
+      let tone:I32 := (if (eq (rem i 2) 0) 16248270 14802626)
+      run outer:Unit := (D.Quad3D [u v front m n front m n back u v back tone] [] [])
+      run inner:Unit := (D.Quad3D [a b front a b back l h back l h front 13280179] [] [])
+      run face:Unit := (D.Quad3D [a b front l h front m n front u v front tone] [] [])
+      run rear:Unit := (D.Quad3D [a b back u v back m n back l h back tone] [] [])
+      set a := l
+      set b := h
+      set u := m
+      set v := n
+    end
+    run seal:Unit := (Tower [x (add base 157) z 48 26 104 16761417] [] [])
+    run jewel:Unit := (Tower [x (add base 261) z 29 0 80 6684671] [] [])
+  give unit
+end
+
+proc Island in [x:I32 y:I32 z:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run rock:Unit := (Tower [x (sub y 330) z 0 212 300 10721964] [] [])
+    run grass:Unit := (Tower [x (sub y 30) z 212 190 30 9556342] [] [])
+    run tree:Unit := (Tree [x y z true] [] [])
+    run stone:Unit := (Pillar [(sub x 120) y (add z 100) 166] [] [])
+  give unit
+end
+
+proc Bridge in [] read [] edit [] fx [console.write] out Unit
+  do
+    for i from 0 until 25 do
+      let z:I32 := (add 1400 (mul i 40))
+      let u:I32 := (add z 40)
+      let y:I32 := (Deck z)
+      let t:I32 := (Deck u)
+      let shade:I32 := (if (eq (rem i 2) 0) 12219467 14788453)
+      run plank:Unit := (D.Quad3D [1856 y z 1856 t u 2144 t u 2144 y z shade] [] [])
+      run edge:Unit := (D.Quad3D [1856 y z 2144 y z 2144 (sub y 22) z 1856 (sub y 22) z 7747649] [] [])
+      when (eq (rem i 4) 0) do
+        run l:Unit := (Tower [1854 -90 z 14 12 (add y 162) 9058608] [] [])
+        run r:Unit := (Tower [2146 -90 z 14 12 (add y 162) 9058608] [] [])
+        run lamp:Unit := (Tower [1854 (add y 72) z 12 5 18 16770205] [] [])
+        run glow:Unit := (Tower [2146 (add y 72) z 12 5 18 16770205] [] [])
+      end
+    end
+  give unit
+end
+
+proc Shrine in [bob:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run deck:Unit := (Bridge [] [] [])
+    for i from 0 until 5 do
+      let z:I32 := (add 2800 (mul i 80))
+      let y:I32 := (add 130 (mul i 23))
+      run rise:Unit := (D.Quad3D [1650 0 z 1650 y z 2350 y z 2350 0 z 12432798] [] [])
+      run flat:Unit := (D.Quad3D [1650 y z 1650 y 3600 2350 y 3600 2350 y z 15985368] [] [])
+      run side:Unit := (D.Quad3D [1650 0 z 1650 0 3600 1650 y 3600 1650 y z 13417395] [] [])
+      run other:Unit := (D.Quad3D [2350 0 z 2350 y z 2350 y 3600 2350 0 3600 13417395] [] [])
+    end
+    run arch:Unit := (Arch [2000 222 3350] [] [])
+    run gate:Unit := (Arch [2000 42 1290] [] [])
+    run ruin:Unit := (Pillar [1460 (Ground 1460 2530) 2530 430] [] [])
+    run stump:Unit := (Pillar [2610 (Ground 2610 2500) 2500 206] [] [])
+    run isle:Unit := (Island [870 (add 828 bob) 3750] [] [])
+    run high:Unit := (Island [3350 (sub 1090 bob) 3980] [] [])
+    run sky:Unit := (Island [860 905 120] [] [])
+    run tree0:Unit := (Tree [390 (Ground 390 410) 410 false] [] [])
+    run tree1:Unit := (Tree [980 (Ground 980 850) 850 false] [] [])
+    run tree2:Unit := (Tree [1370 (Ground 1370 1070) 1070 true] [] [])
+    run tree3:Unit := (Tree [2750 (Ground 2750 970) 970 false] [] [])
+    run tree4:Unit := (Tree [3070 (Ground 3070 1150) 1150 false] [] [])
+    run tree5:Unit := (Tree [3680 (Ground 3680 580) 580 false] [] [])
+    run tree6:Unit := (Tree [750 (Ground 750 2440) 2440 true] [] [])
+    run tree7:Unit := (Tree [1090 (Ground 1090 2760) 2760 false] [] [])
+    run tree8:Unit := (Tree [1360 (Ground 1360 3150) 3150 false] [] [])
+    run tree9:Unit := (Tree [2770 (Ground 2770 3000) 3000 true] [] [])
+    run tree10:Unit := (Tree [3260 (Ground 3260 2620) 2620 false] [] [])
+    run tree11:Unit := (Tree [3590 (Ground 3590 3510) 3510 false] [] [])
+    run tree12:Unit := (Tree [2900 (Ground 2900 260) 260 false] [] [])
+    run tree13:Unit := (Tree [400 (Ground 400 3490) 3490 true] [] [])
+    run tree14:Unit := (Tree [2550 (Ground 2550 3570) 3570 false] [] [])
+  give unit
+end
+
+proc River in [clock:I32] read [] edit [] fx [console.write] out Unit
+  do
+    # Draw translucency after all opaque geometry. The top byte is opacity.
+    run water:Unit := (D.Quad3D [0 0 1400 0 0 2400 4000 0 2400 4000 0 1400 -1021067796] [] [])
+    for i from 0 until 34 do
+      let x:I32 := (rem (add (mul i 563) (div clock 15)) 3910)
+      let z:I32 := (add 1570 (rem (mul i 239) 665))
+      let w:I32 := (add 15 (rem (add (div clock 48) (mul i 17)) 51))
+      run ripple:Unit := (D.Tri3D [x 2 z (add x 18) 2 (add z 9) (add x w) 2 z 13041663] [] [])
+    end
+  give unit
+end
+
+proc Pilgrim in [p:Point spin:I32 bob:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let x:I32 := (get p x)
+    let z:I32 := (get p z)
+    let y:I32 := (add (get p y) (add 9 (div bob 4)))
+    run robe:Unit := (Tower [x y z 38 18 92 5781147] [] [])
+    run trim:Unit := (Tower [x y z 40 39 7 16765184] [] [])
+    run mantle:Unit := (Tower [x (add y 61) z 32 15 38 14958690] [] [])
+    run hood:Unit := (Tower [x (add y 98) z 22 17 38 16772560] [] [])
+    run cap:Unit := (Tower [x (add y 129) z 30 3 35 6965421] [] [])
+    for i from 0 until 3 do
+      let a:I32 := (add spin (mul i 1200))
+      run cs:I32 := (V.Cos [a] [] [])
+      run sn:I32 := (V.Cos [(sub 900 a)] [] [])
+      run shard:Unit := (Tower [(add x (div cs 24)) (add y 165) (add z (div sn 24)) 8 0 24 16768580] [] [])
+    end
+  give unit
+end
+
+op Spawn in [] read [] edit [] fx [] out Walker
+  give (make Walker [p := (P 2000 (Surface 2000 780) 780) vy := 0])
+end
+
+# One 20 ms step. Keep contact on slopes, but retain vertical momentum in the air.
+op Step in [hero:Walker dx:I32 dz:I32 jump:Bool] read [] edit [] fx [] out Walker
+  let p:Point := (get hero p)
+  let x:I32 := (Clamp (add (get p x) dx) 50 3950)
+  let z:I32 := (Clamp (add (get p z) dz) 50 3950)
+  let old:I32 := (Surface (get p x) (get p z))
+  let floor:I32 := (Surface x z)
+  let grounded:Bool := (le (get p y) old)
+  let follow:Bool := (and grounded (and (not jump) (ge floor (sub old 26))))
+  let speed:I32 := (if (and jump grounded) 17 (sub (get hero vy) 1))
+  let y:I32 := (if follow floor (max floor (add (get p y) speed)))
+  give (make Walker [p := (P x y z) vy := (if (eq y floor) 0 speed)])
+end
+
+op Fly in [p:Point dx:I32 dy:I32 dz:I32] read [] edit [] fx [] out Point
+  let x:I32 := (Clamp (add (get p x) dx) 0 4000)
+  let z:I32 := (Clamp (add (get p z) dz) 0 4000)
+  give (P x (Clamp (add (get p y) dy) (max 30 (add (Surface x z) 25)) 2600) z)
+end
+
+proc Orbit in [p:Point yaw:I32 pitch:I32] read [] edit [] fx [console.write] out Point
+  do
+    run c:I32 := (V.Cos [yaw] [] [])
+    run s:I32 := (V.Cos [(sub 900 yaw)] [] [])
+    run cp:I32 := (V.Cos [pitch] [] [])
+    run sp:I32 := (V.Cos [(sub 900 pitch)] [] [])
+    let x:I32 := (sub (get p x) (div (mul cp s) 2000))
+    let z:I32 := (sub (get p z) (div (mul cp c) 2000))
+    let y:I32 := (sub (add (get p y) 142) (div sp 2))
+    let floor:I32 := (Surface (Clamp x 0 4000) (Clamp z 0 4000))
+  give (P x (max (add floor 40) y) z)
+end
+
+proc Digit in [x:I32 y:I32 n:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let glyph:Text := (if (eq n 0) "0" (if (eq n 1) "1" (if (eq n 2) "2" (if (eq n 3) "3" (if (eq n 4) "4" (if (eq n 5) "5" (if (eq n 6) "6" (if (eq n 7) "7" (if (eq n 8) "8" "9")))))))))
+    run ink:Unit := (D.Label [x y 16774343] [glyph] [])
+  give unit
+end
+
+proc Meter in [x:I32 n:I32 title:Text] read [] edit [] fx [console.write] out Unit
+  do
+    run label:Unit := (D.Label [x 373 10482413] [title] [])
+    when (lt n 0) do
+      run minus:Unit := (D.Line [(add x 23) 381 (add x 28) 381 16774343] [] [])
+    end
+    let v:I32 := (Abs n)
+    for i from 0 until 4 do
+      let place:I32 := (if (eq i 0) 1000 (if (eq i 1) 100 (if (eq i 2) 10 1)))
+      when (or (ge v place) (eq i 3)) do
+        run digit:Unit := (Digit [(add x (add 30 (mul i 10))) 373 (rem (div v place) 10)] [] [])
+      end
+    end
+  give unit
+end
+
+proc Status in [p:Point free:Bool fps:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run bar:Unit := (G.Rect [0 363 600 37 1121843] [] [])
+    run trim:Unit := (D.Line [0 363 599 363 9429456] [] [])
+    let label:Text := (if free "FREE CAM" "TPS")
+    run mode:Unit := (D.Label [14 373 16769925] [label] [])
+    run rate:Unit := (Meter [105 fps "FPS"] [] [])
+    run x:Unit := (Meter [204 (get p x) "X"] [] [])
+    run y:Unit := (Meter [287 (get p y) "Y"] [] [])
+    run z:Unit := (Meter [369 (get p z) "Z"] [] [])
+    let ground:Text := "Ground"
+    run tagGround:Unit := (D.Label [465 373 10482413] [ground] [])
+    run height:Unit := (Meter [514 (Surface (get p x) (get p z)) " "] [] [])
+  give unit
+end
+
+proc Paint in [eye:Point yaw:I32 pitch:I32 p:Point free:Bool clock:I32 fps:I32] read [cells:List<Cell>] edit [] fx [console.write] out Unit
+  do
+    for i from 0 until 20 do
+      run sky:Unit := (G.Rect [0 (mul i 20) 600 20 (add 6600677 (mul (min i 12) 393985))] [] [])
+    end
+    let offset:I32 := (sub (rem (add yaw 1800) 3600) 1800)
+    let sunX:I32 := (sub 460 (div (mul offset 3) 5))
+    let sunY:I32 := (add 100 (div pitch 2))
+    run halo:Unit := (D.Circle [sunX sunY 38 16770733] [] [])
+    run sun:Unit := (D.Circle [sunX sunY 31 16775637] [] [])
+    run camera:Unit := (D.Begin3D [600 400 65 (get eye x) (get eye y) (get eye z) yaw pitch] [] [])
+    run land:Unit := (Land [] [cells] [])
+    run bob:I32 := (V.Cos [(div clock 2)] [] [])
+    run ruins:Unit := (Shrine [(div bob 40)] [] [])
+    run hero:Unit := (Pilgrim [p (rem clock 3600) (div bob 40)] [] [])
+    run water:Unit := (River [clock] [] [])
+    run hud:Unit := (Status [(if free eye p) free fps] [] [])
+  give unit
+end
+
+proc Explore in [demo:Bool] read [] edit [] fx [console.write] out I32
+  do
+    run cells:List<Cell> := (Bake [] [] [])
+    var hero:Walker := (Spawn)
+    var eye:Point := (P 2000 300 290)
+    var yaw:I32 := 0
+    var pitch:I32 := -115
+    var free:Bool := false
+    var toggled:Bool := false
+    var held:Bool := false
+    var pending:Bool := false
+    var bank:I32 := 0
+    var clock:I32 := 0
+    var elapsed:I32 := 0
+    var frames:I32 := 0
+    var fps:I32 := 0
+    var count:I32 := 0
+    while (or (not demo) (lt count 60)) do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return (if demo 1 0) end
+      run esc:Bool := (G.Down [27] [] [])
+      run reset:Bool := (G.Down [82] [] [])
+      run cam:Bool := (G.Down [67] [] [])
+      run w:Bool := (G.Down [87] [] [])
+      run s:Bool := (G.Down [83] [] [])
+      run a:Bool := (G.Down [65] [] [])
+      run d:Bool := (G.Down [68] [] [])
+      run left:Bool := (G.Down [37] [] [])
+      run right:Bool := (G.Down [39] [] [])
+      run up:Bool := (G.Down [38] [] [])
+      run down:Bool := (G.Down [40] [] [])
+      run space:Bool := (G.Down [32] [] [])
+      run ctrl:Bool := (G.Down [17] [] [])
+      when (and esc (not demo)) do return 0 end
+      set frames := (add frames 1)
+      set elapsed := (add elapsed ms)
+      when (ge elapsed 500) do
+        set fps := (div (mul frames 1000) elapsed)
+        set elapsed := 0
+        set frames := 0
+      end
+      when reset do
+        set hero := (Spawn)
+        set free := false
+        set yaw := 0
+        set pitch := -115
+        set pending := false
+      end
+      let toggle:Bool := (if demo (or (eq count 22) (eq count 48)) (and cam (not toggled)))
+      when toggle do
+        set free := (not free)
+        set pending := false
+        when free do set eye := (Fly eye 0 0 0) end
+      end
+      set toggled := cam
+      when (and (not free) (if demo (eq count 3) (and space (not held)))) do set pending := true end
+      set held := space
+      let forward:I32 := (if demo 1 (sub (if w 1 0) (if s 1 0)))
+      let side:I32 := (sub (if d 1 0) (if a 1 0))
+      let turn:I32 := (if (and demo free) 1 (sub (if right 1 0) (if left 1 0)))
+      let tilt:I32 := (sub (if up 1 0) (if down 1 0))
+      let rise:I32 := (if (and demo free) 1 (sub (if space 1 0) (if ctrl 1 0)))
+      set bank := (add bank (if demo 40 (min ms 100)))
+      while (ge bank 20) do
+        set bank := (sub bank 20)
+        set clock := (rem (add clock 20) 360000)
+        set yaw := (rem (add (add yaw 3600) (mul turn 18)) 3600)
+        set pitch := (Clamp (add pitch (mul tilt 14)) (if free -850 -640) (if free 850 120))
+        run cs:I32 := (V.Cos [yaw] [] [])
+        run sn:I32 := (V.Cos [(sub 900 yaw)] [] [])
+        run cp:I32 := (V.Cos [pitch] [] [])
+        run sp:I32 := (V.Cos [(sub 900 pitch)] [] [])
+        let speed:I32 := (if free 16 9)
+        let norm:I32 := (if (and (ne side 0) (ne forward 0)) 1414 1000)
+        let f:I32 := (if free (div (mul (mul speed forward) cp) 1000) (mul speed forward))
+        let dx:I32 := (div (add (mul f sn) (mul (mul side speed) cs)) norm)
+        let dz:I32 := (div (sub (mul f cs) (mul (mul side speed) sn)) norm)
+        when free do
+          let dy:I32 := (add (mul rise 14) (div (mul (mul speed forward) sp) 1000))
+          set eye := (Fly eye dx dy dz)
+        else
+          set hero := (Step hero dx dz pending)
+          set pending := false
+        end
+      end
+      when (not free) do
+        run orbit:Point := (Orbit [(get hero p) yaw pitch] [] [])
+        set eye := orbit
+      end
+      run scene:Unit := (Paint [eye yaw pitch (get hero p) free clock fps] [cells] [])
+      set count := (add count 1)
+      when (and demo (eq count 30)) do
+        when (or (not free) (le (get eye y) 300)) do return 2 end
+      end
+    end
+  give (if (or free (eq yaw 0)) 3 0)
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run result:I32 := (Explore [false] [] [])
+  give result
+end
+
+pub proc Timed in [] read [] edit [] fx [console.write] out I32
+  do
+    run result:I32 := (Explore [true] [] [])
+  give result
+end
+
+pub proc Smoke in [] read [] edit [] fx [] out I32
+  do
+    when (ne (Ground 2000 1500) -26) do return 1 end
+    let mid:I32 := (Blend (Blend (Height 400 600) (Height 400 800) 100)
+      (Blend (Height 600 600) (Height 600 800) 100) 100)
+    when (ne (Ground 500 700) mid) do return 2 end
+    when (or (ne (Surface 2000 1500) 76) (ne (Surface 2000 2300) 76)) do return 3 end
+    when (or (ne (Surface 2000 1900) 120) (ne (Surface 1700 1900) -85)) do return 4 end
+    var hero:Walker := (Step (Spawn) 0 0 true)
+    when (le (get (get hero p) y) (Surface 2000 780)) do return 5 end
+    for i from 0 until 40 do set hero := (Step hero 0 0 false) end
+    when (ne (get (get hero p) y) (Surface 2000 780)) do return 6 end
+    for i from 0 until 150 do set hero := (Step hero 0 9 false) end
+    when (ne (get (get hero p) y) 120) do return 7 end
+  give 0
+end
