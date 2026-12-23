@@ -556,6 +556,9 @@ uint32_t win_pixel(int x,int y){return GetPixel(gfx_mem,x,y);}
 // include the guest's draw time. After a stall, skip missed deadlines.
 bool win_draw3d(const int *args,int count){
     if(!gfx_hwnd||!gfx_old||!gfx_bits) return false;
+    if(count==0) return raster_shadow_end(&terrain);
+    if(count==5) return raster_shadow_begin(&terrain,args);
+    if(count==6) return raster_light(&terrain,args);
     if(count==8) return GdiFlush()&&raster_begin(&terrain,gfx_bits,args);
     return raster_face(&terrain,args,count==10?3:count==13?4:0);
 }

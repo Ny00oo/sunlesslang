@@ -1,4 +1,26 @@
-# Sunless · M10.3 · UV-textúrázás · 2026-12-23
+# Sunless · M10.4 · Dinamikus fények és vetett árnyékok · 2026-12-23
+
+## M10.4 · Dinamikus fények és vetett árnyékok
+
+Az AZARISZ 3D-ben az oltár türkiz fénye együtt mozog a lebegő kristállyal, a láda borostyánszínben világít. A fények a tárgy használatakor kialszanak. A harcos fénye a kaszttal, a támadással és a védekezéssel változik. Az ellenséges varázslatok mozgás közben megvilágítják a környezetüket.
+
+A nap a romok, a szereplők és a fegyverek aktuális geometriájából vet árnyékot a dűnékre. A színes pontfények nem vetnek külön árnyékot. A háttér és a HUD külön rajzolódik. Az indítóparancs változatlan.
+
+~~~powershell
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
+~~~
+
+A `std.console.draw` hívásait ebben a sorrendben használd.
+
+1. `Begin3D` beállítja a kamerát, törli a korábbi fényeket és kikapcsolja az előző árnyéktérképet.
+2. `BeginShadow3D [centerX centerZ span dx dz]` után rajzold meg az árnyékvetőket. A 768×768-as térkép a világ XZ síkján egy `span` oldalhosszú négyzetet fed le. A napsugarak iránya `(dx, -1000, dz)`. A 128 alatti effektív alfa nem vet árnyékot.
+3. `EndShadow3D []` után a fényképezőgép nézetében folytatódik a rajzolás. A térképen kívüli felületekre nem vetül árnyék.
+4. `PointLight3D [x y z radius rgb percent]` világtérben legfeljebb nyolc fényforrást enged. A sugár pozitív, az RGB 24 bites, az erősség 0–400%. A fény a következő felületekre hat.
+5. Rajzold ki a látható terepet, tárgyakat és szereplőket a szokásos színes vagy UV-textúrázott lapokkal.
+
+A [Windows x64 ellenőrzés](https://github.com/Ny00oo/sunlesslang/actions/runs/51349459828) során mindkét bináris figyelmeztetés nélkül fordult. A `py -3 tests/m10_0_terrain3d.py` a natív képpontpróbával együtt ellenőrizte a napirány megfordítását, a vetett árnyék helyét, a színes fények összeadását, a hatósugarat, a fénykorlátot és az új képkocka alapállapotát. Az AZARISZ három kasztja, az Options menü, az önfordítási fixpont és a 37 modul 61 futása is átment. A csomagban az `Azarisz3D.png` mutatja a megvilágított jelenetet.
+
+## Sunless · M10.3 · UV-textúrázás · 2026-12-23
 
 ## M10.3 · UV-textúrázás az AZARISZ 3D-ben
 

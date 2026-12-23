@@ -105,6 +105,8 @@ bool draw_unit(const char *name,const Value *p,int count){
         WinImage img={p[count-3].u,p[count-2].u,span_start(p[count-1]),span_size(p[count-1])};
         return win_uv(args,count==19?3:4,img);
     }
+    case 0:
+    case 6:
     case 8:
     case 10:
     case 13:{
@@ -118,6 +120,11 @@ bool draw_unit(const char *name,const Value *p,int count){
             return win_circle(p[0].i,p[1].i,p[2].i,p[3].i);
         return win_label(p[0].i,p[1].i,p[2].i,bytes(p[3].obj));
     case 5:
+        if(!strcmp(name,"std.console.draw.BeginShadow3D")){
+            int args[5];
+            for(int i=0;i<5;i++) args[i]=(int)p[i].i;
+            return win_draw3d(args,5);
+        }
         if(!strcmp(name,"std.console.draw.Line"))
             return win_line(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
         if(!strcmp(name,"std.console.draw.HudRect"))

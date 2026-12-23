@@ -729,7 +729,7 @@ proc Ring in [p:Point r:I32 color:I32] read [] edit [] fx [console.write] out Un
   give unit
 end
 
-proc Avatar in [b:Basis h:Hero spin:I32 last:I32 foe:Foe stride:I32] read [] edit [] fx [console.write] out Unit
+proc Avatar in [b:Basis h:Hero spin:I32 last:I32 foe:Foe stride:I32 casting:Bool] read [] edit [] fx [console.write] out Unit
   do
     let p:Point := (get b p)
     let x:I32 := (get p x)
@@ -742,8 +742,6 @@ proc Avatar in [b:Basis h:Hero spin:I32 last:I32 foe:Foe stride:I32] read [] edi
     let accent:I32 := (if (eq role 1) 16749140 (if (eq role 2) 8452351 16697172))
     let swing:I32 := (if (or (eq last 1) (eq last 4)) t 0)
     let flash:Bool := (gt (get h dash) 0)
-    let shadow:I32 := (add 4 (Surface x z))
-    run shade:Unit := (D.Quad3D [(sub x 45) shadow z x shadow (add z 45) (add x 45) shadow z x shadow (sub z 45) 1713968692] [] [])
     run robe:Unit := (Tower [x (add y 32) z 31 19 75 (if flash 16777215 col)] [] [])
     run belt:Unit := (Tower [x (add y 72) z 27 27 9 16759113] [] [])
     run scarf:Unit := (Tower [x (add y 101) z 33 21 24 accent] [] [])
@@ -782,6 +780,7 @@ proc Avatar in [b:Basis h:Hero spin:I32 last:I32 foe:Foe stride:I32] read [] edi
         run shield:Unit := (Rod [(Local b -78 98 72) (Local b 78 98 72) 82 1426128793] [] [])
       end
     end
+    when casting do return unit end
     when (and (eq last 2) (and (gt t 0) (ne role 3))) do
       run arc:Unit := (Ring [(Local b 0 80 0) (mul (sub 15 t) (if (eq role 1) 22 47)) accent] [] [])
     end
@@ -806,7 +805,7 @@ proc Avatar in [b:Basis h:Hero spin:I32 last:I32 foe:Foe stride:I32] read [] edi
   give unit
 end
 
-proc Undead in [m:Foe b:Basis locked:Bool] read [] edit [] fx [console.write] out Unit
+proc Undead in [m:Foe b:Basis locked:Bool casting:Bool] read [] edit [] fx [console.write] out Unit
   do
     let p:Point := (get b p)
     let x:I32 := (get p x)
@@ -842,6 +841,7 @@ proc Undead in [m:Foe b:Basis locked:Bool] read [] edit [] fx [console.write] ou
       run crown:Unit := (Tower [x (add y 256) z 49 48 18 16762321] [] [])
       run crest:Unit := (Tower [x (add y 48) z 48 59 42 16760118] [] [])
     end
+    when casting do return unit end
     let bar:I32 := (add top (if king 126 58))
     let hp:I32 := (sub (div (mul 150 (get m hp)) (get m cap)) 75)
     run rail:Unit := (Rod [(Local b -80 bar 0) (Local b 80 bar 0) 11 (if locked 16766489 2035749)] [] [])
@@ -864,6 +864,26 @@ proc Orbit in [p:Point yaw:I32 pitch:I32] read [] edit [] fx [console.write] out
 end
 
 
+# Point lights are registered after the skyline passes, before any visible faces.
+proc Lights in [b:Basis h:Hero wave:I32 altar:Bool chest:Bool] read [] edit [] fx [console.write] out Unit
+  do
+    when altar do
+      let y:I32 := (add (Ground 1510 1130) (add 160 (div wave 65)))
+      run turquoise:Unit := (D.PointLight3D [1510 y 1130 455 65508 (add 155 (div wave 24))] [] [])
+    end
+    when chest do
+      run amber:Unit := (D.PointLight3D [2470 (add (Ground 2470 1200) 105) 1135 340 16748298 122] [] [])
+    end
+    let role:I32 := (get h role)
+    let guard:Bool := (gt (get h guard) 0)
+    let power:I32 := (min 12 (get h wait))
+    let origin:Point := (Local b 0 (add 111 (mul power 6)) (if guard 80 (sub (mul 14 power) 58)))
+    let color:I32 := (if guard 3407730 (if (eq role 1) 16723500 (if (eq role 2) 3348479 16753966)))
+    let strength:I32 := (if guard 165 (add (if (eq role 2) 85 25) (mul 11 power)))
+    run glow:Unit := (D.PointLight3D [(get origin x) (get origin y) (get origin z) 312 color strength] [] [])
+  give unit
+end
+
 proc Scene in [p:Pos angle:I32 pitch:I32 h:Hero spin:I32 last:I32 tick:I32 foe:Foe lock:I32 altar:Bool chest:Bool moving:Bool] read [pack:List<Foe> cells:List<Cell> sand:Bytes stone:Bytes] edit [] fx [console.write] out Unit
   do
     let yaw:I32 := (rem (sub 4500 angle) 3600)
@@ -871,31 +891,46 @@ proc Scene in [p:Pos angle:I32 pitch:I32 h:Hero spin:I32 last:I32 tick:I32 foe:F
     run eye:Point := (Orbit [here yaw pitch] [] [])
     run far:Unit := (Horizon [p yaw pitch tick] [] [])
     run camera:Unit := (D.Begin3D [600 400 70 (get eye x) (get eye y) (get eye z) yaw pitch] [] [])
-    run land:Unit := (Land [] [cells sand] [])
     run wave:I32 := (V.Cos [(mul (rem tick 3600) 48)] [] [])
-    run ruins:Unit := (Ruins [altar chest (div wave 65)] [stone] [])
     run c:I32 := (V.Cos [yaw] [] [])
     run s:I32 := (V.Cos [(sub 900 yaw)] [] [])
-    let basis:Basis := (make Basis [p := here c := c s := s])
-    var i:U64 := 0
-    while (lt i (length pack)) do
-      let m:Foe := (ReadFoe i pack)
-      let q:Pos := (get m p)
-      let base:Point := (P (get q x) (Feet q) (get q y))
-      let actor:Basis := (with basis [p := base])
-      run bones:Unit := (Undead [m actor (eq lock (get m id))] [] [])
-      when (and (lt (get m delay) 12) (Near p q 630)) do
-        when (or (eq (get m kind) 2) (eq (Phase m) 2)) do
-          let src:Point := (Local actor 0 135 -49)
-          let dst:Point := (Local basis 0 96 0)
-          let t:I32 := (mul 16 (sub 12 (get m delay)))
-          run hex:Unit := (Rod [(Between src dst t) (Between src dst (add t 16)) 14 16734226] [] [])
-        end
-      end
-      set i := (add i 1)
-    end
     run stride:I32 := (V.Cos [(mul 163 (rem tick 3600))] [] [])
-    run body:Unit := (Avatar [basis h spin last foe (if moving (div stride 55) 0)] [] [])
+    let basis:Basis := (make Basis [p := here c := c s := s])
+    # Horizon centers the sun at yaw 415 (41.5 degrees east of north).
+    # Its rays travel toward -X and -Z, independent of the orbit camera.
+    run shadowMap:Unit := (D.BeginShadow3D [2000 2000 4800 -796 -900] [] [])
+    for pass from 0 until 2 do
+      let casting:Bool := (eq pass 0)
+      when (not casting) do
+        run complete:Unit := (D.EndShadow3D [] [] [])
+        run lights:Unit := (Lights [basis h wave altar chest] [] [])
+        run land:Unit := (Land [] [cells sand] [])
+      end
+      run ruins:Unit := (Ruins [altar chest (div wave 65)] [stone] [])
+      var i:U64 := 0
+      while (lt i (length pack)) do
+        let m:Foe := (ReadFoe i pack)
+        let q:Pos := (get m p)
+        let base:Point := (P (get q x) (Feet q) (get q y))
+        let actor:Basis := (with basis [p := base])
+        run bones:Unit := (Undead [m actor (eq lock (get m id)) casting] [] [])
+        when (and (lt (get m delay) 12) (Near p q 630)) do
+          when (or (eq (get m kind) 2) (eq (Phase m) 2)) do
+            let src:Point := (Local actor 0 135 -49)
+            let dst:Point := (Local basis 0 96 0)
+            let t:I32 := (mul 16 (sub 12 (get m delay)))
+            let orb:Point := (Between src dst t)
+            when casting do
+              run flare:Unit := (D.PointLight3D [(get orb x) (get orb y) (get orb z) 258 16722998 185] [] [])
+            else
+              run hex:Unit := (Rod [orb (Between src dst (add t 16)) 14 16734226] [] [])
+            end
+          end
+        end
+        set i := (add i 1)
+      end
+      run body:Unit := (Avatar [basis h spin last foe (if moving (div stride 55) 0) casting] [] [])
+    end
   give unit
 end
 

@@ -4,6 +4,36 @@
 #include "winhost.h"
 #include <string.h>
 
+static int check_lighting(void){
+    // Top-down, one world unit per pixel. The caster is 60 units above
+    // the ground. Reversing the sun must move its shadow by 120 pixels.
+    const int camera[]={600,400,90,0,200,0,0,-900};
+    const int floorFace[]={-180,0,-90,-180,0,90,180,0,90,180,0,-90,0x808080};
+    const int roof[]={-80,60,-20,-80,60,20,-40,60,20,-40,60,-20,0xffffff};
+    int map[]={0,0,512,1000,0};
+    const int lamp[]={0,40,0,75,0xff0000,120};
+    const int blue[]={0,40,0,75,0x0000ff,120};
+    const int invalid[]={0,40,0,-1,0xffffff,120};
+    for(int pass=0;pass<2;pass++){
+        if(!win_draw3d(camera,8)||win_draw3d(NULL,0)||!win_draw3d(map,5)||
+           !win_draw3d(roof,13)||!win_draw3d(NULL,0)||!win_draw3d(floorFace,13)) return 88;
+        int dark=GetRValue(win_pixel(pass?180:300,200));
+        int lit=GetRValue(win_pixel(pass?300:180,200));
+        if(dark<65||dark>70||lit<dark+35) return 89;
+        map[3]=-map[3];
+    }
+    if(!win_draw3d(camera,8)||win_draw3d(invalid,6)||!win_draw3d(lamp,6)||
+       !win_draw3d(blue,6)||!win_draw3d(floorFace,13)) return 90;
+    COLORREF center=win_pixel(300,200),edge=win_pixel(400,200);
+    if(GetRValue(center)<GetGValue(center)+50||GetBValue(center)!=GetRValue(center)||
+       GetRValue(edge)!=GetGValue(edge)) return 91;
+    if(!win_draw3d(camera,8)||!win_draw3d(floorFace,13)||win_pixel(300,200)!=edge) return 92;
+    for(int i=0;i<8;i++) if(!win_draw3d(lamp,6)) return 93;
+    if(win_draw3d(lamp,6)) return 94;
+    puts("Lighting: cast shadow direction, point colors, falloff, pass reset and bounds OK");
+    return 0;
+}
+
 int sunless_main(int argc,char **argv){
     (void)argc;
     (void)argv;
@@ -49,6 +79,8 @@ int sunless_main(int argc,char **argv){
         image.length--;
         if(win_uv(trapezoid,4,image)) return 87;
         puts("UV: perspective, RGBA orientation, cutout depth, clipping, repeat and size checks OK");
+        int lighting=check_lighting();
+        if(lighting) return lighting;
         puts("Sanctum projection, clipping, culling, depth order, depth reset and overlay OK");
         return 0;
     }
