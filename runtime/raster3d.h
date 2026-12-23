@@ -4,9 +4,10 @@
 #include <stdbool.h>
 
 // Top-down RGB target. The caller owns the pixels for the duration of a pass.
-enum { R3_WIDTH=600, R3_HEIGHT=400, R3_LIGHTS=8, R3_MAP=768 };
+enum { R3_WIDTH=600, R3_HEIGHT=400, R3_LIGHTS=8, R3_MAP=768, R3_CUBE=128 };
 typedef struct {
     double x,y,z,radius2,gain[3];
+    float cube[6][R3_CUBE][R3_CUBE]; // reciprocal axial depth, zero = empty
 } PointLight3;
 typedef struct {
     double cx,cz,scale,dx,dz,sunY;
@@ -16,7 +17,7 @@ typedef struct {
     uint32_t *pixels;
     double depth[R3_HEIGHT][R3_WIDTH]; // reciprocal view-space Z
     int width,height;
-    int lamps;
+    int lamps,shadowLamps;
     PointLight3 lamp[R3_LIGHTS];
     bool casting,shadows;
     Shadow3 map;

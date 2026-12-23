@@ -1,26 +1,27 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](../../SUNLESS_AI_PROMPT.md)
 
-# Sunless M10.4 · Windows x64
+# Sunless M10.5 · Windows x64
 
 A `run` és az `exec` alapkerete 1 000 000 VM-utasítás. A `--steps 0` kikapcsolja az utasításlimitet, így a játék időkorlát nélkül folytatható. Csak megbízható kódhoz használd, mert egy végtelen ciklust ilyenkor kézzel kell leállítani. Véges kerethez adj meg 1 és 18446744073709551615 közötti egész számot, például `--steps 50000000000`. A memória-, verem- és fájlhozzáférési korlátok változatlanok. A `--compiler-budget` külön kapcsoló, a `--steps` mellett nem használható. Súgó: `.\sunless.exe --help`.
 
-## M10.4 · Dinamikus fények és vetett árnyékok
+## M10.5 · Pontfények vetett árnyékai
+
+Az AZARISZ 3D-ben az oltár, a kincsesláda, a játékos és a mozgó varázslatok külön árnyékot vetnek a környező tárgyakról. A fényforrás és az árnyékvető elmozdulása is módosítja az árnyékot. Ha egy akadály eltakarja az egyik fényt, a többi továbbra is megvilágíthatja ugyanazt a felületet.
+
+A `std.console.draw` meglévő hívásaival a rajzolási sorrend dönti el, melyik pontfény vet árnyékot.
+
+1. `Begin3D` után add meg az árnyékot vető fényeket a `PointLight3D [x y z radius rgb percent]` hívással. Összesen legfeljebb nyolc pontfény használható. A sugár pozitív, az RGB 24 bites, az erősség 0–400%.
+2. `BeginShadow3D [centerX centerZ span dx dz]` után egyszer rajzold meg az árnyékvetőket. A nap 768×768-as térképe és a pontfényenkénti hat 128×128-as mélységtérkép ugyanazt a geometriát használja. A pontfények hatótávolságát a sugár adja meg, a nap térképének mérete nem korlátozza őket.
+3. `EndShadow3D []` után adhatsz hozzá árnyék nélküli pontfényeket. Rajzold meg a látható terepet, tárgyakat és szereplőket. A fényt körülvevő világító burkot csak ebben a lépésben rajzold ki, különben eltakarhatja a saját fényét.
+4. A következő képkockán ismételd meg a lépéseket az aktuális pozíciókkal. A 128 alatti effektív alfa nem vet árnyékot.
 
 Az AZARISZ 3D-ben az oltár türkiz fénye együtt mozog a lebegő kristállyal, a láda borostyánszínben világít. A fények a tárgy használatakor kialszanak. A harcos fénye a kaszttal, a támadással és a védekezéssel változik. Az ellenséges varázslatok mozgás közben megvilágítják a környezetüket.
 
-A nap a romok, a szereplők és a fegyverek aktuális geometriájából vet árnyékot a dűnékre. A színes pontfények nem vetnek külön árnyékot. A háttér és a HUD külön rajzolódik. Az indítóparancs változatlan.
+A nap a romok, a szereplők és a fegyverek aktuális geometriájából vet árnyékot a dűnékre. A háttér és a HUD külön rajzolódik. Az indítóparancs változatlan.
 
 ~~~powershell
 .\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
 ~~~
-
-A `std.console.draw` hívásait ebben a sorrendben használd.
-
-1. `Begin3D` beállítja a kamerát, törli a korábbi fényeket és kikapcsolja az előző árnyéktérképet.
-2. `BeginShadow3D [centerX centerZ span dx dz]` után rajzold meg az árnyékvetőket. A 768×768-as térkép a világ XZ síkján egy `span` oldalhosszú négyzetet fed le. A napsugarak iránya `(dx, -1000, dz)`. A 128 alatti effektív alfa nem vet árnyékot.
-3. `EndShadow3D []` után a fényképezőgép nézetében folytatódik a rajzolás. A térképen kívüli felületekre nem vetül árnyék.
-4. `PointLight3D [x y z radius rgb percent]` világtérben legfeljebb nyolc fényforrást enged. A sugár pozitív, az RGB 24 bites, az erősség 0–400%. A fény a következő felületekre hat.
-5. Rajzold ki a látható terepet, tárgyakat és szereplőket a szokásos színes vagy UV-textúrázott lapokkal.
 
 ## M10.3 · UV-textúrázás az AZARISZ 3D-ben
 

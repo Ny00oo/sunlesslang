@@ -7,7 +7,7 @@ enum { NEAR_Z=10 };
 
 bool raster_begin(Raster3D *r,uint32_t *pixels,const int *a){
     r->pixels=NULL;
-    r->lamps=0;
+    r->lamps=r->shadowLamps=0;
     r->casting=r->shadows=false;
     if(!pixels||a[0]<1||a[0]>R3_WIDTH||a[1]<1||a[1]>R3_HEIGHT||
        a[2]<15||a[2]>150) return false;
@@ -78,6 +78,9 @@ bool raster_shadow_begin(Raster3D *r,const int *a){
     m->sunY=1/sqrt(1+m->dx*m->dx+m->dz*m->dz);
     for(int j=0;j<R3_MAP;j++)
         for(int i=0;i<R3_MAP;i++) m->height[j][i]=-INFINITY;
+    // Snapshot the lights before the first caster. Later lights are unshadowed.
+    r->shadowLamps=r->lamps;
+    for(int i=0;i<r->shadowLamps;i++) memset(r->lamp[i].cube,0,sizeof r->lamp[i].cube);
     r->casting=true;
     r->shadows=false;
     return true;
@@ -132,6 +135,102 @@ static double occlusion(const Shadow3 *m,double x,double y,double z,double sun){
                fy*((1-fx)*(b[0]>test)+fx*(b[1]>test));
 }
 
+// All six faces use the next two cyclic axes for U,V. The one-texel
+// guard band lets the four comparison taps straddle a cube edge.
+enum { CUBE_HALF=R3_CUBE/2, CUBE_FOCAL=CUBE_HALF-1 };
+
+static double point_visibility(const PointLight3 *p,double x,double y,double z,double cosine){
+    double d[]={x,y,z};
+    int axis=fabs(y)>fabs(x)?1:0;
+    if(fabs(z)>fabs(d[axis])) axis=2;
+    int face=2*axis+(d[axis]<0);
+    double depth=fabs(d[axis]);
+    if(depth<=1) return 1;
+    double u=CUBE_HALF-0.5+CUBE_FOCAL*d[(axis+1)%3]/depth;
+    double v=CUBE_HALF-0.5+CUBE_FOCAL*d[(axis+2)%3]/depth;
+    int i=(int)u,j=(int)v;
+    double fx=u-i,fy=v-j;
+    // Bias scales with the projected footprint, especially at grazing angles.
+    double bias=depth*(0.6+1.6*(1-cosine))/CUBE_FOCAL;
+    double limit=1/(depth-bias);
+    const float *a=p->cube[face][j]+i,*b=p->cube[face][j+1]+i;
+    return (1-fy)*((1-fx)*(a[0]<=limit)+fx*(a[1]<=limit))+
+               fy*((1-fx)*(b[0]<=limit)+fx*(b[1]<=limit));
+}
+
+static void cube_triangle(float map[][R3_CUBE],Point3 a,Point3 b,Point3 c,
+                          uint32_t rgb,const RasterTexture *tex){
+    double area=edge3(a,b,c.x,c.y);
+    if(fabs(area)<1e-8) return;
+    double left=fmax(0,fmin(a.x,fmin(b.x,c.x))),right=fmin(R3_CUBE-1,fmax(a.x,fmax(b.x,c.x)));
+    double top=fmax(0,fmin(a.y,fmin(b.y,c.y))),bottom=fmin(R3_CUBE-1,fmax(a.y,fmax(b.y,c.y)));
+    if(left>right+0.5||top>bottom+0.5) return;
+    for(int y=(int)top;y<=(int)bottom;y++){
+        for(int x=(int)left;x<=(int)right;x++){
+            double wa=edge3(b,c,x+0.5,y+0.5)/area,wb=edge3(c,a,x+0.5,y+0.5)/area;
+            double wc=1-wa-wb;
+            if(wa < -1e-9||wb < -1e-9||wc < -1e-9) continue;
+            double inv=wa*a.z+wb*b.z+wc*c.z;
+            if(inv<=map[y][x]) continue;
+            if(tex){
+                double u=(wa*a.u+wb*b.u+wc*c.u)/inv;
+                double v=(wa*a.v+wb*b.v+wc*c.v)/inv;
+                if((modulate(tex,u,v,rgb)>>24)<128) continue;
+            }
+            map[y][x]=(float)inv;
+        }
+    }
+}
+
+// Clip before dividing. Camera and cube passes interpolate raw UVs here.
+static int clip_near(const Point3 p[3],Point3 poly[4],double nearZ){
+    int n=0;
+    for(int i=0;i<3;i++){
+        Point3 s=p[i],e=p[(i+1)%3];
+        if(s.z>=nearZ) poly[n++]=s;
+        if((s.z<nearZ)!=(e.z<nearZ)){
+            double k=(nearZ-s.z)/(e.z-s.z);
+            poly[n++]=(Point3){s.x+k*(e.x-s.x),s.y+k*(e.y-s.y),nearZ,
+                               s.u+k*(e.u-s.u),s.v+k*(e.v-s.v)};
+        }
+    }
+    return n;
+}
+
+static void cast_point(PointLight3 *p,const int *a,const int *b,const int *c,
+                       uint32_t rgb,const RasterTexture *tex){
+    const int *vertex[]={a,b,c};
+    double d[3][3],origin[]={p->x,p->y,p->z},distance2=0;
+    for(int axis=0;axis<3;axis++){
+        for(int j=0;j<3;j++) d[j][axis]=vertex[j][axis]-origin[axis];
+        double lo=fmin(d[0][axis],fmin(d[1][axis],d[2][axis]));
+        double hi=fmax(d[0][axis],fmax(d[1][axis],d[2][axis]));
+        double gap=fmax(0,fmax(lo,-hi));
+        distance2+=gap*gap;
+    }
+    if(distance2>=p->radius2) return;
+    for(int face=0;face<6;face++){
+        int axis=face/2;
+        Point3 tri[3],poly[4];
+        int outside=31;
+        for(int j=0;j<3;j++){
+            double x=d[j][(axis+1)%3],y=d[j][(axis+2)%3],z=d[j][axis]*(face%2?-1:1);
+            double bound=z*CUBE_HALF/CUBE_FOCAL;
+            outside&=(z<1?1:0)|(x>bound?2:0)|(x<-bound?4:0)|(y>bound?8:0)|(y<-bound?16:0);
+            tri[j]=(Point3){x,y,z,tex?vertex[j][3]*0.001:0,tex?vertex[j][4]*0.001:0};
+        }
+        if(outside) continue;
+        int n=clip_near(tri,poly,1);
+        for(int j=0;j<n;j++){
+            Point3 v=poly[j];
+            double inv=1/v.z;
+            poly[j]=(Point3){CUBE_HALF+CUBE_FOCAL*v.x*inv,CUBE_HALF+CUBE_FOCAL*v.y*inv,
+                             inv,v.u*inv,v.v*inv};
+        }
+        for(int j=2;j<n;j++) cube_triangle(p->cube[face],poly[0],poly[j-1],poly[j],rgb,tex);
+    }
+}
+
 typedef struct { double x,y,z,sun; } Normal3;
 static uint32_t shade3(const Raster3D *r,int sx,int sy,Normal3 n,uint32_t rgb,double inv,uint32_t dst){
     double depth=1/inv;
@@ -155,7 +254,9 @@ static uint32_t shade3(const Raster3D *r,int sx,int sy,Normal3 n,uint32_t rgb,do
             double dot=n.x*dx+n.y*dy+n.z*dz;
             if(dot<=0) continue;
             double fade=1-d2/p->radius2;
-            double power=fade*fade*dot/sqrt(d2);
+            double cosine=dot/sqrt(d2);
+            double power=fade*fade*cosine;
+            if(i<r->shadowLamps) power*=point_visibility(p,-dx,-dy,-dz,cosine);
             for(int k=0;k<3;k++) local[k]+=power*p->gain[k];
         }
     }
@@ -200,20 +301,13 @@ static void fill3(Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,Normal3 no
 
 static void triangle3(Raster3D *r,const int *a,const int *b,const int *c,uint32_t rgb,const RasterTexture *tex){
     if(r->casting){
+        if((rgb>>24)&&(rgb>>24)<128) return;
         cast3(&r->map,a,b,c,rgb,tex);
+        for(int i=0;i<r->shadowLamps;i++) cast_point(&r->lamp[i],a,b,c,rgb,tex);
         return;
     }
     Point3 p[]={view(r,a,tex!=NULL),view(r,b,tex!=NULL),view(r,c,tex!=NULL)},poly[4];
-    int n=0;
-    for(int i=0;i<3;i++){
-        Point3 s=p[i],e=p[(i+1)%3];
-        if(s.z>=NEAR_Z) poly[n++]=s;
-        if((s.z<NEAR_Z)!=(e.z<NEAR_Z)){
-            double k=(NEAR_Z-s.z)/(e.z-s.z);
-            poly[n++]=(Point3){s.x+k*(e.x-s.x),s.y+k*(e.y-s.y),NEAR_Z,
-                               s.u+k*(e.u-s.u),s.v+k*(e.v-s.v)};
-        }
-    }
+    int n=clip_near(p,poly,NEAR_Z);
     if(n<3) return;
     double x=b[0]-(double)a[0],y=b[1]-(double)a[1],z=b[2]-(double)a[2];
     double i=c[0]-(double)a[0],j=c[1]-(double)a[1],k=c[2]-(double)a[2];

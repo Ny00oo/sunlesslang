@@ -1,10 +1,34 @@
-# Sunless · M10.4 · Dinamikus fények és vetett árnyékok · 2026-12-23
+# Sunless · M10.5 · Dinamikus pontfényárnyékok · 2026-12-23
+
+## M10.5 · Pontfények vetett árnyékai
+
+Az AZARISZ 3D-ben az oltár, a kincsesláda, a játékos és a mozgó varázslatok külön árnyékot vetnek a környező tárgyakról. A fényforrás és az árnyékvető elmozdulása is módosítja az árnyékot. Ha egy akadály eltakarja az egyik fényt, a többi továbbra is megvilágíthatja ugyanazt a felületet.
+
+A `std.console.draw` meglévő hívásaival a rajzolási sorrend dönti el, melyik pontfény vet árnyékot.
+
+1. `Begin3D` után add meg az árnyékot vető fényeket a `PointLight3D [x y z radius rgb percent]` hívással. Összesen legfeljebb nyolc pontfény használható. A sugár pozitív, az RGB 24 bites, az erősség 0–400%.
+2. `BeginShadow3D [centerX centerZ span dx dz]` után egyszer rajzold meg az árnyékvetőket. A nap 768×768-as térképe és a pontfényenkénti hat 128×128-as mélységtérkép ugyanazt a geometriát használja. A pontfények hatótávolságát a sugár adja meg, a nap térképének mérete nem korlátozza őket.
+3. `EndShadow3D []` után adhatsz hozzá árnyék nélküli pontfényeket. Rajzold meg a látható terepet, tárgyakat és szereplőket. A fényt körülvevő világító burkot csak ebben a lépésben rajzold ki, különben eltakarhatja a saját fényét.
+4. A következő képkockán ismételd meg a lépéseket az aktuális pozíciókkal. A 128 alatti effektív alfa nem vet árnyékot.
+
+A hat térképlap a fényforrás körüli teljes teret lefedi. Az éleken átfedő mintavétel és négy mélység-összehasonlítás lágyítja az árnyék határát. A nyolc fény mélységtérképeinek teljes tárigénye 3 MiB. A meglévő SLB4 interfész változatlan.
+
+~~~powershell
+mingw32-make windows
+.\sunless.exe check examples\engine3d\Azarisz3D.sun
+py -3 tests/m10_0_terrain3d.py
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
+~~~
+
+A [Windows x64 tesztág](https://github.com/Ny00oo/sunlesslang/actions/runs/51354228267) mindkét futtatót fordítói figyelmeztetés nélkül építette. A natív képpontpróba ellenőrizte a hat irányt, a lapok találkozását, a fény mozgatását, két szín független árnyékolását, az alfa szerinti kivágást, a képkockák közti törlést és az árnyék nélküli fényt. Az AZARISZ mindhárom kasztja, az önfordítási fixpont és a 37 modul 61 futása sikeres volt.
+
+## Sunless · M10.4 · Dinamikus fények és vetett árnyékok · 2026-12-23
 
 ## M10.4 · Dinamikus fények és vetett árnyékok
 
 Az AZARISZ 3D-ben az oltár türkiz fénye együtt mozog a lebegő kristállyal, a láda borostyánszínben világít. A fények a tárgy használatakor kialszanak. A harcos fénye a kaszttal, a támadással és a védekezéssel változik. Az ellenséges varázslatok mozgás közben megvilágítják a környezetüket.
 
-A nap a romok, a szereplők és a fegyverek aktuális geometriájából vet árnyékot a dűnékre. A színes pontfények nem vetnek külön árnyékot. A háttér és a HUD külön rajzolódik. Az indítóparancs változatlan.
+A nap a romok, a szereplők és a fegyverek aktuális geometriájából vet árnyékot a dűnékre. Az M10.4-ben a pontfények még nem vetettek külön árnyékot. A háttér és a HUD külön rajzolódik. Az indítóparancs változatlan.
 
 ~~~powershell
 .\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun

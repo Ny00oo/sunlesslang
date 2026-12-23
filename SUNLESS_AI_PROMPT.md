@@ -1,5 +1,5 @@
 ````text
-Sunless M10.4 | Windows | Engine 2D + 3D
+Sunless M10.5 | Windows | Engine 2D + 3D
 
 A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
 
@@ -82,11 +82,11 @@ RAJZOLÁS
   run captured:Bool := (D.SetMouseCapture [(and playing aiming)] [] [])
   run dx:I32 := (D.MouseDeltaX [] [] [])
   run dy:I32 := (D.MouseDeltaY [] [] [])
-• M10.4 világítás: D.Begin3D törli a fényeket és az árnyékokat. D.BeginShadow3D után csak az árnyékvetők geometriáját add meg, D.EndShadow3D után a látható jelenetet rajzold újra a talajjal együtt. A térkép a világ XZ síkján span oldalú négyzet. A nap sugarai (dx, -1000, dz) irányban haladnak. A pontfények világtérben működnek, legfeljebb 8 darab, pozitív sugár, RGB és 0..400 százalék erősség. Csak a nap vet árnyékot.
+• M10.5 világítás: D.Begin3D törli a fényeket és az árnyékokat. D.BeginShadow3D után csak az árnyékvetők geometriáját add meg, D.EndShadow3D után a látható jelenetet rajzold újra a talajjal együtt. A térkép a világ XZ síkján span oldalú négyzet. A nap sugarai (dx, -1000, dz) irányban haladnak. A pontfények világtérben működnek, legfeljebb 8 darab, pozitív sugár, RGB és 0..400 százalék erősség. Árnyékos pontfényhez a D.PointLight3D hívás a D.BeginShadow3D elé kerüljön. A hat irányú mélységtérképek a nap árnyékvetőivel közösen frissülnek. Árnyék nélküli fényt a D.EndShadow3D után adj hozzá. A fényforrást körülzáró világító burkot hagyd ki az árnyékvetőkből.
+  run lamp:Unit := (D.PointLight3D [0 120 200 400 65535 125] [] [])
   run shadow:Unit := (D.BeginShadow3D [2000 2000 4800 850 450] [] [])
   run caster:Unit := (D.Tri3D [0 0 300 0 100 300 100 0 300 16777215] [] [])
   run done:Unit := (D.EndShadow3D [] [] [])
-  run lamp:Unit := (D.PointLight3D [0 120 200 400 65535 125] [] [])
 • D.TriUV / D.QuadUV: csúcsonként x y z u v, majd tint (fehér = 16777215), szélesség, magasság és külön read paraméterként felülről lefelé tárolt RGBA8 Bytes. 1000 UV-egység egy ismétlés, (0,0) bal fent. A nulla alfa nem ír mélységet. Példa 32×32-es textúrával a D.Begin3D után
   run wall:Unit := (D.QuadUV [-50 -50 200 0 1000 -50 50 200 0 0 50 50 200 1000 0 50 -50 200 1000 1000 16777215 32 32] [pixels] [])
 • M10.3 – AZARISZ 3D (examples/engine3d/Azarisz3D.sun). TPS, három kaszt, dűnék, csontvázak és háromfázisú főellenfél. A Horizon hátulról előre rajzolja a tornyot, a forgószeleket, a homokfüggönyt, majd a piramisokat. Minden réteg külön D.Begin3D hívást és kameraeltolást kap. A Scene egy újabb D.Begin3D után közös mélységpufferrel rajzolja a játszóteret és a szereplőket. A függőleges tengely a Point.y, a harci Pos.y a világ Z koordinátája. Space ugrás, Shift (16) kitérés, Tab (9) vagy F (70) célrögzítés. Esc nyitja és zárja az angol Options menüt, ahol átállíthatod a mozgást, a képességeket, az egércélzást és a két hangerőt.

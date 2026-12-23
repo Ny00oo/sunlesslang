@@ -1,7 +1,7 @@
 name: Sunless Windows x64
 on:
   push:
-    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli', 'm7-3/gdi-cli', 'm8-0/engine2d', 'm8-1/arena', 'm8-2/sprites', 'm8-3/audio-mouse', 'm8-4/polyphony', 'm8-5/midi', 'm8-6/general-midi', 'm8-7/world', 'm8-8/collision', 'm8-9/platformer', 'm8-10/patrol', 'm8-11/raycaster', 'm8-11b/ads', 'm9-0/shooter', 'm9-1/orbit', 'm9-2/survivor', 'm9-2b/audio', 'm9-3/diagnostics', 'm9-3b/ai-guide', 'm9-4/shapes', 'm9-5/azarisz', 'm10-0/terrain', 'm10-1/azarisz3d', 'm10-2/steps', 'm10-3/mouse-options', 'm10-3/uv', 'm10-4/lighting']
+    branches: ['main', 'm7-1/windows-validation', 'm7-2/native-cli', 'm7-3/gdi-cli', 'm8-0/engine2d', 'm8-1/arena', 'm8-2/sprites', 'm8-3/audio-mouse', 'm8-4/polyphony', 'm8-5/midi', 'm8-6/general-midi', 'm8-7/world', 'm8-8/collision', 'm8-9/platformer', 'm8-10/patrol', 'm8-11/raycaster', 'm8-11b/ads', 'm9-0/shooter', 'm9-1/orbit', 'm9-2/survivor', 'm9-2b/audio', 'm9-3/diagnostics', 'm9-3b/ai-guide', 'm9-4/shapes', 'm9-5/azarisz', 'm10-0/terrain', 'm10-1/azarisz3d', 'm10-2/steps', 'm10-3/mouse-options', 'm10-3/uv', 'm10-4/lighting', 'm10-5/point-shadows']
   workflow_dispatch:
 
 permissions:
