@@ -98,6 +98,13 @@ int ray_call(const char *op,const Value *args,int count){
 // retains all arguments until the synchronous GDI operation has completed.
 bool draw_unit(const char *name,const Value *p,int count){
     switch(count){
+    case 19:
+    case 24:{
+        int args[21];
+        for(int i=0;i<count-3;i++) args[i]=(int)p[i].i;
+        WinImage img={p[count-3].u,p[count-2].u,span_start(p[count-1]),span_size(p[count-1])};
+        return win_uv(args,count==19?3:4,img);
+    }
     case 8:
     case 10:
     case 13:{

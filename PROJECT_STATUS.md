@@ -1,4 +1,22 @@
-# Sunless · M10.3 · 3D egércélzás és angol Options menü · 2026-12-23
+# Sunless · M10.3 · UV-textúrázás · 2026-12-23
+
+## M10.3 · UV-textúrázás az AZARISZ 3D-ben
+
+A homokdűnéken a szél formálta barázdák a terepcellák határain át folytatódnak. Az oszlopok és a boltívek kőtömbjeinek mintáját a játék a homokkal együtt induláskor állítja elő. Mindkét 32×32-es RGBA8 textúra a zene nélküli módban is elérhető.
+
+A `std.console.draw.TriUV` és a `QuadUV` a `Begin3D` mélységpufferét használja. Csúcsonként az X, Y, Z világkoordinátákat és az U, V textúrakoordinátákat add meg. A bal felső sarok (0, 0), az ismétlési periódus 1000 mindkét tengelyen. Az utolsó három bemenet a színárnyalat (fehér = 16777215), a szélesség és a magasság. A `read` paraméter pontosan szélesség × magasság × 4 bájt, legfeljebb 8 MiB. A nulla alfa a színt és a mélységet is érintetlenül hagyja. A részben átlátszó felületeket hátulról előre rajzold. A pontos aláírásokat a `--ai-guide` tartalmazza.
+
+A közeli síknál a raszterizáló a geometriával együtt vágja az UV-koordinátákat. Vetítés után az U/Z, V/Z és 1/Z interpolációjából állítja vissza a mintavétel helyét. A legközelebbi texelt a felület színével, a napfénnyel és a köddel együtt jeleníti meg. A korábbi egércélzás és Options menü továbbra is használható.
+
+~~~powershell
+mingw32-make windows
+.\sunless.exe check examples\engine3d\Azarisz3D.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
+~~~
+
+A [Windows x64 futás](https://github.com/Ny00oo/sunlesslang/actions/runs/51344029843) során a `py -3 tests/m10_0_terrain3d.py` a perspektívát, az RGBA-sorrendet, az átlátszó texelek mélységét, a közeli vágást, az ismétlést és a hibás pufferméret elutasítását ellenőrizte. Mindhárom kaszt ablakos próbája, az önfordítás és a 37 modul 61 futása sikerült. A Windows-csomagban az `Azarisz3D.png` mutatja a textúrázott romokat.
+
+## Sunless · M10.3 · 3D egércélzás és angol Options menü · 2026-12-23
 
 A `std.console.draw` új műveletei a `SetMouseCapture [enabled:Bool] -> Bool`, `MouseDeltaX [] -> I32` és `MouseDeltaY [] -> I32`. A két fordító a meglévő SLB4 konzolműveleteket használja. A VM ellenőrzi a pontos típusokat és a `console.write` jogosultságot.
 

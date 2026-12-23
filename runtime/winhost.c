@@ -560,6 +560,12 @@ bool win_draw3d(const int *args,int count){
     return raster_face(&terrain,args,count==10?3:count==13?4:0);
 }
 
+bool win_uv(const int *args,int vertices,WinImage img){
+    if(!gfx_hwnd||!valid_image(img)) return false;
+    RasterTexture tex={img.data,(int)img.width,(int)img.height};
+    return raster_uv(&terrain,args,vertices,&tex);
+}
+
 int win_frame(void){
     terrain.pixels=NULL;
     if(closed) return 0;

@@ -415,7 +415,30 @@ proc Bake in [] read [] edit [] fx [] out List<Cell>
   give (take cells)
 end
 
-proc Land in [] read [cells:List<Cell>] edit [] fx [console.write] out Unit
+# Seamless 32 x 32 RGBA8 materials. Bake once per session, including NoMusic.
+proc Material in [stone:Bool] read [] edit [] fx [console.write] out Result<Bytes,IoError>
+  do
+    var rgba:List<U64> := (list<U64>)
+    for y from 0 until 32 do
+      for x from 0 until 32 do
+        run crest:I32 := (V.Cos [(div (mul x 3600) 32)] [] [])
+        let grain:I32 := (rem (add (mul (add x 7) (add y 13)) (mul x 19)) 31)
+        let ridge:I32 := (rem (add (add 32 y) (div crest 405)) 8)
+        let seam:Bool := (or (eq (rem y 8) 0) (eq (rem (add x (mul 8 (div y 8))) 16) 0))
+        let bevel:Bool := (eq (rem y 8) 1)
+        let sand:U64 := (if (eq grain 0) 199 (if (lt grain 4) 251 (if (eq ridge 0) 217 (if (eq ridge 1) 251 237))))
+        let rock:U64 := (if seam 135 (if bevel 255 (if (lt grain 5) 189 (if (lt grain 14) 214 227))))
+        let light:U64 := (if stone rock sand)
+        set rgba := (append (take rgba) light)
+        set rgba := (append (take rgba) (if (and stone seam) 105 light))
+        set rgba := (append (take rgba) (if (and stone seam) 84 light))
+        set rgba := (append (take rgba) 255)
+      end
+    end
+  give (match (toBytes rgba) [Some [buf] (tag Result<Bytes,IoError> Ok (take buf))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc Land in [] read [cells:List<Cell> sand:Bytes] edit [] fx [console.write] out Unit
   do
     var i:U64 := 0
     while (lt i (length cells)) do
@@ -424,7 +447,13 @@ proc Land in [] read [cells:List<Cell>] edit [] fx [console.write] out Unit
       let z:I32 := (get t z)
       let u:I32 := (add x 200)
       let v:I32 := (add z 200)
-      run cell:Unit := (D.Quad3D [x (get t a) z x (get t b) v u (get t c) v u (get t d) z (get t rgb)] [] [])
+      # World-space UVs coincide at every shared vertex, even on steep dunes.
+      let left:I32 := (mul x 2)
+      let right:I32 := (mul u 2)
+      let bottom:I32 := (mul z 2)
+      let top:I32 := (mul v 2)
+      run cell:Unit := (D.QuadUV [x (get t a) z left bottom x (get t b) v left top
+        u (get t c) v right top u (get t d) z right bottom (get t rgb) 32 32] [sand] [])
       set i := (add i 1)
     end
   give unit
@@ -568,19 +597,33 @@ proc Horizon in [p:Pos yaw:I32 pitch:I32 time:I32] read [] edit [] fx [console.w
   give unit
 end
 
-proc Pillar in [x:I32 y:I32 z:I32 h:I32] read [] edit [] fx [console.write] out Unit
+proc Pillar in [x:I32 y:I32 z:I32 h:I32] read [stone:Bytes] edit [] fx [console.write] out Unit
   do
     run base:Unit := (Tower [x (sub y 40) z 72 58 76 12955835] [] [])
-    run stem:Unit := (Tower [x (add y 36) z 44 38 (sub h 58) 15655635] [] [])
+    let baseY:I32 := (add y 36)
+    let topY:I32 := (sub (add y h) 22)
+    let repeat:I32 := (mul (sub h 58) 8)
+    # Map each tapered side separately so the mortar courses meet at corners.
+    for side from 0 until 4 do
+      let a:I32 := (if (or (eq side 0) (eq side 3)) -1 1)
+      let b:I32 := (if (lt side 2) -1 1)
+      let c:I32 := (sub 0 b)
+      run wall:Unit := (D.QuadUV [
+        (add x (mul a 44)) baseY (add z (mul b 44)) 0 repeat
+        (add x (mul a 38)) topY (add z (mul b 38)) 0 0
+        (add x (mul c 38)) topY (add z (mul a 38)) 1000 0
+        (add x (mul c 44)) baseY (add z (mul a 44)) 1000 repeat
+        15655635 32 32] [stone] [])
+    end
     run band:Unit := (Tower [x (sub (add y h) 64) z 43 43 16 15317568] [] [])
     run cap:Unit := (Tower [x (sub (add y h) 22) z 50 62 30 15789789] [] [])
   give unit
 end
 
-proc Arch in [x:I32 y:I32 z:I32] read [] edit [] fx [console.write] out Unit
+proc Arch in [x:I32 y:I32 z:I32] read [stone:Bytes] edit [] fx [console.write] out Unit
   do
-    run west:Unit := (Pillar [(sub x 200) y z 320] [] [])
-    run east:Unit := (Pillar [(add x 200) y z 320] [] [])
+    run west:Unit := (Pillar [(sub x 200) y z 320] [stone] [])
+    run east:Unit := (Pillar [(add x 200) y z 320] [stone] [])
     let base:I32 := (add y 320)
     let front:I32 := (sub z 36)
     let back:I32 := (add z 36)
@@ -598,7 +641,8 @@ proc Arch in [x:I32 y:I32 z:I32] read [] edit [] fx [console.write] out Unit
       let tone:I32 := (if (eq (rem i 2) 0) 15838346 13539394)
       run outer:Unit := (D.Quad3D [u v front m n front m n back u v back tone] [] [])
       run inner:Unit := (D.Quad3D [a b front a b back l h back l h front 13280179] [] [])
-      run face:Unit := (D.Quad3D [a b front l h front m n front u v front tone] [] [])
+      run lower:Unit := (D.TriUV [a b front 0 1000 l h front 0 0 m n front 1000 0 tone 32 32] [stone] [])
+      run upper:Unit := (D.TriUV [a b front 0 1000 m n front 1000 0 u v front 1000 1000 tone 32 32] [stone] [])
       run rear:Unit := (D.Quad3D [a b back u v back m n back l h back tone] [] [])
       set a := l
       set b := h
@@ -610,15 +654,15 @@ proc Arch in [x:I32 y:I32 z:I32] read [] edit [] fx [console.write] out Unit
 end
 
 
-proc Ruins in [altar:Bool chest:Bool bob:I32] read [] edit [] fx [console.write] out Unit
+proc Ruins in [altar:Bool chest:Bool bob:I32] read [stone:Bytes] edit [] fx [console.write] out Unit
   do
-    run gate:Unit := (Arch [710 65 2700] [] [])
-    run far:Unit := (Arch [3280 85 3290] [] [])
+    run gate:Unit := (Arch [710 65 2700] [stone] [])
+    run far:Unit := (Arch [3280 85 3290] [stone] [])
     for i from 0 until 2 do
       let x:I32 := (add 1350 (mul i 1300))
-      run a:Unit := (Pillar [x (Ground x 1480) 1480 (if (eq i 0) 272 163)] [] [])
-      run b:Unit := (Pillar [x (Ground x 2120) 2120 (if (eq i 0) 116 375)] [] [])
-      run c:Unit := (Pillar [x (Ground x 2810) 2810 320] [] [])
+      run a:Unit := (Pillar [x (Ground x 1480) 1480 (if (eq i 0) 272 163)] [stone] [])
+      run b:Unit := (Pillar [x (Ground x 2120) 2120 (if (eq i 0) 116 375)] [stone] [])
+      run c:Unit := (Pillar [x (Ground x 2810) 2810 320] [stone] [])
     end
     run stair:Unit := (Tower [2000 0 3120 480 480 132 12943703] [] [])
     run slab:Unit := (Tower [2000 128 3120 390 390 36 14063206] [] [])
@@ -820,16 +864,16 @@ proc Orbit in [p:Point yaw:I32 pitch:I32] read [] edit [] fx [console.write] out
 end
 
 
-proc Scene in [p:Pos angle:I32 pitch:I32 h:Hero spin:I32 last:I32 tick:I32 foe:Foe lock:I32 altar:Bool chest:Bool moving:Bool] read [pack:List<Foe> cells:List<Cell>] edit [] fx [console.write] out Unit
+proc Scene in [p:Pos angle:I32 pitch:I32 h:Hero spin:I32 last:I32 tick:I32 foe:Foe lock:I32 altar:Bool chest:Bool moving:Bool] read [pack:List<Foe> cells:List<Cell> sand:Bytes stone:Bytes] edit [] fx [console.write] out Unit
   do
     let yaw:I32 := (rem (sub 4500 angle) 3600)
     let here:Point := (P (get p x) (Feet p) (get p y))
     run eye:Point := (Orbit [here yaw pitch] [] [])
     run far:Unit := (Horizon [p yaw pitch tick] [] [])
     run camera:Unit := (D.Begin3D [600 400 70 (get eye x) (get eye y) (get eye z) yaw pitch] [] [])
-    run land:Unit := (Land [] [cells] [])
+    run land:Unit := (Land [] [cells sand] [])
     run wave:I32 := (V.Cos [(mul (rem tick 3600) 48)] [] [])
-    run ruins:Unit := (Ruins [altar chest (div wave 65)] [] [])
+    run ruins:Unit := (Ruins [altar chest (div wave 65)] [stone] [])
     run c:I32 := (V.Cos [yaw] [] [])
     run s:I32 := (V.Cos [(sub 900 yaw)] [] [])
     let basis:Basis := (make Basis [p := here c := c s := s])
@@ -1246,7 +1290,7 @@ proc CourtTrial in [] read [] edit [] fx [console.write] out I32
   give (if (and won (and (eq phase 3) (eq (length pack) 0))) 0 24)
 end
 
-proc Play in [demo:I32] read [cells:List<Cell>] edit [panel:Panel] fx [console.write] out I32
+proc Play in [demo:I32] read [cells:List<Cell> sand:Bytes stone:Bytes] edit [panel:Panel] fx [console.write] out I32
   do
     run start:List<Foe> := (Guards [] [] [])
     var pack:List<Foe> := (take start)
@@ -1428,7 +1472,7 @@ proc Play in [demo:I32] read [cells:List<Cell>] edit [panel:Panel] fx [console.w
             end
           end
           run foe:Foe := (Find [p angle lock (eq lock 0)] [pack] [])
-          run scene:Unit := (Scene [p angle pitch h spin last tick foe lock altar chest (or (ne forward 0) (ne side 0))] [pack cells] [])
+          run scene:Unit := (Scene [p angle pitch h spin last tick foe lock altar chest (or (ne forward 0) (ne side 0))] [pack cells sand stone] [])
           when (and captured (ne mode 0)) do
             run freeCursor:Bool := (D.SetMouseCapture [false] [] [])
           end
@@ -1455,16 +1499,24 @@ proc Play in [demo:I32] read [cells:List<Cell>] edit [panel:Panel] fx [console.w
 end
 
 
-proc RunGame in [demo:I32] read [] edit [] fx [console.write] out I32
+proc Session in [demo:I32] read [] edit [] fx [console.write] out Result<I32,IoError>
   do
+    try sand:Bytes := (Material [false] [] [])
+    try stone:Bytes := (Material [true] [] [])
     run cells:List<Cell> := (Bake [] [] [])
     var panel:Panel := (Start 40)
     var again:I32 := 1
     while (eq again 1) do
-      run status:I32 := (Play [demo] [cells] [panel])
+      run status:I32 := (Play [demo] [cells sand stone] [panel])
       set again := status
     end
-  give again
+  give (tag Result<I32,IoError> Ok again)
+end
+
+proc RunGame in [demo:I32] read [] edit [] fx [console.write] out I32
+  do
+    run result:Result<I32,IoError> := (Session [demo] [] [])
+  give (match result [Ok [status] status] [Err [err] -1])
 end
 
 pub proc OptionsTrial in [] read [] edit [] fx [] out I32

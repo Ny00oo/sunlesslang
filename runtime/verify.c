@@ -85,6 +85,8 @@ static bool graphics_host(const Function *f,int out){
     else if(out==Bool&&!strcmp(f->name,"std.console.gfx.Down")) n=1;
     else if(out==Unit&&!strcmp(f->name,"std.console.gfx.Rect")) n=5;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.Begin3D")) n=8;
+    else if(out==Unit&&!strcmp(f->name,"std.console.draw.TriUV")) n=19;
+    else if(out==Unit&&!strcmp(f->name,"std.console.draw.QuadUV")) n=24;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.Tri3D")) n=10;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.Quad3D")) n=13;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.Circle")) n=4;
@@ -102,7 +104,11 @@ static bool graphics_host(const Function *f,int out){
         Ins load=code[f->start+i];
         if(load.code!=(i?LOAD:MOVE)||load.arg!=i) return false;
         int t=f->types[i];
-        if(capture){
+        if(n==19||n==24){
+            if(i==n-1){
+                if(t<FirstUser||!data[t].binary) return false;
+            }else if(t!=(i>=n-3?U64:Int)) return false;
+        }else if(capture){
             if(t!=Bool) return false;
         }else if((n==7&&i==6)||((n==11||n==12)&&i>=10)||(audio_load&&i==1)){
             if(t<FirstUser||!data[t].binary) return false;
