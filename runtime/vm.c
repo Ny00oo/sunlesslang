@@ -18,7 +18,7 @@ bool cli_compiling;
 #endif
 
 uint64_t instruction_limit=STEPS;
-// The opt-in compiler budget also applies to the profiling counters.
+// Zero disables only the instruction limit. Profiling remains active.
 typedef struct { uint64_t entries,instructions; } FunctionStats;
 static struct {
     bool enabled,json,trapped,trace;
@@ -95,7 +95,7 @@ static void vm_failure(const char *msg){
             "Grant --allow console.write before the command.";
         diag_error("PERMISSION_ERROR",id,msg,hint);
     }else{
-        const char *hint=!strcmp(id,"SL-R003")?"Check for a loop or increase --steps N (maximum 500000000).":
+        const char *hint=!strcmp(id,"SL-R003")?"Check for a loop or increase --steps N. Use --steps 0 only for trusted programs.":
             !strcmp(id,"SL-R002")?"Check that the divisor is nonzero before div or rem.":
             !strcmp(id,"SL-R004")?"Check recursion depth and the terminating condition.":
             "Inspect the operands and the innermost stack frame.";
@@ -200,7 +200,7 @@ static int invoke(int argc,char **argv,bool app){
     for(uint64_t steps=0;;steps++){
         Frame *f=frames+depth;
         Ins ins=code[f->pc++];
-        if(steps>=instruction_limit) return trap(depth,"SL-R003 instruction budget exceeded");
+        if(instruction_limit!=0&&steps>=instruction_limit) return trap(depth,"SL-R003 instruction budget exceeded");
         if(profile.enabled){
             profile.instructions=steps+1;
             if(profile.json) profile.by_fn[f->fn-functions].instructions++;

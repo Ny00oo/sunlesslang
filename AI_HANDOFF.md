@@ -6,7 +6,7 @@ Hibás kilépés után az indítási mappa error/log_YYYY-MM-DD.log fájljának 
 
 Windows-próba a mingw32-make windows után a py -3 tests/m9_3_error_log.py paranccsal.
 
-SUNLESS LANGUAGE – RENDSZER- ÉS MUNKAMENET-PROTOKOLL (v0.7.0 / M7.1 + Win32 2D)
+SUNLESS LANGUAGE – RENDSZER- ÉS MUNKAMENET-PROTOKOLL (v0.7.0 / M10.2 + Win32 2D/3D)
 
 
 
@@ -18,27 +18,34 @@ SUNLESS LANGUAGE – RENDSZER- ÉS MUNKAMENET-PROTOKOLL (v0.7.0 / M7.1 + Win32 2
 
 • Projekt gyökérkönyvtára (Windows 11): C:\\\_\_\_\_SUNLESS\\Project\\Sunless
 
-• Aktuális mérföldkő: 0.7.0 (teljesen önfenntartó / self-hosting fordító, 511 sikeres teszt, bájtra pontos fixpont-egyezés: driver2.slb == driver3.slb), kiegészítve az M7.1 natív Windows gazda-adapterrel (runtime/winhost.c) és egy élő Win32 GDI 2D ablakkezelővel (Sunless Engine 2D).
+• M10.2 · Önálló Windows CLI, önfenntartó Sunless fordító és 64 bites VM-utasításkeret.
 
 • Fordító és VM architektúra:
 
 &#x09;• A fordító (compiler\_sun/driver.slb, 413 KB) tiszta Sunless nyelven íródott, és a C17-es virtuális gépen (sunless-vm.exe) fut.
 
-&#x09;• Forrásfájlok fordítása Python csomagolóval történik (nincs -o kapcsoló!):
+Windows build és célzott próba a projekt gyökeréből
 
-python tools\\sunlessc.py ModulNev.sun ModulNev.slb
+```powershell
+mingw32-make windows
+py -3 tests/m10_2_unlimited_steps.py
+```
 
-&#x09;• A sunlessc.py megtagadja a meglévő .slb felülírását (FileExistsError), ezért fordítás előtt mindig törölni kell a régit (Remove-Item ModulNev.slb -ErrorAction SilentlyContinue).
+A `run` és az `exec` alapkerete 1 000 000 VM-utasítás. A `--steps 0` kikapcsolja az utasításlimitet, így a játék időkorlát nélkül folytatható. Csak megbízható kódhoz használd, mert egy végtelen ciklust ilyenkor kézzel kell leállítani. Véges kerethez adj meg 1 és 18446744073709551615 közötti egész számot, például `--steps 50000000000`. A memória-, verem- és fájlhozzáférési korlátok változatlanok. A `--compiler-budget` külön kapcsoló, a `--steps` mellett nem használható. Súgó: `.\sunless.exe --help`.
 
-&#x09;• Futtatás Windows PowerShellben:
-
-.\\sunless-vm.exe --allow console.write exec ModulNev.slb Main
-
-(Ciklusos / játékprogramoknál kötelező a lépésszám növelése: --steps 100000000, különben 1M lépésnél leáll a VM.)
-
-• C fordító (MinGW-w64) build parancs Windows 11-en:
-
-gcc -std=c17 -Wall -Wextra -ffp-contract=off -Icompiler -Iruntime -Itools/project -DVM\_ONLY -D\_WIN32\_WINNT=0x0602 -D\_\_USE\_MINGW\_ANSI\_STDIO=1 -O2 -static-libgcc -municode compiler/shared.c runtime/descriptors.c runtime/files.c runtime/module.c runtime/values.c runtime/verify.c runtime/vm.c runtime/winhost.c tools/cli/main.c -o sunless-vm.exe -lntdll -lbcrypt -lgdi32 -luser32 -lm
+```powershell
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
+.\sunless.exe --steps 0 --allow console.write run examples\engine3d\SanctumTerrain.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\azarisz.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\RaycasterDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\PlatformerDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
+.\sunless.exe --steps 0 --allow console.write run examples\engine2d\Arena.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\SpriteDemo.sun
+```
 
 
 

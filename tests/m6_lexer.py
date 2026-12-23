@@ -164,7 +164,9 @@ class Lexer(unittest.TestCase):
         self.assertEqual((r["tokens"][0]["startByte"],r["tokens"][0]["endByte"]),(3,11))
 
     def test_budget_and_grant(self):
-        for arg in ("0","500000001","-1","12x","999999999999",""):
+        for arg in ("0","500000001","999999999999",str(2**64-1)):
+            call(VM,"--steps",arg,"verify",self.mod)
+        for arg in ("-1","+1"," 1","12x",str(2**64),""):
             call(VM,"--steps",arg,"verify",self.mod,expected=2)
         (self.sun/"input").write_bytes(b"hello")
         call(VM,"exec",self.mod,"Lex","input","false",expected=5)

@@ -33,12 +33,12 @@
     "instructions": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 4000000000
+      "maximum": 18446744073709551615
     },
     "calls": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 4000000000
+      "maximum": 18446744073709551615
     },
     "max_depth": {
       "type": "integer",
@@ -65,12 +65,12 @@
           "entries": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 4000000001
+            "maximum": 18446744073709551615
           },
           "instructions": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 4000000000
+            "maximum": 18446744073709551615
           }
         }
       }
@@ -164,7 +164,7 @@
             "instructions": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 4000000000
+              "maximum": 18446744073709551615
             },
             "max_depth": {
               "type": "integer",

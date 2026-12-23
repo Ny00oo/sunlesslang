@@ -1,6 +1,8 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](../../SUNLESS_AI_PROMPT.md)
 
-# Sunless M10.1 · Windows x64
+# Sunless M10.2 · Windows x64
+
+A `run` és az `exec` alapkerete 1 000 000 VM-utasítás. A `--steps 0` kikapcsolja az utasításlimitet, így a játék időkorlát nélkül folytatható. Csak megbízható kódhoz használd, mert egy végtelen ciklust ilyenkor kézzel kell leállítani. Véges kerethez adj meg 1 és 18446744073709551615 közötti egész számot, például `--steps 50000000000`. A memória-, verem- és fájlhozzáférési korlátok változatlanok. A `--compiler-budget` külön kapcsoló, a `--steps` mellett nem használható. Súgó: `.\sunless.exe --help`.
 
 ## M10.1 · AZARISZ 3D – Sivatagi romok
 
@@ -8,7 +10,7 @@ Az `examples/engine3d/Azarisz3D.sun` külső nézetes akció-RPG. A türkiz olt�
 
 ~~~powershell
 .\sunless.exe check examples\engine3d\Azarisz3D.sun
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
 ~~~
 
 A címképernyőn válassz kasztot az 1, 2, 3 billentyűvel vagy kattintással. Harcban ezek a gombok képességenként 20 manát használnak.
@@ -29,7 +31,7 @@ Ha nincs hangmappa, az alábbi parancsokkal fájlolvasási engedély nélkül, h
 
 ~~~powershell
 .\sunless.exe build examples\engine3d\Azarisz3D.sun -o Azarisz3D.slb
-.\sunless.exe --steps 500000000 --allow console.write exec Azarisz3D.slb NoMusic
+.\sunless.exe --steps 0 --allow console.write exec Azarisz3D.slb NoMusic
 ~~~
 
 ## M10.0 · Sanctum Terrain
@@ -38,7 +40,7 @@ A `SanctumTerrain.sun` harc nélküli, szabadon bejárható 3D völgy. Kövesd a
 
 ~~~powershell
 .\sunless.exe check examples\engine3d\SanctumTerrain.sun
-.\sunless.exe --steps 500000000 --allow console.write run examples\engine3d\SanctumTerrain.sun
+.\sunless.exe --steps 0 --allow console.write run examples\engine3d\SanctumTerrain.sun
 ~~~
 
 | Vezérlés | Művelet |
@@ -58,7 +60,7 @@ Az `examples/engine2d/azarisz.sun` belső nézetes akció-RPG. A katakomba háro
 
 ~~~powershell
 .\sunless.exe check examples\engine2d\azarisz.sun
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\azarisz.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\azarisz.sun
 ~~~
 
 A címképernyőn kattints egy kártyára, vagy nyomd meg az 1, 2, 3 egyikét. Harcban ugyanezek a billentyűk a képességeket indítják. Mindegyik 20 manába kerül.
@@ -100,7 +102,7 @@ A játék kipróbálásához csak a `module Game` sorral kezdődő Sunless-kódo
 
 ~~~powershell
 .\sunless.exe check Game.sun
-.\sunless.exe --steps 500000000 --allow console.write run Game.sun
+.\sunless.exe --steps 0 --allow console.write run Game.sun
 ~~~
 
 ## M9.3 · Napi hibanapló
@@ -129,7 +131,7 @@ A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az `em
 Az Ember Vale saját, 64 másodperces d-moll zenéje folyamatosan ismétlődik. Az Ember Vale, az Orbit 09, a Nightfall és a Relay 11 játékban az **M** négy állapot között léptet. Induláskor mindkét hangcsatorna szól. Az első lenyomás után csak az effektek szólnak, a második után teljes a csend, a harmadik után csak a zene szól. A negyedik visszaállítja mindkettőt. A HUD mutatja a beállítást. A zene némítás közben is halad.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
 ~~~
 
 | Művelet | Irányítás |
@@ -155,7 +157,7 @@ A harmadik hullám végén Warden, a hatodik végén Mantis érkezik, utána fel
 A kibontott Windows-csomag gyökeréből futtasd. A csomag tartalmazza a mentési könyvtárat.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
 ~~~
 
 | Művelet | Irányítás |
@@ -183,7 +185,7 @@ Célzás közben a nézet 1,3×-osra nagyít, a fordulás lelassul, és a soroza
 A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\RaycasterDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\RaycasterDemo.sun
 ~~~
 
 | Művelet | Irányítás |
@@ -209,31 +211,31 @@ A **Space** indít, ugrik és a kapunál továbbléptet. Magasabb ugráshoz tart
 A kibontott Windows-csomag gyökeréből futtasd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\PlatformerDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\PlatformerDemo.sun
 ~~~
 
 A [WorldDemo](../../examples/engine2d/WorldDemo.sun) 1024 × 768 képpontos pályáján a WASD vagy a nyilak mozgatják a rókát. A róka a tábla mellett indul. A **Space** megmutatja az útirányokat, újabb lenyomásra vagy távolodásra a buborék eltűnik. A fák, kövek és a tábla megállítják a rókát. A folyón csak a keleti hídon lehet átkelni. Az Esc kilép. A kibontott Windows-csomag gyökeréből futtasd.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
 ~~~
 
 Az [AudioDemo](../../examples/engine2d/AudioDemo.sun) az Orbit című, négysávos MIDI-zenét ismétli. A vibrafont a második ütemben elektromos zongora váltja, a kíséretet basszusgitár és a 10. csatorna dobjai adják. A motor 128 General MIDI programot és 47 ütőhangot szintetizál külső hangminták nélkül. A **bal és jobb nyíl** a zene, a **le és fel nyíl** a hangeffektek hangerejét állítja. A két sáv mutatja az aktuális szinteket. Az **A** a WAV-mintát, az **S** az Ogg Vorbis-mintát, a **D** a szintetizált hangot indítja. A Space újra lejátssza az akkordot, az Esc kilép. A kibontott csomag gyökeréből futtasd.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
 ~~~
 
 Az [Arena](../../examples/engine2d/Arena.sun) játékban a lefelé tartó labdát az ütő felső élével kell visszaütni. Minden találat egy pontot ér. Tartsd lenyomva a bal egérgombot az ütő irányításához, vagy használd a nyilakat és a WASD-t. A jobb gomb és a Space gyorsít, az **R** új kört indít, az Esc kilép. Az ütőtalálat, a falról pattanás és a labdavesztés külön hangot kap. A [motor referenciája](../engine_2d.md) bemutatja az időzítést és a billentyűkódokat.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write run examples\engine2d\Arena.sun
+.\sunless.exe --steps 0 --allow console.write run examples\engine2d\Arena.sun
 ~~~
 
 A [SpriteDemo](../../examples/engine2d/SpriteDemo.sun) az SLAS-fájlból betöltött űrhajót és az élő állapotfeliratot ugyanarra a háttérpufferre rajzolja. A WASD mozgat, a Space gyorsít, az Esc kilép. A projekt vagy a kibontott Windows-csomag gyökeréből futtasd.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\SpriteDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\SpriteDemo.sun
 ~~~
 
 

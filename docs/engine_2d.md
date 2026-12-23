@@ -6,7 +6,7 @@ A `SanctumTerrain.sun` harc nélküli, szabadon bejárható 3D völgy. Kövesd a
 
 ~~~powershell
 .\sunless.exe check examples\engine3d\SanctumTerrain.sun
-.\sunless.exe --steps 500000000 --allow console.write run examples\engine3d\SanctumTerrain.sun
+.\sunless.exe --steps 0 --allow console.write run examples\engine3d\SanctumTerrain.sun
 ~~~
 
 | Vezérlés | Művelet |
@@ -51,7 +51,7 @@ Az `examples/engine2d/azarisz.sun` belső nézetes akció-RPG. A katakomba háro
 
 ~~~powershell
 .\sunless.exe check examples\engine2d\azarisz.sun
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\azarisz.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\azarisz.sun
 ~~~
 
 A címképernyőn kattints egy kártyára, vagy nyomd meg az 1, 2, 3 egyikét. Harcban ugyanezek a billentyűk a képességeket indítják. Mindegyik 20 manába kerül.
@@ -106,7 +106,7 @@ A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az `em
 Az Ember Vale saját, 64 másodperces d-moll zenéje folyamatosan ismétlődik. Az Ember Vale, az Orbit 09, a Nightfall és a Relay 11 játékban az **M** négy állapot között léptet. Induláskor mindkét hangcsatorna szól. Az első lenyomás után csak az effektek szólnak, a második után teljes a csend, a harmadik után csak a zene szól. A negyedik visszaállítja mindkettőt. A HUD mutatja a beállítást. A zene némítás közben is halad.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\SurvivorDemo.sun
 ~~~
 
 | Művelet | Irányítás |
@@ -157,7 +157,7 @@ A harmadik hullám végén Warden, a hatodik végén Mantis érkezik, utána fel
 A kibontott Windows-csomag gyökeréből futtasd. A csomag tartalmazza a mentési könyvtárat.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d --allow-write examples\engine2d\save run examples\engine2d\ShooterDemo.sun
 ~~~
 
 | Művelet | Irányítás |
@@ -239,7 +239,7 @@ Célzás közben a nézet 1,3×-osra nagyít, a fordulás lelassul, és a soroza
 A kibontott Windows-csomag gyökeréből indítsd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\RaycasterDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\RaycasterDemo.sun
 ~~~
 
 | Művelet | Irányítás |
@@ -318,7 +318,7 @@ A **Space** indít, ugrik és a kapunál továbbléptet. Magasabb ugráshoz tart
 A kibontott Windows-csomag gyökeréből futtasd. Az olvasási engedély az Orbit MIDI-zenéhez kell.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\PlatformerDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\PlatformerDemo.sun
 ~~~
 
 ### Pályák és járőrök
@@ -401,7 +401,7 @@ A D a std.console.draw rövidítése. Az Emit első két argumentuma a hely kép
 A [WorldDemo](../examples/engine2d/WorldDemo.sun) 1024 × 768 képpontos pályáján a WASD vagy a nyilak mozgatják a rókát. A róka a tábla mellett indul. A **Space** megmutatja az útirányokat, újabb lenyomásra vagy távolodásra a buborék eltűnik. A fák, kövek és a tábla megállítják a rókát. A folyón csak a keleti hídon lehet átkelni. Az Esc kilép. A kibontott Windows-csomag gyökeréből futtasd.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\WorldDemo.sun
 ~~~
 
 A mozgás és a rajzolás ugyanazt a 32 × 24-es, sorfolytonos world.map fájlt olvassa. A szabályok a WorldDemo Sunless-forrásában vannak.
@@ -448,7 +448,7 @@ run name:Unit := (D.Label [16 12 6086875] [title] [])
 A Windows x64 csomag gyökeréből indítható. A hosszabb interaktív futáshoz a példa megemeli a VM utasításkeretét.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write run examples\engine2d\Arena.sun
+.\sunless.exe --steps 0 --allow console.write run examples\engine2d\Arena.sun
 ~~~
 
 Az arany labda a két oldalfalról, a felső falról és az ütő tetejéről pattan vissza. A felső számláló találatonként egy ponttal nő. Ha a labda eléri a pálya alját, a játék megáll, és középen megjelenik az eredmény. Az **R** bármikor új kört indít nulla ponttal. A türkiz ütőt a nyilak vagy a WASD mozgatják. A bal egérgombot lenyomva tartva az ütő a kurzort követi. A Space és a jobb egérgomb gyorsít. Az Esc és az ablak bezárása befejezi a futást.
@@ -517,7 +517,7 @@ A `MusicVolume` a zenét, az `SfxVolume` a nyolc `Play` és `Tone` szólamot sza
 Az [AudioDemo](../examples/engine2d/AudioDemo.sun) könyvtárát tartalmazó csomag gyökeréből futtasd.
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\AudioDemo.sun
 ~~~
 
 A `Session` eljárásban a `Sample` a fenti `Fs.ReadAll` és `A.Load` hívást fogja össze. A zenét egyszer, a játékhurok előtt indítsd. A hangerőt a bal és jobb nyíllal, az effekteket a le és fel nyíllal állíthatod.
@@ -609,7 +609,7 @@ Az [Arena](../examples/engine2d/Arena.sun) ütőtalálatkor 880 Hz-es, 95 ms-os 
 ## Sprite és felirat
 
 ~~~powershell
-.\sunless.exe --steps 500000000 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\SpriteDemo.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\data run examples\engine2d\SpriteDemo.sun
 ~~~
 
 A [SpriteDemo](../examples/engine2d/SpriteDemo.sun) egyszer olvassa be a [ship.slas](../examples/engine2d/data/ship.slas) képet. A WASD mozgatja az űrhajót, a Space gyorsít, az Esc kilép. A felső sávban az aktuális állapot látható.

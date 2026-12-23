@@ -18,7 +18,7 @@ printf 'x := "é"\n' > "$work/input.sun"
 
 A csomagban szereplő compiler_sun/lexer.slb közvetlenül használható a fenti exec parancsban a frissen épített modul helyett.
 
-A Lex első paramétere relatív fájlnév. A második true értéke a specifikáció 2. fejezetét, false értéke a 0.6.0 C referencia viselkedését választja. Az utóbbi a differenciális teszt célprofilja. A VM alapkerete egymillió utasítás maradt. Nagy forrásokon külön --steps N engedélyez legfeljebb 500 millió utasítást. A keret kimerülését SL-R003 jelzi.
+A Lex első paramétere relatív fájlnév. A második true értéke a specifikáció 2. fejezetét, false értéke a 0.6.0 C referencia viselkedését választja. Az utóbbi a differenciális teszt célprofilja. A VM alapkerete egymillió utasítás maradt. Nagy forrásokhoz a `--steps N` kapcsolóval emelhető a [futtatási keret](profile.md), például `--steps 500000000`. A keret kimerülését SL-R003 jelzi.
 
 ## A kimenet értelmezése
 
