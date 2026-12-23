@@ -4,6 +4,50 @@
 #include "winhost.h"
 #include <string.h>
 
+static int check_point_shadows(void){
+    // Looking down on the receiver, a horizontal occluder at y=40 projects
+    // to the opposite side of the origin when the lamp at y=80 moves.
+    const int camera[]={600,400,90,0,200,0,0,-900};
+    const int floorFace[]={-180,0,-180,-180,0,180,180,0,180,180,0,-180,0x686868};
+    const int roof[]={-14,40,-14,-14,40,14,14,40,14,14,40,-14,0xffffff};
+    const int map[]={0,0,512,0,0};
+    const int offsets[][2]={{110,0},{-110,0},{0,110},{0,-110},{80,0},{0,0}};
+    for(int i=0;i<6;i++){
+        int x=offsets[i][0],z=offsets[i][1];
+        const int lamp[]={x,80,z,420,0xff0000,240};
+        const int blue[]={-x,80,-z,420,0x0000ff,130};
+        if(!win_draw3d(camera,8)||!win_draw3d(lamp,6)||!win_draw3d(blue,6)||
+           !win_draw3d(map,5)||!win_draw3d(roof,13)||!win_draw3d(NULL,0)||
+           !win_draw3d(floorFace,13)) return 95;
+        COLORREF shadow=win_pixel(300-x,200+z);
+        if(GetRValue(shadow)!=GetGValue(shadow)) return 96;
+        if(i<5){
+            COLORREF opposite=win_pixel(300+x,200-z);
+            if(GetBValue(shadow)<=GetGValue(shadow)||GetRValue(opposite)<=GetGValue(opposite)||
+               GetBValue(opposite)!=GetGValue(opposite)) return 97;
+        }
+    }
+    // Look up at the ceiling (+Y). Change only the alpha of a textured
+    // occluder between frames. Late lights are intentionally unshadowed.
+    const int up[]={600,400,90,0,-200,0,0,900};
+    const int ceiling[]={-90,0,-90,90,0,-90,90,0,90,-90,0,90,0x686868};
+    const int lamp[]={0,-80,0,220,0xff0000,120};
+    const int pane[]={-20,-40,-20,0,0,20,-40,-20,1000,0,
+                       20,-40,20,1000,1000,-20,-40,20,0,1000,0xffffff};
+    unsigned char rgba[]={255,255,255,255};
+    WinImage img={1,1,rgba,sizeof rgba};
+    for(int i=0;i<3;i++){
+        rgba[3]=i==1?0:255;
+        if(!win_draw3d(up,8)||(i<2&&!win_draw3d(lamp,6))||
+           !win_draw3d(map,5)||!win_uv(pane,4,img)||!win_draw3d(NULL,0)||
+           (i==2&&!win_draw3d(lamp,6))||!win_draw3d(ceiling,13)) return 98;
+        COLORREF sample=win_pixel(300,200);
+        if((GetRValue(sample)>GetGValue(sample))!=(i!=0)) return 99;
+    }
+    puts("Point shadows: six faces, seam, moving lights, independent colors, alpha, reset and late lights OK");
+    return 0;
+}
+
 static int check_lighting(void){
     // Top-down, one world unit per pixel. The caster is 60 units above
     // the ground. Reversing the sun must move its shadow by 120 pixels.
@@ -79,6 +123,8 @@ int sunless_main(int argc,char **argv){
         image.length--;
         if(win_uv(trapezoid,4,image)) return 87;
         puts("UV: perspective, RGBA orientation, cutout depth, clipping, repeat and size checks OK");
+        int points=check_point_shadows();
+        if(points) return points;
         int lighting=check_lighting();
         if(lighting) return lighting;
         puts("Sanctum projection, clipping, culling, depth order, depth reset and overlay OK");

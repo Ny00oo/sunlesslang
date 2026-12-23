@@ -654,7 +654,7 @@ proc Arch in [x:I32 y:I32 z:I32] read [stone:Bytes] edit [] fx [console.write] o
 end
 
 
-proc Ruins in [altar:Bool chest:Bool bob:I32] read [stone:Bytes] edit [] fx [console.write] out Unit
+proc Ruins in [altar:Bool chest:Bool bob:I32 casting:Bool] read [stone:Bytes] edit [] fx [console.write] out Unit
   do
     run gate:Unit := (Arch [710 65 2700] [stone] [])
     run far:Unit := (Arch [3280 85 3290] [stone] [])
@@ -671,9 +671,12 @@ proc Ruins in [altar:Bool chest:Bool bob:I32] read [stone:Bytes] edit [] fx [con
       let y:I32 := (Ground 1510 1130)
       run font:Unit := (Tower [1510 (sub y 34) 1130 70 40 122 755839] [] [])
       run rim:Unit := (Tower [1510 (add y 83) 1130 63 60 14 5505005] [] [])
-      let v:I32 := (add y (add 160 bob))
-      run point:Unit := (Tower [1510 (sub v 42) 1130 0 31 42 1232581] [] [])
-      run glow:Unit := (Tower [1510 v 1130 31 0 61 7929850] [] [])
+      # The luminous crystal surrounds the lamp. Only its pedestal casts.
+      when (not casting) do
+        let v:I32 := (add y (add 160 bob))
+        run point:Unit := (Tower [1510 (sub v 42) 1130 0 31 42 1232581] [] [])
+        run glow:Unit := (Tower [1510 v 1130 31 0 61 7929850] [] [])
+      end
     end
     when chest do
       let y:I32 := (Ground 2470 1200)
@@ -864,7 +867,33 @@ proc Orbit in [p:Point yaw:I32 pitch:I32] read [] edit [] fx [console.write] out
 end
 
 
-# Point lights are registered after the skyline passes, before any visible faces.
+# The lighting and colour passes share the projectile trajectory.
+proc Hexes in [basis:Basis p:Pos illuminate:Bool] read [pack:List<Foe>] edit [] fx [console.write] out Unit
+  do
+    var i:U64 := 0
+    while (lt i (length pack)) do
+      let m:Foe := (ReadFoe i pack)
+      let q:Pos := (get m p)
+      when (and (lt (get m delay) 12) (Near p q 630)) do
+        when (or (eq (get m kind) 2) (eq (Phase m) 2)) do
+          let actor:Basis := (with basis [p := (P (get q x) (Feet q) (get q y))])
+          let src:Point := (Local actor 0 135 -49)
+          let dst:Point := (Local basis 0 96 0)
+          let t:I32 := (mul 16 (sub 12 (get m delay)))
+          let orb:Point := (Between src dst t)
+          when illuminate do
+            run flare:Unit := (D.PointLight3D [(get orb x) (get orb y) (get orb z) 258 16722998 185] [] [])
+          else
+            run hex:Unit := (Rod [orb (Between src dst (add t 16)) 14 16734226] [] [])
+          end
+        end
+      end
+      set i := (add i 1)
+    end
+  give unit
+end
+
+# Register all shadowed lights before submitting the first caster.
 proc Lights in [b:Basis h:Hero wave:I32 altar:Bool chest:Bool] read [] edit [] fx [console.write] out Unit
   do
     when altar do
@@ -898,15 +927,16 @@ proc Scene in [p:Pos angle:I32 pitch:I32 h:Hero spin:I32 last:I32 tick:I32 foe:F
     let basis:Basis := (make Basis [p := here c := c s := s])
     # Horizon centers the sun at yaw 415 (41.5 degrees east of north).
     # Its rays travel toward -X and -Z, independent of the orbit camera.
+    run lights:Unit := (Lights [basis h wave altar chest] [] [])
+    run bolts:Unit := (Hexes [basis p true] [pack] [])
     run shadowMap:Unit := (D.BeginShadow3D [2000 2000 4800 -796 -900] [] [])
     for pass from 0 until 2 do
       let casting:Bool := (eq pass 0)
       when (not casting) do
         run complete:Unit := (D.EndShadow3D [] [] [])
-        run lights:Unit := (Lights [basis h wave altar chest] [] [])
         run land:Unit := (Land [] [cells sand] [])
       end
-      run ruins:Unit := (Ruins [altar chest (div wave 65)] [stone] [])
+      run ruins:Unit := (Ruins [altar chest (div wave 65) casting] [stone] [])
       var i:U64 := 0
       while (lt i (length pack)) do
         let m:Foe := (ReadFoe i pack)
@@ -914,20 +944,10 @@ proc Scene in [p:Pos angle:I32 pitch:I32 h:Hero spin:I32 last:I32 tick:I32 foe:F
         let base:Point := (P (get q x) (Feet q) (get q y))
         let actor:Basis := (with basis [p := base])
         run bones:Unit := (Undead [m actor (eq lock (get m id)) casting] [] [])
-        when (and (lt (get m delay) 12) (Near p q 630)) do
-          when (or (eq (get m kind) 2) (eq (Phase m) 2)) do
-            let src:Point := (Local actor 0 135 -49)
-            let dst:Point := (Local basis 0 96 0)
-            let t:I32 := (mul 16 (sub 12 (get m delay)))
-            let orb:Point := (Between src dst t)
-            when casting do
-              run flare:Unit := (D.PointLight3D [(get orb x) (get orb y) (get orb z) 258 16722998 185] [] [])
-            else
-              run hex:Unit := (Rod [orb (Between src dst (add t 16)) 14 16734226] [] [])
-            end
-          end
-        end
         set i := (add i 1)
+      end
+      when (not casting) do
+        run trails:Unit := (Hexes [basis p false] [pack] [])
       end
       run body:Unit := (Avatar [basis h spin last foe (if moving (div stride 55) 0) casting] [] [])
     end
