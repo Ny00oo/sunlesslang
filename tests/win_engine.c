@@ -25,18 +25,20 @@ int sunless_main(int argc,char **argv){
            !win_draw3d(front,10)||GetRValue(win_pixel(300,200))<130) return 73;
         if(!win_draw3d(clipped,10)||GetGValue(win_pixel(300,200))<130) return 74;
         if(!win_circle(300,200,3,0xffffff)||win_pixel(300,200)!=RGB(255,255,255)) return 75;
-        // Projected corners (200,300)..(400,100), right side four times farther.
+        // A constant-height wall recedes from Z=100 to 400: projected left edge
+        // spans y=100..300 and right edge y=175..225.
         // At x=350 affine U would be .75 (green), perspective U is .43 (red).
         const unsigned char pixels[]={255,0,0,255, 0,255,0,255,
                                       0,0,255,255, 255,255,255,0};
         WinImage image={2,2,pixels,sizeof pixels};
         const int trapezoid[]={-50,-50,100,0,1000, -50,50,100,0,0,
-                               200,200,400,1000,0, 200,-200,400,1000,1000,0xffffff};
+                               200,50,400,1000,0, 200,-50,400,1000,1000,0xffffff};
         const int beyond[]={-500,-500,500,-500,500,500,500,500,500,500,-500,500,0xffff00};
         if(!win_rect(0,0,600,400,0)||!win_draw3d(camera,8)||
            !win_uv(trapezoid,4,image)||!win_draw3d(beyond,13)) return 84;
-        COLORREF red=win_pixel(350,150),green=win_pixel(385,150);
-        COLORREF blue=win_pixel(240,260),hole=win_pixel(385,260);
+        COLORREF red=win_pixel(350,190),green=win_pixel(385,190);
+        COLORREF blue=win_pixel(240,260),hole=win_pixel(385,210);
+        printf("UV samples (BGR): %06lx %06lx %06lx %06lx\n",red,green,blue,hole);
         if(!GetRValue(red)||GetGValue(red)||!GetGValue(green)||GetRValue(green)||
            !GetBValue(blue)||GetRValue(blue)||!GetRValue(hole)||!GetGValue(hole)) return 85;
         // A clipped triangle with negative and repeated coordinates.

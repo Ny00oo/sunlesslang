@@ -4,6 +4,12 @@
 
 A `run` és az `exec` alapkerete 1 000 000 VM-utasítás. A `--steps 0` kikapcsolja az utasításlimitet, így a játék időkorlát nélkül folytatható. Csak megbízható kódhoz használd, mert egy végtelen ciklust ilyenkor kézzel kell leállítani. Véges kerethez adj meg 1 és 18446744073709551615 közötti egész számot, például `--steps 50000000000`. A memória-, verem- és fájlhozzáférési korlátok változatlanok. A `--compiler-budget` külön kapcsoló, a `--steps` mellett nem használható. Súgó: `.\sunless.exe --help`.
 
+## M10.3 · UV-textúrázás az AZARISZ 3D-ben
+
+A homokdűnéken a szél formálta barázdák a terepcellák határain át folytatódnak. Az oszlopok és a boltívek kőtömbjeinek mintáját a játék a homokkal együtt induláskor állítja elő. Mindkét 32×32-es RGBA8 textúra a zene nélküli módban is elérhető.
+
+A `std.console.draw.TriUV` és a `QuadUV` a `Begin3D` mélységpufferét használja. Csúcsonként az X, Y, Z világkoordinátákat és az U, V textúrakoordinátákat add meg. A bal felső sarok (0, 0), az ismétlési periódus 1000 mindkét tengelyen. Az utolsó három bemenet a színárnyalat (fehér = 16777215), a szélesség és a magasság. A `read` paraméter pontosan szélesség × magasság × 4 bájt, legfeljebb 8 MiB. A nulla alfa a színt és a mélységet is érintetlenül hagyja. A részben átlátszó felületeket hátulról előre rajzold. A pontos aláírásokat a `--ai-guide` tartalmazza.
+
 ## M10.3 · Egércélzás és angol Options menü
 
 Az **AZARISZ 3D** és a **Sanctum Terrain** aktív 3D nézetében az egér mozgatásával körbefordulhatsz és döntheted a kamerát. Fókuszvesztéskor a kurzor felszabadul. Az AZARISZ címképernyőjén, szünetben és menüben, valamint a 2D játékokban szabadon használhatod az egeret.
