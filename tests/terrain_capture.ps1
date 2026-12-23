@@ -1,7 +1,7 @@
 param([string]$ModulePath, [switch]$Desert)
 $name = if ($Desert) { 'Azarisz3D' } else { 'SanctumTerrain' }
 $hud = if ($Desert) { 658965 } else { 1121843 }
-$keys = if ($Desert) { 70,32,87,82,27 } else { 67,87,82,27 }
+$keys = if ($Desert) { 70,32,87,27,0,27,0,82,0,27,0,38,0,13,0,39,0,13 } else { 67,87,82,27 }
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
@@ -48,6 +48,7 @@ try {
     $file = [IO.File]::Open(".tmp\$name.png",'CreateNew')
     try { $bmp.Save($file,[Drawing.Imaging.ImageFormat]::Png) } finally { $file.Dispose() }
     foreach ($key in $keys) {
+        if (!$key) { Start-Sleep -Milliseconds 150; continue }
         [void][TerrainWindow]::PostMessage($app.MainWindowHandle,256,$key,0)
         Start-Sleep -Milliseconds 180
         if (!$app.HasExited) { [void][TerrainWindow]::PostMessage($app.MainWindowHandle,257,$key,0) }
