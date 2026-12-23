@@ -47,11 +47,42 @@ try {
     if ($colors.Count -lt 60) { throw 'Missing geometry' }
     $file = [IO.File]::Open(".tmp\$name.png",'CreateNew')
     try { $bmp.Save($file,[Drawing.Imaging.ImageFormat]::Png) } finally { $file.Dispose() }
+    # Inspect the live Options window. Win32 mouse messages use client pixels.
+    function Assert-GamePixel([int]$x, [int]$y, [int]$expected) {
+        for ($attempt=0; $attempt -lt 20; $attempt++) {
+            Start-Sleep -Milliseconds 50
+            $graphics = [Drawing.Graphics]::FromImage($bmp)
+            $handle = $graphics.GetHdc()
+            try {
+                if (![TerrainWindow]::PrintWindow($app.MainWindowHandle,$handle,1)) { throw 'PrintWindow failed' }
+            } finally { $graphics.ReleaseHdc($handle); $graphics.Dispose() }
+            if (($bmp.GetPixel($x,$y).ToArgb() -band 0xffffff) -eq $expected) { return }
+        }
+        throw "Unexpected pixel ($x,$y), expected $expected"
+    }
+    $escapes = 0
     foreach ($key in $keys) {
         if (!$key) { Start-Sleep -Milliseconds 150; continue }
         [void][TerrainWindow]::PostMessage($app.MainWindowHandle,256,$key,0)
         Start-Sleep -Milliseconds 180
         if (!$app.HasExited) { [void][TerrainWindow]::PostMessage($app.MainWindowHandle,257,$key,0) }
+        if ($Desert -and $key -eq 27) {
+            $escapes++
+            if ($escapes -eq 1) {
+                Assert-GamePixel 60 9 15449177
+                # Click the music increment arrow. Pixel 45 changes from rail to fill.
+                Assert-GamePixel 266 306 3820892
+                $point = (305 -shl 16) + 455
+                [void][TerrainWindow]::PostMessage($app.MainWindowHandle,513,1,$point)
+                try { Assert-GamePixel 266 306 6225886 }
+                finally { [void][TerrainWindow]::PostMessage($app.MainWindowHandle,514,0,$point) }
+                $screen = [IO.File]::Open(".tmp\Options.png",'CreateNew')
+                try { $bmp.Save($screen,[Drawing.Imaging.ImageFormat]::Png) } finally { $screen.Dispose() }
+            } elseif ($escapes -eq 2) {
+                Assert-GamePixel 100 345 $hud
+                Write-Output 'Options: Esc, click to change volume, resume OK'
+            }
+        }
     }
     if (!$app.WaitForExit(5000) -or $app.ExitCode) { throw "$name exit failed" }
     Write-Output "$name live frame OK ($($colors.Count) sampled colors)"

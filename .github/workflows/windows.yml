@@ -115,7 +115,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          foreach ($item in @(".tmp\Azarisz3D.png", ".tmp\SanctumTerrain.png", ".tmp\SurvivorDemo.png", ".tmp\LevelUp.png", ".tmp\Boss1.png", ".tmp\Boss2.png", ".tmp\Boss3.png", ".tmp\ShooterDemo.png", ".tmp\RaycasterDemo.png", ".tmp\RaycasterADS.png", ".tmp\PlatformerDemo.png", ".tmp\WorldDemo.png", ".tmp\build.log", ".tmp\cli-x64.json")) {
+          foreach ($item in @(".tmp\Options.png", ".tmp\Azarisz3D.png", ".tmp\SanctumTerrain.png", ".tmp\SurvivorDemo.png", ".tmp\LevelUp.png", ".tmp\Boss1.png", ".tmp\Boss2.png", ".tmp\Boss3.png", ".tmp\ShooterDemo.png", ".tmp\RaycasterDemo.png", ".tmp\RaycasterADS.png", ".tmp\PlatformerDemo.png", ".tmp\WorldDemo.png", ".tmp\build.log", ".tmp\cli-x64.json")) {
             if (Test-Path -LiteralPath $item) { Remove-Item -LiteralPath $item }
           }
           if (Test-Path .tmp) {

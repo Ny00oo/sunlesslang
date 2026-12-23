@@ -942,7 +942,7 @@ proc Title in [hover:I32 spin:I32] read [] edit [] fx [console.write] out Unit
       set role := (add role 1)
     end
     run play:Unit := (Ink [123 341 16770937 "1 / 2 / 3   or   click a vow to descend"] [] [])
-    run help:Unit := (Ink [32 373 10008001 "WASD move   Mouse / arrows turn   Esc options"] [] [])
+    run help:Unit := (Ink [32 373 10008001 "Mouse / arrows turn   Esc options & key bindings"] [] [])
   give unit
 end
 
@@ -1027,7 +1027,10 @@ op Start in [gain:I32] read [] edit [] fx [] out Panel
 end
 
 op Binding in [k:Keys row:I32] read [] edit [] fx [] out I32
-  give (if (eq row 1) (get k north) (if (eq row 2) (get k south) (if (eq row 3) (get k west) (if (eq row 4) (get k east) (if (eq row 5) (get k jump) (if (eq row 6) (get k dodge) (if (eq row 7) (get k first) (if (eq row 8) (get k second) (if (eq row 9) (get k third) (if (eq row 10) (get k useKey) (get k lockKey)))))))))))
+  give (if (eq row 1) (get k north) (if (eq row 2) (get k south)
+        (if (eq row 3) (get k west) (if (eq row 4) (get k east) (if (eq row 5) (get k jump)
+        (if (eq row 6) (get k dodge) (if (eq row 7) (get k first) (if (eq row 8) (get k second)
+        (if (eq row 9) (get k third) (if (eq row 10) (get k useKey) (get k lockKey)))))))))))
 end
 
 op SwapKey in [key:I32 old:I32 updatedKey:I32] read [] edit [] fx [] out I32
@@ -1084,7 +1087,15 @@ proc KeyLabel in [x:I32 y:I32 key:I32] read [] edit [] fx [console.write] out Un
     when (and (ge key 48) (le key 57)) do
       run num:Unit := (Digit [x y (sub key 48)] [] [])
     else
-      let label:Text := (if (eq key 65) "A" (if (eq key 66) "B" (if (eq key 67) "C" (if (eq key 68) "D" (if (eq key 69) "E" (if (eq key 70) "F" (if (eq key 71) "G" (if (eq key 72) "H" (if (eq key 73) "I" (if (eq key 74) "J" (if (eq key 75) "K" (if (eq key 76) "L" (if (eq key 78) "N" (if (eq key 79) "O" (if (eq key 83) "S" (if (eq key 84) "T" (if (eq key 85) "U" (if (eq key 86) "V" (if (eq key 87) "W" (if (eq key 88) "X" (if (eq key 89) "Y" (if (eq key 90) "Z" (if (eq key 16) "Shift" (if (eq key 17) "Ctrl" "Space"))))))))))))))))))))))))
+      let label:Text := (if (eq key 65) "A" (if (eq key 66) "B"
+        (if (eq key 67) "C" (if (eq key 68) "D" (if (eq key 69) "E"
+        (if (eq key 70) "F" (if (eq key 71) "G" (if (eq key 72) "H"
+        (if (eq key 73) "I" (if (eq key 74) "J" (if (eq key 75) "K"
+        (if (eq key 76) "L" (if (eq key 78) "N" (if (eq key 79) "O"
+        (if (eq key 83) "S" (if (eq key 84) "T" (if (eq key 85) "U"
+        (if (eq key 86) "V" (if (eq key 87) "W" (if (eq key 88) "X"
+        (if (eq key 89) "Y" (if (eq key 90) "Z" (if (eq key 16) "Shift"
+        (if (eq key 17) "Ctrl" "Space"))))))))))))))))))))))))
       run mark:Unit := (D.Label [x y 16774114] [label] [])
     end
   give unit
@@ -1101,7 +1112,11 @@ proc Options in [p:Panel] read [] edit [] fx [console.write] out Unit
       let y:I32 := (add 44 (mul i 21))
       let active:Bool := (eq i (get p row))
       run band:Unit := (G.Rect [74 y 452 20 (if active 3037030 (if (eq (rem i 2) 0) 1186091 924703))] [] [])
-      let title:Text := (if (eq i 0) "Mouse Aiming" (if (eq i 1) "Move Forward" (if (eq i 2) "Move Back" (if (eq i 3) "Move Left" (if (eq i 4) "Move Right" (if (eq i 5) "Jump" (if (eq i 6) "Dodge" (if (eq i 7) "Skill 1" (if (eq i 8) "Skill 2" (if (eq i 9) "Skill 3" (if (eq i 10) "Interact" (if (eq i 11) "Lock-On" (if (eq i 12) "Music Volume" (if (eq i 13) "SFX Volume" "Quit Game?"))))))))))))))
+      let title:Text := (if (eq i 0) "Mouse Aiming" (if (eq i 1) "Move Forward"
+        (if (eq i 2) "Move Back" (if (eq i 3) "Move Left" (if (eq i 4) "Move Right"
+        (if (eq i 5) "Jump" (if (eq i 6) "Dodge" (if (eq i 7) "Skill 1"
+        (if (eq i 8) "Skill 2" (if (eq i 9) "Skill 3" (if (eq i 10) "Interact"
+        (if (eq i 11) "Lock-On" (if (eq i 12) "Music Volume" (if (eq i 13) "SFX Volume" "Quit Game?"))))))))))))))
       run item:Unit := (D.Label [92 (add y 2) (if active 16771017 13819356)] [title] [])
       when (eq i 0) do
         run state:Unit := (Ink [360 (add y 2) 6225886 (if (get p aim) "<    ON    >" "<    OFF   >")] [] [])
@@ -1259,6 +1274,7 @@ proc Play in [demo:I32] read [cells:List<Cell>] edit [panel:Panel] fx [console.w
     var jumping:Bool := false
     var pressed:Bool := false
     var escaped:Bool := false
+    var menuReady:Bool := false
     var heldKey:I32 := 0
     var frame:I32 := 0
     while true do
@@ -1295,6 +1311,7 @@ proc Play in [demo:I32] read [cells:List<Cell>] edit [panel:Panel] fx [console.w
       when toggle do
         set panel := (MenuStep panel 27 -1 0)
         set heldKey := 0
+        set menuReady := false
         set mode := (if (eq mode 1) 0 mode)
       end
       when (and (not (get panel opened)) (and (gt role 0) (eq demo 0))) do
@@ -1312,7 +1329,11 @@ proc Play in [demo:I32] read [cells:List<Cell>] edit [panel:Panel] fx [console.w
       let forward:I32 := (sub (if w 1 0) (if s 1 0))
       let side:I32 := (sub (if d 1 0) (if a 1 0))
       when (get panel opened) do
-        run input:Unit := (MenuInput [mx my (and lmb (not clicked))] [] [panel heldKey])
+        when menuReady do
+          run input:Unit := (MenuInput [mx my (and lmb (not clicked))] [] [panel heldKey])
+        else
+          set menuReady := (not (or enter lmb))
+        end
         when (get panel quit) do return 0 end
         run options:Unit := (Options [panel] [] [])
         set pressed := space
