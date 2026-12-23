@@ -8,6 +8,26 @@ int sunless_main(int argc,char **argv){
     (void)argc;
     (void)argv;
     if(win_frame()<=0) return 1;
+    if(argc==2&&!strcmp(argv[1],"--terrain")){
+        const int camera[]={600,400,90,0,0,0,0,0};
+        const int front[]={-50,-50,100,0,50,100,50,-50,100,0xff0000};
+        const int rear[]={-200,-200,200,-200,200,200,200,200,200,200,-200,200,0x0000ff};
+        const int back[]={50,-50,100,0,50,100,-50,-50,100,0xffffff};
+        const int clipped[]={-50,-50,100,0,50,-10,50,-50,100,0x00ff00};
+        const int invalid[]={601,400,90,0,0,0,0,0};
+        if(win_draw3d(front,10)||win_draw3d(invalid,8)||!win_rect(0,0,600,400,0)||
+           !win_draw3d(camera,8)||!win_draw3d(back,10)||win_pixel(300,200)!=0) return 70;
+        if(!win_draw3d(front,10)||GetRValue(win_pixel(300,200))<130||
+           win_pixel(300,95)!=0||win_pixel(300,305)!=0) return 71;
+        if(!win_draw3d(rear,13)||GetBValue(win_pixel(300,200))||
+           GetBValue(win_pixel(300,95))<130) return 72;
+        if(!win_draw3d(camera,8)||!win_draw3d(rear,13)||GetBValue(win_pixel(300,200))<130||
+           !win_draw3d(front,10)||GetRValue(win_pixel(300,200))<130) return 73;
+        if(!win_draw3d(clipped,10)||GetGValue(win_pixel(300,200))<130) return 74;
+        if(!win_circle(300,200,3,0xffffff)||win_pixel(300,200)!=RGB(255,255,255)) return 75;
+        puts("Sanctum projection, clipping, culling, depth order, depth reset and overlay OK");
+        return 0;
+    }
     HWND window=GetActiveWindow();
     if(!window) return 2;
     SetFocus(window);
@@ -53,7 +73,7 @@ int sunless_main(int argc,char **argv){
     if(!win_tone(400,1000)||win_frame()<=0||GetTickCount64()-start>=500) return 26;
     if(!win_tone(880,95)||!win_tone(440,45)||!win_tone(165,280)) return 27;
     puts("Audio: WAV + OGG sum, eight voices, PCM tones, clipping and nonblocking frame OK");
-    const int keys[]={VK_LEFT,VK_RIGHT,VK_UP,VK_DOWN,'W','A','S','D','R','P','M','N',VK_SPACE,VK_ESCAPE};
+    const int keys[]={VK_LEFT,VK_RIGHT,VK_UP,VK_DOWN,'W','A','S','D','R','P','M','N','C',VK_SPACE,VK_ESCAPE};
     for(size_t i=0;i<sizeof keys/sizeof *keys;i++){
         PostMessageW(window,WM_KEYDOWN,keys[i],0);
         if(win_frame()<=0||!win_down(keys[i])) return 3;

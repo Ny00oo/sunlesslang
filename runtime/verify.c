@@ -80,6 +80,9 @@ static bool graphics_host(const Function *f,int out){
     else if(out==Bool&&!strcmp(f->name,"std.console.media.Tone")) n=2;
     else if(out==Bool&&!strcmp(f->name,"std.console.gfx.Down")) n=1;
     else if(out==Unit&&!strcmp(f->name,"std.console.gfx.Rect")) n=5;
+    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Begin3D")) n=8;
+    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Tri3D")) n=10;
+    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Quad3D")) n=13;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.Circle")) n=4;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.Line")) n=5;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.Camera")) n=2;
@@ -95,9 +98,9 @@ static bool graphics_host(const Function *f,int out){
         Ins load=code[f->start+i];
         if(load.code!=(i?LOAD:MOVE)||load.arg!=i) return false;
         int t=f->types[i];
-        if((n==7&&i==6)||(n>=11&&i>=10)||(audio_load&&i==1)){
+        if((n==7&&i==6)||((n==11||n==12)&&i>=10)||(audio_load&&i==1)){
             if(t<FirstUser||!data[t].binary) return false;
-        }else if(t!=((n==7&&i>=4)||(n>=11&&i>=8)?U64:(ray_text&&i==n-1)||(n==4&&i==3&&!strcmp(f->name,"std.console.draw.Label"))?Text:Int)) return false;
+        }else if(t!=((n==7&&i>=4)||((n==11||n==12)&&i>=8)?U64:(ray_text&&i==n-1)||(n==4&&i==3&&!strcmp(f->name,"std.console.draw.Label"))?Text:Int)) return false;
     }
     return code[f->stop-1].code==RET;
 }

@@ -1,4 +1,34 @@
-# Sunless · M9.5 · AZARISZ · 2026-12-23
+# Sunless · M10.0 · 3D terepmotor · 2026-12-23
+
+## M10.0 · Sanctum Terrain
+
+A `SanctumTerrain.sun` harc nélküli, szabadon bejárható 3D völgy. Kövesd a boltozat alatt futó ösvényt a fahídig, majd mássz fel a túlparti szentélyhez. A lebegő szigeteket repülő kamerával is körbejárhatod. A jelenetet a CPU rajzolja, OpenGL és külön grafikus könyvtár nélkül.
+
+~~~powershell
+.\sunless.exe check examples\engine3d\SanctumTerrain.sun
+.\sunless.exe --steps 500000000 --allow console.write run examples\engine3d\SanctumTerrain.sun
+~~~
+
+| Vezérlés | Művelet |
+|---|---|
+| WASD | Mozgás a kamerához viszonyítva |
+| ← → / ↑ ↓ | Forgatás és döntés |
+| Space | Ugrás követőnézetben |
+| C | Váltás a követőnézet és a repülő kamera között |
+| Space / Ctrl | Emelkedés és süllyedés repülés közben |
+| R / F11 / Esc | Alaphelyzet, teljes képernyő, kilépés |
+
+A HUD a követett karakter vagy a szabad kamera koordinátáit és az alatta levő felszín magasságát centiméterben mutatja. A `--ai-guide` a `Begin3D`, `Tri3D` és `Quad3D` aláírását is tartalmazza.
+
+### Motor és ellenőrzés
+
+A `runtime/raster3d.c` C17-ben végzi a perspektivikus vetítést, a közeli sík szerinti vágást, a hátsó lapok eldobását, a képpontonkénti mélységtesztet, az irányított megvilágítást és a ködöt. A Win32 ablakban a natív 3D és a 2D HUD közös, felülről lefelé tárolt képpontpuffert használ. A grafikus ablakhoz továbbra is Windows szükséges. A fordítók a meglévő SLB4 konzolműveletet használják. A részleteket a [motorreferencia](docs/engine_2d.md) tartalmazza.
+
+A [Windows Server 2022 x64 ellenőrzés](https://github.com/Ny00oo/sunlesslang/actions/runs/51208184121) sikerült. A `mingw32-make windows` fordítása 0 hibát és 0 figyelmeztetést adott. A `py -3 tests/m10_0_terrain3d.py` ellenőrizte a vetítést, a vágást, a két rajzolási sorrendet, a mélység törlését, a 2D fedőréteget, a forrást és a bájtkódot. A terep-interpoláció, a hídfelület, az ugrás, a két kameramód és az ablakos képrögzítés is átment. A Windows-csomag tartalmazza a `SanctumTerrain.png` képernyőképet.
+
+A korábbi demók, a diagnosztikai és útmutatótesztek, a 37 referenciamodul 61 futása, az önfordítási fixpont és a csomagellenőrzés sikerült. A Linux-fordítást ez a tesztfutás nem vizsgálta.
+
+## Sunless · M9.5 · AZARISZ · 2026-12-23
 
 Az `examples/engine2d/azarisz.sun` belső nézetes akció-RPG. A katakomba három termét két tolóajtó választja el. A térképen a türkiz pont egyszer használható gyógyító oltár, az arany pont 100 XP-t érő láda. Nyisd ki a keleti kaput, és győzd le a Kriptakirályt. A második fázisban távolról támad, az utolsó harmadban felgyorsul.
 

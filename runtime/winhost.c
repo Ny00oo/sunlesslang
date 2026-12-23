@@ -86,6 +86,9 @@ bool win_sha256(unsigned char *bytes,size_t n,unsigned char *digest){
 // The standalone console build must not interpret text as graphics or write key files.
 #if !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
 #define SUNLESS_HAS_GDI
+#include "raster3d.h"
+static Raster3D terrain;
+static void *gfx_bits;
 static HWND gfx_hwnd = NULL;
 static HDC gfx_mem = NULL;
 static HBITMAP gfx_bmp = NULL;
@@ -100,7 +103,7 @@ static LONGLONG deadline,carry;
 
 static bool supported_key(WPARAM key){
     return (key>=VK_LEFT&&key<=VK_DOWN)||key=='W'||key=='A'||key=='S'||
-           key==VK_TAB||key==VK_SHIFT||key=='F'||key=='E'||key=='M'||key=='N'||key=='Q'||(key>='1'&&key<='3')||
+           key==VK_TAB||key==VK_SHIFT||key=='F'||key=='C'||key=='E'||key=='M'||key=='N'||key=='Q'||(key>='1'&&key<='3')||
            key==VK_CONTROL||key==VK_RETURN||key=='P'||key=='D'||key=='R'||key==VK_SPACE||key==VK_ESCAPE;
 }
 
@@ -265,7 +268,14 @@ static bool ensure_gfx(void) {
         HDC hdc = GetDC(gfx_hwnd);
         if (!hdc) return false;
         gfx_mem = CreateCompatibleDC(hdc);
-        gfx_bmp = CreateCompatibleBitmap(hdc, 600, 400);
+        BITMAPINFO dib={0};
+        dib.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
+        dib.bmiHeader.biWidth=R3_WIDTH;
+        dib.bmiHeader.biHeight=-R3_HEIGHT;
+        dib.bmiHeader.biPlanes=1;
+        dib.bmiHeader.biBitCount=32;
+        dib.bmiHeader.biCompression=BI_RGB;
+        gfx_bmp = CreateDIBSection(hdc,&dib,DIB_RGB_COLORS,&gfx_bits,NULL,0);
         gfx_old = SelectObject(gfx_mem, gfx_bmp);
         ReleaseDC(gfx_hwnd, hdc);
     }
@@ -482,7 +492,14 @@ uint32_t win_pixel(int x,int y){return GetPixel(gfx_mem,x,y);}
 
 // Present the completed frame and begin the next one. Absolute QPC deadlines
 // include the guest's draw time. After a stall, skip missed deadlines.
+bool win_draw3d(const int *args,int count){
+    if(!gfx_hwnd||!gfx_old||!gfx_bits) return false;
+    if(count==8) return GdiFlush()&&raster_begin(&terrain,gfx_bits,args);
+    return raster_face(&terrain,args,count==10?3:count==13?4:0);
+}
+
 int win_frame(void){
+    terrain.pixels=NULL;
     if(closed) return 0;
     if(!ensure_gfx()) return -1;
     if(!frame_timer){

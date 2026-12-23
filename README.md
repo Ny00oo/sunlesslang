@@ -1,6 +1,26 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M9.5
+# Sunless · M10.0
+
+## M10.0 · Sanctum Terrain
+
+A `SanctumTerrain.sun` harc nélküli, szabadon bejárható 3D völgy. Kövesd a boltozat alatt futó ösvényt a fahídig, majd mássz fel a túlparti szentélyhez. A lebegő szigeteket repülő kamerával is körbejárhatod. A jelenetet a CPU rajzolja, OpenGL és külön grafikus könyvtár nélkül.
+
+~~~powershell
+.\sunless.exe check examples\engine3d\SanctumTerrain.sun
+.\sunless.exe --steps 500000000 --allow console.write run examples\engine3d\SanctumTerrain.sun
+~~~
+
+| Vezérlés | Művelet |
+|---|---|
+| WASD | Mozgás a kamerához viszonyítva |
+| ← → / ↑ ↓ | Forgatás és döntés |
+| Space | Ugrás követőnézetben |
+| C | Váltás a követőnézet és a repülő kamera között |
+| Space / Ctrl | Emelkedés és süllyedés repülés közben |
+| R / F11 / Esc | Alaphelyzet, teljes képernyő, kilépés |
+
+A HUD a követett karakter vagy a szabad kamera koordinátáit és az alatta levő felszín magasságát centiméterben mutatja. A `--ai-guide` a `Begin3D`, `Tri3D` és `Quad3D` aláírását is tartalmazza.
 
 ## M9.5 · AZARISZ
 
