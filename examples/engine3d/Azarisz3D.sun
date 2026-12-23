@@ -534,7 +534,7 @@ end
 proc Horizon in [p:Pos yaw:I32 pitch:I32 time:I32] read [] edit [] fx [console.write] out Unit
   do
     for i from 0 until 24 do
-      run stripe:Unit := (G.Rect [0 (mul i 17) 600 (if (eq i 23) 9 17) (add 16758661 (mul (min i 9) 1030))] [] [])
+      run band:Unit := (G.Rect [0 (mul i 17) 600 (if (eq i 23) 9 17) (add 16758661 (mul (min i 9) 1030))] [] [])
     end
     run wave:I32 := (V.Cos [(sub 900 yaw)] [] [])
     let sun:I32 := (sub 466 (div (mul (sub (rem (add yaw 1800) 3600) 1800) 2) 5))
@@ -1084,9 +1084,8 @@ proc KeyLabel in [x:I32 y:I32 key:I32] read [] edit [] fx [console.write] out Un
     when (and (ge key 48) (le key 57)) do
       run num:Unit := (Digit [x y (sub key 48)] [] [])
     else
-      let special:Text := (if (eq key 16) "Shift" (if (eq key 17) "Ctrl" "Space"))
-      let label:Text := (if (eq key 65) "A" (if (eq key 66) "B" (if (eq key 67) "C" (if (eq key 68) "D" (if (eq key 69) "E" (if (eq key 70) "F" (if (eq key 71) "G" (if (eq key 72) "H" (if (eq key 73) "I" (if (eq key 74) "J" (if (eq key 75) "K" (if (eq key 76) "L" (if (eq key 78) "N" (if (eq key 79) "O" (if (eq key 83) "S" (if (eq key 84) "T" (if (eq key 85) "U" (if (eq key 86) "V" (if (eq key 87) "W" (if (eq key 88) "X" (if (eq key 89) "Y" (if (eq key 90) "Z" special))))))))))))))))))))))
-      run mark:Unit := (Ink [x y 16774114 label] [] [])
+      let label:Text := (if (eq key 65) "A" (if (eq key 66) "B" (if (eq key 67) "C" (if (eq key 68) "D" (if (eq key 69) "E" (if (eq key 70) "F" (if (eq key 71) "G" (if (eq key 72) "H" (if (eq key 73) "I" (if (eq key 74) "J" (if (eq key 75) "K" (if (eq key 76) "L" (if (eq key 78) "N" (if (eq key 79) "O" (if (eq key 83) "S" (if (eq key 84) "T" (if (eq key 85) "U" (if (eq key 86) "V" (if (eq key 87) "W" (if (eq key 88) "X" (if (eq key 89) "Y" (if (eq key 90) "Z" (if (eq key 16) "Shift" (if (eq key 17) "Ctrl" "Space"))))))))))))))))))))))))
+      run mark:Unit := (D.Label [x y 16774114] [label] [])
     end
   give unit
 end
@@ -1103,7 +1102,7 @@ proc Options in [p:Panel] read [] edit [] fx [console.write] out Unit
       let active:Bool := (eq i (get p row))
       run band:Unit := (G.Rect [74 y 452 20 (if active 3037030 (if (eq (rem i 2) 0) 1186091 924703))] [] [])
       let title:Text := (if (eq i 0) "Mouse Aiming" (if (eq i 1) "Move Forward" (if (eq i 2) "Move Back" (if (eq i 3) "Move Left" (if (eq i 4) "Move Right" (if (eq i 5) "Jump" (if (eq i 6) "Dodge" (if (eq i 7) "Skill 1" (if (eq i 8) "Skill 2" (if (eq i 9) "Skill 3" (if (eq i 10) "Interact" (if (eq i 11) "Lock-On" (if (eq i 12) "Music Volume" (if (eq i 13) "SFX Volume" "Quit Game?"))))))))))))))
-      run item:Unit := (Ink [92 (add y 2) (if active 16771017 13819356) title] [] [])
+      run item:Unit := (D.Label [92 (add y 2) (if active 16771017 13819356)] [title] [])
       when (eq i 0) do
         run state:Unit := (Ink [360 (add y 2) 6225886 (if (get p aim) "<    ON    >" "<    OFF   >")] [] [])
       else
@@ -1172,15 +1171,15 @@ proc MenuInput in [mx:I32 my:I32 click:Bool] read [] edit [p:Panel heldKey:I32] 
         end
       end
     end
-    let updatedKey:Panel := (MenuStep p edge hit mx)
-    let preview:Bool := (ne (get p sfx) (get updatedKey sfx))
-    when (or preview (ne (get p gain) (get updatedKey gain))) do
-      run mix:Unit := (Mixer [updatedKey] [] [])
+    let changed:Panel := (MenuStep p edge hit mx)
+    let preview:Bool := (ne (get p sfx) (get changed sfx))
+    when (or preview (ne (get p gain) (get changed gain))) do
+      run mix:Unit := (Mixer [changed] [] [])
       when preview do
         run test:Bool := (M.Tone [740 95] [] [])
       end
     end
-    set p := updatedKey
+    set p := changed
   give unit
 end
 
