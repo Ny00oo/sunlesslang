@@ -84,6 +84,9 @@ static bool graphics_host(const Function *f,int out){
     else if(out==Bool&&!strcmp(f->name,"std.console.media.Tone")) n=2;
     else if(out==Bool&&!strcmp(f->name,"std.console.gfx.Down")) n=1;
     else if(out==Unit&&!strcmp(f->name,"std.console.gfx.Rect")) n=5;
+    else if(out==Unit&&!strcmp(f->name,"std.console.draw.PointLight3D")) n=6;
+    else if(out==Unit&&!strcmp(f->name,"std.console.draw.BeginShadow3D")) n=5;
+    else if(out==Unit&&!strcmp(f->name,"std.console.draw.EndShadow3D")) n=0;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.Begin3D")) n=8;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.TriUV")) n=19;
     else if(out==Unit&&!strcmp(f->name,"std.console.draw.QuadUV")) n=24;

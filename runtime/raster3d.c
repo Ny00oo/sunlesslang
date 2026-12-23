@@ -7,6 +7,8 @@ enum { NEAR_Z=10 };
 
 bool raster_begin(Raster3D *r,uint32_t *pixels,const int *a){
     r->pixels=NULL;
+    r->lamps=0;
+    r->casting=r->shadows=false;
     if(!pixels||a[0]<1||a[0]>R3_WIDTH||a[1]<1||a[1]>R3_HEIGHT||
        a[2]<15||a[2]>150) return false;
     r->width=a[0];r->height=a[1];
@@ -39,17 +41,6 @@ static double edge3(Point3 a,Point3 b,double x,double y){
     return (b.x-a.x)*(y-a.y)-(b.y-a.y)*(x-a.x);
 }
 
-static uint32_t shade3(uint32_t rgb,double light,double inv,uint32_t dst){
-    double fog=fmin(0.94,fmax(0,(1/inv-750)/3900));
-    double alpha=(rgb>>24)?(rgb>>24)/255.0:1.0;
-    uint32_t result=0;
-    for(int k=0;k<24;k+=8){
-        double color=((rgb>>k)&255)*light*(1-fog)+((0xb1dfe8u>>k)&255)*fog;
-        result|=(uint32_t)(color*alpha+((dst>>k)&255)*(1-alpha)+0.5)<<k;
-    }
-    return result;
-}
-
 // Repeat even for negative coordinates. Clamp the rounding edge at 1.0.
 static int texel(double coordinate,int size){
     int i=(int)((coordinate-floor(coordinate))*size);
@@ -69,7 +60,115 @@ static uint32_t modulate(const RasterTexture *tex,double u,double v,uint32_t tin
     return result;
 }
 
-static void fill3(Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,double light,const RasterTexture *tex){
+bool raster_light(Raster3D *r,const int *a){
+    if(!r->pixels||r->lamps>=R3_LIGHTS||a[3]<=0||a[4]<0||a[4]>0xffffff||
+       a[5]<0||a[5]>400) return false;
+    PointLight3 *p=&r->lamp[r->lamps++];
+    p->x=a[0];p->y=a[1];p->z=a[2];
+    p->radius2=(double)a[3]*a[3];
+    for(int k=0;k<3;k++) p->gain[k]=((a[4]>>(8*k))&255)*a[5]/25500.0;
+    return true;
+}
+
+bool raster_shadow_begin(Raster3D *r,const int *a){
+    if(!r->pixels||r->casting||a[2]<1) return false;
+    Shadow3 *m=&r->map;
+    m->cx=a[0];m->cz=a[1];m->scale=(double)R3_MAP/a[2];
+    m->dx=a[3]*0.001;m->dz=a[4]*0.001;
+    m->sunY=1/sqrt(1+m->dx*m->dx+m->dz*m->dz);
+    for(int j=0;j<R3_MAP;j++)
+        for(int i=0;i<R3_MAP;i++) m->height[j][i]=-INFINITY;
+    r->casting=true;
+    r->shadows=false;
+    return true;
+}
+
+bool raster_shadow_end(Raster3D *r){
+    if(!r->pixels||!r->casting) return false;
+    r->casting=false;
+    r->shadows=true;
+    return true;
+}
+
+// The orthographic light coordinates are invariant along (dx,-1,dz).
+// Store the highest caster on each ray, even when outside the camera.
+static Point3 shadow_vertex(const Shadow3 *m,const int *p,bool uv){
+    return (Point3){R3_MAP*0.5+(p[0]-m->cx+m->dx*p[1])*m->scale,
+                    R3_MAP*0.5+(p[2]-m->cz+m->dz*p[1])*m->scale,
+                    p[1],uv?p[3]*0.001:0,uv?p[4]*0.001:0};
+}
+
+static void cast3(Shadow3 *m,const int *p,const int *q,const int *s,uint32_t rgb,const RasterTexture *tex){
+    Point3 a=shadow_vertex(m,p,tex!=NULL),b=shadow_vertex(m,q,tex!=NULL),c=shadow_vertex(m,s,tex!=NULL);
+    double area=edge3(a,b,c.x,c.y);
+    if(fabs(area)<1e-8||((rgb>>24)&&(rgb>>24)<128)) return;
+    double left=fmax(0,fmin(a.x,fmin(b.x,c.x))),right=fmin(R3_MAP-1,fmax(a.x,fmax(b.x,c.x)));
+    double top=fmax(0,fmin(a.y,fmin(b.y,c.y))),bottom=fmin(R3_MAP-1,fmax(a.y,fmax(b.y,c.y)));
+    if(left>right+0.5||top>bottom+0.5) return;
+    for(int y=(int)top;y<=(int)bottom;y++){
+        for(int x=(int)left;x<=(int)right;x++){
+            double wa=edge3(b,c,x+0.5,y+0.5)/area,wb=edge3(c,a,x+0.5,y+0.5)/area;
+            double wc=1-wa-wb;
+            if(wa<0||wb<0||wc<0) continue;
+            double h=wa*a.z+wb*b.z+wc*c.z;
+            if(h<=m->height[y][x]) continue;
+            if(tex&&(modulate(tex,wa*a.u+wb*b.u+wc*c.u,wa*a.v+wb*b.v+wc*c.v,rgb)>>24)<128) continue;
+            m->height[y][x]=(float)h;
+        }
+    }
+}
+
+// Bilinear comparison filtering softens the edge without averaging unrelated depths.
+static double occlusion(const Shadow3 *m,double x,double y,double z,double sun){
+    double u=R3_MAP*0.5-0.5+(x-m->cx+m->dx*y)*m->scale;
+    double v=R3_MAP*0.5-0.5+(z-m->cz+m->dz*y)*m->scale;
+    if(u<0||v<0||u>=R3_MAP-1||v>=R3_MAP-1) return 0;
+    int i=(int)u,j=(int)v;
+    double fx=u-i,fy=v-j;
+    double bias=(0.65+1.5*(1-sun))/m->scale;
+    double test=y+bias;
+    const float *a=m->height[j]+i,*b=m->height[j+1]+i;
+    return (1-fy)*((1-fx)*(a[0]>test)+fx*(a[1]>test))+
+               fy*((1-fx)*(b[0]>test)+fx*(b[1]>test));
+}
+
+typedef struct { double x,y,z,sun; } Normal3;
+static uint32_t shade3(const Raster3D *r,int sx,int sy,Normal3 n,uint32_t rgb,double inv,uint32_t dst){
+    double depth=1/inv;
+    double fog=fmin(0.94,fmax(0,(depth-750)/3900));
+    double alpha=(rgb>>24)?(rgb>>24)/255.0:1.0;
+    double light=0.53+0.47*n.sun,local[3]={0};
+    if(r->lamps||r->shadows){
+        // Undo view and projection only for samples that passed the depth test.
+        double side=(sx+0.5-r->width*0.5)*depth/r->focal;
+        double up=(r->height*0.5-sy-0.5)*depth/r->focal;
+        double forward=depth*r->cp-up*r->sp;
+        double x=r->x+side*r->cy+forward*r->sy;
+        double y=r->y+up*r->cp+depth*r->sp;
+        double z=r->z-side*r->sy+forward*r->cy;
+        if(r->shadows&&n.sun>0) light-=0.47*n.sun*occlusion(&r->map,x,y,z,n.sun);
+        for(int i=0;i<r->lamps;i++){
+            const PointLight3 *p=&r->lamp[i];
+            double dx=p->x-x,dy=p->y-y,dz=p->z-z;
+            double d2=dx*dx+dy*dy+dz*dz;
+            if(d2>=p->radius2) continue;
+            double dot=n.x*dx+n.y*dy+n.z*dz;
+            if(dot<=0) continue;
+            double fade=1-d2/p->radius2;
+            double power=fade*fade*dot/sqrt(d2);
+            for(int k=0;k<3;k++) local[k]+=power*p->gain[k];
+        }
+    }
+    uint32_t result=0;
+    for(int k=0;k<24;k+=8){
+        double lit=fmin(255,((rgb>>k)&255)*(light+local[k/8]));
+        double color=lit*(1-fog)+((0xb1dfe8u>>k)&255)*fog;
+        result|=(uint32_t)(color*alpha+((dst>>k)&255)*(1-alpha)+0.5)<<k;
+    }
+    return result;
+}
+
+static void fill3(Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,Normal3 normal,const RasterTexture *tex){
     double area=edge3(a,b,c.x,c.y);
     if(area<=1e-8) return; // clockwise on screen, reject backs and degenerates
     // Clamp before converting to int, including extreme I32 inputs.
@@ -94,12 +193,16 @@ static void fill3(Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,double lig
             }
             r->depth[y][x]=inv;
             uint32_t *dst=r->pixels+y*R3_WIDTH+x;
-            *dst=shade3(color,light,inv,*dst);
+            *dst=shade3(r,x,y,normal,color,inv,*dst);
         }
     }
 }
 
 static void triangle3(Raster3D *r,const int *a,const int *b,const int *c,uint32_t rgb,const RasterTexture *tex){
+    if(r->casting){
+        cast3(&r->map,a,b,c,rgb,tex);
+        return;
+    }
     Point3 p[]={view(r,a,tex!=NULL),view(r,b,tex!=NULL),view(r,c,tex!=NULL)},poly[4];
     int n=0;
     for(int i=0;i<3;i++){
@@ -118,9 +221,10 @@ static void triangle3(Raster3D *r,const int *a,const int *b,const int *c,uint32_
     double norm=sqrt(nx*nx+ny*ny+nz*nz);
     if(norm==0) return;
     double sun=(-0.48*nx+0.8*ny-0.36*nz)/norm;
-    double light=0.53+0.47*fmax(0,sun);
+    if(r->shadows) sun=(ny-r->map.dx*nx-r->map.dz*nz)*r->map.sunY/norm;
+    Normal3 normal={nx/norm,ny/norm,nz/norm,fmax(0,sun)};
     for(int q=0;q<n;q++) poly[q]=project(r,poly[q]);
-    for(int q=2;q<n;q++) fill3(r,poly[0],poly[q-1],poly[q],rgb,light,tex);
+    for(int q=2;q<n;q++) fill3(r,poly[0],poly[q-1],poly[q],rgb,normal,tex);
 }
 
 static bool face(Raster3D *r,const int *a,int vertices,const RasterTexture *tex){

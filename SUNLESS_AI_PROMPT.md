@@ -1,5 +1,5 @@
 ````text
-Sunless M10.3 | Windows | Engine 2D + 3D
+Sunless M10.4 | Windows | Engine 2D + 3D
 
 A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
 
@@ -42,6 +42,9 @@ pub proc MouseDeltaY in [] read [] edit [] fx [console.write] out I32
 pub proc Begin3D in [width:I32 height:I32 fov_deg:I32 cam_x:I32 cam_y:I32 cam_z:I32 yaw:I32 pitch:I32] read [] edit [] fx [console.write] out Unit
 pub proc TriUV in [x1:I32 y1:I32 z1:I32 u1:I32 v1:I32 x2:I32 y2:I32 z2:I32 u2:I32 v2:I32 x3:I32 y3:I32 z3:I32 u3:I32 v3:I32 tint:I32 width:U64 height:U64] read [pixels:Bytes] edit [] fx [console.write] out Unit
 pub proc QuadUV in [x1:I32 y1:I32 z1:I32 u1:I32 v1:I32 x2:I32 y2:I32 z2:I32 u2:I32 v2:I32 x3:I32 y3:I32 z3:I32 u3:I32 v3:I32 x4:I32 y4:I32 z4:I32 u4:I32 v4:I32 tint:I32 width:U64 height:U64] read [pixels:Bytes] edit [] fx [console.write] out Unit
+pub proc PointLight3D in [x:I32 y:I32 z:I32 radius:I32 rgb:I32 percent:I32] read [] edit [] fx [console.write] out Unit
+pub proc BeginShadow3D in [centerX:I32 centerZ:I32 span:I32 dx:I32 dz:I32] read [] edit [] fx [console.write] out Unit
+pub proc EndShadow3D in [] read [] edit [] fx [console.write] out Unit
 pub proc Tri3D in [x1:I32 y1:I32 z1:I32 x2:I32 y2:I32 z2:I32 x3:I32 y3:I32 z3:I32 color:I32] read [] edit [] fx [console.write] out Unit
 pub proc Quad3D in [x1:I32 y1:I32 z1:I32 x2:I32 y2:I32 z2:I32 x3:I32 y3:I32 z3:I32 x4:I32 y4:I32 z4:I32 color:I32] read [] edit [] fx [console.write] out Unit
 pub proc Circle in [cx:I32 cy:I32 radius:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
@@ -79,6 +82,11 @@ RAJZOLÁS
   run captured:Bool := (D.SetMouseCapture [(and playing aiming)] [] [])
   run dx:I32 := (D.MouseDeltaX [] [] [])
   run dy:I32 := (D.MouseDeltaY [] [] [])
+• M10.4 világítás: D.Begin3D törli a fényeket és az árnyékokat. D.BeginShadow3D után csak az árnyékvetők geometriáját add meg, D.EndShadow3D után a látható jelenetet rajzold újra a talajjal együtt. A térkép a világ XZ síkján span oldalú négyzet. A nap sugarai (dx, -1000, dz) irányban haladnak. A pontfények világtérben működnek, legfeljebb 8 darab, pozitív sugár, RGB és 0..400 százalék erősség. Csak a nap vet árnyékot.
+  run shadow:Unit := (D.BeginShadow3D [2000 2000 4800 850 450] [] [])
+  run caster:Unit := (D.Tri3D [0 0 300 0 100 300 100 0 300 16777215] [] [])
+  run done:Unit := (D.EndShadow3D [] [] [])
+  run lamp:Unit := (D.PointLight3D [0 120 200 400 65535 125] [] [])
 • D.TriUV / D.QuadUV: csúcsonként x y z u v, majd tint (fehér = 16777215), szélesség, magasság és külön read paraméterként felülről lefelé tárolt RGBA8 Bytes. 1000 UV-egység egy ismétlés, (0,0) bal fent. A nulla alfa nem ír mélységet. Példa 32×32-es textúrával a D.Begin3D után
   run wall:Unit := (D.QuadUV [-50 -50 200 0 1000 -50 50 200 0 0 50 50 200 1000 0 50 -50 200 1000 1000 16777215 32 32] [pixels] [])
 • M10.3 – AZARISZ 3D (examples/engine3d/Azarisz3D.sun). TPS, három kaszt, dűnék, csontvázak és háromfázisú főellenfél. A Horizon hátulról előre rajzolja a tornyot, a forgószeleket, a homokfüggönyt, majd a piramisokat. Minden réteg külön D.Begin3D hívást és kameraeltolást kap. A Scene egy újabb D.Begin3D után közös mélységpufferrel rajzolja a játszóteret és a szereplőket. A függőleges tengely a Point.y, a harci Pos.y a világ Z koordinátája. Space ugrás, Shift (16) kitérés, Tab (9) vagy F (70) célrögzítés. Esc nyitja és zárja az angol Options menüt, ahol átállíthatod a mozgást, a képességeket, az egércélzást és a két hangerőt.
