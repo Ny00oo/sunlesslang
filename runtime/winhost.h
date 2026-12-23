@@ -30,6 +30,7 @@ typedef struct {
     const unsigned char *data;
     size_t length;
 } WinImage;
+bool win_uv(const int *args,int vertices,WinImage img);
 bool win_circle(int cx,int cy,int radius,int rgb);
 bool win_line(int x1,int y1,int x2,int y2,int rgb);
 bool win_camera(int x,int y);

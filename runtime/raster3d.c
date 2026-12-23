@@ -2,7 +2,7 @@
 #include <math.h>
 #include <string.h>
 
-typedef struct { double x,y,z; } Point3;
+typedef struct { double x,y,z,u,v; } Point3;
 enum { NEAR_Z=10 };
 
 bool raster_begin(Raster3D *r,uint32_t *pixels,const int *a){
@@ -22,16 +22,17 @@ bool raster_begin(Raster3D *r,uint32_t *pixels,const int *a){
 }
 
 // Inverse yaw, then inverse pitch. +Y up, +Z forward at yaw zero.
-static Point3 view(const Raster3D *r,const int *p){
+static Point3 view(const Raster3D *r,const int *p,bool uv){
     double x=p[0]-r->x,y=p[1]-r->y,z=p[2]-r->z;
     double forward=x*r->sy+z*r->cy;
-    return (Point3){x*r->cy-z*r->sy,y*r->cp-forward*r->sp,y*r->sp+forward*r->cp};
+    return (Point3){x*r->cy-z*r->sy,y*r->cp-forward*r->sp,y*r->sp+forward*r->cp,
+                    uv?p[3]/1000.0:0,uv?p[4]/1000.0:0};
 }
 
 static Point3 project(const Raster3D *r,Point3 p){
     double inv=1/p.z;
     return (Point3){r->width*0.5+p.x*r->focal*inv,
-                    r->height*0.5-p.y*r->focal*inv,inv};
+                    r->height*0.5-p.y*r->focal*inv,inv,p.u*inv,p.v*inv};
 }
 
 static double edge3(Point3 a,Point3 b,double x,double y){
@@ -49,7 +50,26 @@ static uint32_t shade3(uint32_t rgb,double light,double inv,uint32_t dst){
     return result;
 }
 
-static void fill3(Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,double light){
+// Repeat even for negative coordinates. Clamp the rounding edge at 1.0.
+static int texel(double coordinate,int size){
+    int i=(int)((coordinate-floor(coordinate))*size);
+    return i<size?i:size-1;
+}
+
+static uint32_t modulate(const RasterTexture *tex,double u,double v,uint32_t tint){
+    int index=texel(v,tex->height)*tex->width+texel(u,tex->width);
+    const unsigned char *sample=tex->rgba+4*index;
+    uint32_t opacity=tint>>24;
+    uint32_t alpha=(sample[3]*(opacity?opacity:255)+127)/255;
+    uint32_t result=alpha<<24;
+    for(int i=0;i<3;i++){
+        int shift=(2-i)*8;
+        result|=((sample[i]*((tint>>shift)&255u)+127)/255)<<shift;
+    }
+    return result;
+}
+
+static void fill3(Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,double light,const RasterTexture *tex){
     double area=edge3(a,b,c.x,c.y);
     if(area<=1e-8) return; // clockwise on screen, reject backs and degenerates
     // Clamp before converting to int, including extreme I32 inputs.
@@ -63,22 +83,32 @@ static void fill3(Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,double lig
             if(wa<0||wb<0||wc<0) continue;
             double inv=(wa*a.z+wb*b.z+wc*c.z)/area;
             if(inv<=r->depth[y][x]) continue;
+            uint32_t color=rgb;
+            if(tex){
+                // Interpolate U/Z, V/Z and 1/Z in screen space, then divide.
+                double divisor=inv*area;
+                double uCoord=(wa*a.u+wb*b.u+wc*c.u)/divisor;
+                double vCoord=(wa*a.v+wb*b.v+wc*c.v)/divisor;
+                color=modulate(tex,uCoord,vCoord,rgb);
+                if(!(color>>24)) continue; // cutouts must not occlude later geometry
+            }
             r->depth[y][x]=inv;
             uint32_t *dst=r->pixels+y*R3_WIDTH+x;
-            *dst=shade3(rgb,light,inv,*dst);
+            *dst=shade3(color,light,inv,*dst);
         }
     }
 }
 
-static void triangle3(Raster3D *r,const int *a,const int *b,const int *c,uint32_t rgb){
-    Point3 p[]={view(r,a),view(r,b),view(r,c)},poly[4];
+static void triangle3(Raster3D *r,const int *a,const int *b,const int *c,uint32_t rgb,const RasterTexture *tex){
+    Point3 p[]={view(r,a,tex!=NULL),view(r,b,tex!=NULL),view(r,c,tex!=NULL)},poly[4];
     int n=0;
     for(int i=0;i<3;i++){
         Point3 s=p[i],e=p[(i+1)%3];
         if(s.z>=NEAR_Z) poly[n++]=s;
         if((s.z<NEAR_Z)!=(e.z<NEAR_Z)){
             double k=(NEAR_Z-s.z)/(e.z-s.z);
-            poly[n++]=(Point3){s.x+k*(e.x-s.x),s.y+k*(e.y-s.y),NEAR_Z};
+            poly[n++]=(Point3){s.x+k*(e.x-s.x),s.y+k*(e.y-s.y),NEAR_Z,
+                               s.u+k*(e.u-s.u),s.v+k*(e.v-s.v)};
         }
     }
     if(n<3) return;
@@ -90,13 +120,23 @@ static void triangle3(Raster3D *r,const int *a,const int *b,const int *c,uint32_
     double sun=(-0.48*nx+0.8*ny-0.36*nz)/norm;
     double light=0.53+0.47*fmax(0,sun);
     for(int q=0;q<n;q++) poly[q]=project(r,poly[q]);
-    for(int q=2;q<n;q++) fill3(r,poly[0],poly[q-1],poly[q],rgb,light);
+    for(int q=2;q<n;q++) fill3(r,poly[0],poly[q-1],poly[q],rgb,light,tex);
+}
+
+static bool face(Raster3D *r,const int *a,int vertices,const RasterTexture *tex){
+    if(!r->pixels||(vertices!=3&&vertices!=4)) return false;
+    int stride=tex?5:3;
+    uint32_t color=(uint32_t)a[vertices*stride];
+    triangle3(r,a,a+stride,a+2*stride,color,tex);
+    if(vertices==4) triangle3(r,a,a+2*stride,a+3*stride,color,tex);
+    return true;
 }
 
 bool raster_face(Raster3D *r,const int *a,int vertices){
-    if(!r->pixels||(vertices!=3&&vertices!=4)) return false;
-    uint32_t color=(uint32_t)a[vertices*3];
-    triangle3(r,a,a+3,a+6,color);
-    if(vertices==4) triangle3(r,a,a+6,a+9,color);
-    return true;
+    return face(r,a,vertices,NULL);
+}
+
+bool raster_uv(Raster3D *r,const int *a,int vertices,const RasterTexture *tex){
+    if(!tex||!tex->rgba||tex->height<1||tex->width<1||tex->width>2097152/tex->height) return false;
+    return face(r,a,vertices,tex);
 }
