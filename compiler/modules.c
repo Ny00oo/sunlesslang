@@ -235,6 +235,25 @@ bool load_project(const char *entry,bool strict){
     bool ok=visit(0);
     close(rootfd);
     if(!ok) return false;
+    // Keep the original module fingerprint for legacy std.fs clients.
+    bool directory_api=false;
+    Module *fs=NULL;
+    for(int j=0;j<ordered;j++){
+        Module *u=modules+order[j];
+        if(!strcmp(u->name,"std.fs")) fs=u;
+        if(!standard_source(u->name)){
+            for(int t=u->first;t<u->last;t++)
+                if(in_words(t,"ListDir NameAt")) directory_api=true;
+        }
+    }
+    if(fs&&!directory_api){
+        for(int t=fs->body;t<fs->last;t++) if(is(t,"ListDir")){
+            fs->last=t-2;
+            fs->length=tok[fs->last].a-fs->offset;
+            tok[fs->last].b=tok[fs->last].a;
+            break;
+        }
+    }
     if(!fingerprint()) return problem("SL-I001",2,"Cannot hash module graph");
     int end=nt;
     for(int j=0;j<ordered;j++){

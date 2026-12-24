@@ -423,6 +423,59 @@ unsigned char *resize_file_bytes(Value *buffer,Type type,size_t length){
     return (unsigned char*)bytes(obj);
 }
 
+typedef struct {Value list;size_t used;} Names;
+
+static int accept_name(void *context,const char *name){
+    Names *names=context;
+    size_t n=strlen(name)+1;
+    if(names->list.obj->count>=65536||n>8388608-names->used) return EFBIG;
+    Value args[2]={names->list,{0}},next={.type=names->list.type};
+    if(!text(args+1,name)) return ENOMEM;
+    bool ok=append_value(args,&next);
+    drop(args[1]);
+    if(!ok) return ENOMEM;
+    names->list=next;
+    names->used+=n;
+    return 0;
+}
+
+static int compare_names(const void *a,const void *b){
+    return strcmp(bytes(((const Value *)a)->obj),bytes(((const Value *)b)->obj));
+}
+
+bool directory_call(Value *args,Type result){
+    Object *r=allocate(1,0);
+    if(!r) return false;
+    Value out={.type=result,.obj=r};
+    Type payload=data[result].arms[0].types[0];
+    int err=0;
+    if(payload==Text){
+        if(args[0].u>=(uint64_t)args[1].obj->count) err=ERANGE;
+        else r->values[0]=hold(args[1].obj->values[args[0].u]);
+    }else{
+        Names names={{.type=payload,.obj=allocate(0,0)},0};
+        if(!names.list.obj){drop(out);return false;}
+        err=list_directory(bytes(args[0].obj),accept_name,&names);
+        if(err) drop(names.list);
+        else{
+            Object *list=names.list.obj;
+            qsort(list->values,(size_t)list->count,sizeof(Value),compare_names);
+            r->values[0]=names.list;
+        }
+    }
+    if(err){
+        Object *io=allocate(1,0);
+        if(!io){drop(out);return false;}
+        io->values[0]=(Value){.type=Int,.i=err};
+        r->tag=1;
+        remember_io(io,payload==Text?"NameAt":bytes(args[0].obj));
+        r->values[0]=(Value){.type=data[result].arms[1].types[0],.obj=io};
+    }
+    if(payload==Text) drop(args[1]);
+    replace(args,out);
+    return true;
+}
+
 bool read_file(Value *args,Type result,bool range){
     Object *r=allocate(1,0);
     if(!r) return false;

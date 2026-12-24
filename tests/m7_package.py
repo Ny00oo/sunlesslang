@@ -41,11 +41,13 @@ def stage(folder, vm, report, native):
              'examples/engine2d/audio/chime.ogg','examples/engine2d/audio/orbit.mid','AUDIO-LICENSES.txt',
              'docs/engine_2d.md','LICENSE']
     files += [file.relative_to(ROOT) for file in sorted((ROOT/'compiler_sun').glob('*.sun'))]
+    files += [file.relative_to(ROOT) for file in sorted((ROOT/'sunapps').glob('*.sun'))]
     for name in files:
         dest = folder/name
         dest.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(ROOT/name,dest)
     if native:
+        shutil.copy2(ROOT/'sunlessapps.exe',folder/'sunlessapps.exe')
         shutil.copy2(ROOT/'sunless.exe',folder/'sunless.exe')
         for frame in ('Options.png','Azarisz3D.png','SanctumTerrain.png','SurvivorDemo.png','LevelUp.png','Boss1.png','Boss2.png','Boss3.png'):
             shutil.copyfile(ROOT/'.tmp'/frame,folder/frame)

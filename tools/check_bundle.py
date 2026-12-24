@@ -20,6 +20,8 @@ def pack(path,root=None):
         root = path.parent
     files = {}
     def visit(data):
+        data = re.sub(rb'\A(?:\xef\xbb\xbf)?(?:// (?:Title|Description|Permissions):[^\n]*(?:\n|$))+',
+                      lambda m: re.sub(rb'(?m)(^|\xef\xbb\xbf)//', rb'\1# ', m[0]), data)
         header = data.decode("utf-8-sig")
         header = re.sub(r'#[^\n]*', '', header)
         parts = re.findall(r'[A-Za-z_][A-Za-z0-9_]*|\.|\S',header)
@@ -51,6 +53,9 @@ def pack(path,root=None):
                     if target not in files:
                         raise ValueError(f)
     visit(raw)
+    if 'std.fs' in files and not any(b'ListDir' in src or b'NameAt' in src
+                                     for key, src in files.items() if not key.startswith('std.')):
+        files['std.fs'] = files['std.fs'].split(b'pub proc ListDir ', 1)[0]
     return b'\n'.join(files.values())
 
 

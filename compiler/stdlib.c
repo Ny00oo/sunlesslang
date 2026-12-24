@@ -33,7 +33,9 @@ const char *standard_source(const char *name){
         "  out Result<Bytes,IoError> host end\n"
         "pub proc ReadRange in [path:Text offset:U64 count:U64] read [] edit [] fx [fs.read]\n"
         "  out Result<Bytes,IoError> host end\n"
-        "pub proc WriteAll in [path:Text data:Bytes] read [] edit [] fx [fs.write] out Result<Unit,IoError> host end\n";
+        "pub proc WriteAll in [path:Text data:Bytes] read [] edit [] fx [fs.write] out Result<Unit,IoError> host end\n"
+        "pub proc ListDir in [dir:Text] read [] edit [] fx [fs.read] out Result<List<Text>,IoError> host end\n"
+        "pub proc NameAt in [index:U64] read [names:List<Text>] edit [] fx [fs.read] out Result<Text,IoError> host end\n";
     if(!strcmp(name,"std.console.audio")) return
         "module std.console.audio\npub proc Load in [slot:I32] read [data:Bytes] edit [] fx [console.write] out Bool host end\npub proc Play in [slot:I32 volume:I32] read [] edit [] fx [console.write] out Bool host end\npub proc Stop in [slot:I32] read [] edit [] fx [console.write] out Bool host end\npub proc Unload in [slot:I32] read [] edit [] fx [console.write] out Bool host end\npub proc Loop in [slot:I32] read [] edit [] fx [console.write] out Bool host end\npub proc StopMusic in [] read [] edit [] fx [console.write] out Bool host end\npub proc MusicVolume in [percent:I32] read [] edit [] fx [console.write] out Bool host end\npub proc SfxVolume in [percent:I32] read [] edit [] fx [console.write] out Bool host end\n";
     if(!strcmp(name,"std.console.media")) return

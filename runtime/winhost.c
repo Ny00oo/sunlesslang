@@ -855,6 +855,55 @@ static int parent_of(HANDLE root,wchar_t *path,HANDLE *parent,wchar_t **leaf){
     return copy?0:EACCES;
 }
 
+int win_list(const char *path,int (*accept)(void *,const char *),void *context){
+#ifdef SUNLESS_WIN_CHECK
+    (void)path;(void)accept;(void)context;
+    return EIO;
+#else
+    // Reopen the pinned directory, never a reconstructed absolute path.
+    HANDLE proc=GetCurrentProcess(),dir=NULL;
+    if(!input_root||!DuplicateHandle(proc,input_root,proc,&dir,0,FALSE,DUPLICATE_SAME_ACCESS)) return EACCES;
+    if(strcmp(path,".")){
+        wchar_t *part=wide(path);
+        if(!part){CloseHandle(dir);return EINVAL;}
+        dir=descend(dir,part,L'/');
+        free(part);
+        if(!dir) return EACCES;
+    }
+    HANDLE scan=ReOpenFile(dir,FILE_LIST_DIRECTORY|FILE_READ_ATTRIBUTES,FILE_SHARE_READ|FILE_SHARE_WRITE,
+                           FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT);
+    CloseHandle(dir);
+    if(scan==INVALID_HANDLE_VALUE) return EACCES;
+    unsigned char *block=malloc(65536);
+    int err=block?0:ENOMEM;
+    while(!err){
+        if(!GetFileInformationByHandleEx(scan,FileIdBothDirectoryInfo,block,65536)){
+            if(GetLastError()!=ERROR_NO_MORE_FILES) err=EIO;
+            break;
+        }
+        FILE_ID_BOTH_DIR_INFO *item=(void *)block;
+        for(;;){
+            size_t n=item->FileNameLength/sizeof(wchar_t);
+            if(n<=255&&!(item->FileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DEVICE))){
+                wchar_t name[256];
+                memcpy(name,item->FileName,item->FileNameLength);
+                name[n]=0;
+                if(component(name)){
+                    char *value=utf8(name);
+                    if(!value) err=EINVAL;
+                    else{err=accept(context,value);free(value);}
+                }
+            }
+            if(err||!item->NextEntryOffset) break;
+            item=(void *)((unsigned char *)item+item->NextEntryOffset);
+        }
+    }
+    free(block);
+    CloseHandle(scan);
+    return err;
+#endif
+}
+
 int win_open(const char *path,void **out){
     wchar_t *name=wide(path),*leaf;
     if(!name) return EINVAL;

@@ -231,6 +231,14 @@ static int invoke(int argc,char **argv,bool app){
             case READ_ALL: case READ_RANGE:{
                 if(!read_allowed()) return trap(depth,"SL-F002 host denied fs.read");
                 bool range=ins.code==READ_RANGE;
+                Type payload=data[a].arms[0].types[0];
+                if(range&&(payload==Text||data[payload].element==Text)){
+                    int n=payload==Text?2:1;
+                    if(!directory_call(s+f->sp-n,(Type)a)) return trap(depth,"SL-R005 allocation failed");
+                    f->sp-=n-1;
+                    if(app) capture_io(depth,s[f->sp-1]);
+                    break;
+                }
                 int count=range?3:2;
                 if(!read_file(s+f->sp-count,(Type)a,range)) return trap(depth,"SL-R005 allocation failed");
                 f->sp-=count-1;

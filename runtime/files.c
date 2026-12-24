@@ -5,6 +5,7 @@
 #include "winhost.h"
 #else
 #include <fcntl.h>
+#include <dirent.h>
 #include <linux/openat2.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
@@ -32,6 +33,34 @@ static bool relative_path(const char *s){
         s+=n+1;
     }
 }
+int list_directory(const char *path,int (*accept)(void *,const char *),void *context){
+    if(!read_allowed()||(strcmp(path,".")&&!relative_path(path))) return EACCES;
+#ifdef _WIN32
+    return win_list(path,accept,context);
+#else
+    struct open_how how={.flags=O_RDONLY|O_DIRECTORY|O_CLOEXEC,
+        .resolve=RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS|RESOLVE_NO_XDEV};
+    int fd=(int)syscall(SYS_openat2,root,path,&how,sizeof how);
+    if(fd<0) return errno;
+    DIR *dir=fdopendir(fd);
+    if(!dir){int err=errno;close(fd);return err;}
+    int err=0;
+    while(!err){
+        errno=0;
+        struct dirent *entry=readdir(dir);
+        if(!entry){err=errno;break;}
+        const char *name=entry->d_name;
+        struct stat st;
+        if(!relative_path(name)||!valid_utf8(name)) continue;
+        if(fstatat(fd,name,&st,AT_SYMLINK_NOFOLLOW)<0){
+            if(errno!=ENOENT) err=errno;
+        }else if(S_ISREG(st.st_mode)) err=accept(context,name);
+    }
+    closedir(dir);
+    return err;
+#endif
+}
+
 static size_t direct_bytes,probe_bytes,resizes,opened,closed,read_at_calls;
 #ifdef SUNLESS_CLI
 void cli_reset_files(void){direct_bytes=probe_bytes=resizes=opened=closed=read_at_calls=0;}

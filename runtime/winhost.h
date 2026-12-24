@@ -49,6 +49,7 @@ uint32_t win_pixel(int x,int y);
 bool win_ai_guide(void);
 bool win_console(const char *s,size_t n);
 void win_close(void *fd);
+int win_list(const char *path,int (*accept)(void *,const char *),void *context);
 int win_open(const char *path,void **out);
 int win_info(void *fd,uint64_t *size,int64_t *sec,int64_t *nsec);
 int win_read(void *fd,unsigned char *buf,size_t n,bool range,uint64_t offset);
