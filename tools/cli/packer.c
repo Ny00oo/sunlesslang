@@ -134,6 +134,27 @@ static const char *skip(const char *p){
         p+=strcspn(p,"\n");
     }
 }
+// Scan identifiers, not comments, quoted text or substrings. The std.fs
+// profile must not change when a README-style example is added to a header.
+static bool uses_directory_api(const char *p){
+    while(*(p=skip(p))){
+        if(*p=='"'){
+            p++;
+            while(*p&&*p!='"'){
+                if(*p=='\\'&&p[1]) p++;
+                p++;
+            }
+            if(*p) p++;
+        }else if(start((unsigned char)*p)){
+            const char *word=p++;
+            while(more((unsigned char)*p)) p++;
+            if((p-word==7&&!memcmp(word,"ListDir",7))||
+               (p-word==6&&!memcmp(word,"NameAt",6))) return true;
+        }else p++;
+    }
+    return false;
+}
+
 static bool keyword(const char **at,const char *word){
     const char *p=skip(*at);
     size_t n=strlen(word);
@@ -239,7 +260,7 @@ static bool visit(Pack *pack,const char *text,const char *expected,int depth){
             }
         }
     }
-    if(strncmp(module,"std.",4)&&(strstr(text,"ListDir")||strstr(text,"NameAt"))) pack->directory_api=true;
+    if(strncmp(module,"std.",4)&&uses_directory_api(text)) pack->directory_api=true;
     size_t n=strlen(text);
     if(pack->count){
         if(pack->used==BYTES) return false;

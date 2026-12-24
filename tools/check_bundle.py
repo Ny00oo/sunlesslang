@@ -53,7 +53,8 @@ def pack(path,root=None):
                     if target not in files:
                         raise ValueError(f)
     visit(raw)
-    if 'std.fs' in files and not any(b'ListDir' in src or b'NameAt' in src
+    identifiers = re.compile(rb'#[^\n]*|"(?:\\.|[^"\\])*"|\b(ListDir|NameAt)\b')
+    if 'std.fs' in files and not any(any(identifiers.findall(src))
                                      for key, src in files.items() if not key.startswith('std.')):
         files['std.fs'] = files['std.fs'].split(b'pub proc ListDir ', 1)[0]
     return b'\n'.join(files.values())

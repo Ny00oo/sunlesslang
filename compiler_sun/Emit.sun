@@ -760,7 +760,7 @@ proc Host in [site:U64] read [ss:List<R.Symbol>] edit [] fx [] out U64
     when (ne (R.Key (add file 1) ss) 1899108) do return 0 end
     let path:U64 := (R.Key (add file 3) ss)
     when (eq path 439250306463333) do return 31 end # std.console.*, draw includes 3D geometry, SetMouseCapture and MouseDeltaX/Y
-    when (eq path 13171) do # std.fs: 46 dispatches byte ranges and directory operations by result type
+    when (eq path 13171) do # std.fs: 46 handles ReadRange, ListDir and NameAt by result type
       let key:U64 := (R.Key site ss)
       return (if (eq key 364136396519020) 32 (if (eq key 49481662373852780) 50 46))
     end
