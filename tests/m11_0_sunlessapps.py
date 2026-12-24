@@ -123,6 +123,37 @@ class Apps(unittest.TestCase):
                 wait('Error')
                 key(ord('1'))
                 wait('Finished')
+                # Replace fixtures with the actual bundled games. Run the first
+                # by number and the second by clicking its row and Run App.
+                for path in folder.glob('*.sun'):
+                    path.unlink()
+                for path in (ROOT / 'sunapps').glob('*.sun'):
+                    shutil.copy2(path, folder)
+                key(ord('R'))
+                wait('Ready')
+                for i in range(2):
+                    if i == 0:
+                        key(ord('1'))
+                    else:
+                        for x, y in ((95, 173), (90, 490)):
+                            self.assertTrue(user.PostMessageW(h, 0x201, 1, (y << 16) | x))
+                    wait('Running')
+                    for _ in range(300):
+                        game = ctypes.c_void_p(user.FindWindowW('SunlessGfxClass', None))
+                        if game.value and user.IsWindowVisible(game):
+                            pid = ctypes.c_ulong()
+                            user.GetWindowThreadProcessId(game, ctypes.byref(pid))
+                            # Never close a different Sunless session.
+                            children = subprocess.check_output([
+                                'powershell.exe', '-NoProfile', '-Command',
+                                f'(Get-CimInstance Win32_Process -Filter "ParentProcessId={proc.pid}").ProcessId'])
+                            if str(pid.value).encode() in children.split():
+                                break
+                        time.sleep(.05)
+                    else:
+                        self.fail('No visible game window for the launcher child')
+                    self.assertTrue(user.PostMessageW(game, 0x10, 0, 0))
+                    wait('Finished')
                 key(27)
                 self.assertEqual(proc.wait(timeout=5), 0)
             finally:

@@ -830,7 +830,11 @@ static HANDLE grant(const char *path){
         wchar_t drive[]={full[0],L':',L'\\',0};
         UINT kind=GetDriveTypeW(drive);
         if(kind==DRIVE_FIXED||kind==DRIVE_REMOVABLE){
-            h=CreateFileW(drive,FILE_READ_DATA|FILE_TRAVERSE|FILE_READ_ATTRIBUTES|SYNCHRONIZE,
+            ULONG access=FILE_TRAVERSE|FILE_READ_ATTRIBUTES|SYNCHRONIZE;
+            h=CreateFileW(drive,access|FILE_READ_DATA,
+                FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_EXISTING,
+                FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,NULL);
+            if(h==INVALID_HANDLE_VALUE) h=CreateFileW(drive,access,
                 FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_EXISTING,
                 FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,NULL);
             if(h==INVALID_HANDLE_VALUE) h=NULL;
