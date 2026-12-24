@@ -758,9 +758,16 @@ static int child(HANDLE parent,wchar_t *leaf,enum Action action,HANDLE *out){
 #ifndef SUNLESS_WIN_CHECK
     if(action==HOST_LOG) disposition=FILE_OPEN_IF;
 #endif
-    NTSTATUS status=NtCreateFile(&h,access,&attr,&io,NULL,FILE_ATTRIBUTE_NORMAL,share,
-        disposition,FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT|
-        (dir?FILE_DIRECTORY_FILE:FILE_NON_DIRECTORY_FILE),NULL,0);
+    ULONG flags=FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT|
+        (dir?FILE_DIRECTORY_FILE:FILE_NON_DIRECTORY_FILE);
+    // Acquire list access when permitted, preserving traverse-only grants.
+    NTSTATUS status=-1;
+#ifndef SUNLESS_WIN_CHECK
+    if(dir) status=NtCreateFile(&h,access|FILE_LIST_DIRECTORY,&attr,&io,NULL,
+                                FILE_ATTRIBUTE_NORMAL,share,disposition,flags,NULL,0);
+#endif
+    if(status<0) status=NtCreateFile(&h,access,&attr,&io,NULL,FILE_ATTRIBUTE_NORMAL,share,
+                                     disposition,flags,NULL,0);
     if(status<0) return file_error(RtlNtStatusToDosError(status));
     if(!disk_object(h,dir)){
         CloseHandle(h);
@@ -823,7 +830,7 @@ static HANDLE grant(const char *path){
         wchar_t drive[]={full[0],L':',L'\\',0};
         UINT kind=GetDriveTypeW(drive);
         if(kind==DRIVE_FIXED||kind==DRIVE_REMOVABLE){
-            h=CreateFileW(drive,FILE_TRAVERSE|FILE_READ_ATTRIBUTES|SYNCHRONIZE,
+            h=CreateFileW(drive,FILE_READ_DATA|FILE_TRAVERSE|FILE_READ_ATTRIBUTES|SYNCHRONIZE,
                 FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_EXISTING,
                 FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,NULL);
             if(h==INVALID_HANDLE_VALUE) h=NULL;
@@ -860,7 +867,7 @@ int win_list(const char *path,int (*accept)(void *,const char *),void *context){
     (void)path;(void)accept;(void)context;
     return EIO;
 #else
-    // Reopen the pinned directory, never a reconstructed absolute path.
+    // Enumerate the pinned directory itself. A duplicate shares its search cursor.
     HANDLE proc=GetCurrentProcess(),dir=NULL;
     if(!input_root||!DuplicateHandle(proc,input_root,proc,&dir,0,FALSE,DUPLICATE_SAME_ACCESS)) return EACCES;
     if(strcmp(path,".")){
@@ -870,17 +877,16 @@ int win_list(const char *path,int (*accept)(void *,const char *),void *context){
         free(part);
         if(!dir) return EACCES;
     }
-    HANDLE scan=ReOpenFile(dir,FILE_LIST_DIRECTORY|FILE_READ_ATTRIBUTES,FILE_SHARE_READ|FILE_SHARE_WRITE,
-                           FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT);
-    CloseHandle(dir);
-    if(scan==INVALID_HANDLE_VALUE) return EACCES;
+    FILE_INFO_BY_HANDLE_CLASS info=FileIdBothDirectoryRestartInfo;
     unsigned char *block=malloc(65536);
     int err=block?0:ENOMEM;
     while(!err){
-        if(!GetFileInformationByHandleEx(scan,FileIdBothDirectoryInfo,block,65536)){
-            if(GetLastError()!=ERROR_NO_MORE_FILES) err=EIO;
+        if(!GetFileInformationByHandleEx(dir,info,block,65536)){
+            DWORD code=GetLastError();
+            if(code!=ERROR_NO_MORE_FILES&&code!=ERROR_FILE_NOT_FOUND) err=file_error(code);
             break;
         }
+        info=FileIdBothDirectoryInfo;
         FILE_ID_BOTH_DIR_INFO *item=(void *)block;
         for(;;){
             size_t n=item->FileNameLength/sizeof(wchar_t);
@@ -899,7 +905,7 @@ int win_list(const char *path,int (*accept)(void *,const char *),void *context){
         }
     }
     free(block);
-    CloseHandle(scan);
+    CloseHandle(dir);
     return err;
 #endif
 }

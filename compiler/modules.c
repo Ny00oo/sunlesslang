@@ -251,6 +251,7 @@ bool load_project(const char *entry,bool strict){
             fs->last=t-2;
             fs->length=tok[fs->last].a-fs->offset;
             tok[fs->last].b=tok[fs->last].a;
+            tok[fs->last].kind=End;
             break;
         }
     }

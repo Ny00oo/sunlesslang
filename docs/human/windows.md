@@ -1,6 +1,23 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](../../SUNLESS_AI_PROMPT.md)
 
-# Sunless M10.5 · Windows x64
+# Sunless M11.0 · Windows x64
+
+## M11.0 · Sunless Apps
+
+Indítsd el a `sunlessapps.exe` fájlt a kicsomagolt mappából. A **Star Catcher** játékban a Space után a nyilakkal kell öt csillagot elkapni. A **Neon Arena** ütőjét a WASD, a nyilak vagy a bal egérgombbal húzás mozgatja.
+
+- Másolj egy önálló, `pub proc Main` belépési ponttal rendelkező `.sun` fájlt a program melletti `sunapps/` mappába. A lista frissítéséhez nyomj **R**-t.
+- Kattintással vagy ↑/↓ nyilakkal választhatsz. A **C** ellenőrzi a forrást futtatás nélkül. Az **Enter**, a dupla kattintás vagy az **1–9** elindítja a játékot. Az **Esc** bezárja az indítót.
+- A fájl elején megadható a `# Title: A játék címe` és a `# Description: Rövid útmutató`. A Windows CLI a kezdő `// Title:` és `// Description:` sorokat is elfogadja. A megjegyzések nem adnak jogosultságot.
+- Csak megbízható kódot indíts. A futás korlátlan lépésszámot, konzol- és grafikus hozzáférést, valamint a teljes `sunapps/` mappára olvasási jogot kap. Írási jogot nem kap. A hibák röviden a felületen, részletesen az `error/log_YYYY-MM-DD.log` fájlban jelennek meg.
+
+```powershell
+.\sunlessapps.exe
+.\sunless.exe check sunapps\StarCatcher.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read sunapps run sunapps\StarCatcher.sun
+```
+
+A `std.fs.ListDir` a megadott mappa közvetlen, közönséges fájljainak nevét adja vissza UTF-8 bájtsorrendben. A `"."` az engedélyezett gyökér. Almappához például `"data/images"` használható. A linkek és könyvtárak kimaradnak. Legfeljebb 65 536 név és 8 MiB névadat kérhető, a VM memóriakeretén belül. A `std.fs.NameAt` nullától indexel. Mindkét művelethez `fx [fs.read]` kell. Jogosultság nélkül `SL-F002`, hibás útvonal vagy index esetén `Err` az eredmény.
 
 A `run` és az `exec` alapkerete 1 000 000 VM-utasítás. A `--steps 0` kikapcsolja az utasításlimitet, így a játék időkorlát nélkül folytatható. Csak megbízható kódhoz használd, mert egy végtelen ciklust ilyenkor kézzel kell leállítani. Véges kerethez adj meg 1 és 18446744073709551615 közötti egész számot, például `--steps 50000000000`. A memória-, verem- és fájlhozzáférési korlátok változatlanok. A `--compiler-budget` külön kapcsoló, a `--steps` mellett nem használható. Súgó: `.\sunless.exe --help`.
 

@@ -1,10 +1,19 @@
 ````text
-Sunless M10.5 | Windows | Engine 2D + 3D
+Sunless M11.0 | Windows | Engine 2D + 3D
 
 A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
 
+SUNLESS APPS
+• Önálló alkalmazást ments a sunapps/Game.sun fájlba. A module elé opcionálisan két fejlécsor kerülhet, # Title: és # Description: kezdettel. Az indító .\sunlessapps.exe, R frissít, C ellenőriz, Enter futtat. Csak megbízható programhoz használd.
+• Az indítás megfelelője .\sunless.exe --steps 0 --allow console.write --allow-read sunapps run sunapps\Game.sun
+• use std.fs as Fs esetén "." az olvasási gyökér. A ListDir csak közvetlen fájlneveket ad, linkek nélkül, UTF-8 bájtsorrendben. A NameAt nullától indexel. Result esetén kezeld az Err ágat vagy használj try-t megfelelő eredménytípusú proc-ban.
+pub proc ListDir in [dir:Text] read [] edit [] fx [fs.read] out Result<List<Text>,IoError>
+pub proc NameAt in [index:U64] read [names:List<Text>] edit [] fx [fs.read] out Result<Text,IoError>
+    try names:List<Text> := (Fs.ListDir ["."] [] [])
+    run first:Result<Text,IoError> := (Fs.NameAt [0] [names] [])
+
 NYELV
-• module Game az első sor, utána a use sorok. A # sorvégi megjegyzés. Kis- és nagybetű számít. Nincs fn, pub fn, let mut vagy kapcsos zárójel.
+• module Game az első kódsor, utána a use sorok. A # sorvégi megjegyzés. Kis- és nagybetű számít. Nincs fn, pub fn, let mut vagy kapcsos zárójel.
 • Tiszta kifejezéshez op, utasításokhoz proc ... do ... give ... end. A pub teszi publikussá. Az op hívása (Fall star dt score), a proc hívása például run ms:I32 := (G.Frame [] [] []). Sorrendben az in értékek, a read kölcsönzések és az edit változók kerülnek a három kötelező zárójelpárba. Az fx felsorolja a hatásokat.
 • let x:I32 := 3 rögzített kötés. var x:I32 := 3 után set x := (add x 1). Használj prefix műveleteket vessző nélkül (add sub mul div rem min max eq ne lt le gt ge and or not). Az (if feltétel igen nem) kifejezés, a when feltétel do ... else ... end utasítás. A ciklus alakja while feltétel do ... end. A return korán kilép, a give adja a végeredményt.
 • Rekord és mezőfrissítés egy Pos típuson
