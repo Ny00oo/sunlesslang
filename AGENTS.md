@@ -7,6 +7,8 @@
 - **Format**: SLB4 bytecode format
 - **Windows Support**: M7.1 completed - `mingw32-make windows` builds successfully with SHA-256 `5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7`
 
+The M7.1 checksum above is a historical reference, not the expected checksum of every subsequent build. Consult the current release records for current hashes.
+
 ## M9.3 diagnostics
 
 - For a failed CLI process, inspect the last JSON line of `error/log_YYYY-MM-DD.log` in the launch directory. Use local time. Check `code`, `hint`, the source site and the innermost frame first.
@@ -44,3 +46,190 @@
 - Verify SHA-256 checksums for driver files
 - Test both normal and sanitization modes (ASan + UBSan)
 - Check console output (UTF-16 on Windows via WriteConsoleW)
+
+## Long-Term Project Direction
+
+Sunless is an Apache-2.0, lightweight, AI-friendly language, VM, game and application engine intended to become the foundation of an independent x86-64 operating system, not a Linux distribution or Windows derivative.
+
+- Sunless Console: runs Sunless games, including educational games, with a controller-first interface.
+- Sunless Desktop: runs Sunless games and general applications with a desktop interface.
+- Both editions share the kernel, runtime, bytecode, engine and application contracts. Shells and policies differ.
+- Development may use external or local AI models. Installed applications must not require AI inference or internet access for their core offline functionality.
+- Controlled execution, open user data: native Sunless applications only; interoperable data formats where practical.
+- Preserve Apache-2.0 notices and third-party license obligations. Do not assume assets or dependencies share the project's license.
+
+## Engineering Principles
+
+- CPU-first, C17, minimal dependencies; optional acceleration must retain a portable fallback.
+- Prefer existing implementation and tested Sunless libraries over duplication or unnecessary native code.
+- Keep APIs small, explicit, deterministic where appropriate, versioned and easy for small AI models to use.
+- Preserve language semantics, SLB4 compatibility, effect checking, ownership rules, verifier guarantees and the self-hosting fixed point. Breaking changes require explicit approval and a migration plan.
+- Keep platform-specific code behind documented host interfaces. Do not rewrite the engine merely to introduce a HAL.
+- No new dependency, major architectural rewrite or security-policy relaxation without owner approval.
+- Treat untrusted source, bytecode, assets and packages as hostile input. Validate sizes, arithmetic, handles and paths before use.
+- Keep runtime, compiler, verifier, descriptors, generated artifacts and AI documentation consistent when changing an API.
+
+## Reference Hardware and Performance
+
+Reference device: Intel Celeron J4005, 2 cores / 2 threads, up to 2.7 GHz, Intel UHD Graphics 600, no dedicated GPU.
+
+Initial targets, not measured guarantees:
+
+| Workload | Target |
+|---|---|
+| Simple 2D game | 60 FPS |
+| Simple 3D game | 30 FPS |
+| Simple 2D application | Under 32 MiB process memory |
+| Small 3D game | Under 128 MiB process memory |
+| Native Console recommended RAM | 1 GiB |
+| Native Desktop recommended RAM | 2 GiB |
+
+Measure frame-time distribution, VM and native execution time, peak memory and workload configuration. Record hardware, OS, build flags and resolution. Distinguish application memory from OS memory. Never report estimated targets as benchmark results.
+
+## Agent Workflow and Usage-Budget Discipline
+
+These rules are intended to reduce repeated context loading and wasted work in subscription-limited AI development sessions. They do not assume any fixed model token or message allowance.
+
+1. Read AGENTS.md, the relevant portions of AI_HANDOFF.md and PROJECT_STATUS.md, and the current milestone plan if present.
+2. Inspect git status and current revision. Preserve unrelated and uncommitted owner changes. Never reset, discard or overwrite them.
+3. Identify the single explicitly requested task. If asked to continue, identify the first unfinished approved task from the handoff. Do not start an unapproved roadmap item.
+4. Inspect only relevant files and dependencies; use targeted searches instead of dumping the repository into context. Verify existing functionality before adding new code.
+5. State a short plan, scope, acceptance criteria and relevant risks. Split large tasks into independently testable slices before editing.
+6. Implement one slice per session. Do not silently expand scope or begin the next milestone.
+7. Compile after each coherent modification and run targeted tests. Check relevant regressions in normal and sanitizer modes where supported. Run the full available suite at milestone closure and earlier when risk warrants it.
+8. Limit repetitive build retries. If the same failure persists after two focused repair attempts, reassess the cause and stop with a useful handoff if blocked.
+9. Inspect the final diff. Avoid unrelated formatting, generated artifacts, binaries and logs unless explicitly required by the repository workflow.
+10. Update documentation and AI_HANDOFF.md. Update PROJECT_STATUS.md at meaningful milestones. Stop at a stable boundary.
+
+Do not repeatedly print full source files, large test logs or project summaries when direct editing is available. Report concise evidence and relevant file paths. Do not claim tests were run when they were not. If tools, environment or hardware are unavailable, record the exact blocker and commands needed for verification.
+
+Never commit, push, publish a release or perform destructive Git operations without explicit owner approval.
+
+## Security and Runtime Boundaries
+
+- Preserve the original 8 MiB per-operation file limit and all existing path restrictions.
+- Do not broaden WriteAll into an unrestricted overwrite API. Introduce separately scoped, validated storage operations if approved.
+- Treat `--steps 0` as a trusted development mode, not the default for untrusted or AI-generated applications.
+- Plan resumable VM execution with bounded slices, cancellation, per-application quotas and bounded native operations. Instruction limits alone do not bound native execution cost.
+- A watchdog is not a security sandbox. Bytecode verification is not a substitute for process isolation or hardware memory protection.
+- Default to least privilege, no implicit network access and isolated application data. Validate package paths, sizes, resource counts and bytecode before execution.
+- Test malformed inputs, quota exhaustion, infinite loops, invalid handles, path traversal and interrupted writes. Add fuzzing where appropriate.
+- Do not expose private paths, raw arguments, secrets or children's personal information in diagnostics or telemetry.
+
+## Proposed Development Roadmap
+
+Baseline: M10.5. This roadmap is a proposed direction, not a claim that the listed features are absent or completed. Audit the current repository first; reuse existing implementations and adjust sequencing with owner approval. Each numbered item is a separate task and may be split further. Detailed acceptance criteria belong in milestone documents under `docs/roadmap/`.
+
+### M11 - Core Foundation
+- M11.0: Architecture audit; map host dependencies, VM state, native costs and existing features. Documentation only.
+- M11.1: Minimal host abstraction; begin with timing and framebuffer, retain Windows backend, migrate remaining services incrementally.
+- M11.2: Interruptible VM, bounded execution slices, cancellation, resource quotas and watchdog integration. Preserve existing CLI semantics where safe.
+- M11.3: Application-scoped persistent storage, versioned saves, quotas, atomic replacement where supported and recovery tests.
+- M11.4: API versioning, compiler/runtime/verifier consistency, full regression and self-hosting validation.
+
+### M12 - Engine Optimization
+- M12.0: Reproducible benchmark framework and baseline measurements.
+- M12.1: Configurable render resolution, lighting and shadow profiles; separate logical UI from 3D resolution.
+- M12.2: Resource handles, texture and mesh caching, bounded lifetimes and quotas.
+- M12.3: Frustum culling, indexed meshes and batched geometry.
+- M12.4: Profile-driven raster optimization and optional portable SIMD paths.
+- M12.5: Comparative benchmarks and visual regression validation.
+
+### M13 - Game Framework
+- M13.0: Reusable game lifecycle and fixed timestep; reuse existing scheduler and replay systems.
+- M13.1: Scenes, entities, components, transforms and scene transitions.
+- M13.2: Lightweight 2D collision, triggers, tilemaps and raycasts.
+- M13.3: Lightweight 3D collision, character movement, terrain and raycasts.
+- M13.4: Sprite and transform animation.
+- M13.5: Bounded particles, spell circles and visual effects.
+- M13.6: Optional bounded deterministic navigation and A*.
+- M13.7: Optional voxel module with chunks, visible-face meshing, greedy meshing, block interaction and saves.
+
+### M14 - Application Framework
+- M14.0: Unified keyboard, mouse, gamepad, action mapping and Unicode text input.
+- M14.1: Reusable UI controls including text fields, buttons, lists and dialogs.
+- M14.2: Layout, focus, controller navigation, themes and Hungarian character support.
+- M14.3: Versioned application package with manifest, bytecode, assets, permissions, limits, integrity and license metadata. Reuse existing packaging where applicable.
+- M14.4: Installation, launch, suspend, resume, stop, update and removal.
+- M14.5: Safe import/export for common text, image, audio and structured data formats. No foreign executable compatibility layer.
+
+### M15 - AI Development Kit
+- M15.0: Machine-readable API synchronized with compiler and runtime contracts.
+- M15.1: Task-specific documentation modules; reuse docs/agent, SUNLESS_AI_PROMPT.md and --ai-guide.
+- M15.2: Small tested game and desktop templates.
+- M15.3: Automated checking, compilation, structured diagnostics, headless tests and packaging.
+- M15.4: Prompt-to-game workflow with validation and explicit permission approval.
+- M15.5: Benchmark model sizes using compile success, repair rounds, hallucinated APIs, test results and resource usage.
+
+### M16 - Console Prototype
+- M16.0: Full-screen game launcher on the existing host.
+- M16.1: Offline package installation, game management and saves.
+- M16.2: Parent-approved installations, child profiles, PIN, playtime limits and offline-first policies.
+- M16.3: Math Mage reference game: arithmetic in a magic circle, numeric input and Enter, addition/fire, subtraction/ice, multiplication/lightning, division/nature. Correct answers activate spells; optional timing and adjustable difficulty. No mandatory speed penalty. Local progress storage and parental review.
+- M16.4: Reference hardware validation.
+
+### M17 - Native OS Foundation
+- M17.0: Approve kernel architecture, threat model and hardware scope before implementation.
+- M17.1: UEFI boot and virtual-machine smoke test.
+- M17.2: Physical and virtual memory management.
+- M17.3: Interrupts and timers.
+- M17.4: Framebuffer output.
+- M17.5: Keyboard and mouse input.
+- M17.6: PCI and USB infrastructure.
+- M17.7: Storage and filesystem.
+- M17.8: Task scheduling and hardware-backed isolation.
+- M17.9: Native HAL backend and required C runtime services.
+- M17.10: Native Sunless VM.
+- M17.11: Audio output.
+- M17.12: Live USB and installer; test in a VM before real hardware, never write to physical disks without explicit approval.
+- M17.13: Native Console release candidate.
+
+### M18 - Desktop Foundation
+- M18.0: Window management.
+- M18.1: Compositor.
+- M18.2: Concurrent isolated applications.
+- M18.3: Desktop shell.
+- M18.4: File manager.
+- M18.5: System settings.
+- M18.6: Application center.
+- M18.7: Standard user data formats.
+- M18.8: Basic desktop applications.
+- M18.9: Native Desktop release candidate.
+
+Defer mandatory GPU acceleration, PBR, ray tracing, complex physics, VR and network multiplayer until justified by measured needs. Do not implement the entire roadmap in one session.
+
+## Definition of Done
+
+A task is complete only when its approved acceptance criteria are met, affected code builds, relevant tests pass, compatibility and security constraints are preserved, documentation matches implementation and the handoff records evidence. If required validation cannot run, mark the task implemented but unverified, not complete. Record any remaining regressions or blockers explicitly.
+
+## AI_HANDOFF.md Contract
+
+Keep the current handoff compact and actionable. Preserve relevant existing information and avoid accumulating redundant summaries. Use this structure:
+
+```markdown
+## Current task
+- Milestone / slice:
+- Status: planned | in progress | implemented-unverified | verified | blocked
+- Base revision:
+- Working tree / commit status:
+
+## Changes
+- Summary:
+- Files changed:
+- API / compatibility / security impact:
+
+## Validation
+- Commands actually run and results:
+- Tests not run and reasons:
+- Known failures or limitations:
+
+## Next task
+- Exact next approved slice:
+- Relevant files:
+- Acceptance criteria:
+- Blockers / decisions requiring owner approval:
+```
+
+## Session Stop Rules
+
+Stop when the current slice is verified, when further work requires owner approval, when a blocker prevents safe progress, or when the session is approaching its practical usage limit. Do not assume the remaining subscription allowance is observable. Leave a concise handoff and a reproducible next step. Do not start another feature to fill the remaining session.
