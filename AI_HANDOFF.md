@@ -1,3 +1,17 @@
+## Current task
+- M11.0 Sunless Apps launcher · verified on Windows x64.
+- Base `c845d4a042e1`. The two owner updates to AGENTS.md are preserved. Launcher, tests and documentation belong to one commit.
+
+## Changes
+- tools/launcher/sunlessapps_win.c launches the sibling CLI for trusted sunapps/*.sun with console.write, read-only sunapps and unlimited steps. Never derive grants from metadata.
+- std.fs.ListDir and NameAt use typed SLB4 opcode 46. Keep both packers, compiler, verifier, VM and spec/bytecode/format.md synchronized.
+
+## Validation
+- [Windows Server 2022 CI](https://github.com/Ny00oo/sunlesslang/actions/runs/51485765312) passed mingw32-make windows, py -3 tests/m11_0_sunlessapps.py, the Windows suite, 37 modules / 61 runs and the driver fixed point.
+- No manual Windows 11 session or Linux sanitizer run. The requested build targets Windows MinGW only.
+
+## Next task
+- None approved. The proposed M11.0 architecture audit in AGENTS.md is separate from this explicitly requested launcher. Confirm roadmap numbering before that work.
 
 
 M9.3 · Hibakeresés

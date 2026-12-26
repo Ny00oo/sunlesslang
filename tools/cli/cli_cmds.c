@@ -86,7 +86,7 @@ int handle_vm_only_cli(int argc,char **argv){
     char source[4096],target[4096];
     if(!cli_relative(argv[2],source)) return usage();
     size_t n=strlen(source);
-    if(n<=4||strcmp(source+n-4,".sun")) return usage();
+    if(n<=4||_stricmp(source+n-4,".sun")) return usage();
     if(run||check){
         int status=compile_source(source,NULL);
         if(!status&&run) status=execute_main();

@@ -1,0 +1,79 @@
+# Title: Star Catcher
+# Description: Catch five stars. Space starts the round. Move with the left and right arrows.
+module StarCatcher
+use std.console.gfx as G
+use std.console.draw as D
+use std.console.media as M
+
+record Drop [x:I32 y:I32] end
+
+op Fall in [d:Drop dt:I32 points:I32] read [] edit [] fx [] out Drop
+  let speed:I32 := (add 145 (mul 28 points))
+  give (with d [y := (add (get d y) (mul speed dt))])
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    # 0 title, 1 playing, 2 paused, 3 lost, 4 won
+    var mode:I32 := 0
+    var px:I32 := 256000
+    var star:Drop := (make Drop [x := 300 y := 58000])
+    var score:I32 := 0
+    var wasP:Bool := false
+    var wasR:Bool := false
+    while true do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return 0 end
+      run esc:Bool := (G.Down [27] [] [])
+      when esc do return 0 end
+      run start:Bool := (G.Down [32] [] [])
+      run pause:Bool := (G.Down [80] [] [])
+      run reset:Bool := (G.Down [82] [] [])
+      run left:Bool := (G.Down [37] [] [])
+      run right:Bool := (G.Down [39] [] [])
+      when (and pause (not wasP)) do
+        set mode := (if (eq mode 1) 2 (if (eq mode 2) 1 mode))
+      end
+      when (or (and start (eq mode 0)) (and reset (not wasR))) do
+        set mode := 1
+        set score := 0
+        set px := 256000
+        set star := (make Drop [x := 300 y := 58000])
+      end
+      set wasP := pause
+      set wasR := reset
+      when (eq mode 1) do
+        let dt:I32 := (min 50 ms)
+        let dx:I32 := (sub (if right 390 0) (if left 390 0))
+        set px := (max 0 (min 512000 (add px (mul dx dt))))
+        set star := (Fall star dt score)
+        when (ge (get star y) 342000) do
+          let offset:I32 := (sub (get star x) (div px 1000))
+          when (or (lt offset 0) (gt offset 88)) do set mode := 3 else
+            set score := (add score 1)
+            run bell:Bool := (M.Tone [(add 440 (mul 90 score)) 90] [] [])
+            set star := (make Drop [x := (add 48 (rem (add (get star x) 173) 504)) y := 58000])
+            when (eq score 5) do set mode := 4 end
+          end
+        end
+      end
+      run sky:Unit := (G.Rect [0 0 600 400 529436] [] [])
+      run rim:Unit := (D.Line [0 39 599 39 2834521] [] [])
+      let x:I32 := (get star x)
+      let y:I32 := (div (get star y) 1000)
+      run trail:Unit := (D.Line [(sub x 6) (sub y 17) x y 11955018] [] [])
+      run ball:Unit := (D.Circle [x y 8 16766032] [] [])
+      run shine:Unit := (D.Circle [(sub x 2) (sub y 3) 2 16775899] [] [])
+      run pad:Unit := (G.Rect [(div px 1000) 350 88 10 5037265] [] [])
+      let count:Text := (if (eq score 0) "0" (if (eq score 1) "1" (if (eq score 2) "2" (if (eq score 3) "3" (if (eq score 4) "4" "5")))))
+      let keys:Text := " / 5     LEFT  RIGHT      P PAUSE      R RESET      ESC EXIT"
+      run points:Unit := (D.Label [18 11 16766032] [count] [])
+      run help:Unit := (D.Label [30 11 12641279] [keys] [])
+      when (ne mode 1) do
+        let title:Text := (if (eq mode 0) "STAR CATCHER  /  SPACE" (if (eq mode 2) "PAUSED  /  P" (if (eq mode 3) "MISSED  /  R" "YOU WIN  /  R")))
+        run panel:Unit := (G.Rect [180 167 240 60 1586241] [] [])
+        run heading:Unit := (D.Label [216 188 16766032] [title] [])
+      end
+    end
+  give 0
+end

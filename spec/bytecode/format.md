@@ -60,6 +60,18 @@ Az SLB4 46-os utasítása három értéket vár a veremben, alulról felfelé Te
 
 A READ_ALL kódja továbbra is 32. A 0.4.12 betölti a korábbi SLB4 modulokat. A fordító a beépített std.fs modul mindkét eljárását beilleszti, ezért egy újrafordított, csak ReadAll hívást tartalmazó programhoz is szükséges lehet a 0.4.12-es futtató.
 
+### M11.0 · Könyvtárlista
+
+A 46-os utasításnál az eredménytípus választja ki a verem aláírását. Mindhárom változat egyetlen eredményt hagy a veremben, és `fs.read` hatást, valamint futáskor olvasási engedélyt igényel.
+
+| Eljárás | Bemenetek alulról felfelé | Eredmény |
+|---|---|---|
+| `ReadRange` | `Text U64 U64` | `Result<Bytes,IoError>` |
+| `ListDir` | `Text` | `Result<List<Text>,IoError>` |
+| `NameAt` | `U64 List<Text>` | `Result<Text,IoError>` |
+
+A `ListDir` a megnyitott gyökérhez képest oldja fel az útvonalat. A `.` csak ennél a műveletnél jelöli magát a gyökeret. A nem rekurzív lista a közönséges fájlok neveit tartalmazza UTF-8 bájtsorrendben. A `NameAt` a kölcsönzött listából a megadott, nullától induló indexhez tartozó szöveget adja vissza. A hibás index eredménye `Err`. Az új aláírásokhoz M11.0-s vagy újabb VM szükséges.
+
 ## M4.14 · Megnyitott fájlok
 
 Az SLB4 5-ös fajtajelzője a FileReader beépített típust jelöli, ágak nélkül. A bájtkód csak a típust tárolja. A fájlleíró és az ellenőrzött méret és időbélyeg az Open végrehajtásakor keletkezik. A régebbi modulok formátuma változatlan, az új utasítások legalább 0.4.13-as futtatót igényelnek.

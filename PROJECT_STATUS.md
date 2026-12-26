@@ -1,4 +1,21 @@
-# Sunless · M10.5 · Dinamikus pontfényárnyékok · 2026-12-23
+# Sunless · M11.0 · Sunless Apps · 2026-12-26
+
+A `mingw32-make windows` elkészíti a `sunless.exe`, a `sunless-vm.exe` és a `sunlessapps.exe` fájlt. A Windows x64 csomagban a grafikus indító mellett ott van a `sunapps/Arena.sun` és a `sunapps/StarCatcher.sun`. Mindkettő önálló, nem igényel Pythont vagy külső játékadatot.
+
+~~~powershell
+.\sunlessapps.exe
+.\sunless.exe check sunapps\Arena.sun
+.\sunless.exe --steps 0 --allow console.write --allow-read sunapps run sunapps\Arena.sun
+py -3 tests/m11_0_sunlessapps.py
+~~~
+
+A GDI-menü az indító melletti mappát olvassa. ↑/↓ vagy kattintás választ, Enter, dupla kattintás vagy 1–9 indít. C csak ellenőriz, R újraolvas, Esc bezárja az indítót. A fejlécből a cím és a leírás jelenik meg. A futtató kizárólag konzol- és grafikus hozzáférést, valamint a `sunapps` könyvtárra olvasási jogot ad. A korlátlan lépéskeret miatt csak megbízható kódot indíts.
+
+A `std.fs.ListDir` a megnyitott olvasási gyökéren belüli fájlneveket adja vissza rendezett `List<Text>` értékként. A `std.fs.NameAt` index alapján kér le egy nevet. Az SLB4 46-os utasításának aláírásait a [bájtkódleírás](spec/bytecode/format.md) rögzíti. A régi programokhoz a forráscsomagolók változatlan interfészt adnak. A megjegyzések és a szövegliterálok nem aktiválják az új deklarációkat.
+
+**Windows x64 ellenőrzés** · [GitHub Actions](https://github.com/Ny00oo/sunlesslang/actions/runs/51485765312), Windows Server 2022, MinGW-w64. A fordítás hiba és figyelmeztetés nélkül lefutott. A három új teszt ellenőrizte a két forrást, az indító ablakát, a hibás forrást, a frissítést, a billentyűs és egérrel indított játékablakokat, az UTF-8 fájlneveket, az üres listát és a tiltott útvonalakat, köztük a Windows junctiont. A teljes Windows-tesztsor, a 37 modul 61 futtatása és az önfordítási fixpont sikeres. A fordító SHA-256 lenyomata továbbra is `5c3b2ab0d2c17e487e24f5a583d9a192e3a2f749ac9d679cef57d0e3d02a98f7`.
+
+## Sunless · M10.5 · Dinamikus pontfényárnyékok · 2026-12-23
 
 ## M10.5 · Pontfények vetett árnyékai
 

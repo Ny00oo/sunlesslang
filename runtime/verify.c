@@ -167,7 +167,18 @@ static bool flow(Function *f){
                 if(!push(&s,a)) return false;
                 break;
             case READ_ALL: case READ_RANGE:
-                if(op==READ_RANGE&&!pop(&s,U64)) return false;
+                if(op==READ_RANGE){
+                    Type payload=data[a].arms[0].types[0];
+                    if(payload==Text){
+                        if(!s.n||data[s.slots[--s.n]].element!=Text||!pop(&s,U64)||!push(&s,a)) return false;
+                        break;
+                    }
+                    if(data[payload].element==Text){
+                        if(!pop(&s,Text)||!push(&s,a)) return false;
+                        break;
+                    }
+                    if(!pop(&s,U64)) return false;
+                }
                 if(!pop(&s,U64)||!pop(&s,Text)||!push(&s,a)) return false;
                 break;
             case WRITE_ALL:
@@ -249,6 +260,9 @@ bool io_result(int t,int opcode){
         case WRITE_ALL: case WRITE_TEXT: if(payload!=Unit) return false; break;
         case FILE_OPEN: if(!data[payload].reader) return false; break;
         case FILE_SIZE: if(payload!=U64) return false; break;
+        case READ_RANGE:
+            if(payload!=Text&&data[payload].element!=Text&&!data[payload].binary) return false;
+            break;
         default: if(!data[payload].binary) return false;
     }
     Data *e=data+r->arms[1].types[0];

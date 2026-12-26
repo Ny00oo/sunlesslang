@@ -131,7 +131,7 @@ sanitize-base: sunless-san
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rolling.py
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/step.py
 clean:
-	rm -f sunless sunless.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
+	rm -f sunless sunless.exe sunlessapps.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
 
 # Standalone Windows VM. No source compiler, Linux syscalls or libcrypto.
 ifeq ($(OS),Windows_NT)
@@ -145,7 +145,7 @@ WINFLAGS = -DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1
 AUDIO_LIBS = -l:libvorbisfile.a -l:libvorbis.a -l:libogg.a -lwinmm
 .PHONY: windows windows-check
 ifeq ($(OS),Windows_NT)
-windows: sunless-vm.exe sunless.exe
+windows: sunless-vm.exe sunless.exe sunlessapps.exe
 
 win-engine.exe: tests/win_engine.c runtime/winhost.c runtime/raster3d.c runtime/winaudio.c runtime/midi.h runtime/gm_bank.h runtime/raycast.h runtime/raster3d.h runtime/winhost.h runtime/winname.h
 	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/winhost.c runtime/raster3d.c runtime/winaudio.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 $(AUDIO_LIBS)
@@ -155,12 +155,15 @@ win-names.exe: tests/win_names.c runtime/winname.h
 else
 windows:
 	@if command -v "$(WINCC)" >/dev/null 2>&1; then \
-		$(MAKE) sunless-vm.exe sunless.exe; \
+		$(MAKE) sunless-vm.exe sunless.exe sunlessapps.exe; \
 	else \
 		echo "$(WINCC) unavailable: checking Windows branches only (no EXE)"; \
 		$(MAKE) windows-check; \
 	fi
 endif
+
+sunlessapps.exe: tools/launcher/sunlessapps_win.c runtime/winname.h Makefile
+	$(WINCC) $(FLAGS) -O2 -static-libgcc -municode -mwindows $< -o $@ -lgdi32 -luser32
 
 GUIDE = tools/cli/guide.rc tools/cli/resource.h SUNLESS_AI_PROMPT.md
 sunless-guide.o: $(GUIDE)

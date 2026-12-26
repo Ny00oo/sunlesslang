@@ -50,6 +50,8 @@ int reader_check(const Reader *r);
 int reader_at(const Reader *r,uint64_t offset,uint64_t count,Type type,Value *out);
 bool reader_call(int op,Value *args,Type result);
 void profile_file_reads(void);
+int list_directory(const char *path,int (*accept)(void *,const char *),void *context);
+bool directory_call(Value *args,Type result);
 bool read_file(Value *args,Type result,bool range);
 int write_asset(const char *name,const unsigned char *data,size_t size);
 bool write_file(Value *args,Type result,bool scores);

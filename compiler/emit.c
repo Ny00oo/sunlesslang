@@ -205,6 +205,9 @@ bool emit_module(void){
             if(o.fx==FX_WRITE){
                 emit(MOVE,1,o.name);
                 emit(WRITE_ALL,o.out,o.name);
+            }else if(o.fx==FX_READ&&in_words(o.name,"ListDir NameAt")){
+                if(o.params==2) emit(LOAD,1,o.name);
+                emit(READ_RANGE,o.out,o.name);
             }else if(o.fx==FX_READ){
                 emit(LOAD,1,o.name);
                 if(is(o.name,"ReadRange")){

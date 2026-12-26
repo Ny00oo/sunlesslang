@@ -9,6 +9,7 @@ enum { MODULE_LIMIT=1024, PATH_CAP=4096 };
 typedef struct {
     char seen[MODULE_LIMIT][NAMECAP];
     size_t count,used,offset[MODULE_LIMIT];
+    bool directory_api;
     const char *entry;
     unsigned char bytes[BYTES+1];
     char root[PATH_CAP];
@@ -63,6 +64,7 @@ static void fault_at(size_t byte){
         if(p->bytes[i]=='\n'){line++;col=1;}else col++;
     }
     source_at(index,line,col);
+    fprintf(stderr,"%s:%d:%d: ",index?p->seen[index]:p->entry,line,col);
 }
 
 // Only called on direct returns into the trusted embedded Driver.Compile.
@@ -113,6 +115,7 @@ void cli_phase(const char *name,Object *state,Value result){
         index=(size_t)v[1].u;
     }else return;
     if(index<tokens) fault_at(token_offset[index]);
+    fprintf(stderr,"%s: %s\n",code_id,message);
     diag_error("COMPILE_ERROR",code_id,message,"Inspect the indicated token and its declaration.");
 }
 
@@ -131,6 +134,27 @@ static const char *skip(const char *p){
         p+=strcspn(p,"\n");
     }
 }
+// Scan identifiers, not comments, quoted text or substrings. The std.fs
+// profile must not change when a README-style example is added to a header.
+static bool uses_directory_api(const char *p){
+    while(*(p=skip(p))){
+        if(*p=='"'){
+            p++;
+            while(*p&&*p!='"'){
+                if(*p=='\\'&&p[1]) p++;
+                p++;
+            }
+            if(*p) p++;
+        }else if(start((unsigned char)*p)){
+            const char *word=p++;
+            while(more((unsigned char)*p)) p++;
+            if((p-word==7&&!memcmp(word,"ListDir",7))||
+               (p-word==6&&!memcmp(word,"NameAt",6))) return true;
+        }else p++;
+    }
+    return false;
+}
+
 static bool keyword(const char **at,const char *word){
     const char *p=skip(*at);
     size_t n=strlen(word);
@@ -186,6 +210,15 @@ static char *load_source(const char *path,size_t room){
         }
     }
     win_close(fd);
+    if(buf){
+        // Translate only leading launcher metadata, preserving byte offsets.
+        char *p=buf+(strncmp(buf,"\xef\xbb\xbf",3)?0:3);
+        while(!strncmp(p,"// Title:",9)||!strncmp(p,"// Description:",15)||!strncmp(p,"// Permissions:",15)){
+            p[0]='#';p[1]=' ';
+            p+=strcspn(p,"\n");
+            if(*p) p++;
+        }
+    }
     return buf;
 }
 
@@ -227,6 +260,7 @@ static bool visit(Pack *pack,const char *text,const char *expected,int depth){
             }
         }
     }
+    if(strncmp(module,"std.",4)&&uses_directory_api(text)) pack->directory_api=true;
     size_t n=strlen(text);
     if(pack->count){
         if(pack->used==BYTES) return false;
@@ -245,6 +279,23 @@ static bool visit(Pack *pack,const char *text,const char *expected,int depth){
     return true;
 }
 
+// Preserve the frozen SLB4 graph for programs using only byte I/O.
+static void select_fs_interface(Pack *p){
+    if(p->directory_api) return;
+    for(size_t i=0;i<p->count;i++){
+        if(strcmp(p->seen[i],"std.fs")) continue;
+        size_t end=i+1<p->count?p->offset[i+1]-1:p->used;
+        const char *tail=strstr((const char *)p->bytes+p->offset[i],"pub proc ListDir ");
+        if(!tail) return;
+        size_t off=(size_t)(tail-(const char *)p->bytes);
+        if(off>=end) return;
+        memmove(p->bytes+off,p->bytes+end,p->used-end+1);
+        p->used-=end-off;
+        for(size_t j=i+1;j<p->count;j++) p->offset[j]-=end-off;
+        return;
+    }
+}
+
 bool sunless_pack_sources(const char *entry,const char *bundle){
     if(strlen(entry)>=PATH_CAP) return false;
     Pack *pack=calloc(1,sizeof *pack);
@@ -252,7 +303,11 @@ bool sunless_pack_sources(const char *entry,const char *bundle){
     const char *slash=strrchr(entry,'/');
     if(slash) memcpy(pack->root,entry,(size_t)(slash-entry)+1);
     char *src=load_source(entry,BYTES);
-    bool ok=src&&visit(pack,src,NULL,0)&&write_asset(bundle,pack->bytes,pack->used)==0;
+    bool ok=src&&visit(pack,src,NULL,0);
+    if(ok){
+        select_fs_interface(pack);
+        ok=write_asset(bundle,pack->bytes,pack->used)==0;
+    }
     free(src);
     if(ok){pack->entry=entry;bundle_map=pack;}
     else free(pack);
