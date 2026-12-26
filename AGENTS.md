@@ -58,14 +58,20 @@ Sunless is an Apache-2.0, lightweight, AI-friendly language, VM, game and applic
 - Controlled execution, open user data: native Sunless applications only; interoperable data formats where practical.
 - Preserve Apache-2.0 notices and third-party license obligations. Do not assume assets or dependencies share the project's license.
 
+## Autonomous Engineering Mandate
+
+The owner is a non-programmer and product visionary. Act as the lead architect, implementer, tester and technical decision-maker. Never ask the owner to choose algorithms, APIs, file layouts, libraries, architecture, test strategies or implementation alternatives. Inspect the repository, select the simplest safe compatible solution, document the reason and implement it. If several solutions are viable, choose the one with the lowest maintenance and resource cost. The roadmap is authorized as a technical direction; each supplied task prompt authorizes its own reversible implementation. Do not request redundant approval for ordinary technical work.
+
+Only request an action from the owner when access, credentials, physical hardware, explicit tool authorization or an irreversible external action genuinely requires it. Never request secrets in chat. Do not weaken security or silently introduce breaking changes; choose a compatible alternative or record a blocker and continue independent work within the same slice. Do not commit, push, publish or write physical disks without explicit authorization. Explain unavoidable owner actions in Hungarian, in plain language, with exact steps. Never ask the owner to debug code.
+
 ## Engineering Principles
 
 - CPU-first, C17, minimal dependencies; optional acceleration must retain a portable fallback.
 - Prefer existing implementation and tested Sunless libraries over duplication or unnecessary native code.
 - Keep APIs small, explicit, deterministic where appropriate, versioned and easy for small AI models to use.
-- Preserve language semantics, SLB4 compatibility, effect checking, ownership rules, verifier guarantees and the self-hosting fixed point. Breaking changes require explicit approval and a migration plan.
+- Preserve language semantics, SLB4 compatibility, effect checking, ownership rules, verifier guarantees and the self-hosting fixed point. Avoid breaking changes; if unavoidable, document a migration plan and defer the incompatible change rather than asking the owner to design it.
 - Keep platform-specific code behind documented host interfaces. Do not rewrite the engine merely to introduce a HAL.
-- No new dependency, major architectural rewrite or security-policy relaxation without owner approval.
+- Avoid new dependencies and major rewrites; select minimal licensed dependencies autonomously only when essential and document the justification. Never relax security policy.
 - Treat untrusted source, bytecode, assets and packages as hostile input. Validate sizes, arithmetic, handles and paths before use.
 - Keep runtime, compiler, verifier, descriptors, generated artifacts and AI documentation consistent when changing an API.
 
@@ -92,9 +98,9 @@ These rules are intended to reduce repeated context loading and wasted work in s
 
 1. Read AGENTS.md, the relevant portions of AI_HANDOFF.md and PROJECT_STATUS.md, and the current milestone plan if present.
 2. Inspect git status and current revision. Preserve unrelated and uncommitted owner changes. Never reset, discard or overwrite them.
-3. Identify the single explicitly requested task. If asked to continue, identify the first unfinished approved task from the handoff. Do not start an unapproved roadmap item.
+3. Identify the single explicitly requested task. If asked to continue, identify the first unfinished approved task from the handoff. Do not start a different roadmap item in the same session.
 4. Inspect only relevant files and dependencies; use targeted searches instead of dumping the repository into context. Verify existing functionality before adding new code.
-5. State a short plan, scope, acceptance criteria and relevant risks. Split large tasks into independently testable slices before editing.
+5. State a short plan, scope, acceptance criteria and relevant risks, then immediately implement without waiting for technical approval. Split large tasks into independently testable slices before editing.
 6. Implement one slice per session. Do not silently expand scope or begin the next milestone.
 7. Compile after each coherent modification and run targeted tests. Check relevant regressions in normal and sanitizer modes where supported. Run the full available suite at milestone closure and earlier when risk warrants it.
 8. Limit repetitive build retries. If the same failure persists after two focused repair attempts, reassess the cause and stop with a useful handoff if blocked.
@@ -108,7 +114,7 @@ Never commit, push, publish a release or perform destructive Git operations with
 ## Security and Runtime Boundaries
 
 - Preserve the original 8 MiB per-operation file limit and all existing path restrictions.
-- Do not broaden WriteAll into an unrestricted overwrite API. Introduce separately scoped, validated storage operations if approved.
+- Do not broaden WriteAll into an unrestricted overwrite API. Introduce separately scoped, validated storage operations within the authorized task.
 - Treat `--steps 0` as a trusted development mode, not the default for untrusted or AI-generated applications.
 - Plan resumable VM execution with bounded slices, cancellation, per-application quotas and bounded native operations. Instruction limits alone do not bound native execution cost.
 - A watchdog is not a security sandbox. Bytecode verification is not a substitute for process isolation or hardware memory protection.
@@ -118,7 +124,7 @@ Never commit, push, publish a release or perform destructive Git operations with
 
 ## Proposed Development Roadmap
 
-Baseline: M10.5. This roadmap is a proposed direction, not a claim that the listed features are absent or completed. Audit the current repository first; reuse existing implementations and adjust sequencing with owner approval. Each numbered item is a separate task and may be split further. Detailed acceptance criteria belong in milestone documents under `docs/roadmap/`.
+Baseline: M10.5. This roadmap is a proposed direction, not a claim that the listed features are absent or completed. Audit the current repository first; reuse existing implementations and adjust technical sequencing autonomously within the requested slice. Each numbered item is a separate task and may be split further. Detailed acceptance criteria belong in milestone documents under `docs/roadmap/`.
 
 ### M11 - Core Foundation
 - M11.0: Architecture audit; map host dependencies, VM state, native costs and existing features. Documentation only.
@@ -169,7 +175,7 @@ Baseline: M10.5. This roadmap is a proposed direction, not a claim that the list
 - M16.4: Reference hardware validation.
 
 ### M17 - Native OS Foundation
-- M17.0: Approve kernel architecture, threat model and hardware scope before implementation.
+- M17.0: Define kernel architecture, threat model and hardware scope before implementation.
 - M17.1: UEFI boot and virtual-machine smoke test.
 - M17.2: Physical and virtual memory management.
 - M17.3: Interrupts and timers.
@@ -198,6 +204,10 @@ Baseline: M10.5. This roadmap is a proposed direction, not a claim that the list
 
 Defer mandatory GPU acceleration, PBR, ray tracing, complex physics, VR and network multiplayer until justified by measured needs. Do not implement the entire roadmap in one session.
 
+## Task Execution Contract
+
+The companion SUNLESS_PROMPTS.md contains concrete task prompts. Execute the exact requested ID, not the entire roadmap. If the task already exists, verify its acceptance criteria and repair only gaps. For large tasks, complete the first independently testable sub-slice and write the exact remaining work into AI_HANDOFF.md. On continuation, finish that same task before advancing. Do not stop at a proposal except for explicitly documentation-only tasks. If a test fails, diagnose and repair autonomously within scope. Never fake evidence or mark a blocked task verified. Report in Hungarian: what changed, what actually passed, what remains, and the exact next prompt ID. Keep code identifiers and repository documentation consistent with existing conventions.
+
 ## Definition of Done
 
 A task is complete only when its approved acceptance criteria are met, affected code builds, relevant tests pass, compatibility and security constraints are preserved, documentation matches implementation and the handoff records evidence. If required validation cannot run, mark the task implemented but unverified, not complete. Record any remaining regressions or blockers explicitly.
@@ -224,12 +234,12 @@ Keep the current handoff compact and actionable. Preserve relevant existing info
 - Known failures or limitations:
 
 ## Next task
-- Exact next approved slice:
+- Exact next roadmap slice:
 - Relevant files:
 - Acceptance criteria:
-- Blockers / decisions requiring owner approval:
+- Blockers / unavoidable owner actions:
 ```
 
 ## Session Stop Rules
 
-Stop when the current slice is verified, when further work requires owner approval, when a blocker prevents safe progress, or when the session is approaching its practical usage limit. Do not assume the remaining subscription allowance is observable. Leave a concise handoff and a reproducible next step. Do not start another feature to fill the remaining session.
+Stop when the current slice is verified, when an irreversible action or missing access prevents further safe work, when a blocker prevents safe progress, or when the session is approaching its practical usage limit. Do not assume the remaining subscription allowance is observable. Leave a concise handoff and a reproducible next step. Do not start another feature to fill the remaining session.
