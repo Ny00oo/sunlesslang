@@ -83,3 +83,11 @@ Az SLB4 5-ös fajtajelzője a FileReader beépített típust jelöli, ágak nél
 | 49 | FILE_READ_AT | U64, U64, FileReader | Result<Bytes,IoError> |
 
 Az argumentum a kimeneti típus indexe. A betöltő ellenőrzi a bemeneti típusokat, az eredmény szerkezetét, az SLB4 verziót és az fs.read hatást. A futtató külön ellenőrzi az olvasási jogosultságot.
+
+## M11.4 · Gazda-API 1.0.0
+
+A [verziózott művelettábla](../api/v1.json) a fordítási és ellenőrzési szerződést rögzíti. A verzióigény a gazda indítási feltétele. Nem kerül új mező a modulba. Az SLB1–SLB4 fejléc, az utasítások számozása és az ellenőrzőösszeg változatlan.
+
+A név szerint azonosított SLB4-adapter paraméterei, eredménytípusa és hatásmaszkja pontosan egyeznek a táblával. Az adapterben a paraméterek sorrendjében az első `moves` helyet MOVE, a többit LOAD tölti be. Ezután a megadott utasítás következik az eredménytípus indexével, majd RET. Az `inputs` a forrásnyelvi in lista hossza, a `moves` a kiadott MOVE utasítások száma. A két érték eltérhet. A 31-es utasítás skaláris formája kizárólag az ismert grafikai, beviteli és hangadapterekben érvényes. A szerkezeti, verem-, típus- és hatásellenőrzések továbbra is kötelezők.
+
+Az API-igény hibája SL-V002, a hibás modulé SL-B001. A [futtatási leírás](../../docs/roadmap/M11.4.md) tartalmazza a kompatibilitás szabályait.

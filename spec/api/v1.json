@@ -1,0 +1,923 @@
+{
+  "version": "1.0.0",
+  "bytecode": "SLB4",
+  "operations": {
+    "std.bytes.At": {
+      "opcode": 33,
+      "effect": "",
+      "params": [
+        "U64",
+        "Bytes"
+      ],
+      "result": "Option<U64>",
+      "inputs": 1,
+      "moves": 0,
+      "kind": "op"
+    },
+    "std.bytes.ReadU16BE": {
+      "opcode": 36,
+      "effect": "",
+      "params": [
+        "U64",
+        "Bytes"
+      ],
+      "result": "Option<U64>",
+      "inputs": 1,
+      "moves": 0,
+      "kind": "op"
+    },
+    "std.bytes.ReadU16LE": {
+      "opcode": 35,
+      "effect": "",
+      "params": [
+        "U64",
+        "Bytes"
+      ],
+      "result": "Option<U64>",
+      "inputs": 1,
+      "moves": 0,
+      "kind": "op"
+    },
+    "std.bytes.ReadU32BE": {
+      "opcode": 38,
+      "effect": "",
+      "params": [
+        "U64",
+        "Bytes"
+      ],
+      "result": "Option<U64>",
+      "inputs": 1,
+      "moves": 0,
+      "kind": "op"
+    },
+    "std.bytes.ReadU32LE": {
+      "opcode": 37,
+      "effect": "",
+      "params": [
+        "U64",
+        "Bytes"
+      ],
+      "result": "Option<U64>",
+      "inputs": 1,
+      "moves": 0,
+      "kind": "op"
+    },
+    "std.bytes.ReadU64BE": {
+      "opcode": 40,
+      "effect": "",
+      "params": [
+        "U64",
+        "Bytes"
+      ],
+      "result": "Option<U64>",
+      "inputs": 1,
+      "moves": 0,
+      "kind": "op"
+    },
+    "std.bytes.ReadU64LE": {
+      "opcode": 39,
+      "effect": "",
+      "params": [
+        "U64",
+        "Bytes"
+      ],
+      "result": "Option<U64>",
+      "inputs": 1,
+      "moves": 0,
+      "kind": "op"
+    },
+    "std.bytes.Slice": {
+      "opcode": 34,
+      "effect": "",
+      "params": [
+        "U64",
+        "U64",
+        "Bytes"
+      ],
+      "result": "Option<Bytes>",
+      "inputs": 2,
+      "moves": 0,
+      "kind": "op"
+    },
+    "std.console.Write": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "Text"
+      ],
+      "result": "Result<Unit,IoError>",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.audio.Load": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "Bytes"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.audio.Loop": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.audio.MusicVolume": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.audio.Play": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.audio.SfxVolume": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.audio.Stop": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.audio.StopMusic": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "Bool",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.audio.Unload": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.Begin3D": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Unit",
+      "inputs": 8,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.BeginShadow3D": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Unit",
+      "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.Camera": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "Unit",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.Circle": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Unit",
+      "inputs": 4,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.EndShadow3D": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "Unit",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.draw.HudRect": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Unit",
+      "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.Label": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "Text"
+      ],
+      "result": "Unit",
+      "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.Line": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Unit",
+      "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.MouseDeltaX": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.draw.MouseDeltaY": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.draw.PointLight3D": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Unit",
+      "inputs": 6,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.Quad3D": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Unit",
+      "inputs": 13,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.QuadUV": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "U64",
+        "U64",
+        "Bytes"
+      ],
+      "result": "Unit",
+      "inputs": 23,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.Region": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "U64",
+        "U64",
+        "Bytes"
+      ],
+      "result": "Unit",
+      "inputs": 10,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.SetMouseCapture": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "Bool"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.Sprite": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "U64",
+        "U64",
+        "Bytes"
+      ],
+      "result": "Unit",
+      "inputs": 6,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.Tilemap": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "U64",
+        "U64",
+        "Bytes",
+        "Bytes"
+      ],
+      "result": "Unit",
+      "inputs": 10,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.Tri3D": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Unit",
+      "inputs": 10,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.draw.TriUV": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "U64",
+        "U64",
+        "Bytes"
+      ],
+      "result": "Unit",
+      "inputs": 18,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.gfx.Down": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.gfx.Frame": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.gfx.Rect": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Unit",
+      "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.gfx.ToggleFullscreen": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "Bool",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.media.Button": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.media.MouseX": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.media.MouseY": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.media.Tone": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.ray.Aim": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.ray.Billboard": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "Text"
+      ],
+      "result": "I32",
+      "inputs": 4,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.ray.Clear": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 4,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.ray.Cos": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.ray.Door": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.ray.Free": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.ray.Present": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.ray.Row": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "Text"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.ray.Scope": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.ray.Stamp": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "Text"
+      ],
+      "result": "I32",
+      "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.ray.View": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.file.Open": {
+      "opcode": 47,
+      "effect": "fs.read",
+      "params": [
+        "Text"
+      ],
+      "result": "Result<FileReader,IoError>",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.file.ReadAt": {
+      "opcode": 49,
+      "effect": "fs.read",
+      "params": [
+        "U64",
+        "U64",
+        "FileReader"
+      ],
+      "result": "Result<Bytes,IoError>",
+      "inputs": 2,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.file.Size": {
+      "opcode": 48,
+      "effect": "fs.read",
+      "params": [
+        "FileReader"
+      ],
+      "result": "Result<U64,IoError>",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.fs.ListDir": {
+      "opcode": 46,
+      "effect": "fs.read",
+      "params": [
+        "Text"
+      ],
+      "result": "Result<List<Text>,IoError>",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.fs.NameAt": {
+      "opcode": 46,
+      "effect": "fs.read",
+      "params": [
+        "U64",
+        "List<Text>"
+      ],
+      "result": "Result<Text,IoError>",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.fs.ReadAll": {
+      "opcode": 32,
+      "effect": "fs.read",
+      "params": [
+        "Text",
+        "U64"
+      ],
+      "result": "Result<Bytes,IoError>",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.fs.ReadRange": {
+      "opcode": 46,
+      "effect": "fs.read",
+      "params": [
+        "Text",
+        "U64",
+        "U64"
+      ],
+      "result": "Result<Bytes,IoError>",
+      "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.fs.WriteAll": {
+      "opcode": 50,
+      "effect": "fs.write",
+      "params": [
+        "Text",
+        "Bytes"
+      ],
+      "result": "Result<Unit,IoError>",
+      "inputs": 2,
+      "moves": 2,
+      "kind": "proc"
+    },
+    "std.fs.scores.WriteAll": {
+      "opcode": 50,
+      "effect": "fs.write",
+      "params": [
+        "Text",
+        "Bytes"
+      ],
+      "result": "Result<Unit,IoError>",
+      "inputs": 2,
+      "moves": 2,
+      "kind": "proc"
+    },
+    "std.view.At": {
+      "opcode": 43,
+      "effect": "",
+      "params": [
+        "U64",
+        "ByteView"
+      ],
+      "result": "Option<U64>",
+      "inputs": 1,
+      "moves": 0,
+      "kind": "op"
+    },
+    "std.view.Open": {
+      "opcode": 41,
+      "effect": "",
+      "params": [
+        "U64",
+        "U64",
+        "Bytes"
+      ],
+      "result": "Option<ByteView>",
+      "inputs": 2,
+      "moves": 0,
+      "kind": "op"
+    },
+    "std.view.ReadU32BE": {
+      "opcode": 45,
+      "effect": "",
+      "params": [
+        "U64",
+        "ByteView"
+      ],
+      "result": "Option<U64>",
+      "inputs": 1,
+      "moves": 0,
+      "kind": "op"
+    },
+    "std.view.ReadU32LE": {
+      "opcode": 44,
+      "effect": "",
+      "params": [
+        "U64",
+        "ByteView"
+      ],
+      "result": "Option<U64>",
+      "inputs": 1,
+      "moves": 0,
+      "kind": "op"
+    },
+    "std.view.Sub": {
+      "opcode": 42,
+      "effect": "",
+      "params": [
+        "U64",
+        "U64",
+        "ByteView"
+      ],
+      "result": "Option<ByteView>",
+      "inputs": 2,
+      "moves": 0,
+      "kind": "op"
+    }
+  }
+}

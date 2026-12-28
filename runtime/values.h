@@ -1,6 +1,6 @@
 #ifndef VALUES_H
 #define VALUES_H
-#include "vm.h"
+#include "api.h"
 typedef struct Object Object;
 typedef struct {
     Type type;
@@ -32,7 +32,7 @@ void profile_resources_json(void);
 void profile_files_json(void);
 bool audio_load(int slot,Value bytes);
 int ray_call(const char *op,const Value *args,int count);
-bool draw_unit(const char *name,const Value *args,int count);
+bool draw_unit(const HostApi *api,const Value *args);
 bool byte_operation(int op,Type result,Value *stack,int *sp);
 // Only resize a private, unpublished Bytes object during a file read.
 unsigned char *resize_file_bytes(Value *buffer,Type type,size_t length);

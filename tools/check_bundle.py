@@ -45,6 +45,8 @@ def pack(path,root=None):
             if target not in files:
                 if target in std:
                     visit(std[target])
+                elif target.startswith('std.'):
+                    raise ValueError('Unknown standard module ' + target)
                 else:
                     f = root.joinpath(*target.split('.')).with_suffix('.sun')
                     if not f.resolve().is_relative_to(root.resolve()):

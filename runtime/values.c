@@ -95,49 +95,44 @@ int ray_call(const char *op,const Value *args,int count){
     return win_ray(op,a,art);
 }
 
-// graphics_host verifies the unique signatures before execution. The caller
+// The API table verifies the unique signatures before execution. The caller
 // retains all arguments until the synchronous GDI operation has completed.
-bool draw_unit(const char *name,const Value *p,int count){
-    switch(count){
-    case 19:
-    case 24:{
+bool draw_unit(const HostApi *api,const Value *p){
+    int count=api->count;
+    switch(api->id){
+    case API_console_draw_TriUV:
+    case API_console_draw_QuadUV:{
         int args[21];
+        if(count!=19&&count!=24) return false;
         for(int i=0;i<count-3;i++) args[i]=(int)p[i].i;
         WinImage img={p[count-3].u,p[count-2].u,span_start(p[count-1]),span_size(p[count-1])};
         return win_uv(args,count==19?3:4,img);
     }
-    case 0:
-    case 6:
-    case 8:
-    case 10:
-    case 13:{
+    case API_console_draw_EndShadow3D:
+    case API_console_draw_BeginShadow3D:
+    case API_console_draw_PointLight3D:
+    case API_console_draw_Begin3D:
+    case API_console_draw_Tri3D:
+    case API_console_draw_Quad3D:{
         int args[13];
+        if(count>13) return false;
         for(int i=0;i<count;i++) args[i]=(int)p[i].i;
         return win_draw3d(args,count);
     }
-    case 2: return win_camera(p[0].i,p[1].i);
-    case 4:
-        if(!strcmp(name,"std.console.draw.Circle"))
-            return win_circle(p[0].i,p[1].i,p[2].i,p[3].i);
-        return win_label(p[0].i,p[1].i,p[2].i,bytes(p[3].obj));
-    case 5:
-        if(!strcmp(name,"std.console.draw.BeginShadow3D")){
-            int args[5];
-            for(int i=0;i<5;i++) args[i]=(int)p[i].i;
-            return win_draw3d(args,5);
-        }
-        if(!strcmp(name,"std.console.draw.Line"))
-            return win_line(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
-        if(!strcmp(name,"std.console.draw.HudRect"))
-            return win_hud_rect(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
-        return win_rect(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
-    case 7: return win_sprite(p[0].i,p[1].i,p[2].i,p[3].i,p[4].u,p[5].u,
-                              span_start(p[6]),span_size(p[6]));
-    case 11:
-    case 12:{
+    case API_console_draw_Camera: return win_camera(p[0].i,p[1].i);
+    case API_console_draw_Circle: return win_circle(p[0].i,p[1].i,p[2].i,p[3].i);
+    case API_console_draw_Label: return win_label(p[0].i,p[1].i,p[2].i,bytes(p[3].obj));
+    case API_console_draw_Line: return win_line(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
+    case API_console_draw_HudRect: return win_hud_rect(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
+    case API_console_gfx_Rect: return win_rect(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
+    case API_console_draw_Sprite:
+        return win_sprite(p[0].i,p[1].i,p[2].i,p[3].i,p[4].u,p[5].u,
+                          span_start(p[6]),span_size(p[6]));
+    case API_console_draw_Region:
+    case API_console_draw_Tilemap:{
         WinImage img={p[8].u,p[9].u,span_start(p[10]),span_size(p[10])};
-        if(count==11) return win_region(p[0].i,p[1].i,p[2].i,p[3].i,
-                                       p[4].i,p[5].i,p[6].i,p[7].i,img);
+        if(api->id==API_console_draw_Region)
+            return win_region(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i,p[5].i,p[6].i,p[7].i,img);
         return win_tilemap(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i,p[5].i,
                            p[6].i,p[7].i,img,span_start(p[11]),span_size(p[11]));
     }

@@ -1,4 +1,5 @@
 #include "watchdog.h"
+#include "api.h"
 #include "storage/store.h"
 #include "values.h"
 #include "diagnostic.h"
@@ -295,46 +296,49 @@ static int dispatch_slice(unsigned quantum){
             case WRITE_TEXT:
                 if(!allow_console) return trap(depth,"SL-F002 host denied console.write");
                 if(a>=Int&&a<=Unit){
+                    const HostApi *api=api_find(f->fn->name);
+                    if(!api||api->opcode!=WRITE_TEXT||api->count!=f->fn->params||a!=f->fn->out)
+                        return trap(depth,"SL-B001 host API mismatch");
 #if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
                     if(a==Int){
                         int result;
-                        if(!strncmp(f->fn->name,"std.console.ray.",16)){
-                            int n=f->fn->params;
-                            result=ray_call(f->fn->name+16,s+f->sp-n,n);
+                        if(!strncmp(api->name,"std.console.ray.",16)){
+                            int n=api->count;
+                            result=ray_call(api->name+16,s+f->sp-n,n);
                             while(n--) drop(s[--f->sp]);
-                        }else if(!strcmp(f->fn->name,"std.console.media.MouseX")) result=win_mouse_x();
-                        else if(!strcmp(f->fn->name,"std.console.draw.MouseDeltaX")) result=win_delta_x();
-                        else if(!strcmp(f->fn->name,"std.console.draw.MouseDeltaY")) result=win_delta_y();
-                        else if(!strcmp(f->fn->name,"std.console.media.MouseY")) result=win_mouse_y();
-                        else{
+                        }else if(api->id==API_console_media_MouseX) result=win_mouse_x();
+                        else if(api->id==API_console_draw_MouseDeltaX) result=win_delta_x();
+                        else if(api->id==API_console_draw_MouseDeltaY) result=win_delta_y();
+                        else if(api->id==API_console_media_MouseY) result=win_mouse_y();
+                        else if(api->id==API_console_gfx_Frame){
                             result=win_frame();
                             if(result<0) return trap(depth,"SL-R005 frame failed");
-                        }
+                        }else return trap(depth,"SL-B001 unknown frame operation");
                         s[f->sp++]=(Value){.type=Int,.i=result};
                     }else if(a==Bool){
                         bool result;
-                        const char *name=f->fn->name;
-                        int n=f->fn->params;
+                        int n=api->count;
                         Value *p=s+f->sp-n;
                         int first=n?(int)p[0].i:0;
-                        if(!strcmp(name,"std.console.draw.SetMouseCapture")) result=win_mouse_capture(first!=0);
-                        else if(!strcmp(name,"std.console.gfx.ToggleFullscreen")) result=win_toggle_fullscreen();
-                        else if(!strcmp(name,"std.console.audio.Load")) result=audio_load(first,p[1]);
-                        else if(!strcmp(name,"std.console.audio.Play")) result=win_play(first,(int)p[1].i);
-                        else if(!strcmp(name,"std.console.audio.Loop")) result=win_loop(first);
-                        else if(!strcmp(name,"std.console.audio.StopMusic")) result=win_stop_music();
-                        else if(!strcmp(name,"std.console.audio.MusicVolume")) result=win_volume(true,first);
-                        else if(!strcmp(name,"std.console.audio.SfxVolume")) result=win_volume(false,first);
-                        else if(!strcmp(name,"std.console.audio.Stop")) result=win_stop(first,false);
-                        else if(!strcmp(name,"std.console.audio.Unload")) result=win_stop(first,true);
-                        else if(!strcmp(name,"std.console.media.Tone")) result=win_tone(first,(int)p[1].i);
-                        else if(!strcmp(name,"std.console.media.Button")) result=win_button(first);
-                        else result=win_down(first);
+                        if(api->id==API_console_draw_SetMouseCapture) result=win_mouse_capture(first!=0);
+                        else if(api->id==API_console_gfx_ToggleFullscreen) result=win_toggle_fullscreen();
+                        else if(api->id==API_console_audio_Load) result=audio_load(first,p[1]);
+                        else if(api->id==API_console_audio_Play) result=win_play(first,(int)p[1].i);
+                        else if(api->id==API_console_audio_Loop) result=win_loop(first);
+                        else if(api->id==API_console_audio_StopMusic) result=win_stop_music();
+                        else if(api->id==API_console_audio_MusicVolume) result=win_volume(true,first);
+                        else if(api->id==API_console_audio_SfxVolume) result=win_volume(false,first);
+                        else if(api->id==API_console_audio_Stop) result=win_stop(first,false);
+                        else if(api->id==API_console_audio_Unload) result=win_stop(first,true);
+                        else if(api->id==API_console_media_Tone) result=win_tone(first,(int)p[1].i);
+                        else if(api->id==API_console_media_Button) result=win_button(first);
+                        else if(api->id==API_console_gfx_Down) result=win_down(first);
+                        else return trap(depth,"SL-B001 unknown input operation");
                         while(n--) drop(s[--f->sp]);
                         s[f->sp++]=(Value){.type=Bool,.i=result};
                     }else{
-                        int n=f->fn->params;
-                        if(!draw_unit(f->fn->name,s+f->sp-n,n))
+                        int n=api->count;
+                        if(!draw_unit(api,s+f->sp-n))
                             return trap(depth,"SL-R005 invalid drawing arguments or GDI failure");
                         while(n--) drop(s[--f->sp]);
                         s[f->sp++]=(Value){.type=Unit};

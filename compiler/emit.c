@@ -1,5 +1,5 @@
 #include "../runtime/diagnostic.h"
-#include "vm.h"
+#include "api.h"
 #include <setjmp.h>
 static jmp_buf overflow;
 
@@ -163,58 +163,12 @@ bool emit_module(void){
         f->fx=o.fx;
         effects|=o.fx!=0;
         if(o.fx&(FX_READ|FX_WRITE)) slb4=true;
-        if(o.host&&o.kind==Pure){
-            static const char *names[]={"At", "Slice", "ReadU16LE", "ReadU16BE", "ReadU32LE", "ReadU32BE", "ReadU64LE", "ReadU64BE"};
-            enum { NAMES=sizeof names/sizeof names[0] };
-            _Static_assert(NAMES==BYTE_U64BE-BYTE_AT+1,"byte operation names");
-            static const char *views[]={"Open","Sub","At","ReadU32LE","ReadU32BE"};
-            enum { VIEWS=sizeof views/sizeof views[0] };
-            _Static_assert(VIEWS==VIEW_U32BE-VIEW_OPEN+1,"view operation names");
-            bool view=!strcmp(modules[file_id[o.name]].name,"std.view");
-            int k=0,limit=view?VIEWS:NAMES;
-            while(k<limit&&!is(o.name,view?views[k]:names[k])) k++;
-            if(k==limit) return false;
-            for(int j=0;j<o.params;j++) emit(LOAD,j,o.name);
-            emit((view?VIEW_OPEN:BYTE_AT)+k,o.out,o.name);
-            emit(RET,0,o.name);
-            f->stop=nc;
-            continue;
-        }
-        if(o.host&&!strcmp(modules[file_id[o.name]].name,"std.file")){
-            int ins=is(o.name,"Open")?FILE_OPEN:is(o.name,"Size")?FILE_SIZE:FILE_READ_AT;
-            for(int j=0;j<o.params;j++) emit(ins==FILE_OPEN?MOVE:LOAD,j,o.name);
-            emit(ins,o.out,o.name);
-            emit(RET,0,o.name);
-            f->stop=nc;
-            continue;
-        }
-        if(o.host&&(!strcmp(modules[file_id[o.name]].name,"std.console.ray")||
-                    !strcmp(modules[file_id[o.name]].name,"std.console.gfx")||
-                    !strcmp(modules[file_id[o.name]].name,"std.console.audio")||
-                    !strcmp(modules[file_id[o.name]].name,"std.console.media")||
-                    !strcmp(modules[file_id[o.name]].name,"std.console.draw"))){
-            slb4=true;
-            for(int j=0;j<o.params;j++) emit(j?LOAD:MOVE,j,o.name);
-            emit(WRITE_TEXT,o.out,o.name);
-            emit(RET,0,o.name);
-            f->stop=nc;
-            continue;
-        }
         if(o.host){
-            emit(MOVE,0,o.name);
-            if(o.fx==FX_WRITE){
-                emit(MOVE,1,o.name);
-                emit(WRITE_ALL,o.out,o.name);
-            }else if(o.fx==FX_READ&&in_words(o.name,"ListDir NameAt")){
-                if(o.params==2) emit(LOAD,1,o.name);
-                emit(READ_RANGE,o.out,o.name);
-            }else if(o.fx==FX_READ){
-                emit(LOAD,1,o.name);
-                if(is(o.name,"ReadRange")){
-                    emit(LOAD,2,o.name);
-                    emit(READ_RANGE,o.out,o.name);
-                }else emit(READ_ALL,o.out,o.name);
-            }else emit(WRITE_TEXT,o.out,o.name);
+            const HostApi *api=api_find(f->name);
+            if(!api_signature(api,f)) return false;
+            if(api->opcode!=WRITE_TEXT||o.out==Int||o.out==Unit||o.out==Bool) slb4=true;
+            for(int j=0;j<api->count;j++) emit(j<api->moves?MOVE:LOAD,j,o.name);
+            emit(api->opcode,o.out,o.name);
             emit(RET,0,o.name);
             f->stop=nc;
             continue;

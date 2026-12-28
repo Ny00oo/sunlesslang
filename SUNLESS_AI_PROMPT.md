@@ -1,7 +1,13 @@
 ````text
-Sunless M11.3 | Windows | Engine 2D + 3D
+Sunless M11.4 | Windows | Engine 2D + 3D
 
 A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
+
+API-KOMPATIBILITÁS
+• A gazdaműveletek API-verziója 1.0.0. A telepített verziót a .\sunless.exe --api-version írja ki. A nyelv verziója és az SLB4 formátum ettől független.
+• Ha a játék API 1.0.0-t igényel, a parancs elé tedd a --require-api 1.0.0 kapcsolót. A --isolate-ms mindig első marad. SL-V002 esetén ellenőrizd a verzióigényt. A kapcsoló nem ad jogosultságot és nem választ grafikus hátteret.
+  .\sunless.exe --require-api 1.0.0 --allow console.write run Game.sun
+• A use std.text as S importtal a S.ByteLength, S.IsEmpty és S.Equal is használható. A ByteLength az UTF-8 bájtok számát adja vissza U64-ként.
 
 FUTTATÁS ÉS KORLÁTOK
 • A rajzoláshoz és a bemenethez az alább felsorolt Sunless-modulokat használd. A motor kezeli a képfelületet, a képkeverést és az ablak eseményeit.

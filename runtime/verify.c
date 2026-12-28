@@ -1,4 +1,4 @@
-#include "vm.h"
+#include "api.h"
 
 // A merge requires identical stack types. A local is definitely available
 // only if every incoming path supplies it. Keep tag exclusions for match.
@@ -48,76 +48,16 @@ static bool push(Signature *s,int t){
 static bool pop(Signature *s,int t){
     return s->n && s->slots[--s->n]==t;
 }
-// The frozen emitter uses opcode 31 for std.console.*. Only these exact
-// SLB4 host signatures may use its scalar forms, never a generic text call.
-static bool graphics_host(const Function *f,int out){
-    int n;
-    bool capture=!strcmp(f->name,"std.console.draw.SetMouseCapture");
-    bool ray_text=false;
-    bool audio_load=!strcmp(f->name,"std.console.audio.Load");
-    if(out==Int&&!strcmp(f->name,"std.console.ray.Row")) {n=2;ray_text=true;}
-    else if(out==Int&&!strcmp(f->name,"std.console.ray.Door")) n=2;
-    else if(out==Int&&!strcmp(f->name,"std.console.ray.Free")) n=2;
-    else if(out==Int&&!strcmp(f->name,"std.console.ray.Cos")) n=1;
-    else if(out==Int&&!strcmp(f->name,"std.console.ray.Clear")) n=4;
-    else if(out==Int&&!strcmp(f->name,"std.console.ray.Aim")) n=5;
-    else if(out==Int&&!strcmp(f->name,"std.console.ray.View")) n=3;
-    else if(out==Int&&!strcmp(f->name,"std.console.ray.Scope")) n=5;
-    else if(out==Int&&!strcmp(f->name,"std.console.ray.Billboard")) {n=5;ray_text=true;}
-    else if(out==Int&&!strcmp(f->name,"std.console.ray.Stamp")) {n=4;ray_text=true;}
-    else if(out==Int&&!strcmp(f->name,"std.console.ray.Present")) n=1;
-    else if(out==Int&&!strcmp(f->name,"std.console.gfx.Frame")) n=0;
-    else if(out==Bool&&capture) n=1;
-    else if(out==Int&&(!strcmp(f->name,"std.console.draw.MouseDeltaX")||
-                       !strcmp(f->name,"std.console.draw.MouseDeltaY")||
-                       !strcmp(f->name,"std.console.media.MouseX")||
-                       !strcmp(f->name,"std.console.media.MouseY"))) n=0;
-    else if(out==Bool&&(audio_load||!strcmp(f->name,"std.console.audio.Play"))) n=2;
-    else if(out==Bool&&(!strcmp(f->name,"std.console.audio.StopMusic")||
-                       !strcmp(f->name,"std.console.gfx.ToggleFullscreen"))) n=0;
-    else if(out==Bool&&(!strcmp(f->name,"std.console.audio.Loop")||
-                        !strcmp(f->name,"std.console.audio.MusicVolume")||
-                        !strcmp(f->name,"std.console.audio.SfxVolume")||
-                        !strcmp(f->name,"std.console.audio.Stop")||
-                        !strcmp(f->name,"std.console.audio.Unload"))) n=1;
-    else if(out==Bool&&!strcmp(f->name,"std.console.media.Button")) n=1;
-    else if(out==Bool&&!strcmp(f->name,"std.console.media.Tone")) n=2;
-    else if(out==Bool&&!strcmp(f->name,"std.console.gfx.Down")) n=1;
-    else if(out==Unit&&!strcmp(f->name,"std.console.gfx.Rect")) n=5;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.PointLight3D")) n=6;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.BeginShadow3D")) n=5;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.EndShadow3D")) n=0;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Begin3D")) n=8;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.TriUV")) n=19;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.QuadUV")) n=24;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Tri3D")) n=10;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Quad3D")) n=13;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Circle")) n=4;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Line")) n=5;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Camera")) n=2;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.HudRect")) n=5;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Region")) n=11;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Tilemap")) n=12;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Label")) n=4;
-    else if(out==Unit&&!strcmp(f->name,"std.console.draw.Sprite")) n=7;
-    else return false;
-    if(!slb4||f->fx!=FX_CONSOLE||f->out!=out||f->params!=n||
-       f->reads!=n||f->count!=n||f->stop-f->start!=n+2) return false;
-    for(int i=0;i<n;i++){
-        Ins load=code[f->start+i];
-        if(load.code!=(i?LOAD:MOVE)||load.arg!=i) return false;
-        int t=f->types[i];
-        if(n==19||n==24){
-            if(i==n-1){
-                if(t<FirstUser||!data[t].binary) return false;
-            }else if(t!=(i>=n-3?U64:Int)) return false;
-        }else if(capture){
-            if(t!=Bool) return false;
-        }else if((n==7&&i==6)||((n==11||n==12)&&i>=10)||(audio_load&&i==1)){
-            if(t<FirstUser||!data[t].binary) return false;
-        }else if(t!=((n==7&&i>=4)||((n==11||n==12)&&i>=8)?U64:(ray_text&&i==n-1)||(n==4&&i==3&&!strcmp(f->name,"std.console.draw.Label"))?Text:Int)) return false;
+// Only canonical std adapters can select a scalar console operation.
+// Both emitters use a fixed argument prefix, one host instruction and RET.
+static bool adapter(const HostApi *api,const Function *f){
+    if(!api_signature(api,f)||f->stop-f->start!=api->count+2) return false;
+    for(int j=0;j<api->count;j++){
+        Ins load=code[f->start+j];
+        if(load.code!=(j<api->moves?MOVE:LOAD)||load.arg!=j) return false;
     }
-    return code[f->stop-1].code==RET;
+    Ins call=code[f->stop-2];
+    return call.code==api->opcode&&call.arg==f->out&&code[f->stop-1].code==RET;
 }
 
 static bool flow(Function *f){
@@ -276,6 +216,8 @@ bool verify(void){
         Function *f=functions+i;
         if(f->stop<=f->start||f->stop>nc||f->out<Int||f->out>=(extended?ntypes:Unit+1)) return false;
         if(data[f->out].view) return false;
+        const HostApi *api=slb4?api_find(f->name):NULL;
+        if(api&&!adapter(api,f)) return false;
         if(!strcmp(data[f->out].name,"Option<ByteView>")&&
            strcmp(f->name,"std.view.Open")&&strcmp(f->name,"std.view.Sub")) return false;
         for(int j=0;j<f->count;j++){
@@ -322,7 +264,7 @@ bool verify(void){
                 case WRITE_TEXT:
                     if(!effects||!(f->fx&FX_CONSOLE)) return false;
                     if(a>=Int&&a<=Unit){
-                        if(!graphics_host(f,a)) return false;
+                        if(!api||api->opcode!=WRITE_TEXT||p!=f->stop-2||f->out!=a) return false;
                     }else if(!io_result(a,x.code)) return false;
                     break;
                 case CALL:

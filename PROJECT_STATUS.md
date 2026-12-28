@@ -1,3 +1,7 @@
+# M11.4 · Helyben ellenőrizve
+
+Az [1.0.0-s gazda-API](docs/roadmap/M11.4.md) 69 műveletet rögzít. A két fordítás azonos bájtkódot adott. A Windows-regresszió 27 lépése, a Linux-tesztsor (529 sikeres, 7 Windows-specifikus eset kihagyva), az önfordítás és a célzott memóriavizsgálatok sikerültek. Az M11.3 és M11.4 futtatója egymás számlálóprogramját is futtatta. A módosítások a 152c1f2 alapra épülnek.
+
 # M11.3 · Helyben ellenőrizve
 
 Elkészült az [alkalmazásonként elkülönített mentés](docs/roadmap/M11.3.md). A [Visits.sun](docs/roadmap/Visits.sun) példa indítások között őrzi a számlálót. Négy mentési hely közösen használ 8 MiB logikai keretet. A Windows- és Linux-regresszió, az önfordítás és a megszakított mentések helyreállítási próbái sikerültek. A FAT32 és exFAT tesztek virtuális lemezeken futottak. A módosítások a c107d23 alapra épülnek.

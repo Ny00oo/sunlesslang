@@ -27,8 +27,8 @@ def reference_interfaces():
     # Project the embedded host signatures to ordinary Sunless declarations.
     # No external I/O is executed by these interface bodies.
     code = (ROOT / 'compiler/stdlib.c').read_text()
-    for module, strings in re.findall(r'if\(!strcmp\(name,"(std(?:\.\w+)+)"\)\) return\s+((?:"[^"]*"\s*)+);',code):
-        source = ''.join(ast.literal_eval(s) for s in re.findall(r'"[^"]*"',strings))
+    for module, strings in re.findall(r'if\(!strcmp\(name,"(std(?:\.\w+)+)"\)\) return\s+((?:"(?:\\.|[^"\\])*"\s*)+);',code):
+        source = ''.join(ast.literal_eval(s) for s in re.findall(r'"(?:\\.|[^"\\])*"',strings))
         def body(m):
             t, kind = m.groups()
             if kind == 'host' and t in ('I32', 'Bool', 'Unit'):

@@ -1,4 +1,4 @@
-#include "vm.h"
+#include "api.h"
 #include "storage/store.h"
 #include <errno.h>
 #include "diagnostic.h"
@@ -10,6 +10,7 @@
 bool m2,m3;
 #endif
 static void print_usage(FILE *out){
+    fputs("--api-version  Print host API version. --require-api X.Y.Z  Check compatibility before a command.\n",out);
     fputs("--save-root DIR --save-app ID   run/exec with private save:0 through save:3 slots\n",out);
 #ifdef _WIN32
     fputs("--isolate-ms N  First option only. Run or exec in a Windows job with a hard deadline.\n",out);
@@ -41,6 +42,7 @@ static int usage(void){
 #include "cli_cmds.c"
 #endif
 static int dispatch(int argc,char **argv){
+    if(argc==2&&!strcmp(argv[1],"--api-version")){puts(api_version());return 0;}
     if(argc==2&&!strcmp(argv[1],"--help")){
         print_usage(stdout);
         return 0;
@@ -54,13 +56,25 @@ static int dispatch(int argc,char **argv){
     }
 #endif
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     const char *save_root=NULL,*save_app=NULL;
+    bool api_required=false;
     bool budget=false,compiler_budget=false,frames_set=false,time_set=false,heap_set=false;
     while(argc>=2){
         const char *opt=argv[1];
+        if(!strcmp(opt,"--require-api")){
+            if(api_required||argc<4) return usage();
+            if(!api_compatible(argv[2])){
+                diag_error("CHECK_ERROR","SL-V002","Incompatible host API","Check --api-version and require a supported X.Y.Z.");
+                fprintf(stderr,"SL-V002 incompatible host API (installed %s)\n",api_version());
+                return 2;
+            }
+            api_required=true;
+            argc-=2;argv+=2;
+            continue;
+        }
         if(!strcmp(opt,"--compiler-budget")){
             if(budget) return usage();
             budget=compiler_budget=true;

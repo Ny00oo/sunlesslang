@@ -1,22 +1,24 @@
 ## Current task
-- Milestone: M11.3 application-scoped persistent storage
+- Milestone: M11.4 host API versioning and compiler/runtime/verifier consistency
 - Status: verified locally
-- Base revision: c107d23 (M11.1 and M11.2 on main)
-- Delivery: M11.3 source, tests, README and embedded AI guide. No release tag.
+- Base revision: 152c1f2 (M11.3 on main)
+- Working tree: local changes. No commit, push or release for M11.4.
 
 ## Changes
-- runtime/save.c, runtime/store.c and runtime/storage/ implement SLSV 1, scoped keys, CRC, two generations, application locking, a shared 8 MiB logical quota and same-directory replacement. See docs/roadmap/M11.3.md and Visits.sun.
-- tools/cli/main.c, runtime/vm.c, files.c and winhost.c require --save-root DIR --save-app ID for save:0 through save:3. Both options are host decisions. No auto-grants, no --allow-write in this mode. Keep ordinary read grants outside private data. No SLB4, compiler or launcher permission changes.
-- Makefile and Windows workflow include tests/save_host.c and tests/m11_3_storage.py.
+- API 1.0.0, --api-version and --require-api X.Y.Z. SL-V002 rejects incompatible requests before execution. No new SLB fields or grants. See docs/roadmap/M11.4.md.
+- tools/api_contract.py checks spec/api/v1.json, runtime/api_table.h, runtime/api_ids.h and tools/cli/stdlib.inc against tools/stdlib.json. Both packers include std.text. Review compiler/stdlib.c and compiler_sun/Emit.sun independently when changing interfaces.
+- compiler/emit.c, runtime/api.c, verify.c, vm.c and values.c use the common host signatures. Known SLB4 wrappers must match the canonical instructions, types and effects.
 
 ## Validation
-- Windows x64 clean MinGW build, test-frame, test-save, all 26 local Windows workflow checks passed including 13 VM tests and 7 storage tests. Targeted save checks passed with MSVC ASan and GCC UBSan trap mode. Reparse and job deadline probes passed.
-- Five storage cases per FAT32 and exFAT VHD passed. Four process kill points on each. No unplug or power-loss claim. A dedicated, trusted host root is required.
-- Alpine Linux x86-64 on QEMU, GCC 14.2.0. make -j4 -k CFLAGS=-O2 test and windows-check passed. 524 passed, 7 Windows-only skipped. Both clean builds matched the tracked driver and each other across 37 modules and 61 runs. Clang ASan+UBSan test-storage passed. Visits returned 1, 2, 3 on both platforms.
-- Local tests only. No remote CI run or release. M11.2 history in docs/roadmap/M11.2.md.
+- Windows x64 clean MinGW build and 27 local checks passed. M11.3 and M11.4 Visits modules matched byte for byte and ran on each other's VM, sharing the same counter.
+- QEMU Alpine x86-64 GCC 14.2.0: make -j4 -k CFLAGS=-O2 test passed (529 passed, 7 Windows-only skipped), windows-check and selfhost passed. Both clean builds matched the tracked driver. Stage 2/3 reports matched over 37 modules, 61 runs and 10 generated batches.
+- Clang ASan+UBSan sanitize-api and sanitize-host passed (11). Targeted sanitizers only. No remote CI. API compatibility does not imply hardware availability.
 
 ## Next task
-- M11.4 after approval. Review API versioning and compiler/runtime/verifier consistency, run full regression and self-hosting validation. Start with AGENTS.md, spec/bytecode/format.md, compiler/stdlib.c, compiler_sun/Emit.sun, runtime/verify.c and runtime/vm.c. No known blocker.
+- M12.0 after approval. Reproducible benchmarks and baseline measurements. Review AGENTS.md, Makefile, runtime/vm.c and raster2d.c/raster3d.c. Record workload, build, machine, repetitions and results before optimizing. No known blocker.
+
+## M11.3 baseline
+- Keep the explicit --save-root and --save-app grants and SLB4 compatibility. See docs/roadmap/M11.3.md for storage and recovery limits.
 
 ## M11.1 baseline
 - Windows regression evidence and known retests in docs/roadmap/M11.1-validation.md. Window and frame contracts in docs/roadmap/M11-architecture.md.
