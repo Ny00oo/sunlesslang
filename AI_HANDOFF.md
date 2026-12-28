@@ -1,21 +1,23 @@
 ## Current task
-- Milestone: M11.4 host API versioning and compiler/runtime/verifier consistency
-- Status: verified locally
-- Base revision: 152c1f2 (M11.3 on main)
-- Working tree: local changes. No commit, push or release for M11.4.
+- Milestone: M12.0 reproducible CPU benchmarks and local baselines
+- Status: verified locally on Windows and emulated Linux
+- Base revision: 16c055f (M11.4 on main)
+- M12.0 includes the benchmark sources, tests, documentation and Windows baseline.
 
 ## Changes
-- API 1.0.0, --api-version and --require-api X.Y.Z. SL-V002 rejects incompatible requests before execution. No new SLB fields or grants. See docs/roadmap/M11.4.md.
-- tools/api_contract.py checks spec/api/v1.json, runtime/api_table.h, runtime/api_ids.h and tools/cli/stdlib.inc against tools/stdlib.json. Both packers include std.text. Review compiler/stdlib.c and compiler_sun/Emit.sun independently when changing interfaces.
-- compiler/emit.c, runtime/api.c, verify.c, vm.c and values.c use the common host signatures. Known SLB4 wrappers must match the canonical instructions, types and effects.
+- See docs/roadmap/M12.0.md and docs/benchmarks/m12.0-windows.json. Run make benchmark (mingw32-make on Windows). The three workloads call the existing VM and software rasterizers. No runtime, SLB or API changes.
+- Compare matching machines and builds with tools/benchmark.py --compare. First plain 3D process showed a repeatable 34.31 MiB peak versus about 11.1 MiB later. Cause unknown. Preserve per-trial peaks.
 
 ## Validation
-- Windows x64 clean MinGW build and 27 local checks passed. M11.3 and M11.4 Visits modules matched byte for byte and ran on each other's VM, sharing the same counter.
-- QEMU Alpine x86-64 GCC 14.2.0: make -j4 -k CFLAGS=-O2 test passed (529 passed, 7 Windows-only skipped), windows-check and selfhost passed. Both clean builds matched the tracked driver. Stage 2/3 reports matched over 37 modules, 61 runs and 10 generated batches.
-- Clang ASan+UBSan sanitize-api and sanitize-host passed (11). Targeted sanitizers only. No remote CI. API compatibility does not imply hardware availability.
+- Windows clean build and 28 checks passed. Two independent full runs on i5-14600KF matched all frame digests. Largest p50 change 0.26%. Recomputed percentiles from raw pairs.
+- Alpine Linux x86_64 QEMU make test passed (533 passed, 7 Windows-only skipped), both bootstrap builds and make selfhost matched. Clang ASan+UBSan passed all three smoke workloads.
+- No remote CI or J4005 hardware run. Headless measurements exclude presentation and cannot establish game FPS.
 
 ## Next task
-- M12.0 after approval. Reproducible benchmarks and baseline measurements. Review AGENTS.md, Makefile, runtime/vm.c and raster2d.c/raster3d.c. Record workload, build, machine, repetitions and results before optimizing. No known blocker.
+- M12.1 after approval. Configurable render resolution, lighting and shadow profiles with separate logical UI sizing. Use the fixed 600x400 workload as a control.
+
+## M11.4 baseline
+- Host API 1.0.0, shared verifier and compiler contract. See docs/roadmap/M11.4.md and tools/api_contract.py.
 
 ## M11.3 baseline
 - Keep the explicit --save-root and --save-app grants and SLB4 compatibility. See docs/roadmap/M11.3.md for storage and recovery limits.

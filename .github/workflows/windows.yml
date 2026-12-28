@@ -36,6 +36,7 @@ jobs:
         shell: msys2 {0}
         run: |
           set -eu
+          echo "BENCH_BIN=$(cygpath -w /ucrt64/bin)" >> "$GITHUB_ENV"
           gcc --version
           test "$(gcc -dumpmachine)" = x86_64-w64-mingw32
           mkdir -p .tmp
@@ -54,6 +55,11 @@ jobs:
       - name: Host API and compiler agreement
         shell: pwsh
         run: py -3 tests/m11_4_api.py
+      - name: Benchmark integrity (no speed threshold)
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:BENCH_BIN;$env:PATH"
+          mingw32-make test-benchmark
       - name: Private save recovery and quota
         shell: pwsh
         run: py -3 tests/m11_3_storage.py

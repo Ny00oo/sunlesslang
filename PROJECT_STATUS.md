@@ -1,3 +1,9 @@
+# M12.0 · Teljesítménymérés
+
+A [mérési leírás](docs/roadmap/M12.0.md) és a [Windows-alapértékek](docs/benchmarks/m12.0-windows.json) a 16c055f motorverzióhoz tartoznak. Két teljes mérésben a képsorok egyeztek, a képkockaidő mediánja legfeljebb 0,26%-kal változott. A mérőgép i5-14600KF processzort használt. A J4005 teljesítménye és a teljes játékok FPS-e továbbra is külön mérendő.
+
+A 28 Windows-ellenőrzés és a teljes emulált Linux-tesztsor sikerült (533 sikeres, 7 Windows-specifikus eset kihagyva). Az önfordítás és a három jelenet célzott ASan- és UBSan-vizsgálata is sikerült.
+
 # M11.4 · Helyben ellenőrizve
 
 Az [1.0.0-s gazda-API](docs/roadmap/M11.4.md) 69 műveletet rögzít. A két fordítás azonos bájtkódot adott. A Windows-regresszió 27 lépése, a Linux-tesztsor (529 sikeres, 7 Windows-specifikus eset kihagyva), az önfordítás és a célzott memóriavizsgálatok sikerültek. Az M11.3 és M11.4 futtatója egymás számlálóprogramját is futtatta. A módosítások a 152c1f2 alapra épülnek.

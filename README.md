@@ -1,6 +1,6 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M11.4
+# Sunless · M12.0
 
 ## Mi változott az M11.0 óta?
 
@@ -9,6 +9,7 @@
 - **[M11.3 – Tartós mentések](docs/roadmap/M11.3.md)** · Az alkalmazások négy mentési helyet használhatnak közös 8 MiB-os kerettel. Megszakadt írás után a futtató a legutóbbi ép példányt olvassa vissza. A [Visits.sun](docs/roadmap/Visits.sun) példa indítások között őrzi a számlálót.
 
 - **[M11.4 – Verziózott API](docs/roadmap/M11.4.md)** · A fordító, a bájtkód-ellenőrző és a virtuális gép közös leírást használ a 69 gazdaművelethez. A `sunless --api-version` kiírja az API verzióját. A `sunless --require-api 1.0.0 verify program.slb` futtatás nélkül ellenőrzi a verzióigényt és a modult.
+- **[M12.0 – Teljesítménymérés](docs/roadmap/M12.0.md)** · A `mingw32-make benchmark` (Linuxon `make benchmark`) három rögzített jeleneten méri a virtuális gép és a rajzolás idejét, valamint a folyamat memóriacsúcsát. Az [első Windows-mérés](docs/benchmarks/m12.0-windows.json) jelenetenként 600 képkockát tartalmaz.
 
 Az SLB4 formátum és a Sunless Apps indító jogosultságai változatlanok. Mentéshez indítsd a programot a `--save-root` és a `--save-app` kapcsolóval.
 

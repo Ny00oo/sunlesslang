@@ -35,7 +35,7 @@ sunless: $(SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h tools/proj
 	mkdir -p .tmp
 	$(CC) $(FLAGS) $(CFLAGS) $(LEXREF) -o $@ -lcrypto
 .PHONY: test-base test-emit sanitize-base sanitize-emit sanitize-bootstrap
-test: test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
+test: test-benchmark test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
 .PHONY: test-host sanitize-host
 test-host: sunless-vm
 	python3 tests/m7_host.py
@@ -230,3 +230,17 @@ windows-check:
 	$(CC) -r $(addprefix .tmp/wincheck/,$(addsuffix .o,$(notdir $(VMSRC)))) -o .tmp/wincheck/combined.o
 	$(CC) $(FLAGS) tests/win_names.c -o .tmp/wincheck/names
 	.tmp/wincheck/names
+
+.PHONY: benchmark test-benchmark
+ifeq ($(OS),Windows_NT)
+BENCH_CLI = sunless.exe
+BENCH_PY = python
+else
+BENCH_CLI = sunless
+BENCH_PY = python3
+endif
+benchmark: $(BENCH_CLI)
+	$(BENCH_PY) tools/benchmark.py --raw .tmp/benchmark-raw.json
+test-benchmark: $(BENCH_CLI)
+	$(BENCH_PY) tests/m12_0_benchmark.py
+	$(BENCH_PY) tools/benchmark.py --smoke --output .tmp/benchmark-smoke.json

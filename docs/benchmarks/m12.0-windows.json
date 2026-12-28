@@ -1,0 +1,176 @@
+{
+  "schema": "sunless-m12.0-v1",
+  "system": {
+    "os": "Windows",
+    "version": "10.0.26300",
+    "arch": "AMD64",
+    "threads": 20,
+    "renderer": "software",
+    "gpu": [
+      "Virtual Desktop Monitor",
+      "NVIDIA GeForce RTX 3060"
+    ],
+    "cpu": "Intel(R) Core(TM) i5-14600KF",
+    "cores": 14,
+    "ram_bytes": 34180423680
+  },
+  "build": {
+    "gcc": "16.2.0",
+    "target": "x86_64-w64-mingw32",
+    "flags": [
+      "-std=c17",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-Werror",
+      "-ffp-contract=off",
+      "-Icompiler",
+      "-Iruntime",
+      "-Itools/project",
+      "-O2",
+      "-DVM_ONLY",
+      "-D_WIN32_WINNT=0x0602",
+      "-D__USE_MINGW_ANSI_STDIO=1",
+      "-DSUNLESS_CONSOLE_ONLY",
+      "-static-libgcc",
+      "-municode",
+      "-lntdll",
+      "-lbcrypt",
+      "-lm",
+      "-luser32",
+      "-lpsapi"
+    ],
+    "harness": "13ea8c88b55206f5b1562ab09732fa6a354477295606fa767b21db30b68fa8fd",
+    "bytecode": "bcae100b71796bc63f1690dff8f056ab6d84ea8c01f8057e65a705579ce3109c"
+  },
+  "workload": {
+    "width": 600,
+    "height": 400,
+    "warmup": 60,
+    "frames": 120,
+    "trials": 5,
+    "period": 60,
+    "vm_iterations": 256,
+    "scenes": {
+      "2d": "96 circles, lines and alpha sprites each",
+      "3d": "48 quads and textured floor",
+      "lit": "3d with 2 point lights and shadows"
+    }
+  },
+  "results": {
+    "2d": {
+      "samples": 600,
+      "frame_ns": {
+        "p50": 347200,
+        "p95": 357800,
+        "p99": 413000
+      },
+      "vm_ns": {
+        "p50": 21300,
+        "p95": 23800,
+        "p99": 26200
+      },
+      "native_ns": {
+        "p50": 325700,
+        "p95": 334300,
+        "p99": 391700
+      },
+      "mean_ns": 349203,
+      "maximum_ns": 484200,
+      "budget_fps": 60,
+      "over_budget": 0,
+      "peak_bytes": 10215424,
+      "trial_peak_bytes": [
+        10215424,
+        9687040,
+        9711616,
+        9715712,
+        9699328
+      ],
+      "trial_p50_ns": [
+        347100,
+        347100,
+        346400,
+        347100,
+        347700
+      ],
+      "frames": "e6564b84474b2ab2ad5d809a64014ac18ca042977f673a3d8c59d629b6c830ad"
+    },
+    "3d": {
+      "samples": 600,
+      "frame_ns": {
+        "p50": 3150400,
+        "p95": 3378600,
+        "p99": 3503500
+      },
+      "vm_ns": {
+        "p50": 23200,
+        "p95": 27000,
+        "p99": 36700
+      },
+      "native_ns": {
+        "p50": 3126100,
+        "p95": 3355000,
+        "p99": 3478000
+      },
+      "mean_ns": 3188707,
+      "maximum_ns": 3945200,
+      "budget_fps": 30,
+      "over_budget": 0,
+      "peak_bytes": 35975168,
+      "trial_peak_bytes": [
+        35975168,
+        11669504,
+        11673600,
+        11673600,
+        11669504
+      ],
+      "trial_p50_ns": [
+        3149300,
+        3153600,
+        3145300,
+        3153600,
+        3152200
+      ],
+      "frames": "c0d1640db7f0a0c1ab7b4b940a2705327f7b309d38b66ec1d25d9d967aad668a"
+    },
+    "lit": {
+      "samples": 600,
+      "frame_ns": {
+        "p50": 6453900,
+        "p95": 6801200,
+        "p99": 7003400
+      },
+      "vm_ns": {
+        "p50": 24800,
+        "p95": 29200,
+        "p99": 40500
+      },
+      "native_ns": {
+        "p50": 6427600,
+        "p95": 6778000,
+        "p99": 6979400
+      },
+      "mean_ns": 6508666,
+      "maximum_ns": 7318300,
+      "budget_fps": 30,
+      "over_budget": 0,
+      "peak_bytes": 14868480,
+      "trial_peak_bytes": [
+        14827520,
+        14827520,
+        14868480,
+        14843904,
+        14843904
+      ],
+      "trial_p50_ns": [
+        6473700,
+        6431900,
+        6444000,
+        6452800,
+        6478700
+      ],
+      "frames": "98e95d3ab9a0786741dc7a5797c2aa68c5297eb70f05e45ed99ad5b68e012c43"
+    }
+  }
+}

@@ -6,3 +6,4 @@ examples/**/*.sun text eol=lf
 *.slas binary
 *.bin binary
 docs/agent/m6-emit-0.7.0.json text eol=lf
+benchmarks/*.sun text eol=lf

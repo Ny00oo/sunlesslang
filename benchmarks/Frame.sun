@@ -1,0 +1,12 @@
+module Frame
+
+pub proc Main in [] read [] edit [] fx [] out I32
+  do
+    var i:I32 := 0
+    var x:I32 := 17
+    while (lt i 256) do
+      set x := (rem (add (mul x 37) i) 65521)
+      set i := (add i 1)
+    end
+  give (sub x 4485)
+end
