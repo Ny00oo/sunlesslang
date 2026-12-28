@@ -306,7 +306,8 @@ static void cast_point(PointLight3 *p,const int *a,const int *b,const int *c,
 typedef struct { double x,y,z,sun; } Normal3;
 static uint32_t shade3(const Raster3D *r,int sx,int sy,Normal3 n,uint32_t rgb,double inv,uint32_t dst){
     double depth=1/inv;
-    double fog=fmin(0.94,fmax(0,(depth-750)/3900));
+    double fog=(depth-750)/3900;
+    fog=fog<0?0:fog>0.94?0.94:fog;
     double alpha=(rgb>>24)?(rgb>>24)/255.0:1.0;
     double light=0.53+0.47*n.sun,local[3]={0};
     bool occlude=r->shadows&&r->profile.shadows!=SHADOW_OFF;
@@ -335,9 +336,11 @@ static uint32_t shade3(const Raster3D *r,int sx,int sy,Normal3 n,uint32_t rgb,do
     }
     uint32_t result=0;
     for(int k=0;k<24;k+=8){
-        double lit=fmin(255,((rgb>>k)&255)*(light+local[k/8]));
+        double lit=((rgb>>k)&255)*(light+local[k/8]);
+        lit=lit<255?lit:255;
         double color=lit*(1-fog)+((0xb1dfe8u>>k)&255)*fog;
-        result|=(uint32_t)(color*alpha+((dst>>k)&255)*(1-alpha)+0.5)<<k;
+        if(alpha!=1) color=color*alpha+((dst>>k)&255)*(1-alpha);
+        result|=(uint32_t)(color+0.5)<<k;
     }
     return result;
 }

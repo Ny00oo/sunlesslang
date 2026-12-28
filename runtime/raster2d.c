@@ -3,6 +3,50 @@
 #include "utf8.h"
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
+
+// SSE2 is part of the x86-64 baseline. Never emit it for other targets.
+#if defined(__x86_64__) && defined(__SSE2__) && !defined(SUNLESS_NO_SIMD)
+#include <emmintrin.h>
+#define RASTER_SSE2
+#endif
+static int vector_mode=-1;
+bool raster_simd(bool enabled){
+#ifdef RASTER_SSE2
+    vector_mode=enabled;
+#else
+    (void)enabled;
+    vector_mode=0;
+#endif
+    return vector_mode!=0;
+}
+
+#ifdef RASTER_SSE2
+// For 0 <= n <= 65025, ((n+128)*257)>>16 equals (n+127)/255.
+// Keep the two rounded terms separate, just like channel().
+static inline __m128i weighted(__m128i x,__m128i a){
+    __m128i n=_mm_mullo_epi16(x,a);
+    return _mm_mulhi_epu16(_mm_add_epi16(n,_mm_set1_epi16(128)),_mm_set1_epi16(257));
+}
+static inline __m128i blend_pair(__m128i fg,__m128i bg){
+    __m128i a=_mm_shufflelo_epi16(fg,255);
+    a=_mm_shufflehi_epi16(a,255);
+    return _mm_add_epi16(weighted(fg,a),weighted(bg,_mm_sub_epi16(_mm_set1_epi16(255),a)));
+}
+static inline void blend_four(uint32_t *dst,__m128i rgba){
+    __m128i z=_mm_setzero_si128(),mask=_mm_set1_epi32(0xff00ff);
+    __m128i rb=_mm_and_si128(rgba,mask);
+    __m128i fg=_mm_or_si128(_mm_andnot_si128(mask,rgba),
+                  _mm_or_si128(_mm_slli_epi32(rb,16),_mm_srli_epi32(rb,16)));
+    __m128i bg=_mm_loadu_si128((const __m128i *)dst);
+    __m128i lo=blend_pair(_mm_unpacklo_epi8(fg,z),_mm_unpacklo_epi8(bg,z));
+    __m128i hi=blend_pair(_mm_unpackhi_epi8(fg,z),_mm_unpackhi_epi8(bg,z));
+    __m128i rgb=_mm_and_si128(_mm_packus_epi16(lo,hi),_mm_set1_epi32(0xffffff));
+    // Preserve all 32 destination bits for a transparent source.
+    __m128i keep=_mm_cmpeq_epi32(_mm_srli_epi32(fg,24),z);
+    _mm_storeu_si128((__m128i *)dst,_mm_or_si128(rgb,_mm_and_si128(keep,bg)));
+}
+#endif
 
 static int edge(int64_t v,int limit){return v<0?0:v>limit?limit:(int)v;}
 
@@ -114,13 +158,36 @@ static uint32_t over(const unsigned char *p,uint32_t bg){
 // Sampling relative to the original destination avoids rescaling clipped edges.
 static bool raster(Raster2D dst,FrameSurface target,RasterImage img,int sx,int sy,int sw,int sh,int64_t x,int64_t y,int w,int h){
     int l=edge(x,dst.width),r=edge(x+w,dst.width),t=edge(y,dst.height),b=edge(y+h,dst.height);
+    if(vector_mode<0){
+        const char *mode=getenv("SUNLESS_SIMD");
+        raster_simd(!mode||strcmp(mode,"off")!=0);
+    }
     for(int j=t;j<b;j++){
         if(h>=16&&(j&15)==0&&watch_poll()) return false;
         size_t row=(sy+(j-y)*sh/h)*img.width+sx;
-        for(int i=l;i<r;i++){
-            const unsigned char *p=img.data+4*(row+(i-x)*sw/w);
-            uint32_t *pixel=target.pixels+(size_t)j*target.stride+i;
-            *pixel=over(p,*pixel);
+        uint32_t *line=target.pixels+(size_t)j*target.stride;
+        const unsigned char *src=img.data+4*row;
+        int i=l;
+        if(w==sw||w==2*sw){
+            int shift=w!=sw;
+#ifdef RASTER_SSE2
+            if(vector_mode){
+                if(shift&&i<r&&((i-x)&1)){
+                    line[i]=over(src+4*((i-x)>>1),line[i]);
+                    i++;
+                }
+                for(;r-i>=4;i+=4){
+                    const unsigned char *p=src+4*((i-x)>>shift);
+                    if(shift){
+                        __m128i pair=_mm_loadl_epi64((const __m128i *)p);
+                        blend_four(line+i,_mm_unpacklo_epi32(pair,pair));
+                    }else blend_four(line+i,_mm_loadu_si128((const __m128i *)p));
+                }
+            }
+#endif
+            for(;i<r;i++) line[i]=over(src+4*((i-x)>>shift),line[i]);
+        }else{
+            for(;i<r;i++) line[i]=over(src+4*((i-x)*sw/w),line[i]);
         }
     }
     return true;

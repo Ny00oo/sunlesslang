@@ -130,6 +130,7 @@ def main():
     parser.add_argument("--render-scale", type=int, choices=(25, 50, 75, 100), default=100)
     parser.add_argument("--lights", choices=("off", "low", "full"), default="full")
     parser.add_argument("--shadows", choices=("off", "sun", "full"), default="full")
+    parser.add_argument("--scalar", action="store_true", help="disable raster SIMD")
     args = parser.parse_args()
     paths = [p.resolve() for p in (args.output, args.raw, args.compare) if p]
     if len(set(paths)) != len(paths):
@@ -147,6 +148,9 @@ def main():
                                    height=4*args.render_scale)
     ENV.update(SUNLESS_RENDER_SCALE=str(args.render_scale), SUNLESS_LIGHTS=args.lights,
                SUNLESS_SHADOWS=args.shadows)
+    if args.scalar:
+        ENV["SUNLESS_SIMD"]="off"
+        workload["simd"]="off"
     raw = {name: [] for name in SCENES}
     Path(".tmp").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=".tmp") as tmp:

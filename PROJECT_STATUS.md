@@ -1,3 +1,9 @@
+# M12.4 · Helyben ellenőrizve
+
+Az [M12.4](docs/roadmap/M12.4.md) hordozható raszterizálási gyorsításokat és opcionális SSE2 képkeverést ad. A [mérésben](docs/benchmarks/m12.4-windows.json) a medián képkockaidő az M12.3-hoz képest 2D-ben 57,7%-kal, egyszerű 3D-ben 11,5%-kal, fényekkel és árnyékokkal 8,2%-kal csökkent az i5-14600KF gépen. Az ellenőrzőösszegek egyeztek.
+
+Mind a 30 Windows-ellenőrzés sikerült. Emulált Linuxon 542 teszt sikerült, 8 kimaradt. Az önfordítás és a két rajzolási útvonal célzott ASan- és UBSan-tesztjei is sikerültek. Alapverzió 57dbae3.
+
 # M12.3 · Helyben ellenőrizve
 
 Az [1.2.0-s API](docs/roadmap/M12.3.md) indexelt modelleket és kötegelt rajzolást támogat. A kamera látómezején kívüli modellek árnyékai megmaradnak. A [Batch.sun](docs/roadmap/Batch.sun) négy példányt küld be egy hívással.

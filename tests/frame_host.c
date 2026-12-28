@@ -61,6 +61,38 @@ static bool acquire(void *ctx,FrameSurface *out){
     return m->ready;
 }
 
+static void test_simd(void){
+    enum { W=257, P=523 };
+    unsigned char src[4*W+1];
+    uint32_t reference[P],result[P];
+    RasterImage img={W,1,src+1,4*W};
+    MemorySurface m={{reference,517,1,P},0,true};
+    Raster2D dst={517,1,0,0,{&m,acquire}};
+    bool accelerated=raster_simd(true);
+#ifdef SUNLESS_NO_SIMD
+    assert(!accelerated);
+#elif defined(__x86_64__) && defined(__SSE2__)
+    assert(accelerated);
+#endif
+    for(int a=0;a<256;a++){
+        for(int i=0;i<W;i++){
+            unsigned char *p=src+1+4*i;
+            p[0]=i;p[1]=255-i;p[2]=i*79;p[3]=a;
+        }
+        for(int scale=1;scale<=3;scale++) for(int x=-5;x<=7;x++){
+            for(int i=0;i<P;i++) reference[i]=result[i]=0x932412feu+i*0x39274581u;
+            m.view.pixels=reference;
+            raster_simd(false);
+            assert(raster_region(dst,x,0,W*scale,1,0,0,W,1,img));
+            m.view.pixels=result;
+            raster_simd(true);
+            assert(raster_region(dst,x,0,W*scale,1,0,0,W,1,img));
+            assert(!memcmp(reference,result,sizeof result));
+        }
+    }
+    puts(accelerated?"SSE2: scalar parity OK":"Scalar fallback OK");
+}
+
 static void test_profiles(void){
     static Raster3D r;
     uint32_t data[9*13];
@@ -394,6 +426,7 @@ int main(void){
     test_shapes();
     test_alpha_ramp();
     test_sprites();
+    test_simd();
     test_profiles();
     test_surface();
     Fake f={0};

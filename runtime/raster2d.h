@@ -31,6 +31,8 @@ typedef struct {
 typedef bool (*TextProvider)(const char *utf8,int width,int height,TextMask *out);
 bool raster_label(Raster2D dst,int x,int y,int rgb,const char *text,TextProvider render);
 
+// Single render thread. False means this build uses the scalar fallback.
+bool raster_simd(bool enabled);
 bool raster_image_valid(RasterImage img);
 bool raster_region(Raster2D dst,int x,int y,int w,int h,int sx,int sy,int sw,int sh,RasterImage img);
 bool raster_tilemap(Raster2D dst,int x,int y,int cols,int rows,int tw,int th,int dw,int dh,

@@ -1,16 +1,18 @@
 ## Current task
-- M12.3 verified locally on 4b351be.
+- M12.4 verified locally on 57dbae3.
 
 ## Changes
-- API 1.2.0 adds IndexedMesh and DrawBatch. See docs/roadmap/M12.3.md and Batch.sun. All 76 existing operations preserved.
-- runtime/resources.c validates indices and preflights ordered batches before writes. Charge every submitted triangle, including culled ones. runtime/raster3d.c keeps grazing boxes and bypasses camera culling during shadow passes.
+- runtime/raster2d.c uses direct sampling for 1x and 2x widths, with optional x86-64 SSE2 for four pixels. SUNLESS_SIMD=off and SUNLESS_NO_SIMD select scalar execution. runtime/raster3d.c simplifies fog, lighting clamps and opaque blending. API remains 1.2.0.
+- See docs/roadmap/M12.4.md and docs/benchmarks/m12.4-windows.json. Six alternating trials matched M12.0 image digests. Median frame times fell 57.7%, 11.5% and 8.2% versus M12.3 on i5-14600KF.
 
 ## Validation
-- Windows 30 checks passed. Verified 73 package hashes and ran the extracted demo. Four render scales matched direct drawing. M12.0 control hashes matched.
-- Alpine QEMU Linux 542 passed, 8 skipped across the initial and resumed runs. Repeated the interrupted checker and bootstrap tests. Both bootstrap corpus reports matched. Selfhost, windows-check and seven targeted ASan+UBSan checks passed. No remote CI.
+- Windows 30 checks passed, 75 package hashes verified. Extracted demo succeeded in both modes. Alpine x86_64 QEMU make test passed (542 passed, 8 skipped), windows-check and selfhost passed. Clang ASan+UBSan frame tests passed with and without explicit SIMD. No J4005, non-x86 hardware or remote CI run.
 
 ## Next task
-- M12.4 after approval. Profile raster performance and evaluate optional portable SIMD paths.
+- M12.5 after approval. Comparative benchmarks and visual regression validation.
+
+## M12.3 baseline
+- Preserve indexed mesh validation, shadow casters and per-triangle accounting. See docs/roadmap/M12.3.md.
 
 ## M12.2 baseline
 - Preserve handle lifetime, resource quotas and the API 1.1.0 contracts documented in docs/roadmap/M12.2.md.

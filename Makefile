@@ -138,7 +138,7 @@ sanitize-base: sunless-san
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rolling.py
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/step.py
 clean:
-	rm -f vm-storage vm-slices vm-stage.exe vm-slices.exe frame-test.exe save-test.exe sunless sunless.exe sunlessapps.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
+	rm -f vm-storage vm-slices vm-stage.exe vm-slices.exe frame-test.exe frame-scalar.exe save-test.exe sunless sunless.exe sunlessapps.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
 
 vm-storage: $(VMSRC) $(wildcard runtime/storage/*)
 	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY -DSUNLESS_STAGE_TEST $(VMSRC) -o $@ -lcrypto -lm
@@ -162,6 +162,8 @@ test-save: tests/save_host.c runtime/save.c runtime/storage/save.h runtime/watch
 test-frame: compiler/utf8.h tests/frame_host.c runtime/window.c runtime/frame.c runtime/window.h runtime/frame.h runtime/raster2d.c runtime/raster2d.h runtime/raster3d.c runtime/raster3d.h
 	$(if $(filter Windows_NT,$(OS)),$(WINCC),$(CC)) $(FLAGS) tests/frame_host.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/raster3d.c -o frame-test.exe -lm
 	./frame-test.exe
+	$(if $(filter Windows_NT,$(OS)),$(WINCC),$(CC)) $(FLAGS) -DSUNLESS_NO_SIMD tests/frame_host.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/raster3d.c -o frame-scalar.exe -lm
+	./frame-scalar.exe
 
 # Standalone Windows VM. No source compiler, Linux syscalls or libcrypto.
 ifeq ($(OS),Windows_NT)
