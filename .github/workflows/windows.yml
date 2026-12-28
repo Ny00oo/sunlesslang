@@ -53,6 +53,9 @@ jobs:
       - name: VM slices, cancellation and quotas
         shell: pwsh
         run: py -3 tests/m11_2_slices.py
+      - name: Resource handles, quotas and cancellation
+        shell: pwsh
+        run: py -3 tests/m12_2_resources.py
       - name: Host API and compiler agreement
         shell: pwsh
         run: py -3 tests/m11_4_api.py

@@ -1,5 +1,6 @@
 // Run only verified test modules. Exercise transitions in a single process.
 #include "vm.h"
+#include "resources.h"
 #include "winhost.h"
 #include <assert.h>
 #include <stdlib.h>
@@ -11,6 +12,27 @@ int sunless_main(int argc,char **argv){
 int main(int argc,char **argv){
 #endif
     if(argc!=3||!read_module(argv[1])||!verify()) return 3;
+    if(!strcmp(argv[2],"--resources")){
+        char *args[]={"Main","0"};
+        allow_console=true;
+        assert(grant_read("."));
+        for(int pass=0;pass<2;pass++){
+            assert(vm_begin(2,args,false)==VM_YIELDED);
+            for(int i=0;i<10000&&resource_call(API_console_resources_UsedBytes,NULL)<44;i++)
+                assert(vm_resume(1)==VM_YIELDED);
+            assert(resource_call(API_console_resources_UsedBytes,NULL)==44);
+            if(!pass) assert(vm_cancel()==4);
+            else{
+                Value stale={.type=Int,.i=1};
+                assert(!resource_call(API_console_resources_Release,&stale));
+                int status=VM_YIELDED;
+                while(status==VM_YIELDED) status=vm_resume(1);
+                assert(!status);
+            }
+            assert(!resource_call(API_console_resources_UsedBytes,NULL));
+        }
+        return 0;
+    }
     char *main_args[]={"Main"};
     char *loop_args[]={"Spin","payload"};
     assert(vm_resume(1)==VM_INVALID&&vm_cancel()==VM_INVALID);

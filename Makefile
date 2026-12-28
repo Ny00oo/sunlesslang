@@ -35,7 +35,7 @@ sunless: $(SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h tools/proj
 	mkdir -p .tmp
 	$(CC) $(FLAGS) $(CFLAGS) $(LEXREF) -o $@ -lcrypto
 .PHONY: test-base test-emit sanitize-base sanitize-emit sanitize-bootstrap
-test: test-benchmark test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
+test: test-resources test-benchmark test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
 .PHONY: test-host sanitize-host
 test-host: sunless-vm
 	python3 tests/m7_host.py
@@ -244,3 +244,7 @@ benchmark: $(BENCH_CLI)
 test-benchmark: $(BENCH_CLI)
 	$(BENCH_PY) tests/m12_0_benchmark.py
 	$(BENCH_PY) tools/benchmark.py --smoke --output .tmp/benchmark-smoke.json
+
+.PHONY: test-resources
+test-resources: $(BENCH_CLI) $(if $(filter Windows_NT,$(OS)),sunless-vm.exe vm-slices.exe,sunless-vm vm-slices)
+	$(BENCH_PY) tests/m12_2_resources.py

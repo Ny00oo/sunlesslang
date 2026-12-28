@@ -1,6 +1,6 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M12.1
+# Sunless · M12.2
 
 ## Mi változott az M11.0 óta?
 
@@ -11,6 +11,7 @@
 - **[M11.4 – Verziózott API](docs/roadmap/M11.4.md)** · A fordító, a bájtkód-ellenőrző és a virtuális gép közös leírást használ a 69 gazdaművelethez. A `sunless --api-version` kiírja az API verzióját. A `sunless --require-api 1.0.0 verify program.slb` futtatás nélkül ellenőrzi a verzióigényt és a modult.
 - **[M12.0 – Teljesítménymérés](docs/roadmap/M12.0.md)** · A `mingw32-make benchmark` (Linuxon `make benchmark`) három rögzített jeleneten méri a virtuális gép és a rajzolás idejét, valamint a folyamat memóriacsúcsát. Az [első Windows-mérés](docs/benchmarks/m12.0-windows.json) jelenetenként 600 képkockát tartalmaz.
 - **[M12.1 – Állítható 3D és kezelőfelület](docs/roadmap/M12.1.md)** · A 3D felbontás, a pontfények száma, az árnyékok és az ablak nagyítása külön állítható. A 300 × 200-as belső kép mellett a kezelőfelület továbbra is 600 × 400 logikai képponton működik. A korábbi programok alapbeállításai megmaradtak.
+- **[M12.2 – Textúrák és modellek gyorsítótára](docs/roadmap/M12.2.md)** · Az 1.1.0-s gazda-API új `std.console.resources` moduljával ugyanazt a textúrát vagy modellt több képkockán át használhatod. A [futtatható példa](docs/roadmap/Resources.sun) külső fájl nélkül rajzol három modellt és egy ikont. Az 1.0.0-s műveletek változatlanok.
 
 Az SLB4 formátum és a Sunless Apps indító jogosultságai változatlanok. Mentéshez indítsd a programot a `--save-root` és a `--save-app` kapcsolóval.
 

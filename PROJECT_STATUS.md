@@ -1,3 +1,9 @@
+# M12.2 · Helyben ellenőrizve
+
+Az [1.1.0-s gazda-API](docs/roadmap/M12.2.md) a 69 régi művelet mellett hét új hívást ad az erőforrások kezeléséhez. A [Resources.sun](docs/roadmap/Resources.sun) egy 16 bájtos textúrát és egy 64 bájtos modellt használ 180 képkockán át. A képernyőre rajzolás a grafikus Windows-változatban működik.
+
+Az alapverzió 22bddea. Mind a 30 Windows-ellenőrzés és a teljes emulált Linux-tesztsor sikerült (540 sikeres, 8 kihagyva). Az önfordítás eredménye változatlan. Az öt célzott ASan- és UBSan-teszt, a 16 MiB-os keret határvizsgálata, valamint a kicsomagolt Windows-változat próbája is sikerült.
+
 # M12.1 · Helyben ellenőrizve
 
 Az [M12.1](docs/roadmap/M12.1.md) négy indítási beállítást ad a 3D mintavételhez, a pontfényekhez, az árnyékokhoz és az ablak nagyításához. Az alapbeállítás képsorai megegyeznek az M12.0 mérésével. A terhelt jelenet mediánja 6,733 ms volt (+4,32% az M12.0-hoz képest), 50%-os felbontáson teljes fényekkel 3,589 ms. [Mérési jelentés](docs/benchmarks/m12.1-windows.json).

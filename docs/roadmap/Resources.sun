@@ -1,0 +1,65 @@
+module Resources
+use std.console.resources as R
+use std.console.gfx as G
+use std.console.draw as D
+
+# Encode one little-endian word. The demo uses only nonnegative coordinates.
+op Word in [buf:List<U64> n:U64] read [] edit [] fx [] out List<U64>
+  give (append (append (append (append (take buf) (rem n 256)) (rem (div n 256) 256))
+    (rem (div n 65536) 256)) (rem (div n 16777216) 256))
+end
+
+op Vertex in [buf:List<U64> x:U64 y:U64 u:U64 v:U64] read [] edit [] fx [] out List<U64>
+  give (Word (Word (Word (Word (Word (take buf) x) y) 300) u) v)
+end
+
+proc Pack in [buf:List<U64>] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+  give (match (toBytes buf)
+    [Some [v] (tag Result<Bytes,IoError> Ok (take v))]
+    [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc Show in [] read [] edit [] fx [console.write] out Result<I32,IoError>
+  do
+    var colors:List<U64> := (list<U64>)
+    for i from 0 until 4 do
+      set colors := (append (take colors) (if (eq (rem i 3) 0) 246 62))
+      set colors := (append (take colors) 185)
+      set colors := (append (take colors) (if (eq (rem i 3) 0) 56 223))
+      set colors := (append (take colors) 255)
+    end
+    try pixels:Bytes := (Pack [(take colors)] [] [])
+    var vertices:List<U64> := (list<U64>)
+    set vertices := (Vertex (take vertices) 0 0 0 0)
+    set vertices := (Vertex (take vertices) 80 160 1500 3000)
+    set vertices := (Vertex (take vertices) 160 0 3000 0)
+    set vertices := (Word (take vertices) 16777215)
+    try data:Bytes := (Pack [(take vertices)] [] [])
+    run tex:I32 := (R.Texture [2 2] [pixels] [])
+    run mesh:I32 := (R.Mesh [1] [data] [])
+    run bytes:I32 := (R.UsedBytes [] [] [])
+    when (ne bytes 80) do return (tag Result<I32,IoError> Ok 1) end
+    for frame from 0 until 180 do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return (tag Result<I32,IoError> Ok 0) end
+      run bg:Unit := (G.Rect [0 0 600 400 1121843] [] [])
+      run camera:Unit := (D.Begin3D [600 400 70 80 80 0 0 0] [] [])
+      for i from 0 until 3 do
+        run drawn:Bool := (R.DrawMesh [mesh tex (mul (sub i 1) 185) 0 0] [] [])
+        when (not drawn) do return (tag Result<I32,IoError> Ok 2) end
+      end
+      run icon:Bool := (R.Sprite [tex 12 12 32 32] [] [])
+      when (not icon) do return (tag Result<I32,IoError> Ok 3) end
+    end
+    run a:Bool := (R.Release [mesh] [] [])
+    run b:Bool := (R.Release [tex] [] [])
+    run left:I32 := (R.UsedBytes [] [] [])
+  give (tag Result<I32,IoError> Ok (if (and (and a b) (eq left 0)) 0 4))
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run result:Result<I32,IoError> := (Show [] [] [])
+  give (match result [Ok [status] status] [Err [err] -1])
+end

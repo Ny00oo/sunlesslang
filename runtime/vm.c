@@ -1,4 +1,5 @@
 #include "watchdog.h"
+#include "resources.h"
 #include "api.h"
 #include "storage/store.h"
 #include "values.h"
@@ -93,6 +94,7 @@ static void release_frame(Frame *f){
     for(int j=f->fn->count-1;j>=0;j--) clear(f->locals+j);
 }
 static void finish(int depth){
+    resource_clear();
     for(int j=depth;j>=0;j--) release_frame(frames+j);
 #ifdef SUNLESS_CLI
     if(cli_compiling) return;
@@ -299,6 +301,13 @@ static int dispatch_slice(unsigned quantum){
                     const HostApi *api=api_find(f->fn->name);
                     if(!api||api->opcode!=WRITE_TEXT||api->count!=f->fn->params||a!=f->fn->out)
                         return trap(depth,"SL-B001 host API mismatch");
+                    if(!strncmp(api->name,"std.console.resources.",sizeof "std.console.resources."-1)){
+                        int n=api->count;
+                        int result=resource_call(api->id,s+f->sp-n);
+                        while(n--) drop(s[--f->sp]);
+                        s[f->sp++]=(Value){.type=(Type)a,.i=result};
+                        break;
+                    }
 #if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
                     if(a==Int){
                         int result;

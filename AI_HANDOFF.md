@@ -1,19 +1,21 @@
 ## Current task
-- Milestone: M12.1 render resolution, lighting, shadows and independent logical UI
-- Status: verified locally. Base revision 6c1120f.
+- Milestone: M12.2 texture and mesh resource handles, caching, lifetime and quotas
+- Status: locally verified on base 22bddea.
 
 ## Changes
-- runtime/raster3d.c samples the requested viewport at 25/50/75/100 percent. Opaque samples expand directly into the logical target. Alpha respects each destination pixel. Eight submitted lights remain the limit even when only zero or two are active.
-- runtime/winhost.c snapshots settings on open. UI scaling changes the initial client size, keeping the logical 600x400 layout, fullscreen fit and mouse mapping. See docs/roadmap/M12.1.md for settings and benchmark commands.
-- API 1.0.0, SLB4 and the M12.0 control scene are unchanged. Only the quarter-resolution 3D benchmark permits identical phases 24 and 25.
+- runtime/resources.c holds immutable guest Bytes in one active VM, with content equality, reference counts and non-recycled positive I32 handles. runtime/vm.c releases the table before the final audit, including on traps and cancellation. Yield preserves it.
+- API 1.1.0 adds seven std.console.resources operations. See docs/roadmap/M12.2.md and Resources.sun. Keep compiler/stdlib.c and tools/stdlib.json synchronized and run tools/api_contract.py. No SLB changes.
+- The guest heap still accounts for all buffers. Default payload limit 16 MiB, capped by heap_limit and SUNLESS_RESOURCE_BYTES. 256 slots, 8 MiB per asset, 65536 triangles per mesh. DrawMesh charges one native call per triangle. Windows graphics only for drawing.
 
 ## Validation
-- Windows clean build, 29 checks, extra live Azarisz3D options click and resume at 150% UI with 50% render scale passed. All 36 render combinations passed the frame tests.
-- Alpine Linux x86_64 QEMU make test passed (534 passed, 7 Windows-only skipped). Both bootstrap builds and make selfhost matched. Clang ASan+UBSan passed frame tests and reduced benchmark smoke.
-- docs/benchmarks/m12.1-windows.json includes the noisy first control and repeated series. Full-quality lit p50 rose 4.32% versus M12.0 with identical frame hashes. Review this cost before further optimization. No J4005 or remote CI run.
+- Windows 30 checks including seven resource tests. All 69 prior API entries unchanged. M12.1 rejected --require-api 1.1.0. Tested the exact 16 MiB boundary, one byte below, release and reuse. Verified all 71 package hashes and ran the demo from the extracted archive.
+- Alpine Linux x86_64 QEMU make test passed (540 passed, 8 skipped), windows-check and selfhost passed. Both bootstrap builds matched the tracked driver. Five targeted cache tests passed under Clang ASan+UBSan. Windows packing and embedded guide were retested after documentation updates. No remote CI.
 
 ## Next task
-- M12.2 after approval. Resource handles, texture and mesh caching, bounded lifetimes and quotas.
+- M12.3 after approval. Frustum culling, indexed meshes and batched geometry. Preserve existing per-triangle accounting and opaque handle lifetime.
+
+## M12.1 baseline
+- See docs/roadmap/M12.1.md and docs/benchmarks/m12.1-windows.json. Keep 600x400 as the default. The fixed control matched M12.0 frame hashes.
 
 ## M12.0 baseline
 - See docs/roadmap/M12.0.md and docs/benchmarks/m12.0-windows.json. Keep the 600x400 control and per-trial peaks.

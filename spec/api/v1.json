@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -748,6 +748,90 @@
       "result": "I32",
       "inputs": 3,
       "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.DrawMesh": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.LimitBytes": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.resources.Mesh": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "Bytes"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.Release": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.Sprite": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.Texture": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "Bytes"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.UsedBytes": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
       "kind": "proc"
     },
     "std.file.Open": {
