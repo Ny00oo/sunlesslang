@@ -116,7 +116,7 @@ class Emitter(unittest.TestCase):
         folder.mkdir(parents=True)
         root = Path('examples/project') if name.startswith('project/Engine/') else None
         raw = pack(path, root)
-        result, guest = self.compile_guest(folder, raw, game=name.startswith(('engine2d/', 'engine3d/')))
+        result, guest = self.compile_guest(folder, raw, game=name.startswith(('engine2d/', 'engine3d/', 'engine/src/SceneDemo')))
         self.assertEqual(result['tag'], 'Ok', (path, result))
         self.assertEqual(run(self.machine, 'verify', guest).stdout.strip(), b'OK SLB4')
         actual = guest.read_bytes()
@@ -159,7 +159,9 @@ class Emitter(unittest.TestCase):
         # M13 is tested separately from the historical example inventory.
         self.compare('engine/src/FixedDemo', paths.pop('engine/src/FixedDemo'), ['Main', 'Probe 60 0 17'])
         self.compare('engine/src/LoopDemo', paths.pop('engine/src/LoopDemo'), ['Position 120'])
-        for module in ('GameLoop', 'FixedGame'):
+        self.compare('engine/src/SceneDemo', paths.pop('engine/src/SceneDemo'),
+                     ['Main', 'Hierarchy', 'Capacity', 'Boundaries'])
+        for module in ('GameLoop', 'FixedGame', 'Transform', 'Scenes'):
             paths.pop('engine/src/' + module)
         # Keep the frozen M6 report stable, and compare the M8 pure physics entry separately.
         self.compare('engine2d/PlatformerDemo', paths.pop('engine2d/PlatformerDemo'), ['Smoke'])

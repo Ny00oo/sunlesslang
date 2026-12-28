@@ -1,17 +1,21 @@
 ## Current task
-- M13.0 verified locally on 0fb177d.
+- M13.1 verified locally on 9b3ce7c.
 
 ## Changes
-- examples/engine/src/GameLoop.sun provides a local, reusable fixed clock at 30/60/120 Hz with pause, stop, interpolation and an eight-step ceiling. FixedGame.sun commits scene and clock together using Replay.Advance and Scheduler.Frame. See docs/roadmap/M13.0.md, FixedDemo.sun and LoopDemo.sun. No host API or SLB4 change.
+- examples/engine/src/Scenes.sun uses four two-slot Components.Scene pages, epoch-scoped IDs, optional velocity and mandatory local 2D transforms. Transform.sun provides affine composition. Request queues one switch, Cancel returns a game copy. Advance consumes the transition boundary without carrying elapsed time and otherwise commits all four pages together.
+- See docs/roadmap/M13.1.md and SceneDemo.sun. Handles are scoped to a single game instance. Preserve the entire Game for rollback. API 1.2.0 and SLB4 unchanged.
 
 ## Validation
-- make test-loop, 32 Windows checks, 88 package hashes and both extracted demos passed. For a hidden window use PID-specific WM_CLOSE because MainWindowHandle can be zero. Alpine x86_64 QEMU make test (550 passed, 8 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed all four lifecycle tests. Remote CI not run.
+- make test-scenes, 33 Windows checks, 92 package hashes and extracted FixedDemo and SceneDemo passed. Separate 8-node chain with 8 catch-up steps passed. Alpine x86_64 QEMU make test (554 passed, 8 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed all four scene tests. Remote CI not run.
 
 ## README convention
 - Append each completed M13 milestone to the existing “Mi változott az M13 -ban?” section in README.md. Keep earlier entries and update the version in the title.
 
 ## Next task
-- M13.1 after approval. Scenes, entities, components, transforms and scene transitions. Review Components and Entity first.
+- M13.2 after approval. Lightweight 2D collision, triggers, tilemaps and raycasts.
+
+## M13.0 baseline
+- Preserve GameLoop and FixedGame semantics. See docs/roadmap/M13.0.md.
 
 ## M12.5 baseline
 - Preserve six render profiles and reviewed visual references. See docs/roadmap/M12.5.md.

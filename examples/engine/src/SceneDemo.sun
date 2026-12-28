@@ -1,0 +1,119 @@
+module SceneDemo
+use Scenes as A
+use Transform as T
+use Motion as M
+use GameLoop as L
+use Scheduler as S
+
+op Graph in [] read [] edit [] fx [] out S.Graph
+  give (make S.Graph [a := 1 b := 4 c := 4 ab := 1 ac := 1 bc := 1])
+end
+
+pub proc Hierarchy in [] read [] edit [] fx [] out I32
+  do
+    var s:A.Scene := (get (A.Start 1 60) active)
+    run p:A.Id := (A.Spawn [(T.TRS 10.0 20.0 0.0 1.0 2.0 3.0)] [] [s])
+    run q:A.Id := (A.Spawn [(T.At 1.0 2.0)] [] [s])
+    run r:A.Id := (A.Spawn [(T.At 3.0 0.0)] [] [s])
+    run link:Bool := (A.Reparent [q p] [] [s])
+    run child:Bool := (A.Reparent [r q] [] [s])
+    when (not (and link child)) do return 1 end
+    run world:Option<T.Matrix> := (A.World [s r] [] [])
+    when (ne world (tag Option<T.Matrix> Some (T.TRS 4.0 28.0 0.0 1.0 2.0 3.0))) do return 2 end
+    let before:A.Scene := s
+    run cycle:Bool := (A.Reparent [p r] [] [s])
+    run orphan:Bool := (A.Destroy [q] [] [s])
+    when (or (or cycle orphan) (ne s before)) do return 3 end
+    run detach:Bool := (A.Reparent [r (A.Root)] [] [s])
+    run changed:Bool := (A.SetLocal [r (T.At 7.0 8.0)] [] [s])
+    run after:Option<T.Matrix> := (A.World [s r] [] [])
+    when (not (and detach changed)) do return 4 end
+  give (if (eq after (tag Option<T.Matrix> Some (T.At 7.0 8.0))) 0 5)
+end
+
+pub proc Capacity in [] read [] edit [] fx [] out I32
+  do
+    var s:A.Scene := (get (A.Start 1 60) active)
+    var i:I32 := 0
+    var prev:A.Id := (A.Root)
+    while (lt i 8) do
+      run id:A.Id := (A.Spawn [(T.At 1.0 0.0)] [] [s])
+      when (or (eq id (A.Root)) (ne id (A.Lookup s i))) do return 1 end
+      run linked:Bool := (A.Reparent [id prev] [] [s])
+      when (not linked) do return 2 end
+      set prev := id
+      set i := (add i 1)
+    end
+    run world:Option<T.Matrix> := (A.World [s prev] [] [])
+    when (ne world (tag Option<T.Matrix> Some (T.At 8.0 0.0))) do return 3 end
+    let full:A.Scene := s
+    run extra:A.Id := (A.Spawn [(T.At 0.0 0.0)] [] [s])
+    when (or (ne extra (A.Root)) (ne full s)) do return 4 end
+    run removed:Bool := (A.Destroy [prev] [] [s])
+    run fresh:A.Id := (A.Spawn [(T.At 9.0 0.0)] [] [s])
+    when (or (not removed) (or (A.Alive s prev) (not (A.Alive s fresh)))) do return 5 end
+    run stale:Bool := (A.SetLocal [prev (T.At 0.0 0.0)] [] [s])
+    run check:Option<T.Matrix> := (A.World [s fresh] [] [])
+  give (if (and (not stale) (eq check (tag Option<T.Matrix> Some (T.At 9.0 0.0)))) 0 6)
+end
+
+pub proc Main in [] read [] edit [] fx [] out I32
+  do
+    var game:A.Game := (A.Start 10 60)
+    var s:A.Scene := (get game active)
+    run actor:A.Id := (A.Spawn [(T.At 0.0 1.0)] [] [s])
+    let speed:M.Velocity := (make M.Velocity [x := 1.0 y := 0.0])
+    run attached:Bool := (A.SetVelocity [actor (tag Option<M.Velocity> Some speed)] [] [s])
+    when (not attached) do return 1 end
+    set game := (with game [active := s])
+    run frame:L.Frame := (A.Advance [17 (Graph)] [] [game])
+    when (ne (get frame steps) 1) do return 2 end
+    set s := (get game active)
+    when (ne (A.Local s actor) (tag Option<T.Matrix> Some (T.At (get frame dt) 1.0))) do return 3 end
+    run clear:Bool := (A.SetVelocity [actor (tag Option<M.Velocity> None)] [] [s])
+    when (or (not clear) (ne (A.Velocity s actor) (tag Option<M.Velocity> None))) do return 4 end
+    set game := (with game [active := s])
+    let backup:A.Game := game
+    run rejected:L.Frame := (A.Advance [17 (with (Graph) [a := 99])] [] [game])
+    when (or (ne (get rejected code) -1) (ne backup game)) do return 5 end
+    run request:Bool := (A.Request [20] [] [game])
+    run duplicate:Bool := (A.Request [30] [] [game])
+    when (or (not request) duplicate) do return 6 end
+    when (ne (A.Cancel game) backup) do return 7 end
+    let waiting:A.Game := game
+    run invalid:L.Frame := (A.Advance [-1 (Graph)] [] [game])
+    when (or (ne waiting game) (ne (get invalid code) -11)) do return 8 end
+    run switched:L.Frame := (A.Advance [500 (Graph)] [] [game])
+    set s := (get game active)
+    when (or (ne (get s name) 20) (ne (get switched steps) 0)) do return 9 end
+    when (ne (get (get game clock) phase) 0) do return 10 end
+    run replacement:A.Id := (A.Spawn [(T.At 0.0 1.0)] [] [s])
+    run stale:Bool := (A.Destroy [actor] [] [s])
+    when (or stale (A.Alive s actor)) do return 11 end
+  give (if (A.Alive s replacement) 0 12)
+end
+
+pub proc Boundaries in [] read [] edit [] fx [] out I32
+  do
+    var game:A.Game := (A.Start 7 120)
+    set game := (with game [clock := (L.Pause (get game clock) true)])
+    run reload:Bool := (A.Request [7] [] [game])
+    run held:L.Frame := (A.Advance [1000 (Graph)] [] [game])
+    when (or (not reload) (ne (get (get game active) epoch) 2)) do return 1 end
+    when (or (not (get (get game clock) paused)) (ne (get held steps) 0)) do return 2 end
+    let current:A.Scene := (get game active)
+    set game := (with game [active := (with current [epoch := 18446744073709551615])])
+    run exhausted:Bool := (A.Request [9] [] [game])
+    when exhausted do return 3 end
+    set game := (with game [active := current clock := (L.Stop (get game clock))])
+    run stopped:Bool := (A.Request [8] [] [game])
+    when stopped do return 4 end
+    var s:A.Scene := current
+    run p:A.Id := (A.Spawn [(T.TRS 0.0 0.0 1.0 0.0 10000000000.0 1.0)] [] [s])
+    run q:A.Id := (A.Spawn [(T.At 0.0 0.0)] [] [s])
+    run link:Bool := (A.Reparent [q p] [] [s])
+    when (not link) do return 5 end
+    let original:A.Scene := s
+    run overflow:Bool := (A.SetLocal [q (T.At 1000000000000000000000000000000.0 0.0)] [] [s])
+  give (if (or overflow (ne s original)) 6 0)
+end

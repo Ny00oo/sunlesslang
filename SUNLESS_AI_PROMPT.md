@@ -1,5 +1,7 @@
 ````text
-Sunless M13.0 | Windows | Engine 2D + 3D
+Sunless M13.1 | Windows | Engine 2D + 3D
+
+M13.1 – A többfájlos SceneDemo.sun a Scenes és a Transform helyi modulokat használja az examples/engine/src mappából. Másold melléjük a docs/roadmap/M13.1.md szerinti függőségeket. Egy jelenetben 8 entitás fér el, sikertelen Spawn eredménye (A.Root). Az A.Id csak a saját játékpéldányában használható. A játék active mezőjéből kiolvasott jelenetet módosítás után írd vissza. Képkockánként egyszer hívd az A.Advance eljárást, ez a rögzített lépéseket is elvégzi. Sikeres váltáskor új, üres jelenet jön létre. A régi azonosítókat és a korábbi jelenet másolatát engedd el.
 
 M13.0 – Többfájlos játékhoz másold az examples/engine/src/GameLoop.sun modult a belépő fájl mellé (use GameLoop as L). Ez helyi modul. Az egyfájlos Sunless Apps játékokhoz ne feltételezd a jelenlétét.
 A ciklus előtt var clock:L.Clock := (L.Start 60). A G.Frame 0 értékénél lépj ki. Egyébként run frame:L.Frame := (L.Advance [ms] [] [clock]). Ellenőrizd a code mezőt. Pontosan steps alkalommal frissíts állandó dt másodperccel, majd egyszer rajzolj. Az alpha ezredrészt jelöl. L.Pause és L.Stop új órát ad vissza. Lásd LoopDemo.sun és docs/roadmap/M13.0.md.

@@ -1,3 +1,9 @@
+# M13.1 · Helyben ellenőrizve
+
+Az [M13.1](docs/roadmap/M13.1.md) jelenetenként nyolc entitást, hierarchikus 2D transzformációkat és opcionális sebességkomponenst kezel. A jelenetváltás képkockahatáron érvényesül. Az azonosítók az adott játékpéldányhoz tartoznak. Az API 1.2.0 és az SLB4 változatlan.
+
+Mind a 33 Windows-ellenőrzés sikerült. A csomag 92 fájljának egyezett az ellenőrzőösszege. Emulált Linuxon 554 teszt sikerült, 8 kimaradt. Az önfordítás és a Windows-kompatibilitás ellenőrzése sikerült. A négy új teszt ASan és UBSan alatt is átment. Az alapverzió 9b3ce7c.
+
 # M13.0 · Helyben ellenőrizve
 
 Az [M13.0](docs/roadmap/M13.0.md) külön kezeli a szimuláció és a kirajzolás ütemét. A GameLoop 30, 60 vagy 120 Hz-et támogat, képkockánként legfeljebb nyolc frissítéssel. A FixedGame a meglévő ütemezőt és visszajátszást használja. Az API 1.2.0 és az SLB4 változatlan.

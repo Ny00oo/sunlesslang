@@ -1,0 +1,40 @@
+module Transform
+use Motion as M
+
+# Columns of the linear part, followed by translation.
+pub record Matrix [a:F32 b:F32 c:F32 d:F32 x:F32 y:F32] end
+
+pub op At in [x:F32 y:F32] read [] edit [] fx [] out Matrix
+  give (make Matrix [a := 1.0 b := 0.0 c := 0.0 d := 1.0 x := x y := y])
+end
+
+# Supply cosine and sine of the rotation. Signed scales support reflections.
+pub op TRS in [x:F32 y:F32 co:F32 si:F32 sx:F32 sy:F32] read [] edit [] fx [] out Matrix
+  give (make Matrix [a := (mul co sx) b := (mul si sx) c := (sub 0.0 (mul si sy))
+    d := (mul co sy) x := x y := y])
+end
+
+pub op Valid in [m:Matrix] read [] edit [] fx [] out Bool
+  give (and (and (M.Finite (get m a)) (M.Finite (get m b)))
+    (and (and (M.Finite (get m c)) (M.Finite (get m d)))
+         (and (M.Finite (get m x)) (M.Finite (get m y)))))
+end
+
+op Dot in [a:F32 b:F32 x:F32 y:F32] read [] edit [] fx [] out F32
+  give (add (mul a x) (mul b y))
+end
+
+pub op Point in [m:Matrix x:F32 y:F32] read [] edit [] fx [] out M.Position
+  give (make M.Position [x := (add (Dot (get m a) (get m c) x y) (get m x))
+                         y := (add (Dot (get m b) (get m d) x y) (get m y))])
+end
+
+pub op Compose in [p:Matrix m:Matrix] read [] edit [] fx [] out Matrix
+  let pos:M.Position := (Point p (get m x) (get m y))
+  give (make Matrix [
+    a := (Dot (get p a) (get p c) (get m a) (get m b))
+    b := (Dot (get p b) (get p d) (get m a) (get m b))
+    c := (Dot (get p a) (get p c) (get m c) (get m d))
+    d := (Dot (get p b) (get p d) (get m c) (get m d))
+    x := (get pos x) y := (get pos y)])
+end

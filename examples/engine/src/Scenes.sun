@@ -1,0 +1,237 @@
+module Scenes
+use Entity as E
+use Components as C
+use Motion as M
+use Transform as T
+use GameLoop as L
+use FixedGame as F
+use Scheduler as S
+
+pub record Id [epoch:U64 page:I32 key:E.Id] end
+pub record Node [basis:T.Matrix parent:Id] end
+pub record Page [data:C.Scene left:Node right:Node] end
+pub record Scene [name:I32 epoch:U64 a:Page b:Page c:Page d:Page] end
+pub record Game [active:Scene clock:L.Clock pending:Option<I32>] end
+
+pub op Root in [] read [] edit [] fx [] out Id
+  give (make Id [epoch := 0 page := -1 key := (make E.Id [index := -1 generation := 0])])
+end
+
+op Blank in [] read [] edit [] fx [] out Node
+  give (make Node [basis := (T.At 0.0 0.0) parent := (Root)])
+end
+
+op Empty in [name:I32 epoch:U64] read [] edit [] fx [] out Scene
+  let page:Page := (make Page [data := (C.Empty) left := (Blank) right := (Blank)])
+  give (make Scene [name := name epoch := epoch a := page b := page c := page d := page])
+end
+
+pub op Start in [name:I32 hz:I32] read [] edit [] fx [] out Game
+  give (make Game [active := (Empty name 1) clock := (L.Start hz) pending := (tag Option<I32> None)])
+end
+
+op ReadPage in [s:Scene i:I32] read [] edit [] fx [] out Page
+  give (if (eq i 0) (get s a) (if (eq i 1) (get s b) (if (eq i 2) (get s c) (get s d))))
+end
+
+op WritePage in [s:Scene i:I32 p:Page] read [] edit [] fx [] out Scene
+  give (if (eq i 0) (with s [a := p]) (if (eq i 1) (with s [b := p])
+    (if (eq i 2) (with s [c := p]) (with s [d := p]))))
+end
+
+pub op Alive in [s:Scene id:Id] read [] edit [] fx [] out Bool
+  let i:I32 := (get id page)
+  give (and (and (ge i 0) (lt i 4)) (and (eq (get id epoch) (get s epoch))
+    (C.Alive (get id key) (get (ReadPage s i) data))))
+end
+
+pub op Lookup in [s:Scene slot:I32] read [] edit [] fx [] out Id
+  let i:I32 := (div slot 2)
+  let k:I32 := (rem slot 2)
+  let g:U64 := (E.Generation k (get (get (ReadPage s i) data) registry))
+  give (if (or (or (lt slot 0) (ge slot 8)) (eq g 0)) (Root)
+    (make Id [epoch := (get s epoch) page := i key := (make E.Id [index := k generation := g])]))
+end
+
+op GetNode in [s:Scene id:Id] read [] edit [] fx [] out Node
+  let p:Page := (ReadPage s (get id page))
+  give (if (eq (get (get id key) index) 0) (get p left) (get p right))
+end
+
+op PutNode in [p:Page id:Id node:Node] read [] edit [] fx [] out Page
+  give (if (eq (get (get id key) index) 0) (with p [left := node]) (with p [right := node]))
+end
+
+pub op Local in [s:Scene id:Id] read [] edit [] fx [] out Option<T.Matrix>
+  let basis:T.Matrix := (get (GetNode s id) basis)
+  let pos:Option<M.Position> := (C.GetPosition (get id key) (get (ReadPage s (get id page)) data))
+  give (if (Alive s id) (match pos
+    [Some [p] (tag Option<T.Matrix> Some (with basis [x := (get p x) y := (get p y)]))]
+    [None [] (tag Option<T.Matrix> None)]) (tag Option<T.Matrix> None))
+end
+
+pub proc World in [s:Scene id:Id] read [] edit [] fx [] out Option<T.Matrix>
+  do
+    var cursor:Id := id
+    var result:T.Matrix := (T.At 0.0 0.0)
+    var depth:I32 := 0
+    while (lt depth 8) do
+      let item:Option<T.Matrix> := (Local s cursor)
+      when (eq item (tag Option<T.Matrix> None)) do return (tag Option<T.Matrix> None) end
+      let m:T.Matrix := (match item [Some [v] v] [None [] result])
+      set result := (T.Compose m result)
+      when (not (T.Valid result)) do return (tag Option<T.Matrix> None) end
+      set cursor := (get (GetNode s cursor) parent)
+      when (eq cursor (Root)) do return (tag Option<T.Matrix> Some result) end
+      set depth := (add depth 1)
+    end
+  give (tag Option<T.Matrix> None)
+end
+
+# Recheck descendants as well as the edited node before committing.
+proc Valid in [s:Scene] read [] edit [] fx [] out Bool
+  do
+    var i:I32 := 0
+    while (lt i 8) do
+      let id:Id := (Lookup s i)
+      when (ne id (Root)) do
+        run world:Option<T.Matrix> := (World [s id] [] [])
+        when (eq world (tag Option<T.Matrix> None)) do return false end
+      end
+      set i := (add i 1)
+    end
+  give true
+end
+
+pub proc Spawn in [m:T.Matrix] read [] edit [s:Scene] fx [] out Id
+  do
+    when (not (T.Valid m)) do return (Root) end
+    var i:I32 := 0
+    while (lt i 4) do
+      let page:Page := (ReadPage s i)
+      var data:C.Scene := (get page data)
+      run fresh:Option<E.Id> := (C.Create [] [] [data])
+      when (ne fresh (tag Option<E.Id> None)) do
+        let key:E.Id := (match fresh [Some [v] v] [None [] (get (Root) key)])
+        let id:Id := (make Id [epoch := (get s epoch) page := i key := key])
+        run ok:Bool := (C.AttachPosition [key (make M.Position [x := (get m x) y := (get m y)])] [] [data])
+        when (not ok) do return (Root) end
+        let node:Node := (with (Blank) [basis := (with m [x := 0.0 y := 0.0])])
+        set s := (WritePage s i (PutNode (with page [data := data]) id node))
+        return id
+      end
+      set i := (add i 1)
+    end
+  give (Root)
+end
+
+pub proc SetLocal in [id:Id m:T.Matrix] read [] edit [s:Scene] fx [] out Bool
+  do
+    when (not (and (Alive s id) (T.Valid m))) do return false end
+    let page:Page := (ReadPage s (get id page))
+    var data:C.Scene := (get page data)
+    run removed:Bool := (C.DetachPosition [(get id key)] [] [data])
+    when (not removed) do return false end
+    run added:Bool := (C.AttachPosition [(get id key) (make M.Position [x := (get m x) y := (get m y)])] [] [data])
+    when (not added) do return false end
+    let node:Node := (with (GetNode s id) [basis := (with m [x := 0.0 y := 0.0])])
+    let candidate:Scene := (WritePage s (get id page) (PutNode (with page [data := data]) id node))
+    run valid:Bool := (Valid [candidate] [] [])
+    when (not valid) do return false end
+    set s := candidate
+  give true
+end
+
+pub proc Reparent in [id:Id parent:Id] read [] edit [s:Scene] fx [] out Bool
+  do
+    when (not (Alive s id)) do return false end
+    when (and (ne parent (Root)) (not (Alive s parent))) do return false end
+    let node:Node := (with (GetNode s id) [parent := parent])
+    let i:I32 := (get id page)
+    let candidate:Scene := (WritePage s i (PutNode (ReadPage s i) id node))
+    run valid:Bool := (Valid [candidate] [] [])
+    when (not valid) do return false end
+    set s := candidate
+  give true
+end
+
+pub proc Destroy in [id:Id] read [] edit [s:Scene] fx [] out Bool
+  do
+    when (not (Alive s id)) do return false end
+    var i:I32 := 0
+    while (lt i 8) do
+      let child:Id := (Lookup s i)
+      when (and (ne child (Root)) (eq (get (GetNode s child) parent) id)) do return false end
+      set i := (add i 1)
+    end
+    let page:Page := (ReadPage s (get id page))
+    var data:C.Scene := (get page data)
+    run ok:Bool := (C.Destroy [(get id key)] [] [data])
+    when (not ok) do return false end
+    set s := (WritePage s (get id page) (PutNode (with page [data := data]) id (Blank)))
+  give true
+end
+
+pub op Velocity in [s:Scene id:Id] read [] edit [] fx [] out Option<M.Velocity>
+  give (if (Alive s id) (C.GetVelocity (get id key) (get (ReadPage s (get id page)) data))
+    (tag Option<M.Velocity> None))
+end
+
+pub proc SetVelocity in [id:Id item:Option<M.Velocity>] read [] edit [s:Scene] fx [] out Bool
+  do
+    when (not (Alive s id)) do return false end
+    let page:Page := (ReadPage s (get id page))
+    var data:C.Scene := (get page data)
+    run removed:Bool := (C.DetachVelocity [(get id key)] [] [data])
+    when (ne item (tag Option<M.Velocity> None)) do
+      let velocity:M.Velocity := (match item [Some [v] v] [None [] (make M.Velocity [x := 0.0 y := 0.0])])
+      run ok:Bool := (C.AttachVelocity [(get id key) velocity] [] [data])
+      when (not ok) do return false end
+    end
+    set s := (WritePage s (get id page) (with page [data := data]))
+  give true
+end
+
+pub proc Request in [name:I32] read [] edit [game:Game] fx [] out Bool
+  do
+    when (or (get (get game clock) stopped) (ne (get game pending) (tag Option<I32> None))) do return false end
+    when (eq (get (get game active) epoch) 18446744073709551615) do return false end
+    set game := (with game [pending := (tag Option<I32> Some name)])
+  give true
+end
+
+pub op Cancel in [game:Game] read [] edit [] fx [] out Game
+  give (with game [pending := (tag Option<I32> None)])
+end
+
+# A transition consumes the frame boundary. No elapsed time crosses scenes.
+pub proc Advance in [ms:I32 graph:S.Graph] read [] edit [game:Game] fx [] out L.Frame
+  do
+    var clock:L.Clock := (get game clock)
+    var s:Scene := (get game active)
+    run frame:L.Frame := (L.Advance [ms] [] [clock])
+    when (ne (get frame code) 0) do return frame end
+    when (ne (get game pending) (tag Option<I32> None)) do
+      when (eq (get s epoch) 18446744073709551615) do return (L.Reject -12) end
+      let name:I32 := (match (get game pending) [Some [v] v] [None [] (get s name)])
+      set game := (make Game [active := (Empty name (add (get s epoch) 1))
+        clock := (with clock [phase := 0]) pending := (tag Option<I32> None)])
+      return (with frame [steps := 0 dropped := 0 alpha := 0])
+    end
+    when (gt (get frame steps) 0) do
+      var i:I32 := 0
+      while (lt i 4) do
+        let page:Page := (ReadPage s i)
+        var data:C.Scene := (get page data)
+        var localClock:L.Clock := (get game clock)
+        run part:L.Frame := (F.Advance [ms graph] [] [localClock data])
+        when (ne (get part code) 0) do return part end
+        set s := (WritePage s i (with page [data := data]))
+        set i := (add i 1)
+      end
+      run valid:Bool := (Valid [s] [] [])
+      when (not valid) do return (L.Reject -13) end
+    end
+    set game := (with game [active := s clock := clock])
+  give frame
+end
