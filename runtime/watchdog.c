@@ -81,10 +81,12 @@ const char *watch_poll(void){
     return guard.failure;
 }
 
-const char *watch_native(void){
+const char *watch_native(void){return watch_native_many(1);}
+
+const char *watch_native_many(uint64_t count){
     if(!watch_poll()&&guard.count_calls){
-        if(!guard.calls) guard.failure="SL-R009 native call budget exceeded";
-        else guard.calls--;
+        if(count>guard.calls) guard.failure="SL-R009 native call budget exceeded";
+        else guard.calls-=count;
     }
     return guard.failure;
 }

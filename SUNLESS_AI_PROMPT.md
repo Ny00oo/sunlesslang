@@ -1,10 +1,10 @@
 ````text
-Sunless M12.2 | Windows | Engine 2D + 3D
+Sunless M12.3 | Windows | Engine 2D + 3D
 
 A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
 
 API-KOMPATIBILITÁS
-• A gazdaműveletek API-verziója 1.1.0. A telepített verziót a .\sunless.exe --api-version írja ki. A nyelv verziója és az SLB4 formátum ettől független.
+• A gazdaműveletek API-verziója 1.2.0. A telepített verziót a .\sunless.exe --api-version írja ki. A nyelv verziója és az SLB4 formátum ettől független.
 • Ha a játék API 1.0.0-t igényel, a parancs elé tedd a --require-api 1.0.0 kapcsolót. A --isolate-ms mindig első marad. SL-V002 esetén ellenőrizd a verzióigényt. A kapcsoló nem ad jogosultságot és nem választ grafikus hátteret.
   .\sunless.exe --require-api 1.0.0 --allow console.write run Game.sun
 • A use std.text as S importtal a S.ByteLength, S.IsEmpty és S.Equal is használható. A ByteLength az UTF-8 bájtok számát adja vissza U64-ként.
@@ -27,6 +27,12 @@ pub proc DrawMesh in [model:I32 texture:I32 x:I32 y:I32 z:I32] read [] edit [] f
 pub proc Release in [handle:I32] read [] edit [] fx [console.write] out Bool
 pub proc UsedBytes in [] read [] edit [] fx [console.write] out I32
 pub proc LimitBytes in [] read [] edit [] fx [console.write] out I32
+
+INDEXELT MODELLEK ÉS KÖTEGELÉS (API 1.2.0)
+• A std.console.resources új hívásaihoz használd a --require-api 1.2.0 kapcsolót. Az IndexedMesh puffer elején az összes XYZ vagy XYZUV csúcs, utána háromszögenként három nullától induló csúcsindex és egy szín következik. Mindegyik mező 32 bites, little-endian sorrendű.
+• A DrawBatch listája modellenként öt I32 értéket tartalmaz ebben a sorrendben (modell, textúra vagy 0, x, y, z). A count a modellek száma, legfeljebb 1024. Hívd a Begin3D után.
+pub proc IndexedMesh in [vertices:I32 faces:I32] read [buffer:Bytes] edit [] fx [console.write] out I32
+pub proc DrawBatch in [count:I32] read [commands:List<I32>] edit [] fx [console.write] out Bool
 
 MENTÉS JÁTÉKOKHOZ
 • Ha tartós mentést kérek, használd a use std.fs as Fs importot. A mentési helyek neve pontosan "save:0", "save:1", "save:2" vagy "save:3". A hívó proc hatáslistájában szerepeljen az fs.read, az fs.write vagy mindkettő a tényleges műveletek szerint.

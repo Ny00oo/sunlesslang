@@ -80,6 +80,26 @@ static Point3 view(const Raster3D *r,const int *p,bool uv){
                     uv?p[3]/1000.0:0,uv?p[4]/1000.0:0};
 }
 
+// Reject only when every corner lies outside the same plane. Camera
+// visibility is irrelevant to shadow casters, including point-light maps.
+bool raster_visible(const Raster3D *r,const int lo[3],const int hi[3]){
+    if(!r->pixels) return false;
+    if(r->casting) return true;
+    unsigned common=31;
+    for(int i=0;i<8;i++){
+        int corner[]={i&1?hi[0]:lo[0],i&2?hi[1]:lo[1],i&4?hi[2]:lo[2]};
+        Point3 v=view(r,corner,false);
+        // Keep grazing boxes even at extreme I32 world coordinates.
+        double x=v.x*r->focal_x,y=v.y*r->focal;
+        double w=v.z*r->width*0.5+0.1,h=v.z*r->height*0.5+0.1;
+        unsigned outside=(v.z<NEAR_Z-0.0001?1u:0u)|(x < -w?2u:0u)|(x>w?4u:0u)|
+                         (y < -h?8u:0u)|(y>h?16u:0u);
+        common&=outside;
+        if(!common) return true;
+    }
+    return false;
+}
+
 static Point3 project(const Raster3D *r,Point3 p){
     double inv=1/p.z;
     return (Point3){r->width*0.5+p.x*r->focal_x*inv,

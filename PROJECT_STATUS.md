@@ -1,3 +1,9 @@
+# M12.3 · Helyben ellenőrizve
+
+Az [1.2.0-s API](docs/roadmap/M12.3.md) indexelt modelleket és kötegelt rajzolást támogat. A kamera látómezején kívüli modellek árnyékai megmaradnak. A [Batch.sun](docs/roadmap/Batch.sun) négy példányt küld be egy hívással.
+
+Mind a 30 Windows-ellenőrzés sikerült. Emulált Linuxon a megszakított tesztek újrafuttatásával 542 teszt sikerült, 8 kimaradt. Az önfordítás és a hét célzott memóriateszt is sikerült. Alapverzió 4b351be.
+
 # M12.2 · Helyben ellenőrizve
 
 Az [1.1.0-s gazda-API](docs/roadmap/M12.2.md) a 69 régi művelet mellett hét új hívást ad az erőforrások kezeléséhez. A [Resources.sun](docs/roadmap/Resources.sun) egy 16 bájtos textúrát és egy 64 bájtos modellt használ 180 képkockán át. A képernyőre rajzolás a grafikus Windows-változatban működik.

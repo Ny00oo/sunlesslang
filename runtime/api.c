@@ -46,6 +46,7 @@ bool api_signature(const HostApi *api,const Function *f){
     for(int j=0;j<api->count;j++){
         Type t=(Type)f->types[j];
         if(t<Int||(int)t>=ntypes||strcmp(type_name(t),api->params[j])) return false;
+        if(!strcmp(api->params[j],"List<I32>")&&data[t].element!=Int) return false;
         if(!strcmp(api->params[j],"Bytes")&&!data[t].binary) return false;
     }
     return true;

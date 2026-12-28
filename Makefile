@@ -19,7 +19,7 @@ selfhost: sunless-vm
 	sha256sum "$$dir/driver.slb"
 sunless-vm: $(VMSRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h)
 	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY $(VMSRC) -o $@ -lcrypto -lm
-vm-slices: $(SLICE_SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h)
+vm-slices: $(SLICE_SRC) tests/geometry.h $(wildcard runtime/storage/* compiler/*.h runtime/*.h)
 	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY $(SLICE_SRC) -o $@ -lcrypto -lm
 .PHONY: test-m112
 test-m112: sunless-vm vm-slices
@@ -180,7 +180,7 @@ windows: sunless-vm.exe sunless.exe sunlessapps.exe
 win-engine.exe: tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c runtime/midi.h runtime/gm_bank.h runtime/raycast.h runtime/raster3d.h runtime/isolate.h runtime/winhost.h runtime/watchdog.h runtime/window.h runtime/frame.h runtime/raster2d.h runtime/wintext.h compiler/utf8.h runtime/winname.h
 	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -ldwrite $(AUDIO_LIBS)
 
-vm-slices.exe: $(SLICE_SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h) Makefile
+vm-slices.exe: $(SLICE_SRC) tests/geometry.h $(wildcard runtime/storage/* compiler/*.h runtime/*.h) Makefile
 	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CONSOLE_ONLY -O2 -static-libgcc -municode $(SLICE_SRC) -o $@ -lntdll -lbcrypt -lm -luser32
 
 vm-stage.exe: $(VMSRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h) Makefile

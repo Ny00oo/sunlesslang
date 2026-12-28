@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "raster2d.h"
+#include "raster3d.h"
+Raster3D *win_mesh_target(void);
 int sunless_main(int argc,char **argv);
 FILE *win_module(const char *path,const char *mode);
 bool win_sha256(unsigned char *bytes,size_t n,unsigned char *digest);

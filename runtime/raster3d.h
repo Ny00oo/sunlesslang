@@ -40,6 +40,7 @@ typedef struct {
     double x,y,z,cy,sy,cp,sp,focal;
 } Raster3D;
 
+bool raster_visible(const Raster3D *r,const int lo[3],const int hi[3]);
 void raster_end(Raster3D *r);
 bool raster_begin_profile(Raster3D *r,FrameSource source,const int *camera,RenderProfile profile);
 bool raster_begin(Raster3D *r,FrameSource source,const int *camera);

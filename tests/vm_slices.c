@@ -5,6 +5,7 @@
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
+#include "geometry.h"
 
 #ifdef _WIN32
 int sunless_main(int argc,char **argv){
@@ -12,6 +13,7 @@ int sunless_main(int argc,char **argv){
 int main(int argc,char **argv){
 #endif
     if(argc!=3||!read_module(argv[1])||!verify()) return 3;
+    if(!strcmp(argv[2],"--geometry")) return geometry_test();
     if(!strcmp(argv[2],"--resources")){
         char *args[]={"Main","0"};
         allow_console=true;

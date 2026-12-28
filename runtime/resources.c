@@ -9,12 +9,13 @@
 #define RESOURCE_GRAPHICS
 #endif
 
-enum { SLOTS=256, MAX_BYTES=16*1024*1024, MAX_ITEM=8*1024*1024, MAX_FACES=65536 };
+enum { SLOTS=256, MAX_BYTES=16*1024*1024, MAX_ITEM=8*1024*1024, MAX_FACES=65536, MAX_BATCH=1024 };
 typedef enum { TEXTURE, MESH, UV_MESH } ResourceKind;
 typedef struct {
     int handle,refs;
     ResourceKind kind;
     int width,height; // mesh: triangle count and bytes per triangle
+    int vertices; // zero for the original unindexed layout
     int32_t lo[3],hi[3];
     Value buffer; // one retained immutable Bytes, already charged to VM heap
 } Resource;
@@ -66,17 +67,33 @@ static int32_t word(const unsigned char *p){
     return n<=INT32_MAX?(int32_t)n:-1-(int32_t)(UINT32_MAX-n);
 }
 
-// Precompute translation bounds once so a bad offset cannot draw a partial mesh.
+static const unsigned char *face_data(const Resource *mesh){
+    return payload(mesh->buffer)+(size_t)mesh->vertices*(mesh->kind==MESH?12:20);
+}
+
+// Validate all references before publication. Only referenced vertices
+// contribute to bounds, so unused vertices cannot break translation.
 static bool bounds(Resource *item){
-    const unsigned char *p=payload(item->buffer);
+    const unsigned char *base=payload(item->buffer),*p=face_data(item);
     int stride=item->kind==MESH?12:20;
-    for(int k=0;k<3;k++) item->lo[k]=item->hi[k]=word(p+4*k);
+    for(int k=0;k<3;k++){
+        item->lo[k]=INT32_MAX;
+        item->hi[k]=INT32_MIN;
+    }
     for(int i=0;i<item->width;i++,p+=item->height){
         if(!(i%256)&&watch_poll()) return false;
-        for(int v=0;v<3;v++) for(int k=0;k<3;k++){
-            int32_t x=word(p+v*stride+4*k);
-            if(x<item->lo[k]) item->lo[k]=x;
-            if(x>item->hi[k]) item->hi[k]=x;
+        for(int v=0;v<3;v++){
+            const unsigned char *point;
+            if(item->vertices){
+                int32_t index=word(p+4*v);
+                if(index<0||index>=item->vertices) return false;
+                point=base+index*stride;
+            }else point=p+v*stride;
+            for(int k=0;k<3;k++){
+                int32_t x=word(point+4*k);
+                if(x<item->lo[k]) item->lo[k]=x;
+                if(x>item->hi[k]) item->hi[k]=x;
+            }
         }
     }
     return true;
@@ -90,7 +107,8 @@ static int acquire(Resource item){
     for(unsigned i=0;i<SLOTS;i++){
         Resource *r=&slots[i];
         if(!r->handle){if(!empty) empty=r;continue;}
-        if(r->kind!=item.kind||r->width!=item.width||r->height!=item.height) continue;
+        if(r->kind!=item.kind||r->width!=item.width||r->height!=item.height||
+           r->vertices!=item.vertices) continue;
         if(r->buffer.obj!=item.buffer.obj){
             size_t pos=0;
             while(pos<n){
@@ -116,30 +134,66 @@ static int acquire(Resource item){
     return item.handle;
 }
 
-#ifdef RESOURCE_GRAPHICS
-static bool draw_mesh(Resource *mesh,const Value *args){
+typedef struct {
+    Resource *mesh,*tex;
+    int offset[3];
+    int lo[3],hi[3];
+} Draw;
+
+static bool prepare_draw(Draw *d,const Value *args){
+    Resource *mesh=resource_lookup((int)args[0].i);
     if(!mesh||mesh->kind==TEXTURE) return false;
     Resource *tex=resource_lookup((int)args[1].i);
     if(mesh->kind==UV_MESH?(!tex||tex->kind!=TEXTURE):args[1].i!=0) return false;
+    d->mesh=mesh;
+    d->tex=tex;
     for(int k=0;k<3;k++){
-        int64_t d=args[2+k].i;
-        if(mesh->lo[k]+d<INT32_MIN||mesh->hi[k]+d>INT32_MAX) return false;
-    }
-    const unsigned char *p=payload(mesh->buffer);
-    int stride=tex?5:3;
-    for(int i=0;i<mesh->width;i++,p+=mesh->height){
-        if(i&&watch_native()) return false;
-        int a[16];
-        for(int j=0;j<=3*stride;j++) a[j]=word(p+4*j);
-        for(int v=0;v<3;v++) for(int k=0;k<3;k++) a[v*stride+k]+=(int)args[k+2].i;
-        if(tex){
-            WinImage img={tex->width,tex->height,payload(tex->buffer),length(tex->buffer)};
-            if(!win_uv(a,3,img)) return false;
-        }else if(!win_draw3d(a,10)) return false;
+        int64_t delta=args[2+k].i;
+        if(mesh->lo[k]+delta<INT32_MIN||mesh->hi[k]+delta>INT32_MAX) return false;
+        d->offset[k]=(int)delta;
+        d->lo[k]=(int)(mesh->lo[k]+delta);
+        d->hi[k]=(int)(mesh->hi[k]+delta);
     }
     return true;
 }
-#endif
+
+static bool submit(Raster3D *target,const Draw *d){
+    if(watch_poll()) return false;
+    if(!raster_visible(target,d->lo,d->hi)) return true;
+    const Resource *mesh=d->mesh,*tex=d->tex;
+    const unsigned char *base=payload(mesh->buffer),*p=face_data(mesh);
+    int stride=tex?5:3;
+    RasterTexture image={0};
+    if(tex) image=(RasterTexture){payload(tex->buffer),tex->width,tex->height};
+    for(int i=0;i<mesh->width;i++,p+=mesh->height){
+        int a[16];
+        for(int v=0;v<3;v++){
+            const unsigned char *point=mesh->vertices?base+word(p+4*v)*stride*4:p+v*stride*4;
+            for(int k=0;k<stride;k++)
+                a[v*stride+k]=word(point+4*k)+(k<3?d->offset[k]:0);
+        }
+        a[3*stride]=word(p+mesh->height-4);
+        if(!(tex?raster_uv(target,a,3,&image):raster_face(target,a,3))) return false;
+    }
+    return true;
+}
+
+// The VM has charged the first triangle. Reserve the rest even for culled
+// objects. No raster writes until every handle, offset and budget is valid.
+bool resource_draw(Raster3D *target,const Value *commands,int count){
+    if(!target||!target->pixels||!commands||count<1||count>MAX_BATCH) return false;
+    static Draw draws[MAX_BATCH]; // one active guest, synchronous dispatch
+    int total=0;
+    for(int i=0;i<count;i++){
+        if(!(i%32)&&watch_poll()) return false;
+        if(!prepare_draw(&draws[i],commands+5*i)) return false;
+        total+=draws[i].mesh->width;
+        if(total>MAX_FACES) return false;
+    }
+    if(total>1&&watch_native_many((uint64_t)total-1)) return false;
+    for(int i=0;i<count;i++) if(!submit(target,&draws[i])) return false;
+    return true;
+}
 
 int resource_call(ApiId id,const Value *p){
     switch(id){
@@ -156,6 +210,17 @@ int resource_call(ApiId id,const Value *p){
         if(!stride) return 0;
         return acquire((Resource){.kind=stride==40?MESH:UV_MESH,.width=count,.height=stride,.buffer=p[1]});
     }
+    case API_console_resources_IndexedMesh:{
+        int vertices=(int)p[0].i,faces=(int)p[1].i;
+        if(vertices<3||vertices>65536||faces<1||faces>MAX_FACES) return 0;
+        size_t n=length(p[2]),records=(size_t)faces*16;
+        ResourceKind kind;
+        if(n==records+(size_t)vertices*12) kind=MESH;
+        else if(n==records+(size_t)vertices*20) kind=UV_MESH;
+        else return 0;
+        return acquire((Resource){.kind=kind,.width=faces,.height=16,
+                                  .vertices=vertices,.buffer=p[2]});
+    }
     case API_console_resources_Release:{
         Resource *r=resource_lookup((int)p[0].i);
         if(!r) return false;
@@ -170,7 +235,12 @@ int resource_call(ApiId id,const Value *p){
         return r&&r->kind==TEXTURE&&win_sprite(p[1].i,p[2].i,p[3].i,p[4].i,
                    r->width,r->height,payload(r->buffer),length(r->buffer));
     }
-    case API_console_resources_DrawMesh:return draw_mesh(resource_lookup((int)p[0].i),p);
+    case API_console_resources_DrawMesh:return resource_draw(win_mesh_target(),p,1);
+    case API_console_resources_DrawBatch:{
+        int count=(int)p[0].i;
+        if(count<1||count>MAX_BATCH||p[1].obj->count!=5*count) return false;
+        return resource_draw(win_mesh_target(),p[1].obj->values,count);
+    }
 #endif
     default:return 0;
     }

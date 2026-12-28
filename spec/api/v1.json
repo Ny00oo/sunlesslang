@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -750,6 +750,18 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.DrawBatch": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "List<I32>"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.DrawMesh": {
       "opcode": 31,
       "effect": "console.write",
@@ -762,6 +774,19 @@
       ],
       "result": "Bool",
       "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.IndexedMesh": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "Bytes"
+      ],
+      "result": "I32",
+      "inputs": 2,
       "moves": 1,
       "kind": "proc"
     },

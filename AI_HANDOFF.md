@@ -1,18 +1,19 @@
 ## Current task
-- Milestone: M12.2 texture and mesh resource handles, caching, lifetime and quotas
-- Status: locally verified on base 22bddea.
+- M12.3 verified locally on 4b351be.
 
 ## Changes
-- runtime/resources.c holds immutable guest Bytes in one active VM, with content equality, reference counts and non-recycled positive I32 handles. runtime/vm.c releases the table before the final audit, including on traps and cancellation. Yield preserves it.
-- API 1.1.0 adds seven std.console.resources operations. See docs/roadmap/M12.2.md and Resources.sun. Keep compiler/stdlib.c and tools/stdlib.json synchronized and run tools/api_contract.py. No SLB changes.
-- The guest heap still accounts for all buffers. Default payload limit 16 MiB, capped by heap_limit and SUNLESS_RESOURCE_BYTES. 256 slots, 8 MiB per asset, 65536 triangles per mesh. DrawMesh charges one native call per triangle. Windows graphics only for drawing.
+- API 1.2.0 adds IndexedMesh and DrawBatch. See docs/roadmap/M12.3.md and Batch.sun. All 76 existing operations preserved.
+- runtime/resources.c validates indices and preflights ordered batches before writes. Charge every submitted triangle, including culled ones. runtime/raster3d.c keeps grazing boxes and bypasses camera culling during shadow passes.
 
 ## Validation
-- Windows 30 checks including seven resource tests. All 69 prior API entries unchanged. M12.1 rejected --require-api 1.1.0. Tested the exact 16 MiB boundary, one byte below, release and reuse. Verified all 71 package hashes and ran the demo from the extracted archive.
-- Alpine Linux x86_64 QEMU make test passed (540 passed, 8 skipped), windows-check and selfhost passed. Both bootstrap builds matched the tracked driver. Five targeted cache tests passed under Clang ASan+UBSan. Windows packing and embedded guide were retested after documentation updates. No remote CI.
+- Windows 30 checks passed. Verified 73 package hashes and ran the extracted demo. Four render scales matched direct drawing. M12.0 control hashes matched.
+- Alpine QEMU Linux 542 passed, 8 skipped across the initial and resumed runs. Repeated the interrupted checker and bootstrap tests. Both bootstrap corpus reports matched. Selfhost, windows-check and seven targeted ASan+UBSan checks passed. No remote CI.
 
 ## Next task
-- M12.3 after approval. Frustum culling, indexed meshes and batched geometry. Preserve existing per-triangle accounting and opaque handle lifetime.
+- M12.4 after approval. Profile raster performance and evaluate optional portable SIMD paths.
+
+## M12.2 baseline
+- Preserve handle lifetime, resource quotas and the API 1.1.0 contracts documented in docs/roadmap/M12.2.md.
 
 ## M12.1 baseline
 - See docs/roadmap/M12.1.md and docs/benchmarks/m12.1-windows.json. Keep 600x400 as the default. The fixed control matched M12.0 frame hashes.

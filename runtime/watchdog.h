@@ -10,6 +10,7 @@ bool watch_start(uint64_t ms,uint64_t calls,uint64_t bytes);
 void watch_end(void);
 const char *watch_poll(void);
 const char *watch_native(void);
+const char *watch_native_many(uint64_t count);
 bool watch_allow(size_t requested);
 bool watch_charge(size_t transferred);
 size_t watch_chunk(size_t requested);

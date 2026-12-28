@@ -422,6 +422,8 @@ bool win_label(int x,int y,int rgb,const char *message){
 uint32_t win_pixel(int x,int y){return GetPixel(gfx_mem,x,y);}
 #endif
 
+Raster3D *win_mesh_target(void){return gfx_hwnd&&gfx_old?&terrain:NULL;}
+
 bool win_draw3d(const int *args,int count){
     if(count==8) return raster_begin_profile(&terrain,(FrameSource){NULL,win_acquire_surface},args,render);
     if(!gfx_hwnd||!gfx_old) return false;

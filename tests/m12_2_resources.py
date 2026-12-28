@@ -38,6 +38,13 @@ proc Load in [mode:I32] read [] edit [] fx [fs.read console.write] out Result<I3
       run wrong:Bool := (R.DrawMesh [uv model 0 0 0] [] [])
       run overflow:Bool := (R.DrawMesh [model 0 2147483647 0 0] [] [])
       run swapped:Bool := (R.Sprite [model 0 0 12 12] [] [])
+      var commands:List<I32> := (list<I32>)
+      set commands := (append (append (append (append (append (take commands) model) 0) 100) 0) 0)
+      run short:Bool := (R.DrawBatch [2] [commands] [])
+      set commands := (append (append (append (append (append (take commands) uv) tex) 1000) 0) 0)
+      run batch:Bool := (R.DrawBatch [2] [commands] [])
+      run invalidCount:Bool := (R.DrawBatch [1025] [commands] [])
+      when (or short (or invalidCount (not batch))) do return (tag Result<I32,IoError> Ok 5) end
       run shown:I32 := (G.Frame [] [] [])
       return (tag Result<I32,IoError> Ok (if (and (and sprite face) (and painted (not (or swapped (or wrong overflow))))) 0 1))
     end
@@ -147,6 +154,27 @@ class Resources(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr[-500:])
         self.assertEqual(p.stdout.strip(), b'0')
         self.assertEqual(p.stderr.count(b'live_bytes=0'), 2)
+
+    def test_geometry(self):
+        host = ROOT / ('vm-slices.exe' if WIN else 'vm-slices')
+        p = sp.run([host, 'app.slb', '--geometry'], cwd=self.folder, capture_output=True,
+                   env=dict(os.environ, SUNLESS_RESOURCE_BYTES='16777216'), timeout=60)
+        self.assertEqual(p.returncode, 0, p.stderr[-500:])
+        self.assertIn(b'Geometry OK', p.stdout)
+
+    def test_indexed_example(self):
+        demo = ROOT / 'docs/roadmap/Batch.sun'
+        (self.folder/'Batch.sun').write_bytes(demo.read_bytes())
+        sp.run([CLI, '--require-api', '1.2.0', 'build', 'Batch.sun',
+                *(['-o'] if WIN else []), 'batch.slb'], cwd=self.folder, check=True, timeout=100)
+        sp.run([VM, 'verify', 'batch.slb'], cwd=self.folder, check=True, timeout=20)
+        if WIN:
+            result = sp.run([CLI, '--allow', 'console.write', 'exec', 'batch.slb', 'Main'],
+                            env=dict(os.environ, SUNLESS_RESOURCE_BYTES='128', SUNLESS_AUDIT='1'),
+                            cwd=self.folder, capture_output=True, timeout=40)
+            self.assertEqual(result.returncode, 0, result.stderr[-500:])
+            self.assertEqual(result.stdout.strip(), b'0')
+            self.assertIn(b'live_bytes=0', result.stderr)
 
     def test_handles(self):
         self.assertEqual(self.call(0, '44'), b'0')
