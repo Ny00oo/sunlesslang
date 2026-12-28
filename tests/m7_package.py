@@ -42,6 +42,10 @@ def stage(folder, vm, report, native):
              'docs/engine_2d.md','LICENSE']
     files += [file.relative_to(ROOT) for file in sorted((ROOT/'compiler_sun').glob('*.sun'))]
     files += [file.relative_to(ROOT) for file in sorted((ROOT/'sunapps').glob('*.sun'))]
+    files.append('docs/roadmap/M13.0.md')
+    files.extend('examples/engine/src/' + name + '.sun' for name in
+                 ('GameLoop', 'FixedGame', 'LoopDemo', 'FixedDemo', 'Replay', 'Scheduler',
+                  'Components', 'Motion', 'World', 'Entity'))
     for name in files:
         dest = folder/name
         dest.parent.mkdir(parents=True,exist_ok=True)

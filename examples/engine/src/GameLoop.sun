@@ -1,0 +1,40 @@
+module GameLoop
+
+# phase is measured in thousandths of a tick, independent of render rate.
+pub record Clock [hz:I32 phase:I32 paused:Bool stopped:Bool] end
+pub record Frame [code:I32 steps:I32 dropped:I32 dt:F32 alpha:I32 render:Bool] end
+
+pub op Start in [hz:I32] read [] edit [] fx [] out Clock
+  give (make Clock [hz := hz phase := 0 paused := false stopped := false])
+end
+
+pub op Pause in [clock:Clock held:Bool] read [] edit [] fx [] out Clock
+  give (if (get clock stopped) clock (with clock [paused := held]))
+end
+
+pub op Stop in [clock:Clock] read [] edit [] fx [] out Clock
+  give (with clock [stopped := true paused := false phase := 0])
+end
+
+pub op Reject in [code:I32] read [] edit [] fx [] out Frame
+  give (make Frame [code := code steps := 0 dropped := 0 dt := 0.0 alpha := 0 render := false])
+end
+
+pub proc Advance in [ms:I32] read [] edit [clock:Clock] fx [] out Frame
+  do
+    when (get clock stopped) do return (Reject 1) end
+    let hz:I32 := (get clock hz)
+    let phase:I32 := (get clock phase)
+    when (and (ne hz 30) (and (ne hz 60) (ne hz 120))) do return (Reject -10) end
+    when (or (lt ms 0) (or (lt phase 0) (ge phase 1000))) do return (Reject -11) end
+    # Split seconds before multiplication so even INT32_MAX ms fits.
+    let elapsed:I32 := (if (get clock paused) 0 ms)
+    let units:I32 := (add phase (mul (rem elapsed 1000) hz))
+    let due:I32 := (add (mul (div elapsed 1000) hz) (div units 1000))
+    let steps:I32 := (min 8 due)
+    let alpha:I32 := (rem units 1000)
+    let rate:F32 := (if (eq hz 30) 30.0 (if (eq hz 60) 60.0 120.0))
+    set clock := (with clock [phase := alpha])
+  give (make Frame [code := 0 steps := steps dropped := (sub due steps)
+                    dt := (div 1.0 rate) alpha := alpha render := true])
+end

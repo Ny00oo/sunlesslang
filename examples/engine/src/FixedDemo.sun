@@ -1,0 +1,75 @@
+module FixedDemo
+use GameLoop as L
+use FixedGame as F
+use Components as C
+use Scheduler as S
+use Replay as R
+use Entity as E
+use Motion as M
+
+op Graph in [] read [] edit [] fx [] out S.Graph
+  give (make S.Graph [a := 1 b := 2 c := 3 ab := -1 ac := 1 bc := 0])
+end
+
+# Compare three real simulation steps against a recorded replay.
+pub proc Main in [] read [] edit [] fx [] out I32
+  do
+    var clock:L.Clock := (L.Start 60)
+    var scene:C.Scene := (C.Empty)
+    run created:Option<E.Id> := (C.Create [] [] [scene])
+    let id:E.Id := (make E.Id [index := 0 generation := 1])
+    when (ne created (tag Option<E.Id> Some id)) do return 1 end
+    run pos:Bool := (C.AttachPosition [id (make M.Position [x := 1.0 y := 2.0])] [] [scene])
+    run vel:Bool := (C.AttachVelocity [id (make M.Velocity [x := 4.0 y := -2.0])] [] [scene])
+    when (not (and pos vel)) do return 2 end
+    let initial:C.Scene := scene
+    let graph:S.Graph := (Graph)
+    run a:L.Frame := (F.Advance [16 graph] [] [clock scene])
+    when (or (ne scene initial) (ne (get a alpha) 960)) do return 3 end
+    set clock := (L.Pause clock true)
+    run held:L.Frame := (F.Advance [5000 graph] [] [clock scene])
+    when (or (ne held a) (ne scene initial)) do return 4 end
+    set clock := (L.Pause clock false)
+    run b:L.Frame := (F.Advance [1 graph] [] [clock scene])
+    when (ne (get b steps) 1) do return 5 end
+    let first:C.Scene := scene
+    let saved:L.Clock := clock
+    run bad:L.Frame := (F.Advance [33 (with graph [a := 99])] [] [clock scene])
+    when (or (ge (get bad code) 0) (or (ne clock saved) (ne scene first))) do return 6 end
+    run c:L.Frame := (F.Advance [33 graph] [] [clock scene])
+    when (or (ne (get c steps) 2) (ne (get c alpha) 0)) do return 7 end
+    let tick:R.Input := (F.Input graph b)
+    let tape:R.Tape := (make R.Tape [first := tick second := tick third := tick])
+    run recording:R.Recording := (R.Capture [initial tape] [] [])
+    run mismatch:I32 := (R.Verify [recording] [] [])
+    let history:R.History := (get recording history)
+    when (or (ne mismatch 0) (ne first (get (get history first) scene))) do return 8 end
+    when (ne scene (get (get history third) scene)) do return 9 end
+    var other:C.Scene := initial
+    var fresh:L.Clock := (L.Start 60)
+    run batch:L.Frame := (F.Advance [50 graph] [] [fresh other])
+    when (or (ne scene other) (ne fresh clock)) do return 10 end
+    set clock := (L.Stop clock)
+    run done:L.Frame := (F.Advance [50 graph] [] [clock scene])
+  give (if (and (eq (get done code) 1) (eq scene other)) 0 11)
+end
+
+pub proc Probe in [hz:I32 phase:I32 ms:I32] read [] edit [] fx [] out L.Frame
+  do
+    var clock:L.Clock := (with (L.Start hz) [phase := phase])
+    run frame:L.Frame := (L.Advance [ms] [] [clock])
+  give frame
+end
+
+pub proc Count in [hz:I32 ms:I32 frames:I32] read [] edit [] fx [] out I32
+  do
+    var clock:L.Clock := (L.Start hz)
+    var count:I32 := 0
+    var i:I32 := 0
+    while (lt i frames) do
+      run frame:L.Frame := (L.Advance [ms] [] [clock])
+      set count := (add count (get frame steps))
+      set i := (add i 1)
+    end
+  give count
+end

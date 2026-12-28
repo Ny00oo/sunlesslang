@@ -1,0 +1,30 @@
+module FixedGame
+use GameLoop as L
+use Components as C
+use Scheduler as S
+use Replay as R
+
+pub op Input in [graph:S.Graph frame:L.Frame] read [] edit [] fx [] out R.Input
+  give (make R.Input [graph := graph paused := false dt := (get frame dt)])
+end
+
+# Commit clock and scene together, including when a late tick fails.
+pub proc Advance
+  in [ms:I32 graph:S.Graph] read [] edit [clock:L.Clock scene:C.Scene] fx [] out L.Frame
+  do
+    var pendingClock:L.Clock := clock
+    run frame:L.Frame := (L.Advance [ms] [] [pendingClock])
+    when (ne (get frame code) 0) do return frame end
+    var pending:C.Scene := scene
+    let item:R.Input := (Input graph frame)
+    var i:I32 := 0
+    while (lt i (get frame steps)) do
+      run checkpoint:R.Checkpoint := (R.Advance [item] [] [pending])
+      let code:I32 := (get (get checkpoint plan) code)
+      when (ne code 0) do return (L.Reject code) end
+      set i := (add i 1)
+    end
+    set clock := pendingClock
+    set scene := pending
+  give frame
+end

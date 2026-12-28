@@ -156,6 +156,11 @@ class Emitter(unittest.TestCase):
             for f in (Path('examples') / project / 'data').iterdir():
                 (self.data / f.name).write_bytes(f.read_bytes())
         paths = {str(f.relative_to('examples').with_suffix('')): f for f in Path('examples').rglob('*.sun')}
+        # M13 is tested separately from the historical example inventory.
+        self.compare('engine/src/FixedDemo', paths.pop('engine/src/FixedDemo'), ['Main', 'Probe 60 0 17'])
+        self.compare('engine/src/LoopDemo', paths.pop('engine/src/LoopDemo'), ['Position 120'])
+        for module in ('GameLoop', 'FixedGame'):
+            paths.pop('engine/src/' + module)
         # Keep the frozen M6 report stable, and compare the M8 pure physics entry separately.
         self.compare('engine2d/PlatformerDemo', paths.pop('engine2d/PlatformerDemo'), ['Smoke'])
         paths.pop('engine2d/Platform')

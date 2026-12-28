@@ -1,8 +1,12 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M12.5
+# Sunless · M13.0
 
-## Mi változott az M11.0 óta?
+## Mi változott az M13 -ban?
+
+- **[M13.0 – Játék-életciklus és rögzített időlépés](docs/roadmap/M13.0.md)** · A GameLoop 30, 60 vagy 120 Hz-en vezérli a szimulációt. A FixedGame a meglévő ütemezőt és visszajátszást használja. A két példa ellenőrzéséhez futtasd a `mingw32-make test-loop` parancsot (Linuxon `make test-loop`).
+
+## Korábbi változások az M11.1-től az M12.5-ig
 
 - **[M11.1 – Grafika és ablakkezelés](docs/roadmap/M11-architecture.md)** · A képfelület, a 2D rajzolás, a szövegmegjelenítés és az ablakkezelés közös felületet kapott. A motor saját képkeverést használ.
 - **[M11.2 – Megszakítható futtatás](docs/roadmap/M11.2.md)** · A virtuális gép futása szüneteltethető és folytatható. Korlátozható a futásidő, a memória és a fájlforgalom. Windowson a program külön folyamatban is futtatható időkorláttal.

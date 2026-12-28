@@ -1,15 +1,20 @@
 ## Current task
-- M12.5 verified locally on 54152c3.
+- M13.0 verified locally on 0fb177d.
 
 ## Changes
-- make compare-render rotates six profiles. tools/compare_render.py validates frame sequences. make test-visual compares six RGB images against five M12.4 fixtures. See docs/roadmap/M12.5.md, tests/visual.c and tools/visual_regression.py.
-- Two Windows series, 25,920 measured frames. API 1.2.0 and SLB4 unchanged. Review new fixtures manually before replacing references.
+- examples/engine/src/GameLoop.sun provides a local, reusable fixed clock at 30/60/120 Hz with pause, stop, interpolation and an eight-step ceiling. FixedGame.sun commits scene and clock together using Replay.Advance and Scheduler.Frame. See docs/roadmap/M13.0.md, FixedDemo.sun and LoopDemo.sun. No host API or SLB4 change.
 
 ## Validation
-- Windows 31 checks, 77 package hashes and extracted demo passed. Linux x86_64 QEMU make test (546 passed, 8 skipped), windows-check and selfhost passed. Clang ASan+UBSan visual and frame tests passed. Zero changed pixels on either platform. Single-channel error correctly localized. No J4005 or remote CI run.
+- make test-loop, 32 Windows checks, 88 package hashes and both extracted demos passed. For a hidden window use PID-specific WM_CLOSE because MainWindowHandle can be zero. Alpine x86_64 QEMU make test (550 passed, 8 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed all four lifecycle tests. Remote CI not run.
+
+## README convention
+- Append each completed M13 milestone to the existing “Mi változott az M13 -ban?” section in README.md. Keep earlier entries and update the version in the title.
 
 ## Next task
-- M13.0 after approval. Reusable game lifecycle and fixed timestep. Reuse scheduler and replay systems.
+- M13.1 after approval. Scenes, entities, components, transforms and scene transitions. Review Components and Entity first.
+
+## M12.5 baseline
+- Preserve six render profiles and reviewed visual references. See docs/roadmap/M12.5.md.
 
 ## M12.4 baseline
 - Preserve scalar fallback and optional SSE2 parity. See docs/roadmap/M12.4.md.

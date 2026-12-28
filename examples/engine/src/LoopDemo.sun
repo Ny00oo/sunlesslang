@@ -1,0 +1,45 @@
+module LoopDemo
+use GameLoop as L
+use std.console.gfx as G
+use std.console.draw as D
+
+# Simulation uses integer positions. Only presentation interpolates.
+pub op Position in [tick:I32] read [] edit [] fx [] out I32
+  give (add 60 (mul 4 (min tick (sub 240 tick))))
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    var clock:L.Clock := (L.Start 60)
+    var tick:I32 := 0
+    var previous:I32 := 60
+    var wasP:Bool := false
+    while (not (get clock stopped)) do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return 0 end
+      run quit:Bool := (G.Down [27] [] [])
+      run pause:Bool := (G.Down [80] [] [])
+      when quit do set clock := (L.Stop clock) end
+      run frame:L.Frame := (L.Advance [ms] [] [clock])
+      when (lt (get frame code) 0) do return 1 end
+      when (get frame render) do
+        var i:I32 := 0
+        while (lt i (get frame steps)) do
+          set previous := (Position tick)
+          set tick := (rem (add tick 1) 240)
+          set i := (add i 1)
+        end
+        when (and pause (not wasP)) do
+          set clock := (L.Pause clock (not (get clock paused)))
+        end
+        set wasP := pause
+        let x:I32 := (add previous (div (mul (sub (Position tick) previous) (get frame alpha)) 1000))
+        run bg:Unit := (G.Rect [0 0 600 400 790298] [] [])
+        run line:Unit := (D.Line [60 200 540 200 4614774] [] [])
+        run dot:Unit := (D.Circle [x 200 14 6024919] [] [])
+        let title:Text := (if (get clock paused) "PAUSED    P RESUME" "60 HZ    P PAUSE    ESC EXIT")
+        run label:Unit := (D.Label [60 120 15659775] [title] [])
+      end
+    end
+  give 0
+end

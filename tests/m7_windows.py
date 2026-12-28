@@ -64,6 +64,9 @@ def corpus(vm, driver, ref, work):
             shutil.copyfile(item, data/item.name)
     files = {f.relative_to(ROOT/'examples').with_suffix('').as_posix():f
              for f in (ROOT/'examples').rglob('*.sun')}
+    # Dedicated test-loop compiles these against the standalone VM.
+    for module in ('GameLoop', 'FixedGame', 'FixedDemo', 'LoopDemo'):
+        require(files.pop('engine/src/' + module, None) is not None, 'missing ' + module)
     # The M8 interactive demo has its own bounded physics and GDI checks.
     require(files.pop('engine3d/Azarisz3D', None) is not None, 'missing Azarisz3D')
     require(files.pop('engine3d/SanctumTerrain', None) is not None, 'missing SanctumTerrain')

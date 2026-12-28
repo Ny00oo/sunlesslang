@@ -1,5 +1,8 @@
 ````text
-Sunless M12.5 | Windows | Engine 2D + 3D
+Sunless M13.0 | Windows | Engine 2D + 3D
+
+M13.0 – Többfájlos játékhoz másold az examples/engine/src/GameLoop.sun modult a belépő fájl mellé (use GameLoop as L). Ez helyi modul. Az egyfájlos Sunless Apps játékokhoz ne feltételezd a jelenlétét.
+A ciklus előtt var clock:L.Clock := (L.Start 60). A G.Frame 0 értékénél lépj ki. Egyébként run frame:L.Frame := (L.Advance [ms] [] [clock]). Ellenőrizd a code mezőt. Pontosan steps alkalommal frissíts állandó dt másodperccel, majd egyszer rajzolj. Az alpha ezredrészt jelöl. L.Pause és L.Stop új órát ad vissza. Lásd LoopDemo.sun és docs/roadmap/M13.0.md.
 
 A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
 
