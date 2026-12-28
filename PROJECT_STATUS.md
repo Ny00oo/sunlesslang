@@ -1,6 +1,10 @@
+# M11.3 · Helyben ellenőrizve
+
+Elkészült az [alkalmazásonként elkülönített mentés](docs/roadmap/M11.3.md). A [Visits.sun](docs/roadmap/Visits.sun) példa indítások között őrzi a számlálót. Négy mentési hely közösen használ 8 MiB logikai keretet. A Windows- és Linux-regresszió, az önfordítás és a megszakított mentések helyreállítási próbái sikerültek. A FAT32 és exFAT tesztek virtuális lemezeken futottak. A módosítások a c107d23 alapra épülnek.
+
 # M11.2 · Helyben lezárva
 
-A [záró ellenőrzés](docs/roadmap/M11.2.md) sikerült. Linuxon a teljes tesztsor és két tiszta önfordítás egyező eredményt adott. Windows alatt NTFS-en, FAT32-n és exFAT-on is ellenőriztük a mentést. Az utóbbi két fájlrendszert virtuális lemezen vizsgáltuk. A változások helyiek, GitHub-kiadás nem készült.
+A [záró ellenőrzés](docs/roadmap/M11.2.md) sikerült. Linuxon a teljes tesztsor és két tiszta önfordítás egyező eredményt adott. Windows alatt NTFS-en, FAT32-n és exFAT-on is ellenőriztük a mentést. Az utóbbi két fájlrendszert virtuális lemezen vizsgáltuk. A c107d23 commit felkerült a main ágra.
 
 # M11.1 · Windows x64 – helyben ellenőrizve
 

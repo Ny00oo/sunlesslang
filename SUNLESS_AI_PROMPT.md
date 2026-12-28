@@ -1,9 +1,29 @@
 ````text
-Sunless M11.0 | Windows | Engine 2D + 3D
+Sunless M11.3 | Windows | Engine 2D + 3D
 
 A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
 
+FUTTATÁS ÉS KORLÁTOK
+• A rajzoláshoz és a bemenethez az alább felsorolt Sunless-modulokat használd. A motor kezeli a képfelületet, a képkeverést és az ablak eseményeit.
+• A kapcsolókat a run vagy exec elé írd. A --steps 0 csak az utasításkorlátot kapcsolja ki. A --timeout-ms az eltelt időt, a --heap-mib a VM objektumainak memóriáját (1–32 MiB), a --max-frames a hívási mélységet (1–128) korlátozza. A --native-calls a gazdaműveletek számát, a --io-bytes az olvasás és írás összesített bájtjait szabályozza.
+• Windowson a --isolate-ms az első kapcsoló legyen. A határidő végén a gazda leállítja a külön folyamatot. Ez önmagában nem teszi biztonságossá az ismeretlen kódot.
+  .\sunless.exe --isolate-ms 65000 --timeout-ms 60000 --allow console.write run Game.sun
+
+MENTÉS JÁTÉKOKHOZ
+• Ha tartós mentést kérek, használd a use std.fs as Fs importot. A mentési helyek neve pontosan "save:0", "save:1", "save:2" vagy "save:3". A hívó proc hatáslistájában szerepeljen az fs.read, az fs.write vagy mindkettő a tényleges műveletek szerint.
+pub proc ReadAll in [path:Text limit:U64] read [] edit [] fx [fs.read] out Result<Bytes,IoError>
+pub proc WriteAll in [path:Text data:Bytes] read [] edit [] fx [fs.write] out Result<Unit,IoError>
+    run found:Result<Bytes,IoError> := (Fs.ReadAll ["save:0" 4096] [] [])
+    run saved:Result<Unit,IoError> := (Fs.WriteAll ["save:0" (take payload)] [] [])
+• Az olvasási korlátot igazítsd az adatmérethez. Írás előtt készítsd el a Bytes típusú payload értéket. Kezeld mindkét Result értéket. Csak hiányzó mentésnél (IoError code 2) indulj alapértékekkel. Sérült adatot ne írj felül automatikusan. Mentéskor jelezd a hibát a játékosnak.
+• A futtató két verziót őriz. A négy hely közös 8 MiB-os keretébe helyenként a nagyobbik rekord számít, a 60 bájtos fejléccel együtt. A saját játékadatok szerkezetét betöltéskor ellenőrizd. Minta a projektben a docs/roadmap/Visits.sun.
+• A gazda adjon minden játékhoz külön, állandó azonosítót (1–30 karakter, a–z, 0–9, _ vagy -). A mentési gyökér már létezzen. Ne add hozzá a --allow-write kapcsolót, és ne adj olvasási jogot a mentési gyökérre vagy a szülőmappájára. A normál WriteAll továbbra sem ír felül meglévő fájlt.
+• Megbízható, konzolt használó játék indítása PowerShellben
+  New-Item -ItemType Directory -Force .\saves | Out-Null
+  .\sunless.exe --steps 0 --allow console.write --save-root saves --save-app game1 run Game.sun
+
 SUNLESS APPS
+• Az indító nem ad mentési jogot. Mentést igénylő játékhoz add meg a fenti parancssori indítást.
 • Önálló alkalmazást ments a sunapps/Game.sun fájlba. A module elé opcionálisan két fejlécsor kerülhet, # Title: és # Description: kezdettel. Az indító .\sunlessapps.exe, R frissít, C ellenőriz, Enter futtat. Csak megbízható programhoz használd.
 • Az indítás megfelelője .\sunless.exe --steps 0 --allow console.write --allow-read sunapps run sunapps\Game.sun
 • use std.fs as Fs esetén "." az olvasási gyökér. A ListDir csak közvetlen fájlneveket ad, linkek nélkül, UTF-8 bájtsorrendben. A NameAt nullától indexel. Result esetén kezeld az Err ágat vagy használj try-t megfelelő eredménytípusú proc-ban.
@@ -99,7 +119,7 @@ RAJZOLÁS
 • D.TriUV / D.QuadUV: csúcsonként x y z u v, majd tint (fehér = 16777215), szélesség, magasság és külön read paraméterként felülről lefelé tárolt RGBA8 Bytes. 1000 UV-egység egy ismétlés, (0,0) bal fent. A nulla alfa nem ír mélységet. Példa 32×32-es textúrával a D.Begin3D után
   run wall:Unit := (D.QuadUV [-50 -50 200 0 1000 -50 50 200 0 0 50 50 200 1000 0 50 -50 200 1000 1000 16777215 32 32] [pixels] [])
 • M10.3 – AZARISZ 3D (examples/engine3d/Azarisz3D.sun). TPS, három kaszt, dűnék, csontvázak és háromfázisú főellenfél. A Horizon hátulról előre rajzolja a tornyot, a forgószeleket, a homokfüggönyt, majd a piramisokat. Minden réteg külön D.Begin3D hívást és kameraeltolást kap. A Scene egy újabb D.Begin3D után közös mélységpufferrel rajzolja a játszóteret és a szereplőket. A függőleges tengely a Point.y, a harci Pos.y a világ Z koordinátája. Space ugrás, Shift (16) kitérés, Tab (9) vagy F (70) célrögzítés. Esc nyitja és zárja az angol Options menüt, ahol átállíthatod a mozgást, a képességeket, az egércélzást és a két hangerőt.
-  Megbízható játékhoz a --steps 0 korlátlan futást enged. Ismeretlen kódhoz tarts véges keretet (alapérték 1000000).
+  Megbízható játékhoz a --steps 0 kikapcsolja az utasításkorlátot. Ismeretlen kódhoz tarts véges keretet (alapérték 1000000).
   .\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine3d\Azarisz3D.sun
   .\sunless.exe --steps 0 --allow console.write run examples\engine3d\SanctumTerrain.sun
   .\sunless.exe --steps 0 --allow console.write --allow-read examples\engine2d\audio run examples\engine2d\azarisz.sun

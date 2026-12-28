@@ -17,25 +17,25 @@ selfhost: sunless-vm
 	python3 tools/sunlessc.py compiler_sun/Driver.sun "$$dir/driver.slb"; \
 	cmp compiler_sun/driver.slb "$$dir/driver.slb"; \
 	sha256sum "$$dir/driver.slb"
-sunless-vm: $(VMSRC) $(wildcard compiler/*.h runtime/*.h)
+sunless-vm: $(VMSRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h)
 	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY $(VMSRC) -o $@ -lcrypto -lm
-vm-slices: $(SLICE_SRC) $(wildcard compiler/*.h runtime/*.h)
+vm-slices: $(SLICE_SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h)
 	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY $(SLICE_SRC) -o $@ -lcrypto -lm
 .PHONY: test-m112
 test-m112: sunless-vm vm-slices
 	python3 tests/m11_2_slices.py
 
-sunless-vm-san: $(VMSRC) $(wildcard compiler/*.h runtime/*.h)
+sunless-vm-san: $(VMSRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h)
 	$(CC) $(FLAGS) $(SANFLAGS) -DVM_ONLY $(VMSRC) -o $@ -lcrypto -lm
 bootstrap: sunless sunless-vm
 	python3 tests/m6_bootstrap.py
-sunless: $(SRC) $(wildcard compiler/*.h runtime/*.h tools/project/*.h)
+sunless: $(SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h tools/project/*.h)
 	$(CC) $(FLAGS) $(CFLAGS) $(SRC) -o $@ -lcrypto -lm
 .tmp/lexer-ref: $(LEXREF) $(wildcard compiler/*.h)
 	mkdir -p .tmp
 	$(CC) $(FLAGS) $(CFLAGS) $(LEXREF) -o $@ -lcrypto
 .PHONY: test-base test-emit sanitize-base sanitize-emit sanitize-bootstrap
-test: test-frame test-base test-emit bootstrap test-host test-m112
+test: test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
 .PHONY: test-host sanitize-host
 test-host: sunless-vm
 	python3 tests/m7_host.py
@@ -86,7 +86,7 @@ test-base: sunless .tmp/lexer-ref
 	python3 tests/loading.py
 	python3 tests/texture.py
 	python3 tests/views.py
-sunless-san: $(SRC) $(wildcard compiler/*.h runtime/*.h tools/project/*.h)
+sunless-san: $(SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h tools/project/*.h)
 	$(CC) $(FLAGS) $(SANFLAGS) $(SRC) -o $@ -lcrypto -lm
 sanitize: sanitize-base sanitize-emit sanitize-bootstrap sanitize-host
 sanitize-emit: sunless-san
@@ -138,7 +138,19 @@ sanitize-base: sunless-san
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rolling.py
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/step.py
 clean:
-	rm -f vm-slices vm-stage.exe vm-slices.exe frame-test.exe sunless sunless.exe sunlessapps.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
+	rm -f vm-storage vm-slices vm-stage.exe vm-slices.exe frame-test.exe save-test.exe sunless sunless.exe sunlessapps.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
+
+vm-storage: $(VMSRC) $(wildcard runtime/storage/*)
+	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY -DSUNLESS_STAGE_TEST $(VMSRC) -o $@ -lcrypto -lm
+
+.PHONY: test-storage
+test-storage: sunless sunless-vm vm-storage
+	python3 tests/m11_3_storage.py
+
+.PHONY: test-save
+test-save: tests/save_host.c runtime/save.c runtime/storage/save.h runtime/watchdog.c runtime/watchdog.h
+	$(if $(filter Windows_NT,$(OS)),$(WINCC),$(CC)) $(FLAGS) tests/save_host.c runtime/save.c runtime/watchdog.c -o save-test.exe
+	./save-test.exe
 
 .PHONY: test-frame
 test-frame: compiler/utf8.h tests/frame_host.c runtime/window.c runtime/frame.c runtime/window.h runtime/frame.h runtime/raster2d.c runtime/raster2d.h runtime/raster3d.c runtime/raster3d.h
@@ -162,10 +174,10 @@ windows: sunless-vm.exe sunless.exe sunlessapps.exe
 win-engine.exe: tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c runtime/midi.h runtime/gm_bank.h runtime/raycast.h runtime/raster3d.h runtime/isolate.h runtime/winhost.h runtime/watchdog.h runtime/window.h runtime/frame.h runtime/raster2d.h runtime/wintext.h compiler/utf8.h runtime/winname.h
 	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -ldwrite $(AUDIO_LIBS)
 
-vm-slices.exe: $(SLICE_SRC) $(wildcard compiler/*.h runtime/*.h) Makefile
+vm-slices.exe: $(SLICE_SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h) Makefile
 	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CONSOLE_ONLY -O2 -static-libgcc -municode $(SLICE_SRC) -o $@ -lntdll -lbcrypt -lm -luser32
 
-vm-stage.exe: $(VMSRC) $(wildcard compiler/*.h runtime/*.h) Makefile
+vm-stage.exe: $(VMSRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h) Makefile
 	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CONSOLE_ONLY -DSUNLESS_STAGE_TEST -O2 -static-libgcc -municode $(VMSRC) -o $@ -lntdll -lbcrypt -lm -luser32
 
 win-names.exe: tests/win_names.c runtime/winname.h
@@ -192,10 +204,10 @@ sunless-driver.o: tools/cli/driver.rc $(GUIDE) compiler_sun/driver.slb
 
 CLISRC = tools/cli/packer.c
 CLIHEADERS = tools/cli/cli_cmds.c tools/cli/cli_host.h tools/cli/cli_host.inc tools/cli/packer.h tools/cli/stdlib.inc
-sunless.exe: $(VMSRC) $(CLISRC) $(CLIHEADERS) $(wildcard compiler/*.h runtime/*.h) sunless-driver.o Makefile
+sunless.exe: $(VMSRC) $(CLISRC) $(CLIHEADERS) $(wildcard runtime/storage/* compiler/*.h runtime/*.h) sunless-driver.o Makefile
 	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CLI -O2 -static-libgcc -municode $(VMSRC) $(CLISRC) sunless-driver.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -ldwrite $(AUDIO_LIBS)
 
-sunless-vm.exe: $(VMSRC) $(wildcard compiler/*.h runtime/*.h) sunless-guide.o Makefile
+sunless-vm.exe: $(VMSRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h) sunless-guide.o Makefile
 	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) sunless-guide.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -ldwrite $(AUDIO_LIBS)
 
 # Only a compiler check. The declaration fixture has no linkable API stubs.

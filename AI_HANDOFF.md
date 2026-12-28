@@ -1,32 +1,22 @@
 ## Current task
-- M11.2 complete locally on Windows x64 and Alpine Linux x86-64. Base da8fffd plus local M11.1 changes. No commit or publication.
+- Milestone: M11.3 application-scoped persistent storage
+- Status: verified locally
+- Base revision: c107d23 (M11.1 and M11.2 on main)
+- Delivery: M11.3 source, tests, README and embedded AI guide. No release tag.
 
 ## Changes
-- runtime/vm.[ch]: vm_begin, vm_resume (1..4096 instructions), vm_cancel. One active verified module, same thread only. Keep the module, grants and heap configuration stable until completion.
-- tools/cli/main.c: optional --timeout-ms, --max-frames, --heap-mib. Embedded compiler keeps its own limits. runtime/watchdog.[ch] owns deadlines, --native-calls and --io-bytes per guest. SLB4 and guest permissions unchanged.
-- See docs/roadmap/M11.2.md, tests/vm_slices.c, tests/m11_2_slices.py, Makefile and Windows workflow.
+- runtime/save.c, runtime/store.c and runtime/storage/ implement SLSV 1, scoped keys, CRC, two generations, application locking, a shared 8 MiB logical quota and same-directory replacement. See docs/roadmap/M11.3.md and Visits.sun.
+- tools/cli/main.c, runtime/vm.c, files.c and winhost.c require --save-root DIR --save-app ID for save:0 through save:3. Both options are host decisions. No auto-grants, no --allow-write in this mode. Keep ordinary read grants outside private data. No SLB4, compiler or launcher permission changes.
+- Makefile and Windows workflow include tests/save_host.c and tests/m11_3_storage.py.
 
-- runtime/isolate.h supervises Windows run/exec with --isolate-ms as first option. Single-process kill-on-close job. Same account. Forced exit skips VM cleanup. Windows WriteAll uses delete-on-close staging plus non-replacing hard link publication. Without reported link support use handle-relative no-replace rename with cancellable delete disposition. FAT32 and exFAT keep deletion armed across rename until publication. Creation before arming can leave an empty file. Other no-link volumes may leave staging files during rename. No wildcard cleanup.
-- Watchdog checkpoints in raster2d, raster3d, raycast, value comparison and list conversion, WAV/Vorbis/MIDI decoding.
-
-## Final validation
-- Windows x64 NTFS VM, host, log and Apps tests passed. Five tests each passed on FAT32 and exFAT VHDs, including forced termination between rename and disarming. No physical removal or power failure test.
-- Recreated missing Linux project commands and regression tools from tests and specifications. Fixed reserved identifiers, module case and type declaration order in demos. M6 game compilation uses --compiler-budget and simulation runs have finite --steps.
-- QEMU Alpine x86-64 kernel 6.12.123, GCC 14.2.0. Selfhost matched the tracked driver. Clang ASan+UBSan project, effects, files and host checks passed (53).
-
-- Full Linux make test passed (517 passed, 7 Windows-only skipped). Both clean builds matched across three stages and produced identical reports for 37 modules, 61 runs and 10 generated batches. The reference extractor now checks all 11 host interfaces including nested names and primitive return types.
-
-## Fifth slice validation
-- Alpine Linux 3.22 packages on QEMU x86-64, kernel 6.12.115. GCC frame, host and test-m112 passed. Clang ASan+UBSan host and VM groups passed (6+6). windows-check passed after probing wchar_t compatibility.
-- Windows x64 all 13 VM cases passed including forced no-link path and score termination before append, after WriteFile and after flush. Host, error log, Apps, names and m90 passed. No physical FAT/exFAT test.
-
-## Fourth slice validation
-- Windows 11 x64 NTFS. All 25 local Windows test steps passed including m7_windows (37 modules, 61 runs, two identical bootstrap stages), m7_package and game captures. See docs/roadmap/M11.2.md.
-- Final targeted reruns passed for all 11 slice groups (build vm-stage.exe and vm-slices.exe), both sides of publication, audio cancellation/reload and terrain. Frame host passed MSVC ASan and GCC UBSan. VM slice harness passed GCC UBSan.
-- No remote run or release.
+## Validation
+- Windows x64 clean MinGW build, test-frame, test-save, all 26 local Windows workflow checks passed including 13 VM tests and 7 storage tests. Targeted save checks passed with MSVC ASan and GCC UBSan trap mode. Reparse and job deadline probes passed.
+- Five storage cases per FAT32 and exFAT VHD passed. Four process kill points on each. No unplug or power-loss claim. A dedicated, trusted host root is required.
+- Alpine Linux x86-64 on QEMU, GCC 14.2.0. make -j4 -k CFLAGS=-O2 test and windows-check passed. 524 passed, 7 Windows-only skipped. Both clean builds matched the tracked driver and each other across 37 modules and 61 runs. Clang ASan+UBSan test-storage passed. Visits returned 1, 2, 3 on both platforms.
+- Local tests only. No remote CI run or release. M11.2 history in docs/roadmap/M11.2.md.
 
 ## Next task
-- Await user direction before M11.3. See docs/roadmap/M11.2.md for persistence limitations.
+- M11.4 after approval. Review API versioning and compiler/runtime/verifier consistency, run full regression and self-hosting validation. Start with AGENTS.md, spec/bytecode/format.md, compiler/stdlib.c, compiler_sun/Emit.sun, runtime/verify.c and runtime/vm.c. No known blocker.
 
 ## M11.1 baseline
 - Windows regression evidence and known retests in docs/roadmap/M11.1-validation.md. Window and frame contracts in docs/roadmap/M11-architecture.md.

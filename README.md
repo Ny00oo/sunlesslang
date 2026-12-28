@@ -1,6 +1,14 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M11.0
+# Sunless · M11.3
+
+## Mi változott az M11.0 óta?
+
+- **[M11.1 – Grafika és ablakkezelés](docs/roadmap/M11-architecture.md)** · A képfelület, a 2D rajzolás, a szövegmegjelenítés és az ablakkezelés közös felületet kapott. A motor saját képkeverést használ.
+- **[M11.2 – Megszakítható futtatás](docs/roadmap/M11.2.md)** · A virtuális gép futása szüneteltethető és folytatható. Korlátozható a futásidő, a memória és a fájlforgalom. Windowson a program külön folyamatban is futtatható időkorláttal.
+- **[M11.3 – Tartós mentések](docs/roadmap/M11.3.md)** · Az alkalmazások négy mentési helyet használhatnak közös 8 MiB-os kerettel. Megszakadt írás után a futtató a legutóbbi ép példányt olvassa vissza. A [Visits.sun](docs/roadmap/Visits.sun) példa indítások között őrzi a számlálót.
+
+Az SLB4 formátum és a Sunless Apps indító jogosultságai változatlanok. Mentéshez indítsd a programot a `--save-root` és a `--save-app` kapcsolóval.
 
 ## M11.0 · Sunless Apps
 

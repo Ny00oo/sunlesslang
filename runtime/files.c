@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "values.h"
 #include "watchdog.h"
+#include "storage/store.h"
 #include <errno.h>
 #ifdef _WIN32
 #include "winhost.h"
@@ -183,7 +184,18 @@ static int read_regular(FileHandle fd,FileRead req,Type type,Value *out){
     return 0;
 }
 int read_asset(const char *name,FileRead request,Type type,Value *out){
-    if(!relative_path(name)) return EACCES;
+    if(!strncmp(name,"save:",5)&&store_active()&&!write_allowed()){
+        if(request.range) return EACCES;
+        uint8_t *p=NULL;
+        size_t n=0;
+        int err=store_load(name,request.count,&p,&n);
+        if(err) return err;
+        unsigned char *dst=resize_file_bytes(out,type,n);
+        if(dst) memcpy(dst,p,n);
+        free(p);
+        return dst?0:ENOMEM;
+    }
+    if(!read_allowed()||!relative_path(name)) return EACCES;
     FileHandle fd=0;
     int err=open_asset(name,&fd);
     if(err) return err;
@@ -246,6 +258,7 @@ bool grant_write(const char *dir){
 
 #endif
 int write_asset(const char *name,const unsigned char *data,size_t size){
+    if(!write_allowed()&&store_active()) return store_put(name,data,size);
     if(!write_allowed()||!relative_path(name)) return EACCES;
     if(size>FILE_CAP) return EFBIG;
     if(strlen(name)>=4096) return ENAMETOOLONG;

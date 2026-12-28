@@ -1,0 +1,34 @@
+module Visits
+use std.fs as Fs
+use std.bytes as B
+
+# A single byte counts visits modulo 256. Only a missing slot starts at zero.
+op Decode in [data:Bytes] read [] edit [] fx [] out Result<U64,IoError>
+  give (match (B.At 0 data)
+    [Some [v] (tag Result<U64,IoError> Ok v)]
+    [None [] (tag Result<U64,IoError> Err (make IoError [code := 22]))])
+end
+
+pub proc Count in [] read [] edit [] fx [fs.read] out Result<U64,IoError>
+  do
+    run found:Result<Bytes,IoError> := (Fs.ReadAll ["save:0" 1] [] [])
+  give (match (take found)
+    [Ok [buf] (Decode (take buf))]
+    [Err [e] (if (eq (get e code) 2) (tag Result<U64,IoError> Ok 0) (tag Result<U64,IoError> Err e))])
+end
+
+proc Encode in [v:U64] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+    let items:List<U64> := (append (list<U64>) (rem (add v 1) 256))
+  give (match (toBytes items)
+    [Some [buf] (tag Result<Bytes,IoError> Ok (take buf))]
+    [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 34]))])
+end
+
+pub proc Main in [] read [] edit [] fx [fs.read fs.write] out Result<Unit,IoError>
+  do
+    try previous:U64 := (Count [] [] [])
+    try buf:Bytes := (Encode [previous] [] [])
+    run saved:Result<Unit,IoError> := (Fs.WriteAll ["save:0" (take buf)] [] [])
+  give (take saved)
+end

@@ -1,4 +1,5 @@
 #include "watchdog.h"
+#include "storage/store.h"
 #include "values.h"
 #include "diagnostic.h"
 #ifdef _WIN32
@@ -185,8 +186,8 @@ static int prepare(int argc,char **argv,bool app){
         fputs("SL-J005 expected Main() returning I32 or Result<Unit,IoError>\n",stderr);
         return 2;
     }
-    bool write_denied=(entry->fx&FX_WRITE)&&!write_allowed();
-    bool read_denied=(entry->fx&FX_READ)&&!read_allowed();
+    bool write_denied=(entry->fx&FX_WRITE)&&!write_allowed()&&!store_active();
+    bool read_denied=(entry->fx&FX_READ)&&!read_allowed()&&!store_active();
     bool console_denied=(entry->fx&FX_CONSOLE)&&!allow_console;
     if(write_denied||read_denied||console_denied){
         const char *msg=write_denied?"SL-F002 host denied fs.write":
@@ -269,7 +270,7 @@ static int dispatch_slice(unsigned quantum){
                 break;
             }
             case READ_ALL: case READ_RANGE:{
-                if(!read_allowed()) return trap(depth,"SL-F002 host denied fs.read");
+                if(!read_allowed()&&(ins.code!=READ_ALL||!store_active())) return trap(depth,"SL-F002 host denied fs.read");
                 bool range=ins.code==READ_RANGE;
                 Type payload=data[a].arms[0].types[0];
                 if(range&&(payload==Text||data[payload].element==Text)){
@@ -286,7 +287,7 @@ static int dispatch_slice(unsigned quantum){
                 break;
             }
             case WRITE_ALL:
-                if(!write_allowed()) return trap(depth,"SL-F002 host denied fs.write");
+                if(!write_allowed()&&!store_active()) return trap(depth,"SL-F002 host denied fs.write");
                 if(!write_file(s+f->sp-2,(Type)a,!strcmp(f->fn->name,"std.fs.scores.WriteAll"))) return trap(depth,"SL-R005 allocation failed");
                 f->sp--;
                 if(app) capture_io(depth,s[f->sp-1]);

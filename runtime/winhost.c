@@ -608,14 +608,14 @@ static bool disk_object(HANDLE h,bool directory){
         !!(info.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)==directory;
 }
 
-enum Action { HOST_DIR, HOST_INPUT, HOST_TEMP, HOST_RENAME_TEMP, HOST_SCORE, HOST_LOG };
+enum Action { HOST_DIR, HOST_INPUT, HOST_TEMP, HOST_RENAME_TEMP, HOST_SCORE, HOST_LOG, HOST_APP, HOST_LOCK, HOST_STALE };
 static int child(HANDLE parent,wchar_t *leaf,enum Action action,HANDLE *out){
     if(!component(leaf)) return EACCES;
     USHORT bytes=(USHORT)(wcslen(leaf)*sizeof *leaf);
     UNICODE_STRING name={bytes,bytes,leaf};
     OBJECT_ATTRIBUTES attr={.Length=sizeof attr,.RootDirectory=parent,.ObjectName=&name,.Attributes=OBJ_CASE_INSENSITIVE};
     IO_STATUS_BLOCK io;
-    bool dir=action==HOST_DIR,create=action==HOST_TEMP||action==HOST_RENAME_TEMP;
+    bool dir=action==HOST_DIR||action==HOST_APP,create=action==HOST_TEMP||action==HOST_RENAME_TEMP;
     ULONG access=FILE_READ_ATTRIBUTES|SYNCHRONIZE|
         (dir?FILE_TRAVERSE:create?(FILE_WRITE_DATA|DELETE):FILE_READ_DATA);
 #ifndef SUNLESS_WIN_CHECK
@@ -626,7 +626,9 @@ static int child(HANDLE parent,wchar_t *leaf,enum Action action,HANDLE *out){
     HANDLE h=NULL;
     ULONG disposition=create?FILE_CREATE:FILE_OPEN;
 #ifndef SUNLESS_WIN_CHECK
-    if(action==HOST_LOG) disposition=FILE_OPEN_IF;
+    if(action==HOST_LOG||action==HOST_APP||action==HOST_LOCK) disposition=FILE_OPEN_IF;
+    if(action==HOST_LOCK) share=0;
+    if(action==HOST_STALE){access|=DELETE;share=0;}
 #endif
     ULONG flags=FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT|
         (dir?FILE_DIRECTORY_FILE:FILE_NON_DIRECTORY_FILE);
@@ -947,6 +949,10 @@ static int publish(HANDLE h,HANDLE parent,const wchar_t *leaf,enum CommitMode mo
     free(info);
     return status<0?file_error(RtlNtStatusToDosError(status)):0;
 }
+
+#if !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_ENGINE_TEST)
+#include "storage/windows.inc"
+#endif
 
 int win_write(const char *path,const unsigned char *data,size_t size){
     wchar_t *name=wide(path),*leaf;

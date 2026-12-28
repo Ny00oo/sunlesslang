@@ -1,4 +1,5 @@
 #include "vm.h"
+#include "storage/store.h"
 #include <errno.h>
 #include "diagnostic.h"
 #ifdef _WIN32
@@ -9,6 +10,7 @@
 bool m2,m3;
 #endif
 static void print_usage(FILE *out){
+    fputs("--save-root DIR --save-app ID   run/exec with private save:0 through save:3 slots\n",out);
 #ifdef _WIN32
     fputs("--isolate-ms N  First option only. Run or exec in a Windows job with a hard deadline.\n",out);
     fputs("--ai-guide  Print the Sunless Engine 2D/3D game prompt and template\n",out);
@@ -55,6 +57,7 @@ static int dispatch(int argc,char **argv){
         puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
+    const char *save_root=NULL,*save_app=NULL;
     bool budget=false,compiler_budget=false,frames_set=false,time_set=false,heap_set=false;
     while(argc>=2){
         const char *opt=argv[1];
@@ -62,6 +65,13 @@ static int dispatch(int argc,char **argv){
             if(budget) return usage();
             budget=compiler_budget=true;
             argc--;argv++;
+            continue;
+        }
+        if(!strcmp(opt,"--save-root")||!strcmp(opt,"--save-app")){
+            const char **value=!strcmp(opt,"--save-root")?&save_root:&save_app;
+            if(*value||argc<4) return usage();
+            *value=argv[2];
+            argc-=2;argv+=2;
             continue;
         }
         bool steps=!strcmp(opt,"--steps"),frames=!strcmp(opt,"--max-frames");
@@ -119,6 +129,15 @@ static int dispatch(int argc,char **argv){
     }
     if((vm_native_limit||vm_io_limit||time_set||frames_set||heap_set)&&(compiler_budget||argc<2||
        (strcmp(argv[1],"run")&&strcmp(argv[1],"exec")))) return usage();
+    if(save_root||save_app){
+        if(!save_root||!save_app||compiler_budget||write_allowed()||argc<3||
+           (!strcmp(argv[1],"exec")&&argc<4)||
+           (strcmp(argv[1],"run")&&strcmp(argv[1],"exec"))) return usage();
+        if(!store_grant(save_root,save_app)){
+            fputs("SL-F002 private save directory unavailable\n",stderr);
+            return 2;
+        }
+    }
     if(compiler_budget){
         if(argc!=6||strcmp(argv[1],"exec")||strcmp(argv[3],"Compile")) return usage();
         instruction_limit=UINT64_C(4000000000);
