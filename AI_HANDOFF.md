@@ -1,15 +1,18 @@
 ## Current task
-- M12.4 verified locally on 57dbae3.
+- M12.5 verified locally on 54152c3.
 
 ## Changes
-- runtime/raster2d.c uses direct sampling for 1x and 2x widths, with optional x86-64 SSE2 for four pixels. SUNLESS_SIMD=off and SUNLESS_NO_SIMD select scalar execution. runtime/raster3d.c simplifies fog, lighting clamps and opaque blending. API remains 1.2.0.
-- See docs/roadmap/M12.4.md and docs/benchmarks/m12.4-windows.json. Six alternating trials matched M12.0 image digests. Median frame times fell 57.7%, 11.5% and 8.2% versus M12.3 on i5-14600KF.
+- make compare-render rotates six profiles. tools/compare_render.py validates frame sequences. make test-visual compares six RGB images against five M12.4 fixtures. See docs/roadmap/M12.5.md, tests/visual.c and tools/visual_regression.py.
+- Two Windows series, 25,920 measured frames. API 1.2.0 and SLB4 unchanged. Review new fixtures manually before replacing references.
 
 ## Validation
-- Windows 30 checks passed, 75 package hashes verified. Extracted demo succeeded in both modes. Alpine x86_64 QEMU make test passed (542 passed, 8 skipped), windows-check and selfhost passed. Clang ASan+UBSan frame tests passed with and without explicit SIMD. No J4005, non-x86 hardware or remote CI run.
+- Windows 31 checks, 77 package hashes and extracted demo passed. Linux x86_64 QEMU make test (546 passed, 8 skipped), windows-check and selfhost passed. Clang ASan+UBSan visual and frame tests passed. Zero changed pixels on either platform. Single-channel error correctly localized. No J4005 or remote CI run.
 
 ## Next task
-- M12.5 after approval. Comparative benchmarks and visual regression validation.
+- M13.0 after approval. Reusable game lifecycle and fixed timestep. Reuse scheduler and replay systems.
+
+## M12.4 baseline
+- Preserve scalar fallback and optional SSE2 parity. See docs/roadmap/M12.4.md.
 
 ## M12.3 baseline
 - Preserve indexed mesh validation, shadow casters and per-triangle accounting. See docs/roadmap/M12.3.md.

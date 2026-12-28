@@ -1,6 +1,6 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M12.4
+# Sunless · M12.5
 
 ## Mi változott az M11.0 óta?
 
@@ -14,6 +14,7 @@
 - **[M12.2 – Textúrák és modellek gyorsítótára](docs/roadmap/M12.2.md)** · Az 1.1.0-s gazda-API új `std.console.resources` moduljával ugyanazt a textúrát vagy modellt több képkockán át használhatod. A [futtatható példa](docs/roadmap/Resources.sun) külső fájl nélkül rajzol három modellt és egy ikont. Az 1.0.0-s műveletek változatlanok.
 - **[M12.3 – Indexelt modellek és kötegelt rajzolás](docs/roadmap/M12.3.md)** · Az 1.2.0-s gazda-API két új hívása az IndexedMesh és a DrawBatch. A motor kihagyja a teljesen látómezőn kívüli modelleket, miközben megőrzi az árnyékaikat. A [Batch.sun](docs/roadmap/Batch.sun) egyetlen kötegben négy példányt rajzol.
 - **[M12.4 – Gyorsabb raszterizálás](docs/roadmap/M12.4.md)** · A motor gyorsabban másolja és keveri a képeket, kevesebb művelettel számolja a 3D színeket. x86-64-en az SSE2 alapból aktív útvonalát a `SUNLESS_SIMD=off` beállítással lehet letiltani. A gazda-API továbbra is 1.2.0.
+- **[M12.5 – Profilok összehasonlítása és vizuális regresszió](docs/roadmap/M12.5.md)** · A `mingw32-make test-visual` hat beállítást ellenőriz képpontonként. A `mingw32-make compare-render` a teljesítményt is összeveti. Linuxon a parancs neve `make`.
 
 Az SLB4 formátum és a Sunless Apps indító jogosultságai változatlanok. Mentéshez indítsd a programot a `--save-root` és a `--save-app` kapcsolóval.
 
