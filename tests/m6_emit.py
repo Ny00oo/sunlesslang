@@ -90,18 +90,23 @@ class Emitter(unittest.TestCase):
                 imports=sorted(DEPENDENCIES), cases=cls.rows, seed=SEED, generated=cls.generated),
                 indent=2, ensure_ascii=False)+'\n')
 
-    def compile_guest(self, folder, raw):
+    def compile_guest(self, folder, raw, *, game=False):
         src, out = folder / 'src', folder / 'out'
         src.mkdir()
         out.mkdir()
         (src / 'input').write_bytes(raw)
-        proc = run(self.machine, '--steps', LIMIT, '--allow-read', src, '--allow-write', out,
+        # Large game modules exceed the original M6 ceiling while sealing SLB4.
+        budget = ['--compiler-budget'] if game else ['--steps', LIMIT]
+        proc = run(self.machine, *budget, '--allow-read', src, '--allow-write', out,
                    'exec', self.seed, 'Compile', 'input', 'guest.slb')
         return json.loads(proc.stdout), out / 'guest.slb'
 
     def execute(self, module, case, work, trap):
         work.mkdir()
         args = ['--allow', 'console.write', '--allow-read', self.data, '--allow-write', work]
+        # Long gameplay simulations need the same finite budget on both VMs.
+        if case in ('Smoke', 'Rally'):
+            args.extend(['--steps', '500000000'])
         p = run(self.machine if module.name == 'guest.slb' else VM, *args, 'exec', module, *case.split(), expected=4 if trap else 0)
         files = {f.name: f.read_bytes().hex() for f in work.iterdir()}
         return dict(case=case, status=p.returncode, stdout=p.stdout.decode(), stderr=p.stderr.decode(), files=files)
@@ -111,7 +116,7 @@ class Emitter(unittest.TestCase):
         folder.mkdir(parents=True)
         root = Path('examples/project') if name.startswith('project/Engine/') else None
         raw = pack(path, root)
-        result, guest = self.compile_guest(folder, raw)
+        result, guest = self.compile_guest(folder, raw, game=name.startswith(('engine2d/', 'engine3d/')))
         self.assertEqual(result['tag'], 'Ok', (path, result))
         self.assertEqual(run(self.machine, 'verify', guest).stdout.strip(), b'OK SLB4')
         actual = guest.read_bytes()

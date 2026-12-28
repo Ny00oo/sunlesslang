@@ -1,3 +1,4 @@
+#include "watchdog.h"
 // Link the real adapter to a test entry point, sending only local window messages.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -79,8 +80,7 @@ static int check_lighting(void){
 }
 
 int sunless_main(int argc,char **argv){
-    (void)argc;
-    (void)argv;
+    bool require_pointer=argc==2&&!strcmp(argv[1],"--pointer");
     if(win_frame()<=0) return 1;
     if(argc==2&&!strcmp(argv[1],"--terrain")){
         const int camera[]={600,400,90,0,0,0,0,0};
@@ -133,6 +133,14 @@ int sunless_main(int argc,char **argv){
     HWND window=GetActiveWindow();
     if(!window) return 2;
     SetFocus(window);
+    // A standalone click must remain observable until release or real leave.
+    TRACKMOUSEEVENT track={sizeof track,TME_CANCEL|TME_LEAVE,window,0};
+    TrackMouseEvent(&track);
+    SendMessageW(window,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(455,305));
+    track=(TRACKMOUSEEVENT){sizeof track,TME_QUERY,window,0};
+    if(!TrackMouseEvent(&track)||(track.dwFlags&TME_LEAVE)||!win_button(1)) return 116;
+    SendMessageW(window,WM_MOUSELEAVE,0,0);
+    if(win_button(1)||win_mouse_x()!=-1) return 117;
     SendMessageW(window,WM_MOUSEMOVE,0,MAKELPARAM(599,399));
     if(win_mouse_x()!=599||win_mouse_y()!=399||win_button(1)||win_button(2)) return 17;
     SendMessageW(window,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(124,67));
@@ -153,6 +161,9 @@ int sunless_main(int argc,char **argv){
     SendMessageW(window,WM_MOUSEMOVE,MK_LBUTTON,MAKELPARAM(33,22));
     SetFocus(window);
     if(win_button(1)||win_mouse_x()!=-1||win_mouse_y()!=-1) return 24;
+    SendMessageW(window,WM_MOUSEMOVE,MK_LBUTTON,MAKELPARAM(30,40));
+    SendMessageW(window,WM_SIZE,SIZE_RESTORED,MAKELPARAM(600,400));
+    if(win_mouse_x()!=-1||win_button(1)) return 114;
     puts("Mouse: coordinates, both buttons, leave and focus loss OK");
     const char *files[]={"examples/engine2d/audio/bell.wav","examples/engine2d/audio/chime.ogg",
                          "examples/engine2d/audio/orbit.mid",NULL,"examples/engine2d/audio/ember_vale.mid"};
@@ -163,6 +174,9 @@ int sunless_main(int argc,char **argv){
         if(!file) return 28;
         size_t n=fread(buf,1,sizeof buf,file);
         fclose(file);
+        // Force a sticky cancellation in each decoder, then reuse the slot.
+        if(!watch_start(0,0,1)||watch_charge(2)||win_load(i,buf,n)) return 119;
+        watch_end();
         if(n==sizeof buf||!win_load(i,buf,n)) return 29+i;
         if(win_load(i,buf,n/2)||win_load(8,buf,n)) return 31;
         memset(buf,0,n);
@@ -203,6 +217,13 @@ int sunless_main(int argc,char **argv){
        !win_toggle_fullscreen()||!win_toggle_fullscreen()) return 40;
     puts("Fullscreen: F11, Alt+Enter, monitor bounds, mouse mapping and restore OK");
     // Exercise the real pointer on an interactive desktop, including focus loss.
+    if(require_pointer&&GetForegroundWindow()!=window){
+        ShowWindow(window,SW_RESTORE);
+        SetForegroundWindow(window);
+        for(int i=0;i<100&&GetForegroundWindow()!=window;i++){
+            if(win_frame()<=0) return 115;
+        }
+    }
     if(GetForegroundWindow()==window){
         POINT c;
         if(!win_mouse_capture(true)||!GetCursorPos(&c)||
@@ -214,6 +235,9 @@ int sunless_main(int argc,char **argv){
         SetFocus(window);
         if(!win_mouse_capture(true)||!win_mouse_capture(false)) return 83;
         puts("Mouse look: relative motion, frame reset, focus and release OK");
+    }else{
+        puts("Mouse look: skipped (test window not foreground)");
+        if(require_pointer) return 115;
     }
     // A quick tap between frames is visible for one poll, never two.
     PostMessageW(window,WM_KEYDOWN,'R',0);
@@ -233,8 +257,7 @@ int sunless_main(int argc,char **argv){
     if(win_pixel(5,5)!=RGB(255,0,0)||win_pixel(5,35)!=RGB(0,0,255)||
        win_pixel(35,35)!=RGB(16,32,48)) return 11;
     COLORREF mixed=win_pixel(35,5);
-    if(GetRValue(mixed)>9||GetGValue(mixed)<142||GetGValue(mixed)>145||
-       GetBValue(mixed)>25) return 12;
+    if(mixed!=RGB(8,144,24)) return 12;
     if(win_sprite(0,0,1,1,2,2,rgba,15)||win_sprite(0,0,1,1,UINT64_MAX,2,rgba,16)||
        win_sprite(599,399,2,2,2,2,rgba,16)) return 13;
     if(!win_label(1,45,0xffbb33,"M8.2")||win_label(-1,0,0,"bad")) return 14;
@@ -288,6 +311,21 @@ int sunless_main(int argc,char **argv){
        !win_rect(INT32_MAX,INT32_MIN,INT32_MAX,4,0)||
        !win_tilemap(INT32_MAX,0,3,2,1,1,INT32_MAX,10,img,ids,6)) return 35;
     puts("World: atlas, camera, fixed HUD, tile culling, invalid input and extreme bounds OK");
+    // HUD labels must ignore even the extreme camera above.
+    if(!win_hud_rect(0,0,600,45,0x102030)||
+       !win_label(1,1,0xffffff,"\xc5\x90\xc5\xb0\xc5\x91\xc5\xb1")||
+       win_label(1,1,0,"\xc3")||!win_label(599,399,0,"X")||
+       !win_label(1,21,0xffffff," / 5     LEFT  RIGHT      P PAUSE      R RESET      ESC EXIT"))
+        return 111;
+    int accent=0,help=0;
+    for(int y=0;y<45;y++) for(int x=0;x<600;x++){
+        if(win_pixel(x,y)==RGB(16,32,48)) continue;
+        if(y<21&&x<70) accent++;
+        if(y>=21) help++;
+        if(x>=570) return 112;
+    }
+    if(!accent||!help||win_pixel(0,0)!=RGB(16,32,48)) return 113;
+    puts("Labels: Hungarian, extreme camera, clipping and Star Catcher help OK");
     // The guard is behind the middle of a sliding panel, then visible.
     const char *map[]={"1111111","1001001","1004001","1001001","1111111"};
     for(int j=0;j<5;j++) if(win_ray("Row",(int[]){j},map[j])!=1) return 41;
@@ -316,7 +354,8 @@ int sunless_main(int argc,char **argv){
     int dt=win_frame();
     if(dt<75) return 7;
     PostMessageW(window,WM_CLOSE,0,0);
-    if(win_frame()!=0||win_frame()!=0) return 8;
+    if(win_frame()!=0||win_frame()!=0||win_down('W')||win_mouse_x()!=-1||
+       win_button(1)||win_toggle_fullscreen()||win_mouse_capture(true)) return 8;
     printf("Engine2D: 12 keys, focus loss, clipping bounds, close and delayed dt (%d ms) OK\n",dt);
     return 0;
 }

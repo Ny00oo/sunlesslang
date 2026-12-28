@@ -22,6 +22,17 @@ extern Function functions[OPS];
 extern Ins code[CODEMAX];
 extern int nc,nfn;
 extern uint64_t instruction_limit;
+extern unsigned vm_frame_limit;
+extern uint64_t vm_timeout_ms,vm_native_limit,vm_io_limit;
+
+// Single verified module, one active invocation, same thread only.
+// Do not replace the module or change grants while suspended. Begin and
+// resume return VM_YIELDED or a terminal process status. Invalid transitions
+// leave the invocation intact. Cancel releases all suspended frames.
+enum { VM_YIELDED=-1, VM_INVALID=-2, VM_QUANTUM=4096 };
+int vm_begin(int argc,char **argv,bool app);
+int vm_resume(unsigned quantum);
+int vm_cancel(void);
 extern size_t heap_limit;
 extern bool effects,allow_console,slb4;
 bool grant_write(const char *dir);

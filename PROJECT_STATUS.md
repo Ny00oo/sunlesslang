@@ -1,3 +1,11 @@
+# M11.2 · Helyben lezárva
+
+A [záró ellenőrzés](docs/roadmap/M11.2.md) sikerült. Linuxon a teljes tesztsor és két tiszta önfordítás egyező eredményt adott. Windows alatt NTFS-en, FAT32-n és exFAT-on is ellenőriztük a mentést. Az utóbbi két fájlrendszert virtuális lemezen vizsgáltuk. A változások helyiek, GitHub-kiadás nem készült.
+
+# M11.1 · Windows x64 – helyben ellenőrizve
+
+Az [ablak- és eseménykezelés](docs/roadmap/M11-architecture.md) és a többi közös felület Windows-változata elkészült. A kattintáskezelés javítása után lezárult a [helyi ellenőrzés](docs/roadmap/M11.1-validation.md). A 37 modul és 61 futás referenciája változatlan. Az M11.0 Apps kiadás és az SLB4 formátum megmaradt.
+
 # Sunless · M11.0 · Sunless Apps · 2026-12-26
 
 A `mingw32-make windows` elkészíti a `sunless.exe`, a `sunless-vm.exe` és a `sunlessapps.exe` fájlt. A Windows x64 csomagban a grafikus indító mellett ott van a `sunapps/Arena.sun` és a `sunapps/StarCatcher.sun`. Mindkettő önálló, nem igényel Pythont vagy külső játékadatot.

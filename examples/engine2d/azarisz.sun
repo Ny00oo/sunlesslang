@@ -1,4 +1,4 @@
-module Azarisz
+module azarisz
 use std.console.ray as V
 use Sound as Mix
 use std.console.gfx as G

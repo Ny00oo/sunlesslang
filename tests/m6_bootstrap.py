@@ -27,10 +27,14 @@ def reference_interfaces():
     # Project the embedded host signatures to ordinary Sunless declarations.
     # No external I/O is executed by these interface bodies.
     code = (ROOT / 'compiler/stdlib.c').read_text()
-    for module, strings in re.findall(r'if\(!strcmp\(name,"(std\.\w+)"\)\) return\s+((?:"[^"]*"\s*)+);',code):
+    for module, strings in re.findall(r'if\(!strcmp\(name,"(std(?:\.\w+)+)"\)\) return\s+((?:"[^"]*"\s*)+);',code):
         source = ''.join(ast.literal_eval(s) for s in re.findall(r'"[^"]*"',strings))
         def body(m):
             t, kind = m.groups()
+            if kind == 'host' and t in ('I32', 'Bool', 'Unit'):
+                number = '-1' if module == 'std.console.media' else '0'
+                value = {'I32': number, 'Bool': 'false', 'Unit': 'unit'}[t]
+                return f'out {t} do give {value} end'
             expr = 'None' if kind=='intrinsic' else 'Err (make IoError [code := 1])'
             return f'out {t} '+('do ' if kind=='host' else '')+f'give (tag {t} {expr}) end'
         yield module, re.sub(r'out (\S+) (intrinsic|host) end', body,source).encode()

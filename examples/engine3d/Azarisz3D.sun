@@ -492,15 +492,15 @@ op Offset in [coord:I32 layer:I32] read [] edit [] fx [] out I32
   give (div (mul (sub coord 2000) (Factor layer)) 1000)
 end
 
-op Veil in [band:I32] read [] edit [] fx [] out I32
-  let left:I32 := (Clamp (sub 18 band) 0 12)
+op Veil in [rowN:I32] read [] edit [] fx [] out I32
+  let left:I32 := (Clamp (sub 18 rowN) 0 12)
   give (add 1 (div (mul 251 (mul left left)) 144))
 end
 
-op Silver in [band:I32 time:I32] read [] edit [] fx [] out I32
-  let glint:Bool := (eq (rem (add band (div time 6)) 9) 0)
-  let rgb:I32 := (if glint 16777215 (if (eq (rem band 4) 0) 10534363 14806268))
-  give (add (mul (sub (Veil band) (if (ge (Veil band) 128) 256 0)) 16777216) rgb)
+op Silver in [rowN:I32 time:I32] read [] edit [] fx [] out I32
+  let glint:Bool := (eq (rem (add rowN (div time 6)) 9) 0)
+  let rgb:I32 := (if glint 16777215 (if (eq (rem rowN 4) 0) 10534363 14806268))
+  give (add (mul (sub (Veil rowN) (if (ge (Veil rowN) 128) 256 0)) 16777216) rgb)
 end
 
 proc Spire in [time:I32] read [] edit [] fx [console.write] out Unit
@@ -563,7 +563,7 @@ end
 proc Horizon in [p:Pos yaw:I32 pitch:I32 time:I32] read [] edit [] fx [console.write] out Unit
   do
     for i from 0 until 24 do
-      run band:Unit := (G.Rect [0 (mul i 17) 600 (if (eq i 23) 9 17) (add 16758661 (mul (min i 9) 1030))] [] [])
+      run rowN:Unit := (G.Rect [0 (mul i 17) 600 (if (eq i 23) 9 17) (add 16758661 (mul (min i 9) 1030))] [] [])
     end
     run wave:I32 := (V.Cos [(sub 900 yaw)] [] [])
     let sun:I32 := (sub 466 (div (mul (sub (rem (add yaw 1800) 3600) 1800) 2) 5))
@@ -615,7 +615,7 @@ proc Pillar in [x:I32 y:I32 z:I32 h:I32] read [stone:Bytes] edit [] fx [console.
         (add x (mul c 44)) baseY (add z (mul a 44)) 1000 repeat
         15655635 32 32] [stone] [])
     end
-    run band:Unit := (Tower [x (sub (add y h) 64) z 43 43 16 15317568] [] [])
+    run rowN:Unit := (Tower [x (sub (add y h) 64) z 43 43 16 15317568] [] [])
     run cap:Unit := (Tower [x (sub (add y h) 22) z 50 62 30 15789789] [] [])
   give unit
 end
@@ -1045,6 +1045,7 @@ proc Title in [hover:I32 spin:I32] read [] edit [] fx [console.write] out Unit
   give unit
 end
 
+record Keys [north:I32 south:I32 west:I32 east:I32 jump:I32 dodge:I32 first:I32 second:I32 third:I32 useKey:I32 lockKey:I32] end
 proc Hud in [h:Hero foe:Foe lock:I32 mode:I32 hint:I32 bindings:Keys] read [] edit [] fx [console.write] out Unit
   do
     let role:I32 := (get h role)
@@ -1115,7 +1116,6 @@ end
 
 # Session settings. Row 0 is aiming, 1..11 are bindings, 12/13 are buses,
 # 14 is quit. Rebinding swaps a conflict instead of losing an action.
-record Keys [north:I32 south:I32 west:I32 east:I32 jump:I32 dodge:I32 first:I32 second:I32 third:I32 useKey:I32 lockKey:I32] end
 record Panel [mode:I32 held:Bool gain:I32 sfx:I32 aim:Bool keys:Keys
   opened:Bool row:I32 waiting:Bool confirm:Bool yes:Bool quit:Bool] end
 
@@ -1210,7 +1210,7 @@ proc Options in [p:Panel] read [] edit [] fx [console.write] out Unit
     while (lt i 15) do
       let y:I32 := (add 44 (mul i 21))
       let active:Bool := (eq i (get p row))
-      run band:Unit := (G.Rect [74 y 452 20 (if active 3037030 (if (eq (rem i 2) 0) 1186091 924703))] [] [])
+      run rowN:Unit := (G.Rect [74 y 452 20 (if active 3037030 (if (eq (rem i 2) 0) 1186091 924703))] [] [])
       let title:Text := (if (eq i 0) "Mouse Aiming" (if (eq i 1) "Move Forward"
         (if (eq i 2) "Move Back" (if (eq i 3) "Move Left" (if (eq i 4) "Move Right"
         (if (eq i 5) "Jump" (if (eq i 6) "Dodge" (if (eq i 7) "Skill 1"

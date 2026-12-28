@@ -1,6 +1,6 @@
 #ifndef SUNLESS_RASTER3D_H
 #define SUNLESS_RASTER3D_H
-#include <stdint.h>
+#include "frame.h"
 #include <stdbool.h>
 
 // Top-down RGB target. The caller owns the pixels for the duration of a pass.
@@ -15,6 +15,7 @@ typedef struct {
 } Shadow3;
 typedef struct {
     uint32_t *pixels;
+    int stride;
     double depth[R3_HEIGHT][R3_WIDTH]; // reciprocal view-space Z
     int width,height;
     int lamps,shadowLamps;
@@ -24,7 +25,8 @@ typedef struct {
     double x,y,z,cy,sy,cp,sp,focal;
 } Raster3D;
 
-bool raster_begin(Raster3D *r,uint32_t *pixels,const int *camera);
+void raster_end(Raster3D *r);
+bool raster_begin(Raster3D *r,FrameSource source,const int *camera);
 bool raster_light(Raster3D *r,const int *args);
 bool raster_shadow_begin(Raster3D *r,const int *args);
 bool raster_shadow_end(Raster3D *r);

@@ -99,6 +99,7 @@ static int ray_view(int x,int y,int angle,int zoom,int optic){
     ray.c=cos(radians(angle));ray.s=sin(radians(angle));
     memset(ray.markers,0,sizeof ray.markers);
     for(int i=0;i<RW;i++){
+        if((i&15)==0&&watch_poll()) return -1;
         double t=(i+0.5-RW/2)/ray.focal;
         double dx=ray.c-t*ray.s,dy=ray.s+t*ray.c;
         RayHit hit=trace(ray.x,ray.y,dx,dy);
@@ -152,6 +153,7 @@ static int paint_art(int x,int y,int size,int flash,const char *art,bool screen)
     }
     int visible=0,light=(int)(256/(1+depth*0.075));
     for(int j=top<0?0:top;j<RH&&j<top+width;j++){
+        if((j&15)==0&&watch_poll()) return -1;
         for(int i=left<0?0:left;i<RW&&i<left+width;i++){
             if(!screen&&depth>=ray.depth[j][i]) continue;
             char p=art[((j-top)*16/width)*16+(i-left)*16/width];

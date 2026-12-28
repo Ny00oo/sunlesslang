@@ -10,6 +10,7 @@ bool m2,m3;
 #endif
 static void print_usage(FILE *out){
 #ifdef _WIN32
+    fputs("--isolate-ms N  First option only. Run or exec in a Windows job with a hard deadline.\n",out);
     fputs("--ai-guide  Print the Sunless Engine 2D/3D game prompt and template\n",out);
 #endif
 #ifdef VM_ONLY
@@ -23,6 +24,11 @@ static void print_usage(FILE *out){
           "sunless [--root DIR] check|check2|check3|check4 [--json] FILE | graph FILE | check --ast FILE\n"
           "sunless run FILE ENTRY [ARGS...] | build FILE NEW.slb | build-map FILE NEW.slb | verify FILE.slb | describe FILE NAME | exec FILE.slb ENTRY [ARGS...]\n",out);
 #endif
+    fputs("--heap-mib N (1..32)  Guest object heap ceiling in MiB.\n"
+          "--max-frames N (1..128)  Call frame ceiling including entry.\n"
+          "--native-calls N (positive)  Maximum host calls.\n"
+          "--io-bytes N (positive)  Combined guest file reads and writes.\n"
+          "--timeout-ms N (positive)  Cooperative elapsed time limit for run or exec.\n",out);
     fputs("--steps N (0 = unlimited)  Decimal uint64 instruction budget, default 1000000.\n",out);
 }
 static int usage(void){
@@ -49,23 +55,48 @@ static int dispatch(int argc,char **argv){
         puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
-    bool budget=false,compiler_budget=false;
-    while(argc>=2&&(!strcmp(argv[1],"--compiler-budget")||!strcmp(argv[1],"--steps")||!strcmp(argv[1],"--allow")||!strcmp(argv[1],"--allow-write")||!strcmp(argv[1],"--allow-read"))){
-        if(!strcmp(argv[1],"--compiler-budget")){
+    bool budget=false,compiler_budget=false,frames_set=false,time_set=false,heap_set=false;
+    while(argc>=2){
+        const char *opt=argv[1];
+        if(!strcmp(opt,"--compiler-budget")){
             if(budget) return usage();
             budget=compiler_budget=true;
             argc--;argv++;
             continue;
         }
+        bool steps=!strcmp(opt,"--steps"),frames=!strcmp(opt,"--max-frames");
+        bool timeout=!strcmp(opt,"--timeout-ms"),heap=!strcmp(opt,"--heap-mib");
+        bool calls=!strcmp(opt,"--native-calls"),io=!strcmp(opt,"--io-bytes");
+        if(!calls&&!io&&!steps&&!frames&&!timeout&&!heap&&strcmp(opt,"--allow")&&
+           strcmp(opt,"--allow-write")&&strcmp(opt,"--allow-read")) break;
         if(argc<4) return usage();
-        if(!strcmp(argv[1],"--steps")){
+        if(calls||io||steps||frames||timeout||heap){
             // strtoull alone would also accept signs and leading whitespace.
-            if(budget||!argv[2][0]||argv[2][strspn(argv[2],"0123456789")]) return usage();
+            if(!argv[2][0]||argv[2][strspn(argv[2],"0123456789")]) return usage();
             errno=0;
             unsigned long long n=strtoull(argv[2],NULL,10);
-            if(errno==ERANGE||n>UINT64_MAX) return usage();
-            instruction_limit=(uint64_t)n;
-            budget=true;
+            if(errno==ERANGE||n>UINT64_MAX||(!steps&&!n)) return usage();
+            if(calls||io){
+                uint64_t *limit=calls?&vm_native_limit:&vm_io_limit;
+                if(*limit) return usage();
+                *limit=(uint64_t)n;
+            }else if(steps){
+                if(budget) return usage();
+                instruction_limit=(uint64_t)n;
+                budget=true;
+            }else if(frames){
+                if(frames_set||n>FRAMES) return usage();
+                frames_set=true;
+                vm_frame_limit=(unsigned)n;
+            }else if(heap){
+                if(heap_set||n>32) return usage();
+                heap_set=true;
+                heap_limit=(size_t)n*1024*1024;
+            }else{
+                if(time_set) return usage();
+                time_set=true;
+                vm_timeout_ms=(uint64_t)n;
+            }
         }else if(!strcmp(argv[1],"--allow-write")){
             if(write_allowed()) return usage();
             if(!grant_write(argv[2])){
@@ -86,6 +117,8 @@ static int dispatch(int argc,char **argv){
         }
         argc-=2;argv+=2;
     }
+    if((vm_native_limit||vm_io_limit||time_set||frames_set||heap_set)&&(compiler_budget||argc<2||
+       (strcmp(argv[1],"run")&&strcmp(argv[1],"exec")))) return usage();
     if(compiler_budget){
         if(argc!=6||strcmp(argv[1],"exec")||strcmp(argv[3],"Compile")) return usage();
         instruction_limit=UINT64_C(4000000000);

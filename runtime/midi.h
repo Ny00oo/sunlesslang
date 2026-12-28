@@ -167,8 +167,9 @@ static int patch_sample(const Synth *s,Note *n){
     return value*level/1000;
 }
 
-static void synthesize(Synth *s,int16_t *pcm,unsigned start,unsigned end){
+static bool synthesize(Synth *s,int16_t *pcm,unsigned start,unsigned end){
     for(unsigned i=start;i<end;i++){
+        if(!(i&1023)&&watch_poll()) return false;
         int sum=s->residual;
         s->residual=s->residual*63/64;
         for(int j=0;j<NOTES;j++){
@@ -186,6 +187,7 @@ static void synthesize(Synth *s,int16_t *pcm,unsigned start,unsigned end){
         }
         pcm[i]=limit_pcm(sum);
     }
+    return true;
 }
 
 static bool midi_pass(const unsigned char *p,size_t size,Clip *clip,Synth *s){
@@ -209,6 +211,7 @@ static bool midi_pass(const unsigned char *p,size_t size,Clip *clip,Synth *s){
     unsigned tempo=500000,frames=0;
     uint64_t tick=0,remainder=0,denom=1000000ULL*ppqn;
     for(unsigned events=0;;events++){
+        if(!(events&255)&&watch_poll()) return false;
         MidiTrack *t=NULL;
         for(unsigned i=0;i<count;i++)
             if(tracks[i].p&&(!t||tracks[i].tick<t->tick)) t=&tracks[i];
@@ -221,7 +224,7 @@ static bool midi_pass(const unsigned char *p,size_t size,Clip *clip,Synth *s){
         unsigned next=frames+(unsigned)(scaled/denom);
         if(next>LIMIT_PCM/2||(s&&next>clip->frames)) return false;
         remainder=scaled%denom;
-        if(s) synthesize(s,clip->pcm,frames,next);
+        if(s&&!synthesize(s,clip->pcm,frames,next)) return false;
         frames=next;
         tick=t->tick;
 

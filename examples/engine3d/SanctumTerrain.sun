@@ -139,7 +139,7 @@ proc Pillar in [x:I32 y:I32 z:I32 h:I32] read [] edit [] fx [console.write] out 
   do
     run base:Unit := (Tower [x (sub y 40) z 72 58 76 12955835] [] [])
     run stem:Unit := (Tower [x (add y 36) z 44 38 (sub h 58) 15655635] [] [])
-    run band:Unit := (Tower [x (sub (add y h) 64) z 43 43 16 15317568] [] [])
+    run rowN:Unit := (Tower [x (sub (add y h) 64) z 43 43 16 15317568] [] [])
     run cap:Unit := (Tower [x (sub (add y h) 22) z 50 62 30 15789789] [] [])
   give unit
 end

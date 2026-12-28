@@ -1,3 +1,4 @@
+#include "watchdog.h"
 #include "values.h"
 #include "diagnostic.h"
 #ifdef _WIN32
@@ -18,6 +19,16 @@ bool cli_compiling;
 #endif
 
 uint64_t instruction_limit=STEPS;
+unsigned vm_frame_limit=FRAMES;
+uint64_t vm_timeout_ms,vm_native_limit,vm_io_limit;
+
+static struct {
+    bool active,app;
+    int depth;
+    unsigned frame_limit;
+    uint64_t steps,limit;
+} execution;
+
 // Zero disables only the instruction limit. Profiling remains active.
 typedef struct { uint64_t entries,instructions; } FunctionStats;
 static struct {
@@ -97,6 +108,11 @@ static void vm_failure(const char *msg){
     }else{
         const char *hint=!strcmp(id,"SL-R003")?"Check for a loop or increase --steps N. Use --steps 0 only for trusted programs.":
             !strcmp(id,"SL-R002")?"Check that the divisor is nonzero before div or rem.":
+            !strcmp(id,"SL-R006")?"The host cancelled this invocation.":
+            !strcmp(id,"SL-R007")?"Check --timeout-ms or reduce the workload.":
+            !strcmp(id,"SL-R009")?"Reduce host calls or increase --native-calls N.":
+            !strcmp(id,"SL-R010")?"Reduce file traffic or increase --io-bytes N.":
+            !strcmp(id,"SL-R008")?"The host monotonic clock is unavailable.":
             !strcmp(id,"SL-R004")?"Check recursion depth and the terminating condition.":
             "Inspect the operands and the innermost stack frame.";
         diag_error("RUNTIME_ERROR",id,msg,hint);
@@ -127,6 +143,10 @@ static void capture_io(int depth,Value result){
 }
 
 static int trap(int depth,const char *msg){
+    // A native adapter can return its ordinary error after a watchdog stop.
+    // Unwind only here, after the adapter has closed handles and temporary files.
+    const char *pending=watch_poll();
+    if(pending) msg=pending;
     vm_failure(msg);
     profile.trapped=true;
     profile.failure=msg;
@@ -146,7 +166,7 @@ static int trap(int depth,const char *msg){
     finish(depth);return 4;
 }
 // The verifier establishes operand types and frame-local stack bounds.
-static int invoke(int argc,char **argv,bool app){
+static int prepare(int argc,char **argv,bool app){
     if(!argc) return 2;
     if(strpbrk(argv[0],".<")){
         diag_error("CLI_ERROR","SL-I006","Invalid qualified entry","Use a root entry point.");
@@ -196,11 +216,27 @@ static int invoke(int argc,char **argv,bool app){
         profile.max_depth=1;
         profile.by_fn[entry-functions].entries=1;
     }
-    int depth=0;
-    for(uint64_t steps=0;;steps++){
+    return VM_YIELDED;
+}
+
+// The next pc, live locals and operand stacks stay in frames across yields.
+// trap() expects the faulting instruction to have already been fetched.
+static int stop_before_fetch(const char *reason){
+    frames[execution.depth].pc++;
+    return trap(execution.depth,reason);
+}
+
+static int dispatch_slice(unsigned quantum){
+    int depth=execution.depth;
+    bool app=execution.app;
+    Function *entry=frames[0].fn;
+    uint64_t steps=execution.steps;
+    const char *failure=watch_poll();
+    if(failure) return stop_before_fetch(failure);
+    for(unsigned i=0;i<quantum;i++,steps++){
         Frame *f=frames+depth;
         Ins ins=code[f->pc++];
-        if(instruction_limit!=0&&steps>=instruction_limit) return trap(depth,"SL-R003 instruction budget exceeded");
+        if(execution.limit&&steps>=execution.limit) return trap(depth,"SL-R003 instruction budget exceeded");
         if(profile.enabled){
             profile.instructions=steps+1;
             if(profile.json) profile.by_fn[f->fn-functions].instructions++;
@@ -212,6 +248,10 @@ static int invoke(int argc,char **argv,bool app){
             if(!byte_operation(ins.code,(Type)a,s,&f->sp)) return trap(depth,"SL-R005 allocation failed");
             continue;
         }
+        bool native=ins.code==WRITE_TEXT||ins.code==WRITE_ALL||ins.code==READ_ALL||
+                    ins.code==READ_RANGE||ins.code==FILE_OPEN||ins.code==FILE_SIZE||
+                    ins.code==FILE_READ_AT;
+        if(native&&(failure=watch_native())) return trap(depth,failure);
         switch(ins.code){
             case ICON: case BCON: case UCON:
                 s[f->sp++]=(Value){.type=ins.code==ICON?Int:ins.code==BCON?Bool:Unit,.i=a};
@@ -332,7 +372,7 @@ static int invoke(int argc,char **argv,bool app){
             case JMP: f->pc=a; break;
             case JZ: if(!s[--f->sp].i) f->pc=a; break;
             case CALL:{
-                if(depth+1==FRAMES) return trap(depth,"SL-R004 call depth exceeded");
+                if((unsigned)(depth+1)>=execution.frame_limit) return trap(depth,"SL-R004 call depth exceeded");
                 Frame *g=frames+(++depth);
                 if(profile.enabled){
                     profile.calls++;
@@ -442,10 +482,35 @@ static int invoke(int argc,char **argv,bool app){
                 if(z<INT32_MIN||z>INT32_MAX) return trap(depth,"SL-R001 I32 overflow");
                 s[f->sp++]=(Value){.type=ins.code>=EQ?Bool:Int,.i=z};
         }
+        if(native&&(failure=watch_poll())) return trap(depth,failure);
     }
+    execution.depth=depth;
+    execution.steps=steps;
+    return VM_YIELDED;
 }
 
-static int run_vm(int argc,char **argv,bool app){
+static int complete(int status){
+    if(status!=VM_YIELDED){
+        watch_end();
+        execution.active=false;
+        report_profile(status);
+    }
+    return status;
+}
+
+int vm_begin(int argc,char **argv,bool app){
+    if(execution.active||!vm_frame_limit||vm_frame_limit>FRAMES) return VM_INVALID;
+    memset(&execution,0,sizeof execution);
+    execution.app=app;
+    execution.limit=instruction_limit;
+    execution.frame_limit=vm_frame_limit;
+    uint64_t timeout=vm_timeout_ms,calls=vm_native_limit,bytes=vm_io_limit;
+#ifdef SUNLESS_CLI
+    if(cli_compiling){
+        execution.frame_limit=FRAMES;
+        timeout=calls=bytes=0;
+    }
+#endif
     const char *mode=getenv("SUNLESS_PROFILE");
 #ifdef SUNLESS_CLI
     if(cli_compiling) mode=NULL;
@@ -456,8 +521,27 @@ static int run_vm(int argc,char **argv,bool app){
         profile.trace=!strcmp(mode,"json-v2");
         profile.json=profile.trace||!strcmp(mode,"json");
     }else profile.enabled=profile.json=profile.trace=false;
-    int status=invoke(argc,argv,app);
-    report_profile(status);
+    int status=prepare(argc,argv,app);
+    if(status!=VM_YIELDED) return complete(status);
+    execution.active=true;
+    if(!watch_start(timeout,calls,bytes))
+        return complete(stop_before_fetch("SL-R008 clock unavailable"));
+    return VM_YIELDED;
+}
+
+int vm_resume(unsigned quantum){
+    if(!execution.active||!quantum||quantum>VM_QUANTUM) return VM_INVALID;
+    return complete(dispatch_slice(quantum));
+}
+
+int vm_cancel(void){
+    if(!execution.active) return VM_INVALID;
+    return complete(stop_before_fetch("SL-R006 execution cancelled"));
+}
+
+static int run_vm(int argc,char **argv,bool app){
+    int status=vm_begin(argc,argv,app);
+    while(status==VM_YIELDED) status=vm_resume(VM_QUANTUM);
     return status;
 }
 int execute(int argc,char **argv){return run_vm(argc,argv,false);}

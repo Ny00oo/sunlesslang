@@ -1,3 +1,4 @@
+#include "watchdog.h"
 #include "values.h"
 #include <errno.h>
 #ifdef _WIN32
@@ -233,16 +234,29 @@ void display(Value v){
         putchar('}');
     }
 }
-static bool equal(Value x,Value y){
+// -1 propagates cancellation without turning it into an inequality.
+static int equal(Value x,Value y,unsigned *visited){
+    if((++*visited&1023u)==0&&watch_poll()) return -1;
     if(floating(x.type)) return x.real==y.real;
-    if(data[x.type].binary||data[x.type].view) return span_size(x)==span_size(y)&&
-        !memcmp(span_start(x),span_start(y),span_size(x));
+    if(data[x.type].binary||data[x.type].view){
+        size_t n=span_size(x);
+        if(n!=span_size(y)) return 0;
+        for(size_t offset=0;offset<n;offset+=WATCH_CHUNK){
+            if(offset&&watch_poll()) return -1;
+            size_t len=n-offset>WATCH_CHUNK?WATCH_CHUNK:n-offset;
+            if(memcmp(span_start(x)+offset,span_start(y)+offset,len)) return 0;
+        }
+        return 1;
+    }
     if(data[x.type].reader) return x.obj==y.obj;
     if(x.type==Text) return !strcmp(bytes(x.obj),bytes(y.obj));
     if(x.type==U64) return x.u==y.u;
     if(!heap(x.type)) return x.i==y.i;
     if(x.obj->count!=y.obj->count||x.obj->tag!=y.obj->tag) return false;
-    for(int i=0;i<x.obj->count;i++) if(!equal(x.obj->values[i],y.obj->values[i])) return false;
+    for(int i=0;i<x.obj->count;i++){
+        int same=equal(x.obj->values[i],y.obj->values[i],visited);
+        if(same!=1) return same;
+    }
     return true;
 }
 static bool pack(const Operand *d,Value *args,Value *out){
@@ -311,8 +325,10 @@ static bool list_op(int op,Value *args,Value *out){
     if(op==VLENGTH){out->u=count;return true;}
     bool valid=true;
     if(op==VAT) valid=args[1].u<count;
-    else for(int i=0;i<list->count;i++)
+    else for(int i=0;i<list->count;i++){
+        if(i&&!(i&1023)&&watch_poll()) return false;
         if(list->values[i].u>255){valid=false;break;}
+    }
     Object *option=allocate(valid?1:0,0);
     if(!option) return false;
     out->obj=option;
@@ -322,8 +338,11 @@ static bool list_op(int op,Value *args,Value *out){
         Object *buffer=allocate(0,(size_t)count);
         if(!buffer){drop(*out);return false;}
         unsigned char *dst=(unsigned char *)bytes(buffer);
-        for(int i=0;i<list->count;i++) dst[i]=(unsigned char)list->values[i].u;
         option->values[0]=(Value){.type=data[out->type].arms[0].types[0],.obj=buffer};
+        for(int i=0;i<list->count;i++){
+            if(i&&!(i&1023)&&watch_poll()){drop(*out);return false;}
+            dst[i]=(unsigned char)list->values[i].u;
+        }
     }
     return true;
 }
@@ -349,7 +368,12 @@ bool evaluate(int id,Value *stack,int *sp){
         if(!pack(d,args,&v)) return false;
     }else if(op==VGET) v=hold(args[0].obj->values[d->slot]);
     else if(op==VLEN) v.u=span_size(args[0])-(args[0].type==Text?1:0);
-    else if(op==EQ||op==NE) v.i=equal(args[0],args[1])!=(op==NE);
+    else if(op==EQ||op==NE){
+        unsigned visited=0;
+        int same=equal(args[0],args[1],&visited);
+        if(same<0) return false;
+        v.i=same!=(op==NE);
+    }
     else if(args[0].type==U64){
         uint64_t x=args[0].u,y=args[1].u;
         if(!y&&(op==DIV||op==REM)){value_error="SL-R002 division by zero";return false;}

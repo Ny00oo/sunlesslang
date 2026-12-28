@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include "raster2d.h"
 int sunless_main(int argc,char **argv);
 FILE *win_module(const char *path,const char *mode);
 bool win_sha256(unsigned char *bytes,size_t n,unsigned char *digest);
@@ -25,11 +26,7 @@ bool win_volume(bool background,int percent);
 bool win_play(int slot,int volume);
 bool win_stop(int slot,bool unload);
 void win_audio_close(void);
-typedef struct {
-    uint64_t width,height;
-    const unsigned char *data;
-    size_t length;
-} WinImage;
+typedef RasterImage WinImage;
 bool win_uv(const int *args,int vertices,WinImage img);
 bool win_circle(int cx,int cy,int radius,int rgb);
 bool win_line(int x1,int y1,int x2,int y2,int rgb);

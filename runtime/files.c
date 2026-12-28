@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "values.h"
+#include "watchdog.h"
 #include <errno.h>
 #ifdef _WIN32
 #include "winhost.h"
@@ -47,6 +48,7 @@ int list_directory(const char *path,int (*accept)(void *,const char *),void *con
     int err=0;
     while(!err){
         errno=0;
+        if(watch_poll()){err=EINTR;break;}
         struct dirent *entry=readdir(dir);
         if(!entry){err=errno;break;}
         const char *name=entry->d_name;
@@ -122,12 +124,14 @@ static int read_range(FileHandle fd,uint64_t size,FileRead req,Type type,Value *
     unsigned char *p=resize_file_bytes(out,type,count);
     if(!p) return ENOMEM;
     while(n<count){
-        int got=read_chunk(fd,p+n,count-n,true,req.offset+n);
+        if(!watch_allow(1)) return EINTR;
+        int got=read_chunk(fd,p+n,watch_chunk(count-n),true,req.offset+n);
         if(got<0){
             if(errno==EINTR) continue;
             return errno;
         }
         if(!got) return ERANGE;
+        if(!watch_charge((size_t)got)) return EINTR;
         direct_bytes+=(size_t)got;
         n+=(size_t)got;
     }
@@ -149,12 +153,14 @@ static int read_regular(FileHandle fd,FileRead req,Type type,Value *out){
         // A one-byte probe distinguishes EOF from growth, even at the limit.
         unsigned char extra;
         bool full=n==cap;
-        int got=read_chunk(fd,full?&extra:p+n,full?1:cap-n,false,0);
+        if(!watch_allow(full?0:1)) return EINTR;
+        int got=read_chunk(fd,full?&extra:p+n,full?1:watch_chunk(cap-n),false,0);
         if(got<0){
             if(errno==EINTR) continue;
             return errno;
         }
         if(!got) break;
+        if(!watch_charge((size_t)got)) return EINTR;
         if(full){
             probe_bytes++;
             if(n==limit) return EFBIG;
@@ -260,12 +266,17 @@ int write_asset(const char *name,const unsigned char *data,size_t size){
     int fd=openat(dir,".",O_TMPFILE|O_WRONLY|O_CLOEXEC,0600);
     int err=fd<0?errno:0;
     for(size_t n=0;!err&&n<size;){
-        ssize_t written=write(fd,data+n,size-n);
+        size_t chunk=watch_chunk(size-n);
+        if(!watch_allow(chunk)){err=EINTR;break;}
+        ssize_t written=write(fd,data+n,chunk);
         if(written<0&&errno==EINTR) continue;
         if(written<=0){err=written<0?errno:EIO;break;}
+        if(!watch_charge((size_t)written)){err=EINTR;break;}
         n+=(size_t)written;
     }
+    if(!err&&watch_poll()) err=EINTR;
     if(!err&&fsync(fd)) err=errno;
+    if(!err&&watch_poll()) err=EINTR;
     if(!err&&linkat(fd,"",dir,base,AT_EMPTY_PATH)) err=errno;
     if(fd>=0) close(fd);
     close(dir);

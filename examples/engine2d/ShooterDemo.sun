@@ -239,10 +239,10 @@ proc Space in [time:I32 ship:I32] read [] edit [] fx [console.write] out Unit
     while (lt i 38) do
       let left:I32 := (sub (mul 18 i) 36)
       let top:I32 := (sub (rem (add (div time 100) (mul i 10)) 800) 240)
-      let band:I32 := (add left (div shift 10))
-      run haze:Unit := (G.Rect [band top 18 174 660778] [] [])
-      run cloud:Unit := (G.Rect [band (add top 35) 18 117 1054776] [] [])
-      run core:Unit := (G.Rect [band (add top (add 62 (rem (mul i 37) 26))) 18 42 1908047] [] [])
+      let rowN:I32 := (add left (div shift 10))
+      run haze:Unit := (G.Rect [rowN top 18 174 660778] [] [])
+      run cloud:Unit := (G.Rect [rowN (add top 35) 18 117 1054776] [] [])
+      run core:Unit := (G.Rect [rowN (add top (add 62 (rem (mul i 37) 26))) 18 42 1908047] [] [])
       set i := (add i 1)
     end
     let x:I32 := (add 460 (div shift 8))

@@ -65,7 +65,7 @@ proc Sky in [clock:I32 level:I32] read [] edit [] fx [console.write] out Unit
   do
     var i:I32 := 0
     while (lt i 40) do
-      run band:Unit := (Box [0 (mul i 10) 600 10 (add (if (eq level 1) 1381429 (if (eq level 2) 726064 2625590)) (mul i (if (eq level 2) 132100 328196)))] [] [])
+      run rowN:Unit := (Box [0 (mul i 10) 600 10 (add (if (eq level 1) 1381429 (if (eq level 2) 726064 2625590)) (mul i (if (eq level 2) 132100 328196)))] [] [])
       set i := (add i 1)
     end
     set i := 0

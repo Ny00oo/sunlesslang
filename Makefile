@@ -3,6 +3,7 @@ CFLAGS ?= -O2 -g
 FLAGS = -std=c17 -Wall -Wextra -ffp-contract=off -Wpedantic -Werror -Icompiler -Iruntime -Itools/project
 SRC = $(wildcard compiler/*.c runtime/*.c) tools/cli/main.c tools/project/project.c
 VMSRC = compiler/shared.c $(wildcard runtime/*.c) tools/cli/main.c
+SLICE_SRC = $(filter-out tools/cli/main.c,$(VMSRC)) tests/vm_slices.c
 SANFLAGS = -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie
 LEXREF = compiler/lexer.c compiler/source.c tests/lexer_reference.c
 FAULTSRC = $(SRC) tests/read_faults.c -Wl,--wrap=read,--wrap=pread,--wrap=fstat,--wrap=realloc,--wrap=write
@@ -18,6 +19,12 @@ selfhost: sunless-vm
 	sha256sum "$$dir/driver.slb"
 sunless-vm: $(VMSRC) $(wildcard compiler/*.h runtime/*.h)
 	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY $(VMSRC) -o $@ -lcrypto -lm
+vm-slices: $(SLICE_SRC) $(wildcard compiler/*.h runtime/*.h)
+	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY $(SLICE_SRC) -o $@ -lcrypto -lm
+.PHONY: test-m112
+test-m112: sunless-vm vm-slices
+	python3 tests/m11_2_slices.py
+
 sunless-vm-san: $(VMSRC) $(wildcard compiler/*.h runtime/*.h)
 	$(CC) $(FLAGS) $(SANFLAGS) -DVM_ONLY $(VMSRC) -o $@ -lcrypto -lm
 bootstrap: sunless sunless-vm
@@ -28,7 +35,7 @@ sunless: $(SRC) $(wildcard compiler/*.h runtime/*.h tools/project/*.h)
 	mkdir -p .tmp
 	$(CC) $(FLAGS) $(CFLAGS) $(LEXREF) -o $@ -lcrypto
 .PHONY: test-base test-emit sanitize-base sanitize-emit sanitize-bootstrap
-test: test-base test-emit bootstrap test-host
+test: test-frame test-base test-emit bootstrap test-host test-m112
 .PHONY: test-host sanitize-host
 test-host: sunless-vm
 	python3 tests/m7_host.py
@@ -131,7 +138,12 @@ sanitize-base: sunless-san
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rolling.py
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/step.py
 clean:
-	rm -f sunless sunless.exe sunlessapps.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
+	rm -f vm-slices vm-stage.exe vm-slices.exe frame-test.exe sunless sunless.exe sunlessapps.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
+
+.PHONY: test-frame
+test-frame: compiler/utf8.h tests/frame_host.c runtime/window.c runtime/frame.c runtime/window.h runtime/frame.h runtime/raster2d.c runtime/raster2d.h runtime/raster3d.c runtime/raster3d.h
+	$(if $(filter Windows_NT,$(OS)),$(WINCC),$(CC)) $(FLAGS) tests/frame_host.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/raster3d.c -o frame-test.exe -lm
+	./frame-test.exe
 
 # Standalone Windows VM. No source compiler, Linux syscalls or libcrypto.
 ifeq ($(OS),Windows_NT)
@@ -147,8 +159,14 @@ AUDIO_LIBS = -l:libvorbisfile.a -l:libvorbis.a -l:libogg.a -lwinmm
 ifeq ($(OS),Windows_NT)
 windows: sunless-vm.exe sunless.exe sunlessapps.exe
 
-win-engine.exe: tests/win_engine.c runtime/winhost.c runtime/raster3d.c runtime/winaudio.c runtime/midi.h runtime/gm_bank.h runtime/raycast.h runtime/raster3d.h runtime/winhost.h runtime/winname.h
-	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/winhost.c runtime/raster3d.c runtime/winaudio.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 $(AUDIO_LIBS)
+win-engine.exe: tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c runtime/midi.h runtime/gm_bank.h runtime/raycast.h runtime/raster3d.h runtime/isolate.h runtime/winhost.h runtime/watchdog.h runtime/window.h runtime/frame.h runtime/raster2d.h runtime/wintext.h compiler/utf8.h runtime/winname.h
+	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -ldwrite $(AUDIO_LIBS)
+
+vm-slices.exe: $(SLICE_SRC) $(wildcard compiler/*.h runtime/*.h) Makefile
+	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CONSOLE_ONLY -O2 -static-libgcc -municode $(SLICE_SRC) -o $@ -lntdll -lbcrypt -lm -luser32
+
+vm-stage.exe: $(VMSRC) $(wildcard compiler/*.h runtime/*.h) Makefile
+	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CONSOLE_ONLY -DSUNLESS_STAGE_TEST -O2 -static-libgcc -municode $(VMSRC) -o $@ -lntdll -lbcrypt -lm -luser32
 
 win-names.exe: tests/win_names.c runtime/winname.h
 	$(WINCC) $(FLAGS) tests/win_names.c -o $@
@@ -175,17 +193,20 @@ sunless-driver.o: tools/cli/driver.rc $(GUIDE) compiler_sun/driver.slb
 CLISRC = tools/cli/packer.c
 CLIHEADERS = tools/cli/cli_cmds.c tools/cli/cli_host.h tools/cli/cli_host.inc tools/cli/packer.h tools/cli/stdlib.inc
 sunless.exe: $(VMSRC) $(CLISRC) $(CLIHEADERS) $(wildcard compiler/*.h runtime/*.h) sunless-driver.o Makefile
-	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CLI -O2 -static-libgcc -municode $(VMSRC) $(CLISRC) sunless-driver.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 $(AUDIO_LIBS)
+	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CLI -O2 -static-libgcc -municode $(VMSRC) $(CLISRC) sunless-driver.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -ldwrite $(AUDIO_LIBS)
 
 sunless-vm.exe: $(VMSRC) $(wildcard compiler/*.h runtime/*.h) sunless-guide.o Makefile
-	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) sunless-guide.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -lmsimg32 $(AUDIO_LIBS)
+	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) sunless-guide.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -ldwrite $(AUDIO_LIBS)
 
 # Only a compiler check. The declaration fixture has no linkable API stubs.
+# Some libc headers (notably musl) fix wchar_t independently of -fshort-wchar.
+# Prefer Windows width where the host headers and literals agree.
+WINCHECK_WCHAR = $(shell printf '%s\n' 'wchar_t probe[]=L"x";' | $(CC) -x c -include wchar.h -fshort-wchar -Werror -fsyntax-only - >/dev/null 2>&1 && echo -fshort-wchar)
 windows-check:
 	@mkdir -p .tmp/wincheck
-	$(CC) $(FLAGS) $(WINFLAGS) -D_WIN32 -DSUNLESS_WIN_CHECK -Itests -fshort-wchar -fsyntax-only $(VMSRC)
+	$(CC) $(FLAGS) $(WINFLAGS) -D_WIN32 -DSUNLESS_WIN_CHECK -Itests $(WINCHECK_WCHAR) -fsyntax-only $(VMSRC)
 	@set -e; for src in $(VMSRC); do \
-		$(CC) $(FLAGS) $(WINFLAGS) -D_WIN32 -DSUNLESS_WIN_CHECK -Itests -fshort-wchar -O2 \
+		$(CC) $(FLAGS) $(WINFLAGS) -D_WIN32 -DSUNLESS_WIN_CHECK -Itests $(WINCHECK_WCHAR) -O2 \
 			-c "$$src" -o ".tmp/wincheck/$${src##*/}.o"; \
 	done
 	$(CC) -r $(addprefix .tmp/wincheck/,$(addsuffix .o,$(notdir $(VMSRC)))) -o .tmp/wincheck/combined.o

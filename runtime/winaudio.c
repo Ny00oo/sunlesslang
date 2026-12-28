@@ -1,3 +1,4 @@
+#include "watchdog.h"
 #include "winhost.h"
 #if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
 #define WIN32_LEAN_AND_MEAN
@@ -42,7 +43,9 @@ static bool decode_wav(Clip *clip,const unsigned char *p,size_t size){
     if(size<12||le32(p+4)!=size-8||memcmp(p+8,"WAVE",4)) return false;
     const unsigned char *fmt=NULL,*samples=NULL;
     size_t bytes=0;
+    unsigned chunks=0;
     for(size_t pos=12;pos<size;){
+        if(!(chunks++&255)&&watch_poll()) return false;
         if(size-pos<8) return false;
         const unsigned char *chunk=p+pos;
         size_t n=le32(chunk+4);
@@ -65,6 +68,7 @@ static bool decode_wav(Clip *clip,const unsigned char *p,size_t size){
     if(le16(fmt+12)!=align||rate>192000||le32(fmt+8)!=rate*align||bytes%align||
        !allocate_pcm(clip,rate,channels,bytes/align)) return false;
     for(size_t i=0;i<bytes;i+=stride){
+        if(!(i&16383)&&watch_poll()) return false;
         int value=bits==8?((int)samples[i]-128)*256:(int)le16(samples+i+stride-2);
         clip->pcm[i/stride]=(int16_t)(value>32767?value-65536:value);
     }
@@ -103,6 +107,7 @@ static bool decode_vorbis(Clip *clip,const unsigned char *p,size_t size){
         size_t bytes=(size_t)clip->frames*clip->channels*2,pos=0;
         int section=0;
         while(pos<bytes){
+            if(watch_poll()){ok=false;break;}
             long n=ov_read(&file,(char*)clip->pcm+pos,(int)(bytes-pos),0,2,1,&section);
             if(n<=0||section!=0){ok=false;break;}
             pos+=(size_t)n;

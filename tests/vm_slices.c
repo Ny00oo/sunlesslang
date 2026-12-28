@@ -1,0 +1,39 @@
+// Run only verified test modules. Exercise transitions in a single process.
+#include "vm.h"
+#include "winhost.h"
+#include <assert.h>
+#include <stdlib.h>
+#include <string.h>
+
+#ifdef _WIN32
+int sunless_main(int argc,char **argv){
+#else
+int main(int argc,char **argv){
+#endif
+    if(argc!=3||!read_module(argv[1])||!verify()) return 3;
+    char *main_args[]={"Main"};
+    char *loop_args[]={"Spin","payload"};
+    assert(vm_resume(1)==VM_INVALID&&vm_cancel()==VM_INVALID);
+    assert(vm_begin(2,loop_args,false)==VM_YIELDED);
+    assert(vm_begin(1,main_args,false)==VM_INVALID);
+    assert(vm_resume(0)==VM_INVALID&&vm_resume(VM_QUANTUM+1)==VM_INVALID);
+    assert(vm_resume(17)==VM_YIELDED&&vm_resume(19)==VM_YIELDED);
+    assert(vm_cancel()==4&&vm_cancel()==VM_INVALID);
+    assert(vm_resume(1)==VM_INVALID);
+    // Stop immediately after CALL, before the callee has fetched an opcode.
+    assert(vm_begin(1,main_args,false)==VM_YIELDED);
+    int pc=0;
+    for(int i=0;i<nfn;i++) if(!strcmp(functions[i].name,"Main")) pc=functions[i].start;
+    while(pc<nc&&code[pc].code!=CALL){
+        assert(vm_resume(1)==VM_YIELDED);
+        pc++;
+    }
+    assert(pc<nc&&vm_resume(1)==VM_YIELDED);
+    assert(vm_cancel()==4);
+    unsigned quantum=(unsigned)atoi(argv[2]);
+    assert(quantum&&quantum<=VM_QUANTUM);
+    int status=vm_begin(1,main_args,false);
+    while(status==VM_YIELDED) status=vm_resume(quantum);
+    assert(vm_resume(1)==VM_INVALID);
+    return status;
+}

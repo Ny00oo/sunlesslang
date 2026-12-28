@@ -1,3 +1,4 @@
+#include "watchdog.h"
 #include "raster3d.h"
 #include <math.h>
 #include <string.h>
@@ -5,12 +6,22 @@
 typedef struct { double x,y,z,u,v; } Point3;
 enum { NEAR_Z=10 };
 
-bool raster_begin(Raster3D *r,uint32_t *pixels,const int *a){
+void raster_end(Raster3D *r){
     r->pixels=NULL;
+    r->stride=0;
+}
+
+bool raster_begin(Raster3D *r,FrameSource source,const int *a){
+    raster_end(r);
     r->lamps=r->shadowLamps=0;
     r->casting=r->shadows=false;
-    if(!pixels||a[0]<1||a[0]>R3_WIDTH||a[1]<1||a[1]>R3_HEIGHT||
+    if(a[0]<1||a[0]>R3_WIDTH||a[1]<1||a[1]>R3_HEIGHT||
        a[2]<15||a[2]>150) return false;
+    FrameSurface target={0};
+    if(!source.acquire||!source.acquire(source.context,&target)||!target.pixels||
+       target.width<a[0]||target.height<a[1]||target.stride<target.width||
+       (size_t)target.stride>SIZE_MAX/sizeof(uint32_t)/(size_t)target.height) return false;
+    r->stride=target.stride;
     r->width=a[0];r->height=a[1];
     r->x=a[3];r->y=a[4];r->z=a[5];
     const double rad=3.14159265358979323846/1800;
@@ -19,7 +30,7 @@ bool raster_begin(Raster3D *r,uint32_t *pixels,const int *a){
     r->cp=cos(pitch);r->sp=sin(pitch);
     r->focal=0.5*r->height/tan(5*a[2]*rad);
     memset(r->depth,0,sizeof r->depth);
-    r->pixels=pixels;
+    r->pixels=target.pixels;
     return true;
 }
 
@@ -109,6 +120,7 @@ static void cast3(Shadow3 *m,const int *p,const int *q,const int *s,uint32_t rgb
     double top=fmax(0,fmin(a.y,fmin(b.y,c.y))),bottom=fmin(R3_MAP-1,fmax(a.y,fmax(b.y,c.y)));
     if(left>right+0.5||top>bottom+0.5) return;
     for(int y=(int)top;y<=(int)bottom;y++){
+        if((y&15)==0&&watch_poll()) return;
         for(int x=(int)left;x<=(int)right;x++){
             double wa=edge3(b,c,x+0.5,y+0.5)/area,wb=edge3(c,a,x+0.5,y+0.5)/area;
             double wc=1-wa-wb;
@@ -166,6 +178,7 @@ static void cube_triangle(float map[][R3_CUBE],Point3 a,Point3 b,Point3 c,
     double top=fmax(0,fmin(a.y,fmin(b.y,c.y))),bottom=fmin(R3_CUBE-1,fmax(a.y,fmax(b.y,c.y)));
     if(left>right+0.5||top>bottom+0.5) return;
     for(int y=(int)top;y<=(int)bottom;y++){
+        if((y&15)==0&&watch_poll()) return;
         for(int x=(int)left;x<=(int)right;x++){
             double wa=edge3(b,c,x+0.5,y+0.5)/area,wb=edge3(c,a,x+0.5,y+0.5)/area;
             double wc=1-wa-wb;
@@ -277,6 +290,7 @@ static void fill3(Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,Normal3 no
     double t=fmax(0,fmin(a.y,fmin(b.y,c.y))),v=fmin(r->height-1,fmax(a.y,fmax(b.y,c.y)));
     if(l>u+0.5||t>v+0.5) return;
     for(int y=(int)t;y<=(int)v;y++){
+        if((y&15)==0&&watch_poll()) return;
         for(int x=(int)l;x<=(int)u;x++){
             double wa=edge3(b,c,x+0.5,y+0.5),wb=edge3(c,a,x+0.5,y+0.5);
             double wc=edge3(a,b,x+0.5,y+0.5);
@@ -293,7 +307,7 @@ static void fill3(Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,Normal3 no
                 if(!(color>>24)) continue; // cutouts must not occlude later geometry
             }
             r->depth[y][x]=inv;
-            uint32_t *dst=r->pixels+y*R3_WIDTH+x;
+            uint32_t *dst=r->pixels+(size_t)y*r->stride+x;
             *dst=shade3(r,x,y,normal,color,inv,*dst);
         }
     }
@@ -326,8 +340,9 @@ static bool face(Raster3D *r,const int *a,int vertices,const RasterTexture *tex)
     int stride=tex?5:3;
     uint32_t color=(uint32_t)a[vertices*stride];
     triangle3(r,a,a+stride,a+2*stride,color,tex);
+    if(watch_poll()) return false;
     if(vertices==4) triangle3(r,a,a+2*stride,a+3*stride,color,tex);
-    return true;
+    return !watch_poll();
 }
 
 bool raster_face(Raster3D *r,const int *a,int vertices){
