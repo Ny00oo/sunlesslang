@@ -82,6 +82,21 @@ static int check_lighting(void){
 int sunless_main(int argc,char **argv){
     bool require_pointer=argc==2&&!strcmp(argv[1],"--pointer");
     if(win_frame()<=0) return 1;
+    if(argc==2&&!strcmp(argv[1],"--scaled")){
+        HWND window=GetActiveWindow();
+        RECT area;
+        if(!window||!GetClientRect(window,&area)||area.right!=900||area.bottom!=600) return 101;
+        SetFocus(window);
+        SendMessageW(window,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(450,300));
+        if(win_mouse_x()!=300||win_mouse_y()!=200) return 102;
+        const int camera[]={600,400,90,0,0,0,0,0};
+        const int front[]={-50,-50,100,0,50,100,50,-50,100,0xff0000};
+        if(!win_draw3d(camera,8)||!win_draw3d(front,10)||!win_pixel(301,200)) return 103;
+        COLORREF adjacent=win_pixel(301,200);
+        if(!win_hud_rect(300,200,1,1,0xffffff)||win_pixel(300,200)!=RGB(255,255,255)||
+           win_pixel(301,200)!=adjacent) return 104;
+        return 0;
+    }
     if(argc==2&&!strcmp(argv[1],"--terrain")){
         const int camera[]={600,400,90,0,0,0,0,0};
         const int front[]={-50,-50,100,0,50,100,50,-50,100,0xff0000};

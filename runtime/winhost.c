@@ -98,6 +98,7 @@ bool win_sha256(unsigned char *bytes,size_t n,unsigned char *digest){
 #include "wintext.h"
 #include "window.h"
 static Raster3D terrain;
+static RenderProfile render;
 static void *gfx_bits;
 static HWND gfx_hwnd = NULL;
 static HDC gfx_mem = NULL;
@@ -311,7 +312,8 @@ static bool native_open(void *ctx) {
         wc.lpszClassName = L"SunlessGfxClass";
         wc.hCursor = LoadCursorW(NULL, (LPCWSTR)IDC_ARROW);
         RegisterClassW(&wc);
-        RECT wr = {0, 0, 600, 400};
+        render=render_environment();
+        RECT wr = {0, 0, R3_WIDTH*render.ui_scale/100, R3_HEIGHT*render.ui_scale/100};
         AdjustWindowRect(&wr, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, FALSE);
         gfx_hwnd = CreateWindowExW(0, L"SunlessGfxClass", L"Sunless Engine 2D (Nyilak / WASD, ESC: kilepes)",
             WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE,
@@ -421,7 +423,7 @@ uint32_t win_pixel(int x,int y){return GetPixel(gfx_mem,x,y);}
 #endif
 
 bool win_draw3d(const int *args,int count){
-    if(count==8) return raster_begin(&terrain,(FrameSource){NULL,win_acquire_surface},args);
+    if(count==8) return raster_begin_profile(&terrain,(FrameSource){NULL,win_acquire_surface},args,render);
     if(!gfx_hwnd||!gfx_old) return false;
     if(count==0) return raster_shadow_end(&terrain);
     if(count==5) return raster_shadow_begin(&terrain,args);

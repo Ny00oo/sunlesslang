@@ -61,8 +61,60 @@ static bool acquire(void *ctx,FrameSurface *out){
     return m->ready;
 }
 
+static void test_profiles(void){
+    static Raster3D r;
+    uint32_t data[9*13];
+    MemorySurface m={{data,11,9,13},0,true};
+    FrameSource source={&m,acquire};
+    const int camera[]={11,9,90,0,0,0,0,0};
+    const int face[]={-250,-250,100,-250,250,100,250,250,100,250,-250,100,0x808080};
+    const int lamp[]={0,0,20,500,0xffffff,100};
+    const int map[]={0,0,500,480,450};
+    RenderProfile fallback=render_profile("-1","foo","SUN","900");
+    assert(fallback.scale==100&&fallback.lights==8&&fallback.shadows==SHADOW_FULL&&fallback.ui_scale==100);
+    const char *scales[]={"25","50","75","100"};
+    const char *levels[]={"off","low","full"};
+    const char *shadows[]={"off","sun","full"};
+    for(int k=0;k<4;k++) for(int l=0;l<3;l++) for(int h=0;h<3;h++){
+        RenderProfile profile=render_profile(scales[k],levels[l],shadows[h],"150");
+        assert(profile.ui_scale==150);
+        memset(data,0,sizeof data);
+        assert(raster_begin_profile(&r,source,camera,profile));
+        assert(r.width==(11*(k+1)+3)/4&&r.height==(9*(k+1)+3)/4);
+        assert(!raster_light(&r,(int[]){0,0,0,0,0,0}));
+        for(int i=0;i<8;i++) assert(raster_light(&r,lamp));
+        assert(!raster_light(&r,lamp)&&r.lamps==(l==0?0:l==1?2:8));
+        r.map.height[0][0]=42;
+        r.lamp[0].cube[0][0][0]=42;
+        assert(!raster_shadow_end(&r)&&raster_shadow_begin(&r,map));
+        assert((r.map.height[0][0]==42)==(h==0));
+        assert((r.lamp[0].cube[0][0][0]==42)==(h!=2||l==0));
+        assert(!raster_shadow_begin(&r,map)&&r.shadowLamps==(h==2?r.lamps:0));
+        assert(raster_face(&r,face,4)&&raster_shadow_end(&r));
+        for(int i=0;i<9*13;i++) assert(!data[i]);
+        assert(raster_face(&r,face,4));
+        for(int y=0;y<9;y++) for(int x=0;x<13;x++)
+            assert((data[y*13+x]!=0)==(x<11));
+        Raster2D ui={11,9,0,0,source};
+        uint32_t neighbor=data[1];
+        assert(raster_hud_rect(ui,0,0,1,1,0x123456));
+        assert(data[0]==0x123456&&data[1]==neighbor);
+    }
+    // A reduced sample may cover several differently colored UI pixels.
+    assert(raster_begin_profile(&r,source,camera,render_profile("25","off","off",NULL)));
+    int translucent[13];
+    memcpy(translucent,face,sizeof face);
+    translucent[12]=0x40808080;
+    data[0]=0;data[1]=0xffffff;
+    assert(raster_face(&r,translucent,4)&&data[0]!=data[1]&&data[0]&&data[1]!=0xffffff);
+    fallback.scale=0;
+    assert(!raster_begin_profile(&r,source,camera,fallback)&&!raster_face(&r,face,4));
+    puts("Profiles: 36 combinations, odd stride, light limits, alpha and UI OK");
+}
+
 static void test_surface(void){
     static Raster3D r;
+    RenderProfile defaults=render_profile(NULL,NULL,NULL,NULL);
     const int camera[]={8,8,90,0,200,0,0,-900};
     const int face[]={-180,0,-180,-180,0,0,0,0,0,0,0,-180,0x808080};
     uint32_t data[8*11]={0};
@@ -70,7 +122,7 @@ static void test_surface(void){
         for(int x=8;x<11;x++) data[y*11+x]=0xdeadbeef;
     MemorySurface m={{data,8,8,11},0,true};
     FrameSource source={&m,acquire};
-    assert(raster_begin(&r,source,camera));
+    assert(raster_begin_profile(&r,source,camera,defaults));
     assert(raster_face(&r,face,4)&&m.requests==1);
     // Reference captured with the original 600-pixel DIB pitch.
     for(int y=0;y<8;y++){
@@ -82,20 +134,20 @@ static void test_surface(void){
     assert(r.depth[4][0]>0);
     uint32_t second[64]={0};
     m.view=(FrameSurface){second,8,8,8};
-    assert(raster_begin(&r,source,camera)&&r.depth[4][0]==0);
+    assert(raster_begin_profile(&r,source,camera,defaults)&&r.depth[4][0]==0);
     assert(raster_face(&r,face,4)&&second[32]==0x747474);
     raster_end(&r);
     assert(!raster_face(&r,face,4));
-    assert(raster_begin(&r,source,camera));
+    assert(raster_begin_profile(&r,source,camera,defaults));
     m.ready=false;
-    assert(!raster_begin(&r,source,camera)&&!raster_face(&r,face,4));
+    assert(!raster_begin_profile(&r,source,camera,defaults)&&!raster_face(&r,face,4));
     m.ready=true;
     m.view.stride=7;
-    assert(!raster_begin(&r,source,camera));
+    assert(!raster_begin_profile(&r,source,camera,defaults));
     m.view=(FrameSurface){second,8,7,8};
-    assert(!raster_begin(&r,source,camera));
+    assert(!raster_begin_profile(&r,source,camera,defaults));
     m.view=(FrameSurface){NULL,8,8,8};
-    assert(!raster_begin(&r,source,camera));
+    assert(!raster_begin_profile(&r,source,camera,defaults));
     puts("Surface: reference pixels, stride, depth reset and lifetime OK");
 }
 
@@ -342,6 +394,7 @@ int main(void){
     test_shapes();
     test_alpha_ramp();
     test_sprites();
+    test_profiles();
     test_surface();
     Fake f={0};
     FrameHost h={&f,clock_read,wait_ticks,pump,show};

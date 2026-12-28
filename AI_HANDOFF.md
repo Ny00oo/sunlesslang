@@ -1,20 +1,22 @@
 ## Current task
-- Milestone: M12.0 reproducible CPU benchmarks and local baselines
-- Status: verified locally on Windows and emulated Linux
-- Base revision: 16c055f (M11.4 on main)
-- M12.0 includes the benchmark sources, tests, documentation and Windows baseline.
+- Milestone: M12.1 render resolution, lighting, shadows and independent logical UI
+- Status: verified locally. Base revision 6c1120f.
 
 ## Changes
-- See docs/roadmap/M12.0.md and docs/benchmarks/m12.0-windows.json. Run make benchmark (mingw32-make on Windows). The three workloads call the existing VM and software rasterizers. No runtime, SLB or API changes.
-- Compare matching machines and builds with tools/benchmark.py --compare. First plain 3D process showed a repeatable 34.31 MiB peak versus about 11.1 MiB later. Cause unknown. Preserve per-trial peaks.
+- runtime/raster3d.c samples the requested viewport at 25/50/75/100 percent. Opaque samples expand directly into the logical target. Alpha respects each destination pixel. Eight submitted lights remain the limit even when only zero or two are active.
+- runtime/winhost.c snapshots settings on open. UI scaling changes the initial client size, keeping the logical 600x400 layout, fullscreen fit and mouse mapping. See docs/roadmap/M12.1.md for settings and benchmark commands.
+- API 1.0.0, SLB4 and the M12.0 control scene are unchanged. Only the quarter-resolution 3D benchmark permits identical phases 24 and 25.
 
 ## Validation
-- Windows clean build and 28 checks passed. Two independent full runs on i5-14600KF matched all frame digests. Largest p50 change 0.26%. Recomputed percentiles from raw pairs.
-- Alpine Linux x86_64 QEMU make test passed (533 passed, 7 Windows-only skipped), both bootstrap builds and make selfhost matched. Clang ASan+UBSan passed all three smoke workloads.
-- No remote CI or J4005 hardware run. Headless measurements exclude presentation and cannot establish game FPS.
+- Windows clean build, 29 checks, extra live Azarisz3D options click and resume at 150% UI with 50% render scale passed. All 36 render combinations passed the frame tests.
+- Alpine Linux x86_64 QEMU make test passed (534 passed, 7 Windows-only skipped). Both bootstrap builds and make selfhost matched. Clang ASan+UBSan passed frame tests and reduced benchmark smoke.
+- docs/benchmarks/m12.1-windows.json includes the noisy first control and repeated series. Full-quality lit p50 rose 4.32% versus M12.0 with identical frame hashes. Review this cost before further optimization. No J4005 or remote CI run.
 
 ## Next task
-- M12.1 after approval. Configurable render resolution, lighting and shadow profiles with separate logical UI sizing. Use the fixed 600x400 workload as a control.
+- M12.2 after approval. Resource handles, texture and mesh caching, bounded lifetimes and quotas.
+
+## M12.0 baseline
+- See docs/roadmap/M12.0.md and docs/benchmarks/m12.0-windows.json. Keep the 600x400 control and per-trial peaks.
 
 ## M11.4 baseline
 - Host API 1.0.0, shared verifier and compiler contract. See docs/roadmap/M11.4.md and tools/api_contract.py.

@@ -63,7 +63,7 @@ def build(folder):
                              bytecode=digest(module.read_bytes()))
 
 
-def trial(data, count):
+def trial(data, count, quarter_3d=False):
     header, *rows = data.splitlines()
     hz, peak = map(int, header.split())
     if len(rows) != count or min(hz, peak) <= 0:
@@ -76,7 +76,12 @@ def trial(data, count):
             raise ValueError("invalid duration")
         samples.append(sample)
         hashes.append(image)
-    if len(set(hashes)) != min(count, 60) or hashes[60:] != hashes[:max(0, count-60)]:
+    # At 150x100 the fixed camera sees the same pixel coverage at phases
+    # 24 and 25. Lighting can still distinguish these two frames.
+    cycle = hashes[:60]
+    if quarter_3d and len(cycle) > 25 and cycle[24] == cycle[25]:
+        cycle.pop(25)
+    if len(set(cycle)) != len(cycle) or hashes[60:] != hashes[:max(0, count-60)]:
         raise ValueError("static or inconsistent frame sequence")
     return dict(peak_bytes=peak, clock_hz=hz, vm_native_ns=samples,
                 frames=digest("".join(hashes).encode()))
@@ -122,6 +127,9 @@ def main():
     parser.add_argument("--compare", type=Path)
     parser.add_argument("--output", type=Path, default=Path(".tmp/benchmark.json"))
     parser.add_argument("--raw", type=Path)
+    parser.add_argument("--render-scale", type=int, choices=(25, 50, 75, 100), default=100)
+    parser.add_argument("--lights", choices=("off", "low", "full"), default="full")
+    parser.add_argument("--shadows", choices=("off", "sun", "full"), default="full")
     args = parser.parse_args()
     paths = [p.resolve() for p in (args.output, args.raw, args.compare) if p]
     if len(set(paths)) != len(paths):
@@ -132,6 +140,13 @@ def main():
                     scenes={"2d": "96 circles, lines and alpha sprites each",
                             "3d": "48 quads and textured floor",
                             "lit": "3d with 2 point lights and shadows"})
+    # Preserve the M12.0 control report and isolate trials from caller settings.
+    if (args.render_scale, args.lights, args.shadows) != (100, "full", "full"):
+        workload["profile"] = dict(scale=args.render_scale, lights=args.lights,
+                                   shadows=args.shadows, width=6*args.render_scale,
+                                   height=4*args.render_scale)
+    ENV.update(SUNLESS_RENDER_SCALE=str(args.render_scale), SUNLESS_LIGHTS=args.lights,
+               SUNLESS_SHADOWS=args.shadows)
     raw = {name: [] for name in SCENES}
     Path(".tmp").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=".tmp") as tmp:
@@ -140,7 +155,7 @@ def main():
             k = i % len(SCENES)
             for name in SCENES[k:]+SCENES[:k]:
                 data = output(exe, module, name, "smoke" if args.smoke else "full")
-                raw[name].append(trial(data, count))
+                raw[name].append(trial(data, count, args.render_scale == 25 and name != "2d"))
     results = {s: summarize(raw[s], 60 if s == "2d" else 30) for s in SCENES}
     if len({r["frames"] for r in results.values()}) != len(SCENES):
         raise ValueError("identical scenes")

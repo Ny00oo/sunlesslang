@@ -1,3 +1,9 @@
+# M12.1 · Helyben ellenőrizve
+
+Az [M12.1](docs/roadmap/M12.1.md) négy indítási beállítást ad a 3D mintavételhez, a pontfényekhez, az árnyékokhoz és az ablak nagyításához. Az alapbeállítás képsorai megegyeznek az M12.0 mérésével. A terhelt jelenet mediánja 6,733 ms volt (+4,32% az M12.0-hoz képest), 50%-os felbontáson teljes fényekkel 3,589 ms. [Mérési jelentés](docs/benchmarks/m12.1-windows.json).
+
+Mind a 29 Windows-ellenőrzés sikerült. Emulált Linuxon 534 teszt átment, 7 Windows-specifikus eset kimaradt. Az önfordítás és a célzott ASan- és UBSan-ellenőrzések is sikerültek. Az alapverzió 6c1120f.
+
 # M12.0 · Teljesítménymérés
 
 A [mérési leírás](docs/roadmap/M12.0.md) és a [Windows-alapértékek](docs/benchmarks/m12.0-windows.json) a 16c055f motorverzióhoz tartoznak. Két teljes mérésben a képsorok egyeztek, a képkockaidő mediánja legfeljebb 0,26%-kal változott. A mérőgép i5-14600KF processzort használt. A J4005 teljesítménye és a teljes játékok FPS-e továbbra is külön mérendő.

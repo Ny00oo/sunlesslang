@@ -1,6 +1,7 @@
 #include "watchdog.h"
 #include "raster3d.h"
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct { double x,y,z,u,v; } Point3;
@@ -12,7 +13,34 @@ void raster_end(Raster3D *r){
 }
 
 bool raster_begin(Raster3D *r,FrameSource source,const int *a){
+    return raster_begin_profile(r,source,a,render_environment());
+}
+
+static bool option(const char *s,const char *value){
+    return s&&strcmp(s,value)==0;
+}
+
+// Unrecognized settings fall back independently to the legacy profile.
+RenderProfile render_profile(const char *scale,const char *lights,const char *shadows,const char *ui){
+    return (RenderProfile){
+        option(scale,"25")?25:option(scale,"50")?50:option(scale,"75")?75:100,
+        option(lights,"off")?0:option(lights,"low")?2:R3_LIGHTS,
+        option(ui,"125")?125:option(ui,"150")?150:option(ui,"200")?200:100,
+        option(shadows,"off")?SHADOW_OFF:option(shadows,"sun")?SHADOW_SUN:SHADOW_FULL
+    };
+}
+
+RenderProfile render_environment(void){
+    return render_profile(getenv("SUNLESS_RENDER_SCALE"),getenv("SUNLESS_LIGHTS"),
+                          getenv("SUNLESS_SHADOWS"),getenv("SUNLESS_UI_SCALE"));
+}
+
+bool raster_begin_profile(Raster3D *r,FrameSource source,const int *a,RenderProfile profile){
     raster_end(r);
+    if(profile.scale<25||profile.scale>100||profile.lights<0||profile.lights>R3_LIGHTS||
+       profile.shadows<SHADOW_OFF||profile.shadows>SHADOW_FULL) return false;
+    r->profile=profile;
+    r->submitted=0;
     r->lamps=r->shadowLamps=0;
     r->casting=r->shadows=false;
     if(a[0]<1||a[0]>R3_WIDTH||a[1]<1||a[1]>R3_HEIGHT||
@@ -22,14 +50,24 @@ bool raster_begin(Raster3D *r,FrameSource source,const int *a){
        target.width<a[0]||target.height<a[1]||target.stride<target.width||
        (size_t)target.stride>SIZE_MAX/sizeof(uint32_t)/(size_t)target.height) return false;
     r->stride=target.stride;
-    r->width=a[0];r->height=a[1];
+    r->width=(a[0]*profile.scale+99)/100;
+    r->height=(a[1]*profile.scale+99)/100;
+    // Partition the logical viewport exactly once, including odd-sized edges.
+    if(profile.scale!=100){
+        for(int i=0;i<=r->width;i++) r->xedge[i]=i*a[0]/r->width;
+        for(int i=0;i<=r->height;i++) r->yedge[i]=i*a[1]/r->height;
+    }
     r->x=a[3];r->y=a[4];r->z=a[5];
     const double rad=3.14159265358979323846/1800;
     double yaw=(a[6]%3600)*rad,pitch=(a[7]%3600)*rad;
     r->cy=cos(yaw);r->sy=sin(yaw);
     r->cp=cos(pitch);r->sp=sin(pitch);
     r->focal=0.5*r->height/tan(5*a[2]*rad);
-    memset(r->depth,0,sizeof r->depth);
+    r->focal_x=r->focal;
+    if(r->width*a[1]!=r->height*a[0])
+        r->focal_x*=((double)r->width*a[1])/(r->height*a[0]);
+    if(r->width==R3_WIDTH) memset(r->depth,0,sizeof r->depth[0]*r->height);
+    else for(int y=0;y<r->height;y++) memset(r->depth[y],0,sizeof(double)*r->width);
     r->pixels=target.pixels;
     return true;
 }
@@ -44,7 +82,7 @@ static Point3 view(const Raster3D *r,const int *p,bool uv){
 
 static Point3 project(const Raster3D *r,Point3 p){
     double inv=1/p.z;
-    return (Point3){r->width*0.5+p.x*r->focal*inv,
+    return (Point3){r->width*0.5+p.x*r->focal_x*inv,
                     r->height*0.5-p.y*r->focal*inv,inv,p.u*inv,p.v*inv};
 }
 
@@ -72,8 +110,9 @@ static uint32_t modulate(const RasterTexture *tex,double u,double v,uint32_t tin
 }
 
 bool raster_light(Raster3D *r,const int *a){
-    if(!r->pixels||r->lamps>=R3_LIGHTS||a[3]<=0||a[4]<0||a[4]>0xffffff||
+    if(!r->pixels||r->submitted>=R3_LIGHTS||a[3]<=0||a[4]<0||a[4]>0xffffff||
        a[5]<0||a[5]>400) return false;
+    if(r->submitted++>=r->profile.lights) return true;
     PointLight3 *p=&r->lamp[r->lamps++];
     p->x=a[0];p->y=a[1];p->z=a[2];
     p->radius2=(double)a[3]*a[3];
@@ -87,10 +126,10 @@ bool raster_shadow_begin(Raster3D *r,const int *a){
     m->cx=a[0];m->cz=a[1];m->scale=(double)R3_MAP/a[2];
     m->dx=a[3]*0.001;m->dz=a[4]*0.001;
     m->sunY=1/sqrt(1+m->dx*m->dx+m->dz*m->dz);
-    for(int j=0;j<R3_MAP;j++)
+    if(r->profile.shadows!=SHADOW_OFF) for(int j=0;j<R3_MAP;j++)
         for(int i=0;i<R3_MAP;i++) m->height[j][i]=-INFINITY;
     // Snapshot the lights before the first caster. Later lights are unshadowed.
-    r->shadowLamps=r->lamps;
+    r->shadowLamps=r->profile.shadows==SHADOW_FULL?r->lamps:0;
     for(int i=0;i<r->shadowLamps;i++) memset(r->lamp[i].cube,0,sizeof r->lamp[i].cube);
     r->casting=true;
     r->shadows=false;
@@ -250,15 +289,16 @@ static uint32_t shade3(const Raster3D *r,int sx,int sy,Normal3 n,uint32_t rgb,do
     double fog=fmin(0.94,fmax(0,(depth-750)/3900));
     double alpha=(rgb>>24)?(rgb>>24)/255.0:1.0;
     double light=0.53+0.47*n.sun,local[3]={0};
-    if(r->lamps||r->shadows){
+    bool occlude=r->shadows&&r->profile.shadows!=SHADOW_OFF;
+    if(r->lamps||occlude){
         // Undo view and projection only for samples that passed the depth test.
-        double side=(sx+0.5-r->width*0.5)*depth/r->focal;
+        double side=(sx+0.5-r->width*0.5)*depth/r->focal_x;
         double up=(r->height*0.5-sy-0.5)*depth/r->focal;
         double forward=depth*r->cp-up*r->sp;
         double x=r->x+side*r->cy+forward*r->sy;
         double y=r->y+up*r->cp+depth*r->sp;
         double z=r->z-side*r->sy+forward*r->cy;
-        if(r->shadows&&n.sun>0) light-=0.47*n.sun*occlusion(&r->map,x,y,z,n.sun);
+        if(occlude&&n.sun>0) light-=0.47*n.sun*occlusion(&r->map,x,y,z,n.sun);
         for(int i=0;i<r->lamps;i++){
             const PointLight3 *p=&r->lamp[i];
             double dx=p->x-x,dy=p->y-y,dz=p->z-z;
@@ -307,14 +347,27 @@ static void fill3(Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,Normal3 no
                 if(!(color>>24)) continue; // cutouts must not occlude later geometry
             }
             r->depth[y][x]=inv;
-            uint32_t *dst=r->pixels+(size_t)y*r->stride+x;
-            *dst=shade3(r,x,y,normal,color,inv,*dst);
+            if(r->profile.scale==100){
+                uint32_t *dst=r->pixels+(size_t)y*r->stride+x;
+                *dst=shade3(r,x,y,normal,color,inv,*dst);
+                continue;
+            }
+            // Write immediately to preserve mixed 2D/3D order. Translucent
+            // fragments must blend with each individual background pixel.
+            bool opaque=!(color>>24)||(color>>24)==255;
+            uint32_t solid=opaque?shade3(r,x,y,normal,color,inv,0):0;
+            for(int j=r->yedge[y];j<r->yedge[y+1];j++){
+                uint32_t *row=r->pixels+(size_t)j*r->stride;
+                for(int i=r->xedge[x];i<r->xedge[x+1];i++)
+                    row[i]=opaque?solid:shade3(r,x,y,normal,color,inv,row[i]);
+            }
         }
     }
 }
 
 static void triangle3(Raster3D *r,const int *a,const int *b,const int *c,uint32_t rgb,const RasterTexture *tex){
     if(r->casting){
+        if(r->profile.shadows==SHADOW_OFF) return;
         if((rgb>>24)&&(rgb>>24)<128) return;
         cast3(&r->map,a,b,c,rgb,tex);
         for(int i=0;i<r->shadowLamps;i++) cast_point(&r->lamp[i],a,b,c,rgb,tex);

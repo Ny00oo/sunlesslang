@@ -27,6 +27,17 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             b.trial("1000 500\n"+"\n".join(f"1 1 {i}" for i in range(60))+"\n1 1 1", 61)
 
+    def test_quarter_resolution_motion(self):
+        rows = [f"1 1 {i}" for i in range(60)]
+        rows[25] = rows[24]
+        data = "1000 500\n"+"\n".join(rows*2)
+        b.trial(data, 120, quarter_3d=True)
+        with self.assertRaises(ValueError):
+            b.trial(data, 120)
+        rows[26] = rows[25]
+        with self.assertRaises(ValueError):
+            b.trial("1000 500\n"+"\n".join(rows*2), 120, quarter_3d=True)
+
     def test_incompatible_reports(self):
         a = dict(schema=1, system={}, build={}, workload={}, results={"2d": {"frames": "a"}})
         for key in ("schema", "system", "build", "workload", "results"):

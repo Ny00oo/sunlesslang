@@ -13,8 +13,23 @@ typedef struct {
     double cx,cz,scale,dx,dz,sunY;
     float height[R3_MAP][R3_MAP];
 } Shadow3;
+typedef enum { SHADOW_OFF, SHADOW_SUN, SHADOW_FULL } ShadowMode;
+typedef struct {
+    int scale; // percentage of the requested 3D viewport along each axis
+    int lights; // maximum active point lights, in submission order
+    int ui_scale; // initial client size as a percentage of the logical canvas
+    ShadowMode shadows;
+} RenderProfile;
+
+RenderProfile render_profile(const char *scale,const char *lights,const char *shadows,const char *ui);
+RenderProfile render_environment(void);
+
 typedef struct {
     uint32_t *pixels;
+    RenderProfile profile;
+    int submitted;
+    int xedge[R3_WIDTH+1],yedge[R3_HEIGHT+1];
+    double focal_x;
     int stride;
     double depth[R3_HEIGHT][R3_WIDTH]; // reciprocal view-space Z
     int width,height;
@@ -26,6 +41,7 @@ typedef struct {
 } Raster3D;
 
 void raster_end(Raster3D *r);
+bool raster_begin_profile(Raster3D *r,FrameSource source,const int *camera,RenderProfile profile);
 bool raster_begin(Raster3D *r,FrameSource source,const int *camera);
 bool raster_light(Raster3D *r,const int *args);
 bool raster_shadow_begin(Raster3D *r,const int *args);
