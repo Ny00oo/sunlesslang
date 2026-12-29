@@ -1,0 +1,89 @@
+module VoxelDemo
+use std.fs as Fs
+use std.console.draw as D
+use Voxels as V
+use VoxelMesh as M
+use VoxelSave as S
+
+pub proc Main in [] read [] edit [] fx [] out I32
+  do
+    var s:V.World := (V.FillWorld 0)
+    var i:U64 := 0
+    while (lt i 8) do
+      run clean:Bool := (V.Clean [i] [] [s])
+      set i := (add i 1)
+    end
+    run placed:Bool := (V.Edit [3 3 3 0 7] [] [s])
+    when (not placed) do return 1 end
+    set i := 0
+    while (lt i 8) do
+      let touched:Bool := (or (lt i 3) (eq i 4))
+      when (ne (V.Dirty s i) touched) do return 2 end
+      set i := (add i 1)
+    end
+    run stale:Bool := (V.Edit [3 3 3 0 5] [] [s])
+    run outside:Bool := (V.Edit [8 0 0 0 1] [] [s])
+    run invalid:Bool := (V.Edit [0 0 0 0 256] [] [s])
+    when (or stale (or outside invalid)) do return 3 end
+    run broken:Bool := (V.Edit [3 3 3 7 0] [] [s])
+    when (not broken) do return 4 end
+    run faces:List<M.Quad> := (M.Build [s 0 true] [] [])
+  give (if (eq (length faces) 0) 0 5)
+end
+
+pub proc Store in [m:U64] read [] edit [] fx [fs.write] out Result<Unit,IoError>
+  do
+    when (gt m 255) do return (tag Result<Unit,IoError> Err (make IoError [code := 34])) end
+    run result:Result<Unit,IoError> := (S.Save [(V.FillWorld m)] [] [])
+  give result
+end
+
+pub proc Probe in [id:U64 greedy:Bool] read [] edit [] fx [fs.read] out Result<List<M.Quad>,IoError>
+  do
+    var s:V.World := (V.FillWorld 0)
+    try ok:Bool := (S.Load [] [] [s])
+    when (not ok) do return (tag Result<List<M.Quad>,IoError> Err (make IoError [code := 34])) end
+    run faces:List<M.Quad> := (M.Build [s id greedy] [] [])
+  give (tag Result<List<M.Quad>,IoError> Ok (take faces))
+end
+
+pub proc Inspect in [id:U64 greedy:Bool] read [] edit [] fx [fs.read] out Result<List<M.Quad>,IoError>
+  do
+    try buf:Bytes := (Fs.ReadAll ["world.bin" 518] [] [])
+    var s:V.World := (V.FillWorld 1)
+    run ok:Bool := (S.Decode [] [buf] [s])
+    when (not ok) do
+      when (ne (V.Cell s 0 0 0) 1) do return (tag Result<List<M.Quad>,IoError> Err (make IoError [code := 99])) end
+      return (tag Result<List<M.Quad>,IoError> Err (make IoError [code := 34]))
+    end
+    run faces:List<M.Quad> := (M.Build [s id greedy] [] [])
+  give (tag Result<List<M.Quad>,IoError> Ok (take faces))
+end
+
+op Coord in [i:U64] read [] edit [] fx [] out I32
+  give (if (eq i 0) 0 (if (eq i 1) 1 (if (eq i 2) 2 (if (eq i 3) 3 (if (eq i 4) 4 (if (eq i 5) 5 (if (eq i 6) 6 (if (eq i 7) 7 8))))))))
+end
+
+# Draw one output rectangle with outward winding. Caller supplies palette and scale.
+pub proc Draw in [q:M.Quad size:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let p:I32 := (mul size (Coord (get q plane)))
+    let a:I32 := (mul size (Coord (get q u)))
+    let b:I32 := (mul size (Coord (get q v)))
+    let c:I32 := (add a (mul size (Coord (get q width))))
+    let d:I32 := (add b (mul size (Coord (get q height))))
+    let u:I32 := (if (get q positive) c a)
+    let v:I32 := (if (get q positive) b d)
+    let r:I32 := (if (get q positive) a c)
+    let t:I32 := (if (get q positive) d b)
+    when (eq (get q axis) 0) do
+      run x:Unit := (D.Quad3D [p a b p u v p c d p r t rgb] [] [])
+      return unit
+    end
+    when (eq (get q axis) 1) do
+      run y:Unit := (D.Quad3D [b p a v p u d p c t p r rgb] [] [])
+      return unit
+    end
+    run z:Unit := (D.Quad3D [a b p u v p c d p r t p rgb] [] [])
+  give unit
+end

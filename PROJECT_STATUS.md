@@ -1,3 +1,9 @@
+# M13.7 · Helyben ellenőrizve
+
+Az [M13.7](docs/roadmap/M13.7.md) opcionális voxelmodulja nyolc 4×4×4-es chunkot kezel. Egy önálló tömör chunk 96 egységlapját 6 téglalappá vonja össze. A mentés verziózott, a betöltéskor ellenőrzött világ csak siker esetén cseréli le az előzőt. Az API 1.2.0 és az SLB4 változatlan.
+
+A 39 Windows-ellenőrzés és a csomag 123 fájljának ellenőrzése sikerült. Emulált Linuxon 587 teszt sikerült, 10 kimaradt. Az önfordítás, a Windows-kompatibilitási ellenőrzés, valamint a voxel- és 3D fizikai tesztek ASan és UBSan alatt is elvégzett ellenőrzése sikerült. Az alapverzió 2c265c3.
+
 # M13.6 · Helyben ellenőrizve
 
 Az [M13.6](docs/roadmap/M13.6.md) négyirányú, egységköltségű A* keresést és útvonalkövetést biztosít legfeljebb 1024 cellás TileGrid térképeken. A 32 térképen végzett összehasonlításban az úthossz és az elérhetőség egyezett a szélességi keresés eredményével. Az API 1.2.0 és az SLB4 változatlan.

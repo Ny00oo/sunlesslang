@@ -1,17 +1,20 @@
 ## Current task
-- M13.6 verified locally on a1dc742.
+- M13.7 verified locally on 2c265c3.
 
 ## Changes
-- Navigation.sun uses four-way unit-cost A* on TileGrid byte maps. Frontier.sun orders by total estimated cost, Manhattan distance and cell index. Keep the map unchanged across Advance calls. Follow stops before a new obstacle. See NavigationDemo.sun and docs/roadmap/M13.6.md. No host API or SLB4 changes.
+- Optional Voxels, VoxelMesh, VoxelSave and VoxelDemo modules. The 8x8x8 world uses eight 4x4x4 chunks. Use Edit for checked mutations, Build for unit or greedy faces and Clean after replacing a chunk mesh. Save uses save:0. See docs/roadmap/M13.7.md. No API or SLB4 changes.
 
 ## Validation
-- Windows 38 checks, 118 package hashes, extracted Main and Replan passed. Verified against BFS on 32 seeded maps, exercised 1024 cells and compared 23 preview maps to the VM. Alpine x86_64 QEMU make test (581 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed navigation and 2D collision tests. Remote CI not run.
+- Windows 39 checks, 123 package hashes and extracted Main, Store and Probe passed. Independent reference checked oriented material coverage. Alpine x86_64 QEMU make test (587 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed voxel and 3D physics tests. Remote CI not run.
 
 ## README convention
 - Append each completed M13 milestone to the existing “Mi változott az M13 -ban?” section in README.md. Keep earlier entries and update the version in the title.
 
 ## Next task
-- M13.7 after approval. Optional voxel module with chunks, visible-face meshing, greedy meshing, block interaction and saves.
+- M14.0 after approval. Unified keyboard, mouse, gamepad, action mapping and Unicode text input.
+
+## M13.6 baseline
+- Preserve deterministic A* path selection. See docs/roadmap/M13.6.md.
 
 ## M13.5 baseline
 - Preserve particle limits and deterministic spell timing. See docs/roadmap/M13.5.md.

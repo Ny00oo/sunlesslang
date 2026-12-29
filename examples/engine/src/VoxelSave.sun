@@ -1,0 +1,68 @@
+module VoxelSave
+use Voxels as V
+use std.bytes as B
+use std.fs as Fs
+
+op Byte in [i:U64] read [buf:Bytes] edit [] fx [] out U64
+  give (match (B.At i buf) [Some [m] m] [None [] 0])
+end
+
+op Hash in [h:U64 m:U64] read [] edit [] fx [] out U64
+  give (rem (add (mul h 257) m) 65521)
+end
+
+pub proc Save in [s:V.World] read [] edit [] fx [fs.write] out Result<Unit,IoError>
+  do
+    var items:List<U64> := (list<U64>)
+    set items := (append (take items) 86)
+    set items := (append (take items) 88)
+    set items := (append (take items) 1)
+    var h:U64 := 1
+    var i:U64 := 0
+    while (lt i 512) do
+      let m:U64 := (V.Cell s (rem i 8) (rem (div i 8) 8) (div i 64))
+      set items := (append (take items) m)
+      set h := (Hash h m)
+      set i := (add i 1)
+    end
+    set items := (append (take items) (rem h 256))
+    set items := (append (take items) (div h 256))
+    try payload:Bytes := (Encode [(take items)] [] [])
+    run saved:Result<Unit,IoError> := (Fs.WriteAll ["save:0" (take payload)] [] [])
+  give saved
+end
+
+proc Encode in [items:List<U64>] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+  give (match (toBytes items)
+      [Some [buf] (tag Result<Bytes,IoError> Ok (take buf))]
+      [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 34]))])
+end
+
+pub proc Decode in [] read [buf:Bytes] edit [s:V.World] fx [] out Bool
+  do
+    when (ne (byteLength buf) 517) do return false end
+    when (or (ne (Byte 0 buf) 86) (or (ne (Byte 1 buf) 88) (ne (Byte 2 buf) 1))) do return false end
+    var tmp:V.World := (V.FillWorld 0)
+    var h:U64 := 1
+    var i:U64 := 0
+    while (lt i 512) do
+      let m:U64 := (Byte (add i 3) buf)
+      set h := (Hash h m)
+      when (ne m 0) do
+        run ok:Bool := (V.Edit [(rem i 8) (rem (div i 8) 8) (div i 64) 0 m] [] [tmp])
+        when (not ok) do return false end
+      end
+      set i := (add i 1)
+    end
+    when (ne h (add (Byte 515 buf) (mul (Byte 516 buf) 256))) do return false end
+    set s := tmp
+  give true
+end
+
+pub proc Load in [] read [] edit [s:V.World] fx [fs.read] out Result<Bool,IoError>
+  do
+    try buf:Bytes := (Fs.ReadAll ["save:0" 518] [] [])
+    run ok:Bool := (Decode [] [buf] [s])
+  give (tag Result<Bool,IoError> Ok ok)
+end

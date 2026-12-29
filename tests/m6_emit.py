@@ -116,7 +116,7 @@ class Emitter(unittest.TestCase):
         folder.mkdir(parents=True)
         root = Path('examples/project') if name.startswith('project/Engine/') else None
         raw = pack(path, root)
-        result, guest = self.compile_guest(folder, raw, game=name.startswith(('engine2d/', 'engine3d/', 'engine/src/SceneDemo', 'engine/src/CollisionDemo', 'engine/src/PhysicsDemo', 'engine/src/Animation', 'engine/src/EffectProbe', 'engine/src/SpellDemo', 'engine/src/NavigationDemo')))
+        result, guest = self.compile_guest(folder, raw, game=name.startswith(('engine2d/', 'engine3d/', 'engine/src/SceneDemo', 'engine/src/CollisionDemo', 'engine/src/PhysicsDemo', 'engine/src/Animation', 'engine/src/EffectProbe', 'engine/src/SpellDemo', 'engine/src/VoxelDemo', 'engine/src/NavigationDemo')))
         self.assertEqual(result['tag'], 'Ok', (path, result))
         self.assertEqual(run(self.machine, 'verify', guest).stdout.strip(), b'OK SLB4')
         actual = guest.read_bytes()
@@ -171,8 +171,9 @@ class Emitter(unittest.TestCase):
         self.compare('engine/src/EffectProbe', paths.pop('engine/src/EffectProbe'),
                      ['Main', 'Geometry', 'Spark 0 0 0 30', 'Timeline 59 8'])
         self.compare('engine/src/SpellDemo', paths.pop('engine/src/SpellDemo'), ['Smoke'])
+        self.compare('engine/src/VoxelDemo', paths.pop('engine/src/VoxelDemo'), ['Main'])
         self.compare('engine/src/NavigationDemo', paths.pop('engine/src/NavigationDemo'), ['Main', 'Replan'])
-        for module in ('Frontier', 'Navigation', 'Effects', 'Sigil', 'EffectDraw', 'Animation', 'Tween', 'AnimatedScene', 'Collision3D', 'Character3D', 'Terrain3D', 'GameLoop', 'FixedGame', 'Transform', 'Scenes',
+        for module in ('Voxels', 'VoxelMesh', 'VoxelSave', 'Frontier', 'Navigation', 'Effects', 'Sigil', 'EffectDraw', 'Animation', 'Tween', 'AnimatedScene', 'Collision3D', 'Character3D', 'Terrain3D', 'GameLoop', 'FixedGame', 'Transform', 'Scenes',
                        'Collision2D', 'SceneCollision', 'TileGrid'):
             paths.pop('engine/src/' + module)
         # Keep the frozen M6 report stable, and compare the M8 pure physics entry separately.

@@ -1,0 +1,128 @@
+module Voxels
+
+pub record Row [a:U64 b:U64 c:U64 d:U64] end
+pub record Layer [a:Row b:Row c:Row d:Row] end
+pub record Chunk [a:Layer b:Layer c:Layer d:Layer] end
+pub record World [a:Chunk b:Chunk c:Chunk d:Chunk e:Chunk f:Chunk g:Chunk h:Chunk dirty:Layer] end
+
+pub op ReadRow in [s:Row i:U64] read [] edit [] fx [] out U64
+  give (if (eq i 0) (get s a) (if (eq i 1) (get s b) (if (eq i 2) (get s c) (get s d))))
+end
+
+pub op PutRow in [s:Row i:U64 item:U64] read [] edit [] fx [] out Row
+  give (make Row [
+    a := (if (eq i 0) item (get s a))
+    b := (if (eq i 1) item (get s b))
+    c := (if (eq i 2) item (get s c))
+    d := (if (eq i 3) item (get s d))])
+end
+
+pub op FillRow in [m:U64] read [] edit [] fx [] out Row
+  give (make Row [a := m b := m c := m d := m])
+end
+
+pub op ReadLayer in [s:Layer i:U64] read [] edit [] fx [] out Row
+  give (if (eq i 0) (get s a) (if (eq i 1) (get s b) (if (eq i 2) (get s c) (get s d))))
+end
+
+pub op PutLayer in [s:Layer i:U64 item:Row] read [] edit [] fx [] out Layer
+  give (make Layer [
+    a := (if (eq i 0) item (get s a))
+    b := (if (eq i 1) item (get s b))
+    c := (if (eq i 2) item (get s c))
+    d := (if (eq i 3) item (get s d))])
+end
+
+pub op FillLayer in [m:U64] read [] edit [] fx [] out Layer
+  let part:Row := (FillRow m)
+  give (make Layer [a := part b := part c := part d := part])
+end
+
+pub op ReadChunk in [s:Chunk i:U64] read [] edit [] fx [] out Layer
+  give (if (eq i 0) (get s a) (if (eq i 1) (get s b) (if (eq i 2) (get s c) (get s d))))
+end
+
+pub op PutChunk in [s:Chunk i:U64 item:Layer] read [] edit [] fx [] out Chunk
+  give (make Chunk [
+    a := (if (eq i 0) item (get s a))
+    b := (if (eq i 1) item (get s b))
+    c := (if (eq i 2) item (get s c))
+    d := (if (eq i 3) item (get s d))])
+end
+
+pub op FillChunk in [m:U64] read [] edit [] fx [] out Chunk
+  let part:Layer := (FillLayer m)
+  give (make Chunk [a := part b := part c := part d := part])
+end
+
+pub op ReadWorld in [s:World i:U64] read [] edit [] fx [] out Chunk
+  give (if (eq i 0) (get s a) (if (eq i 1) (get s b) (if (eq i 2) (get s c) (if (eq i 3) (get s d) (if (eq i 4) (get s e) (if (eq i 5) (get s f) (if (eq i 6) (get s g) (get s h))))))))
+end
+
+pub op PutWorld in [s:World i:U64 item:Chunk] read [] edit [] fx [] out World
+  give (make World [
+    a := (if (eq i 0) item (get s a))
+    b := (if (eq i 1) item (get s b))
+    c := (if (eq i 2) item (get s c))
+    d := (if (eq i 3) item (get s d))
+    e := (if (eq i 4) item (get s e))
+    f := (if (eq i 5) item (get s f))
+    g := (if (eq i 6) item (get s g))
+    h := (if (eq i 7) item (get s h))
+    dirty := (get s dirty)])
+end
+
+pub op FillWorld in [m:U64] read [] edit [] fx [] out World
+  let part:Chunk := (FillChunk m)
+  give (make World [a := part b := part c := part d := part e := part f := part g := part h := part dirty := (FillLayer 1)])
+end
+
+pub op Id in [x:U64 y:U64 z:U64] read [] edit [] fx [] out U64
+  give (add (div x 4) (add (mul (div y 4) 2) (mul (div z 4) 4)))
+end
+
+pub op Inside in [x:U64 y:U64 z:U64] read [] edit [] fx [] out Bool
+  give (lt (max x (max y z)) 8)
+end
+
+pub op Cell in [s:World x:U64 y:U64 z:U64] read [] edit [] fx [] out U64
+  let c:Chunk := (ReadWorld s (Id x y z))
+  give (if (Inside x y z) (ReadRow (ReadLayer (ReadChunk c (rem z 4)) (rem y 4)) (rem x 4)) 0)
+end
+
+op Flag in [layer:Layer i:U64 m:U64] read [] edit [] fx [] out Layer
+  let y:U64 := (div i 4)
+  give (PutLayer layer y (PutRow (ReadLayer layer y) (rem i 4) m))
+end
+
+pub op Dirty in [s:World i:U64] read [] edit [] fx [] out Bool
+  give (and (lt i 8) (eq (ReadRow (ReadLayer (get s dirty) (div i 4)) (rem i 4)) 1))
+end
+
+pub proc Clean in [i:U64] read [] edit [s:World] fx [] out Bool
+  do
+    when (ge i 8) do return false end
+    set s := (with s [dirty := (Flag (get s dirty) i 0)])
+  give true
+end
+
+op Border in [flags:Layer i:U64 coord:U64 stride:U64] read [] edit [] fx [] out Layer
+  give (if (eq coord 3) (Flag flags (add i stride) 1)
+    (if (eq coord 4) (Flag flags (sub i stride) 1) flags))
+end
+
+# Compare before editing. Zero denotes air.
+pub proc Edit in [x:U64 y:U64 z:U64 expected:U64 m:U64] read [] edit [s:World] fx [] out Bool
+  do
+    when (or (not (Inside x y z)) (or (gt m 255) (eq m expected))) do return false end
+    when (ne (Cell s x y z) expected) do return false end
+    let i:U64 := (Id x y z)
+    let c:Chunk := (ReadWorld s i)
+    let layer:Layer := (ReadChunk c (rem z 4))
+    let row:Row := (ReadLayer layer (rem y 4))
+    let updated:Layer := (PutLayer layer (rem y 4) (PutRow row (rem x 4) m))
+    let flags:Layer := (Border (Border (Border (Flag (get s dirty) i 1) i x 1) i y 2) i z 4)
+    set s := (PutWorld s i (PutChunk c (rem z 4) updated))
+    set s := (with s [dirty := flags])
+  give true
+end

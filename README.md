@@ -1,6 +1,6 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M13.6
+# Sunless · M13.7
 
 ## Mi változott az M13 -ban?
 
@@ -11,6 +11,7 @@
 - **[M13.4 – Sprite- és transzformációs animációk](docs/roadmap/M13.4.md)** · Az animáció egyszer, ismétlődve vagy oda-vissza játszható le. A kulcskockák a helyzetet, a forgást és a méretet vezérlik. Az AnimationDemo saját sprite-lapot készít, és külső fájl nélkül fut. Teszteléshez futtasd a `mingw32-make test-animation` parancsot (Linuxon `make test-animation`).
 - **[M13.5 – Részecskék, varázskörök és vizuális effektek](docs/roadmap/M13.5.md)** · Egyszerre négy effekt és legfeljebb 128 részecske futhat. A SpellDemo forgó varázskört, kisülést, hullámot és elhalványuló fénycsóvákat mutat be. Teszteléshez futtasd a `mingw32-make test-effects` parancsot (Linuxon `make test-effects`).
 - **[M13.6 – Determinisztikus navigáció és A*](docs/roadmap/M13.6.md)** · A kereső négy irányban járja be a TileGrid térképet, és képkockánként korlátozható a vizsgált cellák száma. Az útvonalkövető megáll, ha akadály kerül elé. Teszteléshez futtasd a `mingw32-make test-navigation` parancsot (Linuxon `make test-navigation`).
+- **[M13.7 – Opcionális voxelmodul](docs/roadmap/M13.7.md)** · A szerkeszthető blokkokból a motor csak a látható lapokat építi fel. Az azonos anyagú szomszédos lapokat téglalapokká vonja össze. A világ külön mentési helyre írható.
 
 ## Korábbi változások az M11.1-től az M12.5-ig
 

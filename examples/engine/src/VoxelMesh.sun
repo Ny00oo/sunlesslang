@@ -1,0 +1,94 @@
+module VoxelMesh
+use Voxels as V
+
+# Cyclic axes (x,y,z), (y,z,x), (z,x,y). Coordinates are global.
+pub record Quad [axis:U64 positive:Bool plane:U64 u:U64 v:U64 width:U64 height:U64 material:U64] end
+
+op Sample in [s:V.World axis:U64 p:U64 u:U64 v:U64] read [] edit [] fx [] out U64
+  give (if (eq axis 0) (V.Cell s p u v)
+    (if (eq axis 1) (V.Cell s v p u) (V.Cell s u v p)))
+end
+
+op Origin in [id:U64 axis:U64] read [] edit [] fx [] out U64
+  give (mul 4 (rem (div id (if (eq axis 0) 1 (if (eq axis 1) 2 4))) 2))
+end
+
+op Face in [s:V.World axis:U64 pos:Bool p:U64 u:U64 v:U64] read [] edit [] fx [] out U64
+  let m:U64 := (Sample s axis p u v)
+  let other:U64 := (if pos (add p 1) (if (eq p 0) 8 (sub p 1)))
+  give (if (eq m 0) 0 (if (eq (Sample s axis other u v) 0) m 0))
+end
+
+proc Span in [mask:V.Layer x:U64 y:U64 m:U64] read [] edit [] fx [] out U64
+  do
+    let row:V.Row := (V.ReadLayer mask y)
+    var i:U64 := x
+    while (lt i 4) do
+      when (ne (V.ReadRow row i) m) do return (sub i x) end
+      set i := (add i 1)
+    end
+  give (sub i x)
+end
+
+proc Slice in [s:V.World axis:U64 pos:Bool p:U64 a:U64 b:U64 greedy:Bool items:List<Quad>] read [] edit [] fx [] out List<Quad>
+  do
+    var faces:List<Quad> := (take items)
+    var mask:V.Layer := (V.FillLayer 0)
+    var i:U64 := 0
+    while (lt i 16) do
+      let x:U64 := (rem i 4)
+      let y:U64 := (div i 4)
+      let m:U64 := (Face s axis pos p (add a x) (add b y))
+      set mask := (V.PutLayer mask y (V.PutRow (V.ReadLayer mask y) x m))
+      set i := (add i 1)
+    end
+    set i := 0
+    while (lt i 16) do
+      let col:U64 := (rem i 4)
+      let row:U64 := (div i 4)
+      let mat:U64 := (V.ReadRow (V.ReadLayer mask row) col)
+      when (ne mat 0) do
+        run span:U64 := (Span [mask col row mat] [] [])
+        let w:U64 := (if greedy span 1)
+        var h:U64 := 0
+        var more:Bool := true
+        while (and more (lt (add row h) 4)) do
+          let r:U64 := (add row h)
+          run available:U64 := (Span [mask col r mat] [] [])
+          set more := (ge available w)
+          when more do
+            var line:V.Row := (V.ReadLayer mask r)
+            var k:U64 := 0
+            while (lt k w) do
+              set line := (V.PutRow line (add col k) 0)
+              set k := (add k 1)
+            end
+            set mask := (V.PutLayer mask r line)
+            set h := (add h 1)
+            set more := greedy
+          end
+        end
+        let quad:Quad := (make Quad [axis := axis positive := pos plane := (if pos (add p 1) p)
+          u := (add a col) v := (add b row) width := w height := h material := mat])
+        set faces := (append (take faces) quad)
+      end
+      set i := (add i 1)
+    end
+  give (take faces)
+end
+
+pub proc Build in [s:V.World id:U64 greedy:Bool] read [] edit [] fx [] out List<Quad>
+  do
+    var faces:List<Quad> := (list<Quad>)
+    var i:U64 := 0
+    while (and (lt id 8) (lt i 24)) do
+      let axis:U64 := (div i 8)
+      let p:U64 := (add (Origin id axis) (rem i 4))
+      let a:U64 := (Origin id (rem (add axis 1) 3))
+      let b:U64 := (Origin id (rem (add axis 2) 3))
+      run built:List<Quad> := (Slice [s axis (ge (rem i 8) 4) p a b greedy (take faces)] [] [])
+      set faces := (take built)
+      set i := (add i 1)
+    end
+  give (take faces)
+end

@@ -1,5 +1,7 @@
 ````text
-Sunless M13.6 | Windows | Engine 2D + 3D
+Sunless M13.7 | Windows | Engine 2D + 3D
+
+M13.7 – A VoxelDemo.sun a Voxels, VoxelMesh és VoxelSave helyi modulokat használja. A 8×8×8 világban 0 a levegő, 1–255 a tömör anyag. V.Edit ellenőrzi a korábbi anyagot. M.Build chunkonként generál lapokat, true esetén greedy összevonással. S.Save és S.Load a save:0 helyet használja, külön gazdaengedéllyel. Lásd docs/roadmap/M13.7.md.
 
 M13.6 – A NavigationDemo.sun a helyi Navigation, Frontier és TileGrid modulokkal dolgozik. Az N.Begin a térképet, egyetlen falazonosítót és a sorfolytonos kezdő- és célindexet kapja. Az N.Advance egy hívásban legfeljebb a megadott számú cellát vizsgálja. A 0 állapot folytatható keresést, 1 megtalált útvonalat, 2 elérhetetlen célt jelent. Negatív eredménynél kezeld a hibát. A keresés közben ugyanazt a változatlan Bytes térképet add át. Térképváltozáskor indíts új keresést. Az N.Route mindkét végpontot tartalmazza. Az N.Follow egy cellával lépteti az útvonal kurzorát. Lásd docs/roadmap/M13.6.md.
 
