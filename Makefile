@@ -336,3 +336,7 @@ test-models: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless 
 test-console: sunlessconsole.exe
 	$(WINCC) $(FLAGS) -O2 -Iruntime tests/m16_0_console.c -o console-test.exe -lgdi32 -luser32
 	./console-test.exe
+
+.PHONY: test-library
+test-library: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless sunless-vm)
+	$(BENCH_PY) tests/m16_1_library.py

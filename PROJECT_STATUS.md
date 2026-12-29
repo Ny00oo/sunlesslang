@@ -1,3 +1,7 @@
+# M16.1 · Offline játékkezelés
+
+Az F2, a kontroller Start gombja és a Telepített játékok gomb nyitja meg a helyi SUNAPP1 kezelőt. A telepítés, az egyszeri jogosultság-jóváhagyás, a futásvezérlés, a frissítés és az eltávolítás az M14.4 tárát használja. A játék saját mentési helyeiről külön SUNSAVE1 másolat készíthető. A frissítés megőrzi a tárat, újratelepítés előtt exportálni kell a szükséges mentéseket. A Windows-kiadás a Fénylánc telepítőcsomagját is tartalmazza. [Használat és korlátok](docs/roadmap/M16.1.md).
+
 # M16.0 · Teljes képernyős játékindító
 
 A Windows-csomag sunlessconsole.exe programja közvetlenül a játéktárat nyitja meg. A sunlessapps.exe megtartja az ablakos alapbeállítást. A két nézet közös kódot, játéklistát és jogosultsági szabályokat használ. A [kezelési útmutató](docs/roadmap/M16.0.md) tartalmazza a tesztparancsokat. Az XInput ellenőrzése szimulált, a hardveres próba még nyitott.

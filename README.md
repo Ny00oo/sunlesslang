@@ -4,6 +4,8 @@
 
 ## Mi változott M16 -ban?
 
+- **[M16.1 – Offline játéktelepítés és mentések](docs/roadmap/M16.1.md)** · Az F2 vagy a kontroller Start gombja megnyitja a telepített játékokat. A Windows-csomagban a `packages/Lamps.sunapp` fájllal kipróbálható a telepítés. A kezelőben elindíthatod, szüneteltetheted, frissítheted és eltávolíthatod a játékokat. A négy mentési hely külön fájlba menthető és visszaállítható. A kezelőhöz Python 3.9+, Tk és a Windows Python Launcher szükséges.
+
 - **[M16.0 – Teljes képernyős játékindító](docs/roadmap/M16.0.md)** · Indítsd el a Windows-csomagból a `sunlessconsole.exe` programot. Válassz a helyi játékok közül billentyűzettel, egérrel vagy XInput-kontrollerrel. Az Enter vagy az A gomb indít, az F11 ablakos nézetre vált. A játék bezárásakor a kijelölt játékhoz térsz vissza.
 
 ## Mi változott M15 -ben?

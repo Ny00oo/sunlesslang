@@ -52,7 +52,8 @@ def stage(folder, vm, report, native):
                   'Transform', 'Scenes', 'SceneDemo', 'GameLoop', 'FixedGame', 'LoopDemo', 'FixedDemo', 'Replay', 'Scheduler',
                   'Components', 'Motion', 'World', 'Entity'))
     files.extend(['tools/model_bench.py', 'benchmarks/model_tasks.json',
-                  'docs/benchmarks/m15.5-qwen.json', 'docs/roadmap/M15.5.md', 'docs/roadmap/M16.0.md'])
+                  'docs/benchmarks/m15.5-qwen.json', 'docs/roadmap/M15.5.md', 'docs/roadmap/M16.0.md', 'docs/roadmap/M16.1.md',
+                  'tools/library.py', 'tools/console_library.py'])
     files.extend(['tools/gamegen.py', 'tools/game/Track.sun.in', 'tools/game/collect.inc',
                   'tools/game/timing.inc', 'docs/roadmap/M15.4.md', 'docs/roadmap/lock-reply.json'])
     files.extend(['tools/pipeline.py', 'docs/roadmap/M15.3.md',
@@ -110,6 +111,16 @@ def stage(folder, vm, report, native):
                                              'examples/hello/src/App.sun'],cwd=folder,timeout=120)
             if hello != output.splitlines(keepends=True)[0]:
                 raise ValueError('standalone CLI package mismatch')
+    if native:
+        # Ship an installable offline game. Never install it or grant rights here.
+        sample = folder/'packages/Lamps.sunapp'
+        sample.parent.mkdir()
+        subprocess.run([sys.executable, '-B', 'tools/sunapp.py', 'pack',
+                        'examples/templates/game/app.json', 'packages/Lamps.sunapp',
+                        '--source', 'examples/templates/game/Lamps.sun'],
+                       cwd=folder, check=True, timeout=120)
+        subprocess.run([sys.executable, '-B', 'tools/sunapp.py', 'verify', 'packages/Lamps.sunapp'],
+                       cwd=folder, check=True, timeout=60)
     rows = [f'{sha(p)}  {p.relative_to(folder).as_posix()}\n'
             for p in sorted(folder.rglob('*')) if p.is_file()]
     (folder/'SHA256SUMS.txt').write_bytes(''.join(rows).encode())

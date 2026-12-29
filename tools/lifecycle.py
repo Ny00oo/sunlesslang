@@ -120,16 +120,33 @@ def report(folder, session, state, ack=""):
     atomic(folder / "state", pkg.encode({"session": session, "state": state, "ack": ack}))
 
 
+def metadata_io(operation):
+    # Windows can briefly deny open or unlink during atomic publication of
+    # state or removal of an acknowledged request.
+    for attempt in range(6):
+        try:
+            return operation()
+        except PermissionError:
+            if attempt == 5:
+                raise
+            time.sleep(.01)
+
+
+def read_metadata(path, limit):
+    def read():
+        return pkg.read_file(path, limit)
+    try:
+        raw = metadata_io(read)
+    except ValueError:
+        # Atomic replacement between lstat and open can change the length.
+        # Repeat all file checks once, never retry malformed JSON.
+        raw = metadata_io(read)
+    return pkg.decode(raw)
+
+
 def read_state(folder):
     try:
-        path = folder / "state"
-        try:
-            raw = pkg.read_file(path, 512)
-        except ValueError:
-            # Atomic publication can replace state between lstat and open.
-            # Repeat all file checks once, never retry malformed JSON.
-            raw = pkg.read_file(path, 512)
-        return pkg.decode(raw)
+        return read_metadata(folder / "state", 512)
     except FileNotFoundError:
         return {"session": "", "state": "starting", "ack": ""}
 
@@ -166,7 +183,7 @@ def control(folder, action):
                     time.sleep(.025)
                 raise ValueError("control acknowledgement timed out")
             finally:
-                request.unlink(missing_ok=True)
+                metadata_io(lambda: request.unlink(missing_ok=True))
 
 
 def messages(stream, events):
@@ -216,7 +233,7 @@ def monitor(folder, work, args, timeout, session):
                 if pending or stopping:
                     continue
                 try:
-                    owner, token, action = pkg.decode(pkg.read_file(folder / "request", 256))
+                    owner, token, action = read_metadata(folder / "request", 256)
                 except FileNotFoundError:
                     continue
                 if owner != session or token == read_state(folder)["ack"]:
@@ -243,8 +260,8 @@ def monitor(folder, work, args, timeout, session):
     return 0 if stopping else result
 
 
-def launch(folder, app_id, grants):
-    scope, m, _, code, blobs = installed(folder, app_id)
+def launch(folder, app_id, grants, reviewed=None):
+    scope, m, _, code, blobs = reviewed or installed(folder, app_id)
     pkg.require(sorted(grants) == m["permissions"], "explicit grants must match " + str(m["permissions"]))
     with tempfile.TemporaryDirectory(dir=folder) as temp:
         work = Path(temp)
@@ -277,7 +294,7 @@ def register(commands):
             sub.add_argument("--grant", action="append", default=[], choices=sorted(pkg.PERMISSIONS))
 
 
-def run(args):
+def run(args, *, expected_current=None):
     home = directory(args.home)
     op = args.command
     if op == "list":
@@ -311,18 +328,24 @@ def run(args):
         (folder / "state").unlink(missing_ok=True)
         target = folder / "installed"
         pkg.require(target.exists() == (op != "install"), "already installed or missing application")
+        # Revalidate the exact release reviewed by the user under the same lock
+        # as the operation, including the installation-specific save identity.
+        reviewed = None
+        if expected_current is not None:
+            reviewed = installed(folder, app_id)
+            pkg.require((reviewed[0], reviewed[2]) == expected_current, "installation changed, refresh library")
         if op in ("import", "export"):
             from interchange import transfer
             scope, manifest, _, _, _ = installed(folder, app_id)
             return transfer(args, folder, scope, manifest, directory(folder / "saves"))
         if op == "launch":
-            return launch(folder, app_id, args.grant)
+            return launch(folder, app_id, args.grant, reviewed)
         if op == "remove":
             target.unlink()
             print("removed", app_id)
             return 0
         if op == "update":
-            scope, previous, _, _, _ = installed(folder, app_id)
+            scope, previous, _, _, _ = reviewed or installed(folder, app_id)
             pkg.require(version(m) > version(previous), "update requires a newer version")
         else:
             scope = secrets.token_hex(15)

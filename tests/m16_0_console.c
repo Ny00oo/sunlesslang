@@ -45,6 +45,7 @@ int main(void){
     expect(h,0,2000,0);
     expect(h,0,24000,VK_UP);
     expect(h,0,-24000,VK_DOWN);
+    expect(h,XINPUT_GAMEPAD_START,0,VK_F2);
     expect(h,XINPUT_GAMEPAD_X,0,'C');
     expect(h,XINPUT_GAMEPAD_Y,0,'R');
     expect(h,XINPUT_GAMEPAD_B,0,VK_ESCAPE);

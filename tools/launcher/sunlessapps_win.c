@@ -8,7 +8,7 @@
 #include "winname.h"
 
 #define TITLE L"SUNLESS APPS LAUNCHER"
-enum { W=840,H=560,ROWS=7,TOP=109,ROW=47 };
+enum { W=840,H=560,ROWS=6,TOP=109,ROW=47 };
 static const COLORREF ink=RGB(9,17,28),panel=RGB(17,31,46),mint=RGB(67,235,203),
     white=RGB(233,244,251),muted=RGB(151,177,197),alert=RGB(255,154,132);
 typedef struct {wchar_t file[256],title[256],description[512];} App;
@@ -16,7 +16,8 @@ static App *apps;
 static int count,selected;
 static HFONT body,bold,heading;
 static HANDLE child,reader;
-static bool checking,failed;
+static bool checking,failed,managing;
+static const RECT libraryButton={24,392,422,435};
 static char output[8192];
 static DWORD used;
 static wchar_t status[8192],consoleStatus[8192],exe[32768];
@@ -89,6 +90,7 @@ static void controller(HWND h){
         if(action||!active) continue;
         if(edge&XINPUT_GAMEPAD_DPAD_UP) action=VK_UP;
         else if(edge&XINPUT_GAMEPAD_DPAD_DOWN) action=VK_DOWN;
+        else if(edge&XINPUT_GAMEPAD_START) action=VK_F2;
         else if(edge&XINPUT_GAMEPAD_A) action=VK_RETURN;
         else if(edge&XINPUT_GAMEPAD_X) action='C';
         else if(edge&XINPUT_GAMEPAD_Y) action='R';
@@ -219,8 +221,11 @@ static void poll(HWND h){
     MultiByteToWideChar(CP_UTF8,0,output,-1,detail,8192);
     if(fullscreen&&!checking&&!IsIconic(h)) SetForegroundWindow(h);
     if(code) report(h,L"Error",*detail?detail:L"See error/log_YYYY-MM-DD.log for details.",true);
+    else if(managing) refresh(h);
     else report(h,checking?L"Check passed":L"Finished",apps[selected].file,false);
 }
+
+static void start(HWND h,bool check,bool manager,const wchar_t *program,wchar_t *cmd,const wchar_t *path);
 
 static void launch(HWND h,bool check){
     if(child||!count) return;
@@ -232,6 +237,30 @@ static void launch(HWND h,bool check){
     }
     swprintf(cmd,512,L"sunless.exe %ls \"%ls\"",check?L"check":
              L"--steps 0 --allow console.write --allow-read sunapps run",path);
+    start(h,check,false,exe,cmd,path);
+}
+
+static void library(HWND h){
+    if(child) return;
+    wchar_t python[32768],local[32768];
+    DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",local,32768);
+    if(!n||n>32600) local[0]=0;
+    swprintf(python,32768,L"%ls\\Programs\\Python\\Launcher\\py.exe",local);
+    if(!local[0]||!regular(python,false)){
+        n=GetWindowsDirectoryW(local,32768);
+        if(!n||n>32600) local[0]=0;
+        swprintf(python,32768,L"%ls\\py.exe",local);
+    }
+    if(!local[0]||!regular(python,false)||!regular(L"tools",true)||
+       !regular(L"tools\\console_library.py",false)){
+        report(h,L"Error",L"Python 3.9+ (py.exe), Tk és a teljes Sunless csomag szükséges.",true);
+        return;
+    }
+    wchar_t cmd[]=L"py.exe -3 -I -S -B -X utf8 tools\\console_library.py";
+    start(h,false,true,python,cmd,L"Telepített játékok");
+}
+
+static void start(HWND h,bool check,bool manager,const wchar_t *program,wchar_t *cmd,const wchar_t *path){
     SECURITY_ATTRIBUTES sa={sizeof sa,NULL,TRUE};
     HANDLE writer=NULL;
     HANDLE nul=CreateFileW(L"NUL",GENERIC_READ|GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE,
@@ -243,18 +272,18 @@ static void launch(HWND h,bool check){
     bool ok=nul!=INVALID_HANDLE_VALUE&&CreatePipe(&reader,&writer,&sa,0)&&
             SetHandleInformation(reader,HANDLE_FLAG_INHERIT,0)&&SetTimer(h,1,40,NULL);
     si.hStdError=writer;
-    if(ok) ok=CreateProcessW(exe,cmd,NULL,NULL,TRUE,CREATE_NO_WINDOW,NULL,NULL,&si,&pi);
+    if(ok) ok=CreateProcessW(program,cmd,NULL,NULL,TRUE,CREATE_NO_WINDOW,NULL,NULL,&si,&pi);
     if(writer) CloseHandle(writer);
     if(nul!=INVALID_HANDLE_VALUE) CloseHandle(nul);
     if(!ok){
         KillTimer(h,1);
         if(reader) CloseHandle(reader);
         reader=NULL;
-        report(h,L"Error",L"Cannot start sunless.exe.",true);
+        report(h,L"Error",manager?L"Python launcher unavailable.":L"Cannot start sunless.exe.",true);
         return;
     }
     CloseHandle(pi.hThread);
-    child=pi.hProcess;used=0;checking=check;
+    child=pi.hProcess;used=0;checking=check;managing=manager;
     report(h,check?L"Checking":L"Running",path,false);
 }
 
@@ -330,6 +359,8 @@ static void paint(HWND h){
         label(dc,(RECT){40,y,82,y+43},body,mint,num,line);
         label(dc,(RECT){86,y,407,y+43},bold,white,apps[i].title,line);
     }
+    box(dc,libraryButton,RGB(34,58,87));
+    label(dc,libraryButton,bold,mint,fullscreen?L"Telepített játékok   /   F2 · Start":L"Installed games   /   F2",line|DT_CENTER);
     if(!count) label(dc,(RECT){40,TOP,406,210},bold,muted,
         fullscreen?L"Nincs játék. Másolj .sun fájlt a sunapps mappába, majd frissíts.":L"No apps found.",DT_WORDBREAK);
     box(dc,(RECT){440,TOP,width-24,434},panel);
@@ -393,6 +424,7 @@ static LRESULT CALLBACK window(HWND h,UINT msg,WPARAM key,LPARAM lp){
             static const int keys[]={VK_RETURN,'C','R',VK_ESCAPE};
             return SendMessageW(h,WM_KEYDOWN,keys[i],0);
         }
+        if(PtInRect(&libraryButton,p)){library(h);return 0;}
         int index=selected/ROWS*ROWS+(p.y-TOP)/ROW;
         if(!child&&p.x>=24&&p.x<422&&p.y>=TOP&&p.y<TOP+ROWS*ROW&&index<count){
             selected=index;
@@ -414,6 +446,7 @@ static LRESULT CALLBACK window(HWND h,UINT msg,WPARAM key,LPARAM lp){
                 report(h,L"Selected",apps[selected].file,false);
             }
         }else if(lp&(1L<<30)) return 0;
+        else if(key==VK_F2) library(h);
         else if(key=='R') refresh(h);
         else if(key=='C'||key==VK_RETURN) launch(h,key=='C');
         else if(key>='1'&&key<='9'&&(int)key-'1'<count){
