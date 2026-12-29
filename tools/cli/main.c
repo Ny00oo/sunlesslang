@@ -1,6 +1,10 @@
 #include "api.h"
 #include "storage/store.h"
 #include <errno.h>
+#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK)
+#include <io.h>
+#include <fcntl.h>
+#endif
 #include "diagnostic.h"
 #ifdef _WIN32
 #include "winhost.h"
@@ -43,6 +47,44 @@ static int usage(void){
 #if defined(VM_ONLY) && defined(SUNLESS_CLI)
 #include "cli_cmds.c"
 #endif
+// Host-only binary pipe. Use the same locked banks and quota as guest saves.
+static int transfer_slot(int argc,char **argv){
+    const char *slot=argv[2];
+    if(strlen(slot)!=6||strncmp(slot,"save:",5)||slot[5]<'0'||slot[5]>'3') return usage();
+    uint8_t *data=NULL;
+    size_t size=0;
+    int err;
+    if(!strcmp(argv[1],"slot-get")){
+        if(argc!=3) return usage();
+        err=store_load(slot,SAVE_MAX,&data,&size);
+        if(!err&&(fwrite(data,1,size,stdout)!=size||fflush(stdout))) err=EIO;
+    }else{
+        if(argc!=4||!argv[3][0]||strlen(argv[3])>8||
+           argv[3][strspn(argv[3],"0123456789")]) return usage();
+        size=(size_t)strtoul(argv[3],NULL,10);
+        if(size>SAVE_MAX-SAVE_HEADER) return usage();
+        if(!strcmp(argv[1],"slot-create")){
+            size_t old=0;
+            err=store_load(slot,SAVE_MAX,&data,&old);
+            free(data);
+            if(err!=ENOENT){
+                fputs("Slot occupied or unavailable\n",stderr);
+                return 2;
+            }
+        }
+#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK)
+        if(_setmode(_fileno(stdin),_O_BINARY)==-1) return 2;
+#endif
+        data=malloc(size+1);
+        if(!data) return 2;
+        err=(fread(data,1,size+1,stdin)==size&&!ferror(stdin))?
+            store_put(slot,data,size):EINVAL;
+    }
+    free(data);
+    if(err) fprintf(stderr,"Slot transfer failed (%d)\n",err);
+    return err?2:0;
+}
+
 static int dispatch(int argc,char **argv){
     if(argc==2&&!strcmp(argv[1],"--api-version")){puts(api_version());return 0;}
     if(argc==2&&!strcmp(argv[1],"--help")){
@@ -58,7 +100,7 @@ static int dispatch(int argc,char **argv){
     }
 #endif
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     const char *save_root=NULL,*save_app=NULL;
@@ -152,15 +194,19 @@ static int dispatch(int argc,char **argv){
         return usage();
     if((vm_native_limit||vm_io_limit||time_set||frames_set||heap_set)&&(compiler_budget||argc<2||
        (strcmp(argv[1],"run")&&strcmp(argv[1],"exec")))) return usage();
+    bool slot=argc>=3&&(!strcmp(argv[1],"slot-get")||!strcmp(argv[1],"slot-create")||
+                       !strcmp(argv[1],"slot-replace"));
+    if(slot&&(!save_root||!save_app||budget||read_allowed()||allow_console)) return usage();
     if(save_root||save_app){
         if(!save_root||!save_app||compiler_budget||write_allowed()||argc<3||
            (!strcmp(argv[1],"exec")&&argc<4)||
-           (strcmp(argv[1],"run")&&strcmp(argv[1],"exec"))) return usage();
+           (!slot&&strcmp(argv[1],"run")&&strcmp(argv[1],"exec"))) return usage();
         if(!store_grant(save_root,save_app)){
             fputs("SL-F002 private save directory unavailable\n",stderr);
             return 2;
         }
     }
+    if(slot) return transfer_slot(argc,argv);
     if(compiler_budget){
         if(argc!=6||strcmp(argv[1],"exec")||strcmp(argv[3],"Compile")) return usage();
         instruction_limit=UINT64_C(4000000000);

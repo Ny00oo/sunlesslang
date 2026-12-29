@@ -1,6 +1,6 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M14.4
+# Sunless · M14.5
 
 ## Mi változott az M14 -ben?
 
@@ -9,6 +9,7 @@
 - **[M14.2 – Elrendezés és navigáció](docs/roadmap/M14.2.md)** · Az űrlap rácsban rendezi el a vezérlőket. Tab billentyűvel és kontrollerrel is bejárható, világos és sötét témát kínál, és egyesíti a külön bevitt magyar ékezeteket az alapbetűkkel.
 - **[M14.3 – Verziózott alkalmazáscsomag](docs/roadmap/M14.3.md)** · A .sunapp fájl egyesíti a bájtkódot, az erőforrásokat és a licencadatokat. A csomagoló a program elindítása nélkül ellenőrzi a Main jogosultságait, a korlátok érvényességét és a fájlok épségét.
 - **[M14.4 – Alkalmazás-életciklus](docs/roadmap/M14.4.md)** · A .sunapp csomagok telepíthetők, indíthatók, felfüggeszthetők, folytathatók, leállíthatók, frissíthetők és eltávolíthatók. Indításkor a gazda ellenőrzi a jogosultságokat és érvényesíti a korlátokat. A frissítés megtartja a mentéseket.
+- **[M14.5 – Biztonságos adatcsere](docs/roadmap/M14.5.md)** · A gazda ellenőrzi és átalakítja a TXT, PNG, SLAS, WAV, AIFF, JSON és CSV fájlokat. A leállított alkalmazások mentési helyein keresztül lehet adatot átadni és visszaolvasni, a kiválasztott könyvtár megosztása nélkül.
 
 ## Mi változott az M13 -ban?
 

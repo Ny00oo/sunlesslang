@@ -1,5 +1,7 @@
 ````text
-Sunless M14.4 | Windows | Engine 2D + 3D
+Sunless M14.5 | Windows | Engine 2D + 3D
+
+M14.5 – Adatcseréhez a gazdán használd a python tools/sunapp.py import ID save:0 FILE vagy export ID save:1 FILE parancsot leállított alkalmazással. Az importhoz fs.read, az exporthoz fs.write kell a csomagban. A vendég a save:0–save:3 helyeket olvassa és írja. A PNG belül RGBA8 SLAS, az AIFF PCM WAV, a szöveg UTF-8. A convert SOURCE TARGET önálló átalakítást végez. Lásd docs/roadmap/M14.5.md és Exchange.sun.
 
 M14.4 – A python tools/sunapp.py install Game.sunapp után a list kiírja az azonosítót és a szükséges jogosultságokat. A launch ID parancsnál minden kért jogosultsághoz külön --grant argumentum kell. A konzolos programhoz például --grant console.write. Külön terminálból status, suspend, resume, stop, leállítás után update ID NEW.sunapp vagy remove ID használható. A felfüggesztés beleszámít az időkorlátba. Lásd docs/roadmap/M14.4.md.
 

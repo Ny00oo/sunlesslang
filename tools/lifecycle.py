@@ -253,7 +253,7 @@ def launch(folder, app_id, grants):
 
 
 def register(commands):
-    for name in ("install", "update", "launch", "status", "suspend", "resume", "stop", "remove", "list"):
+    for name in ("install", "update", "launch", "status", "suspend", "resume", "stop", "remove", "list", "import", "export"):
         sub = commands.add_parser(name)
         sub.add_argument("--home", type=Path, default=Path.home() / ".sunless" / "apps")
         if name not in ("list", "install"):
@@ -261,6 +261,11 @@ def register(commands):
         if name in ("install", "update"):
             sub.add_argument("package", type=Path)
             sub.add_argument("--expect-sha256")
+        if name in ("import", "export"):
+            sub.add_argument("slot", choices=["save:" + str(i) for i in range(4)])
+            sub.add_argument("file", type=Path)
+            if name == "import":
+                sub.add_argument("--replace", action="store_true")
         if name == "launch":
             sub.add_argument("--grant", action="append", default=[], choices=sorted(pkg.PERMISSIONS))
 
@@ -299,6 +304,10 @@ def run(args):
         (folder / "state").unlink(missing_ok=True)
         target = folder / "installed"
         pkg.require(target.exists() == (op != "install"), "already installed or missing application")
+        if op in ("import", "export"):
+            from interchange import transfer
+            scope, manifest, _, _, _ = installed(folder, app_id)
+            return transfer(args, folder, scope, manifest, directory(folder / "saves"))
         if op == "launch":
             return launch(folder, app_id, args.grant)
         if op == "remove":

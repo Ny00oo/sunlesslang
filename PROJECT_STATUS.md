@@ -1,3 +1,9 @@
+# M14.5 · Helyben ellenőrizve
+
+Az [M14.5](docs/roadmap/M14.5.md) a TXT, PNG, SLAS, WAV, AIFF, JSON és CSV adatok ellenőrzését, átalakítását és a leállított alkalmazások mentési helyein keresztüli adatcserét támogatja. Az Exchange példa mindkét irányt bemutatja. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan.
+
+A 43 Windows-ellenőrzés, a csomag 142 fájljának ellenőrzése és a 16 új teszt sikerült. Emulált Linuxon 632 teszt sikerült, 10 kimaradt. Az ASan és UBSan ellenőrzés, az önfordítás és a Windows-kompatibilitási ellenőrzés átment. Az alapverzió ad9a142.
+
 # M14.4 · Helyben ellenőrizve
 
 Az [M14.4](docs/roadmap/M14.4.md) parancssori telepítést, felügyelt futtatást, felfüggesztést, folytatást, leállítást, frissítést és eltávolítást ad a SUNAPP1 csomagokhoz. A futtató a hat korlátot és a kifejezetten megadott jogosultságokat érvényesíti. A felfüggesztés alatt az időkeret tovább fogy. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan.

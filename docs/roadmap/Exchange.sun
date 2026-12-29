@@ -1,0 +1,10 @@
+module Exchange
+use std.fs as Fs
+
+# Demonstrate the host boundary. Only private save slots are used.
+pub proc Main in [] read [] edit [] fx [fs.read fs.write] out Result<Unit,IoError>
+  do
+    try input:Bytes := (Fs.ReadAll ["save:0" 4194304] [] [])
+    run copied:Result<Unit,IoError> := (Fs.WriteAll ["save:1" (take input)] [] [])
+  give copied
+end

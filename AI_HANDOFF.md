@@ -1,17 +1,20 @@
 ## Current task
-- M14.4 verified locally on 911b10a.
+- M14.5 verified locally on ad9a142.
 
 ## Changes
-- tools/sunapp.py and tools/lifecycle.py manage install, launch, status, suspend, resume, stop, update and removal. See docs/roadmap/M14.4.md. Launch requires exact explicit grants, keeps saves separate, applies all limits and uses the managed VM pipe. Suspend keeps the original wall deadline. Updates preserve saves, removal detaches them. Keep session probes independent of the app lock. API 1.4.0, SLB4, SUNAPP1 unchanged.
+- tools/interchange.py and sunapp.py convert/import/export support UTF text, JSON, CSV, PNG/SLAS and PCM WAV/AIFF. Only stopped apps can exchange data through their private slots. Preserve the existing store lock, quota and no-overwrite behavior. See docs/roadmap/M14.5.md. API 1.4.0, SLB4, SUNAPP1 unchanged.
 
 ## Validation
-- Windows 42 checks, 138 package hashes, installed WidgetDemo suspend/resume and update tested. Alpine x86_64 QEMU make test (616 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed lifecycle, package, API and frame tests after fixing a status/launch lock race. Remote CI not run.
+- Windows 43 checks, 142 package hashes and extracted Exchange round trips passed. Independent readers matched 20 PNG images and 5760 audio samples. Alpine x86_64 QEMU make test (632 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed interchange, lifecycle, package, API and frame tests. Remote CI not run.
 
 ## README convention
-- Append M14 updates under “Mi változott az M14 -ben?”. Keep previous sections.
+- Preserve the cumulative “Mi változott az M14 -ben?” section.
 
 ## Next task
-- M14.5 after approval. Safe import/export for common text, image, audio and structured data formats. No foreign executable compatibility layer.
+- M15.0 after approval. Machine-readable API synchronized with compiler and runtime contracts.
+
+## M14.4 baseline
+- Preserve supervised lifecycle, exact grants, limits and independent session locks. See docs/roadmap/M14.4.md.
 
 ## M14.3 baseline
 - Preserve the SUNAPP1 package contract and non-executing Main checks.

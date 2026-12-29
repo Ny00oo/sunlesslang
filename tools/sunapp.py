@@ -243,10 +243,17 @@ def main():
         sub = commands.add_parser(name)
         sub.add_argument("package", type=Path)
         sub.add_argument("--expect-sha256")
+    convert = commands.add_parser("convert")
+    convert.add_argument("source", type=Path)
+    convert.add_argument("output", type=Path)
     import lifecycle
     lifecycle.register(commands)
     args = parser.parse_args()
     try:
+        if args.command == "convert":
+            from interchange import convert
+            convert(args.source, args.output)
+            return 0
         if args.command not in ("pack", "verify", "inspect"):
             return lifecycle.run(args)
         if args.command == "pack":
