@@ -1,3 +1,9 @@
+# M15.3 · Helyben ellenőrizve
+
+Az [M15.3](docs/roadmap/M15.3.md) a tools/pipeline.py paranccsal ellenőrzi és fordítja a forrást, hitelesíti az SLB4 szerkezetét, majd külön VM-folyamatokban, ablak nélkül teszteli a logikát. A jelentés JSON. A --output kapcsoló új SUNAPP1 fájlt kér, amelybe a tesztelt bájtkód kerül. A két sablon saját tests.json fájlt kapott. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan.
+
+A 47 Windows-ellenőrzés és a csomag 169 fájljának ellenőrzése sikerült. A kibővített 12 új teszt Windowson, emulált Linuxon és ASan/UBSan alatt is átment. Mindkét sablon a korábbi M15.2 csomaggal azonos bájtokat adott. A hibás elvárás után nem keletkezett alkalmazáscsomag. Alapverzió bf0aba2.
+
 # M15.2 · Helyben ellenőrizve
 
 Az [M15.2](docs/roadmap/M15.2.md) két külön másolható sablont ad. A Fénylánc logikai játék és a Napi lista alkalmazás egy-egy forrásból és csomagleíróból áll. A game és desktop útmutatókkal 12 téma érhető el. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan.

@@ -1,5 +1,7 @@
 ````text
-Sunless M15.2 | Windows | Engine 2D + 3D
+Sunless M15.3 | Windows | Engine 2D + 3D
+
+M15.3 – A sunless --ai-guide pipeline ismerteti az automatizált ellenőrzést. A python tools/pipeline.py examples/templates/desktop/Tasks.sun a forrás melletti tests.json és app.json alapján dolgozik. Az ok, stage, tests és hiba esetén a diagnostic mezőt vizsgáld. Csak siker esetén kérj új .sunapp fájlt a --output kapcsolóval. A teszttervben a belépési pont argumentumai és elvárt eredménye I32 vagy Bool értékek. Tartsd meg a teszteket, a jogosultságokat és a korlátokat a hiba javításakor.
 
 M15.2 – Kis játékhoz kérd a sunless --ai-guide game, asztali alkalmazáshoz a sunless --ai-guide desktop témát. Az examples/templates megfelelő almappáját másold új helyre. A Main megnyitja az interaktív ablakot. Automatizált ellenőrzéshez válassz tiszta belépési pontot vagy pozitív képkockaszámot. Saját kiadáshoz adj új alkalmazásazonosítót és frissítsd a csomagleírót.
 

@@ -4,6 +4,8 @@
 
 ## Mi változott M15 -ben?
 
+- **[M15.3 – Automatizált ellenőrzés és csomagolás](docs/roadmap/M15.3.md)** · A `python tools/pipeline.py examples/templates/game/Lamps.sun` ellenőrzi a forrást, lefordítja és ellenőrzi a bájtkódot, majd ablak nélkül futtatja a teszteket. Az eredmény JSON. A `--output lamps.sunapp` kapcsolóval csak sikeres ellenőrzés után jön létre új csomag.
+
 - **[M15.2 – Másolható sablonok](docs/roadmap/M15.2.md)** · A [Fénylánc](examples/templates/game) ötlámpás logikai játék, a [Napi lista](examples/templates/desktop) egérrel és billentyűzettel kezelhető feladatlista. Egy-egy forrásfájlt és csomagleírót tartalmaznak. A `sunless --ai-guide game` és a `sunless --ai-guide desktop` a módosításhoz ad segítséget.
 
 - **[M15.1 – Feladatonkénti AI-útmutatók](docs/roadmap/M15.1.md)** · A `sunless --ai-guide list` felsorolja a témákat. A `sunless --ai-guide input` csak a bevitelhez szükséges lépéseket, példát és műveleteket írja ki. A [JSON-tárgymutató](docs/agent/tasks/index.json) a `sunless --ai-guide json` paranccsal is lekérdezhető.

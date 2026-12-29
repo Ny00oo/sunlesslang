@@ -13,8 +13,8 @@ def interfaces():
         yield name, source.encode()
 
 
-def pack(path,root=None):
-    raw = path.read_bytes()
+def pack(path,root=None,*,reader=Path.read_bytes):
+    raw = reader(path)
     std = dict(interfaces())
     if not root:
         root = path.parent
@@ -51,7 +51,7 @@ def pack(path,root=None):
                     f = root.joinpath(*target.split('.')).with_suffix('.sun')
                     if not f.resolve().is_relative_to(root.resolve()):
                         raise ValueError(f)
-                    visit(f.read_bytes())
+                    visit(reader(f))
                     if target not in files:
                         raise ValueError(f)
     visit(raw)

@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "tests": [
+    {
+      "name": "First",
+      "entry": "Hit",
+      "args": [
+        48,
+        94
+      ],
+      "expect": 0
+    },
+    {
+      "name": "Gap",
+      "entry": "Hit",
+      "args": [
+        48,
+        150
+      ],
+      "expect": -1
+    },
+    {
+      "name": "Select",
+      "entry": "Toggle",
+      "args": [
+        0,
+        1
+      ],
+      "expect": 2
+    },
+    {
+      "name": "Undo",
+      "entry": "Toggle",
+      "args": [
+        2,
+        1
+      ],
+      "expect": 0
+    }
+  ]
+}

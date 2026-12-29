@@ -51,6 +51,8 @@ def stage(folder, vm, report, native):
                   'Collision2D', 'SceneCollision', 'TileGrid', 'CollisionDemo',
                   'Transform', 'Scenes', 'SceneDemo', 'GameLoop', 'FixedGame', 'LoopDemo', 'FixedDemo', 'Replay', 'Scheduler',
                   'Components', 'Motion', 'World', 'Entity'))
+    files.extend(['tools/pipeline.py', 'docs/roadmap/M15.3.md',
+                  'examples/templates/game/tests.json', 'examples/templates/desktop/tests.json'])
     files.extend(['docs/roadmap/M15.2.md', 'examples/templates/game/Lamps.sun',
                   'examples/templates/game/app.json', 'examples/templates/desktop/Tasks.sun',
                   'examples/templates/desktop/app.json'])

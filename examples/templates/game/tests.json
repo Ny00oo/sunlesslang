@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "tests": [
+    {
+      "name": "First",
+      "entry": "Move",
+      "args": [
+        0,
+        0
+      ],
+      "expect": 3
+    },
+    {
+      "name": "Win",
+      "entry": "Move",
+      "args": [
+        3,
+        3
+      ],
+      "expect": 31
+    },
+    {
+      "name": "Undo",
+      "entry": "Move",
+      "args": [
+        3,
+        0
+      ],
+      "expect": 0
+    }
+  ]
+}

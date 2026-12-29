@@ -153,11 +153,15 @@ def describe(data):
     return {"size": len(data), "sha256": digest(data)}
 
 
-def build(config, source=None):
+def build(config, source=None, *, bytecode=None):
     root = config.parent.resolve()
     m = decode(read_file(config, MAX_MANIFEST))
     validate(m, False)
-    if source is None:
+    if bytecode is not None:
+        require(source is None and type(bytecode) is bytes and len(bytecode) <= 16 * MIB,
+                "invalid compiled input")
+        code = bytecode
+    elif source is None:
         code = local_file(root, "main.slb", 16 * MIB)
     else:
         from sunlessc import compile_module

@@ -1,17 +1,20 @@
 ## Current task
-- M15.2 verified locally on dcb094e. Uncommitted.
+- M15.3 verified locally on bf0aba2. Uncommitted.
 
 ## Changes
-- examples/templates/game and desktop contain standalone Lamps and Tasks sources with SUNAPP1 manifests. See docs/roadmap/M15.2.md. Use --ai-guide game or desktop. Preserve API 1.4.0, SLB4 and SUNAPP1.
+- tools/pipeline.py takes SOURCE with optional --tests, --manifest and --output. Preserve the staged graph, bounded no-grant test processes, JSON schema 1 and packaging of the tested bytes only. See docs/roadmap/M15.3.md and examples/templates/*/tests.json. API 1.4.0, SLB4 and SUNAPP1 unchanged.
 
 ## Validation
-- Windows 46 checks including reruns of legacy inventory and packaging after adding the two examples. Verified 164 hashes and 12 guides. Tested window input, win/reset, row clicks, install, launch, suspend, resume and stop in a private test home. Alpine QEMU targeted templates, guides, catalog, API, windows-check, ASan/UBSan and both new emitter comparisons passed. Windows preview skipped on Linux. Full Linux suite and remote CI not run.
+- Windows 47 checks, expanded pipeline tests 12/12, 169 staged hashes and 13 guide topics. Verified identical M15.2 packages and no output on assertion failure from extracted distribution. Alpine QEMU targeted pipeline, templates, package, guides, catalog and API, windows-check, Clang ASan/UBSan API and pipeline passed. Full Linux regression and remote CI not run.
 
 ## README convention
 - Preserve the cumulative M14 section and append M15 updates under "Mi változott M15 -ben?"
 
 ## Next task
-- M15.3 after approval. Automated checking, compilation, structured diagnostics, headless tests and packaging. Reuse tests/m15_2_templates.py and tools/sunapp.py.
+- M15.4 after approval. Prompt-to-game workflow using validation and explicit permission approval. Reuse tools/pipeline.py and existing templates.
+
+## M15.2 baseline
+- Preserve the two standalone templates and the game and desktop task guides. See docs/roadmap/M15.2.md.
 
 ## M15.1 baseline
 - Preserve the task guide index, generated API signatures and full Windows guide. See docs/roadmap/M15.1.md.
