@@ -1,15 +1,16 @@
 ## Current task
-- M15.5 implemented locally on 373a2be. Uncommitted.
+- M16.0 implemented locally on 6fc329f. Uncommitted.
 
 ## Changes and validation
-- tools/model_bench.py compares installed local Ollama models. Preserve identical prompts, seeds and bounded checks. See docs/roadmap/M15.5.md and docs/benchmarks/m15.5-qwen.json. Keep API 1.4.0, SLB4 and SUNAPP1 unchanged.
-- Windows release measurement, 6 tasks x 3 seeds. Qwen2.5-Coder 7B solved 8/18 and 14B solved 13/18. Replayed all 72 answers from separate M15.5-answers.jsonl. Use make test-models for offline regression. No remote CI run.
-
-## README convention
-- Preserve the cumulative M14 section and append M15 updates under "Mi változott M15 -ben?"
+- tools/launcher/sunlessapps_win.c serves sunlessconsole.exe (fullscreen) and sunlessapps.exe (windowed by default). Preserve F11, foreground-only XInput, the existing sunapps read-only policy and child process guard. See docs/roadmap/M16.0.md.
+- Run mingw32-make windows test-console and python tests/m11_0_sunlessapps.py. XInput tests use synthetic states. No physical gamepad or remote CI validation.
+- Keep the cumulative M15 README section and append M16 updates together.
 
 ## Next task
-- M16.0 after approval. Check roadmap before starting the launcher.
+- M16.1 after approval. Offline package installation, game management and saves.
+
+## M15.5 baseline
+- Preserve the local model benchmark and replay support. See docs/roadmap/M15.5.md.
 
 ## M15.4 baseline
 - Preserve offline gamegen and digest-bound approvals. Never auto-grant permissions.

@@ -52,7 +52,7 @@ def stage(folder, vm, report, native):
                   'Transform', 'Scenes', 'SceneDemo', 'GameLoop', 'FixedGame', 'LoopDemo', 'FixedDemo', 'Replay', 'Scheduler',
                   'Components', 'Motion', 'World', 'Entity'))
     files.extend(['tools/model_bench.py', 'benchmarks/model_tasks.json',
-                  'docs/benchmarks/m15.5-qwen.json', 'docs/roadmap/M15.5.md'])
+                  'docs/benchmarks/m15.5-qwen.json', 'docs/roadmap/M15.5.md', 'docs/roadmap/M16.0.md'])
     files.extend(['tools/gamegen.py', 'tools/game/Track.sun.in', 'tools/game/collect.inc',
                   'tools/game/timing.inc', 'docs/roadmap/M15.4.md', 'docs/roadmap/lock-reply.json'])
     files.extend(['tools/pipeline.py', 'docs/roadmap/M15.3.md',
@@ -67,6 +67,7 @@ def stage(folder, vm, report, native):
         dest.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(ROOT/name,dest)
     if native:
+        shutil.copy2(ROOT/'sunlessconsole.exe',folder/'sunlessconsole.exe')
         shutil.copy2(ROOT/'sunlessapps.exe',folder/'sunlessapps.exe')
         shutil.copy2(ROOT/'sunless.exe',folder/'sunless.exe')
         for frame in ('Options.png','Azarisz3D.png','SanctumTerrain.png','SurvivorDemo.png','LevelUp.png','Boss1.png','Boss2.png','Boss3.png'):

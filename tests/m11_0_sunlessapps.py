@@ -77,19 +77,29 @@ class Apps(unittest.TestCase):
                 (folder / 'escape').rmdir()
 
     def test_native_launcher(self):
-        self.assertTrue(GUI.is_file())
+        self.launcher(GUI, False)
+
+    def test_console_launcher(self):
+        self.launcher(ROOT / 'sunlessconsole.exe', True)
+
+    def launcher(self, binary_path, fullscreen):
+        from ctypes.wintypes import RECT
+        self.assertTrue(binary_path.is_file())
         user = ctypes.WinDLL('user32')
+        user.SetProcessDPIAware()
         user.FindWindowW.restype = ctypes.c_void_p
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for binary in (GUI, CLI):
+            for binary in (binary_path, CLI):
                 shutil.copy2(binary, root)
             folder = root / 'sunapps'
             folder.mkdir()
             (folder / 'A test & 1.sun').write_text(
                 '// Title: Demo\n// Description: Smoke\nmodule Demo\n'
                 'pub proc Main in [] read [] edit [] fx [] out I32 do give 0 end\n', encoding='utf-8')
-            proc = subprocess.Popen([root / GUI.name], cwd=ROOT)
+            if fullscreen:
+                (folder / 'A test & 1.sun').rename(root / 'demo.sun')
+            proc = subprocess.Popen([root / binary_path.name], cwd=ROOT)
             try:
                 def wait(state):
                     caption = 'SUNLESS APPS LAUNCHER  |  ' + state
@@ -110,6 +120,42 @@ class Apps(unittest.TestCase):
                 def key(vk):
                     self.assertTrue(user.PostMessageW(h, 0x100, vk, 0))
 
+                def bounds():
+                    r = RECT()
+                    self.assertTrue(user.GetWindowRect(h, ctypes.byref(r)))
+                    return r.left, r.top, r.right, r.bottom
+
+                def mode(full):
+                    for _ in range(100):
+                        if bool(user.GetWindowLongW(h, -16) & 0x80000000) == full:
+                            user.SendMessageW(h, 0, 0, 0)
+                            return bounds()
+                        time.sleep(.02)
+                    self.fail('F11 mode change timed out')
+
+                original = mode(fullscreen)
+                key(0x7A)
+                alternate = mode(not fullscreen)
+                key(0x7A)
+                self.assertEqual(mode(fullscreen), original)
+                if fullscreen:
+                    class Info(ctypes.Structure):
+                        _fields_ = [('size', ctypes.c_ulong), ('monitor', RECT),
+                                    ('work', RECT), ('flags', ctypes.c_ulong)]
+                    info = Info()
+                    info.size = ctypes.sizeof(info)
+                    user.MonitorFromWindow.restype = ctypes.c_void_p
+                    monitor = ctypes.c_void_p(user.MonitorFromWindow(h, 2))
+                    self.assertTrue(user.GetMonitorInfoW(monitor, ctypes.byref(info)))
+                    m = info.monitor
+                    self.assertEqual(original, (m.left, m.top, m.right, m.bottom))
+                    self.assertNotEqual(alternate, original)
+                    key(13)
+                    wait('Ready')
+                    (root / 'demo.sun').rename(folder / 'A test & 1.sun')
+                    key(ord('R'))
+                    user.SendMessageW(h, 0, 0, 0)
+
                 key(ord('C'))
                 wait('Check passed')
                 key(13)
@@ -123,6 +169,20 @@ class Apps(unittest.TestCase):
                 wait('Error')
                 key(ord('1'))
                 wait('Finished')
+                if fullscreen:
+                    # Scroll backwards across the page boundary to the last entry.
+                    for index in range(8):
+                        (folder / f'Menu{index}.sun').write_text('module Invalid\npub proc Main in [')
+                    key(ord('R'))
+                    wait('Ready')
+                    self.assertTrue(user.PostMessageW(h, 0x20A, 120 << 16, 0))
+                    wait('Selected')
+                    key(ord('C'))
+                    wait('Error')
+                    key(40)
+                    wait('Selected')
+                    key(13)
+                    wait('Finished')
                 # Replace fixtures with the actual bundled games. Run the first
                 # by number and the second by clicking its row and Run App.
                 for path in folder.glob('*.sun'):
@@ -136,6 +196,12 @@ class Apps(unittest.TestCase):
                         key(ord('1'))
                     else:
                         for x, y in ((95, 173), (90, 490)):
+                            if fullscreen:
+                                r = RECT()
+                                self.assertTrue(user.GetClientRect(h, ctypes.byref(r)))
+                                scale = min(r.right / 840, r.bottom / 560)
+                                x = round(max(0, (r.right - 1200 * scale) / 2) + x * scale)
+                                y = round((r.bottom - 560 * scale) / 2 + y * scale)
                             self.assertTrue(user.PostMessageW(h, 0x201, 1, (y << 16) | x))
                     wait('Running')
                     for _ in range(300):
@@ -154,6 +220,7 @@ class Apps(unittest.TestCase):
                         self.fail('No visible game window for the launcher child')
                     self.assertTrue(user.PostMessageW(game, 0x10, 0, 0))
                     wait('Finished')
+                    self.assertEqual(mode(fullscreen), original)
                 key(27)
                 self.assertEqual(proc.wait(timeout=5), 0)
             finally:

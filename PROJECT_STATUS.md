@@ -1,3 +1,7 @@
+# M16.0 · Teljes képernyős játékindító
+
+A Windows-csomag sunlessconsole.exe programja közvetlenül a játéktárat nyitja meg. A sunlessapps.exe megtartja az ablakos alapbeállítást. A két nézet közös kódot, játéklistát és jogosultsági szabályokat használ. A [kezelési útmutató](docs/roadmap/M16.0.md) tartalmazza a tesztparancsokat. Az XInput ellenőrzése szimulált, a hardveres próba még nyitott.
+
 # M15.5 · Helyi modellmérés
 
 Az RTX 3060-on végzett mérésben a Qwen2.5-Coder 7B 8/18, a 14B 13/18 próbát oldott meg. Mind a 72 válasz ellenőrzését sikerült megismételni. A hat feladat, a javítási körök, a memória és a sebesség értelmezése a [mérési leírásban](docs/roadmap/M15.5.md) található. A méréshez helyi modellek szükségesek, a jelentés ellenőrzése és a regressziós tesztek modell nélkül is futnak.

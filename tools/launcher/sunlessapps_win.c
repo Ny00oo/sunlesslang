@@ -2,6 +2,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <windowsx.h>
+#include <xinput.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include "winname.h"
@@ -18,15 +19,100 @@ static HANDLE child,reader;
 static bool checking,failed;
 static char output[8192];
 static DWORD used;
-static wchar_t status[8192],exe[32768];
+static wchar_t status[8192],consoleStatus[8192],exe[32768];
 static const RECT buttons[]={{24,476,240,532},{252,476,428,532},{440,476,632,532},{644,476,816,532}};
 static const wchar_t *labels[]={L"Run App   /   Enter",L"Check   /   C",L"Refresh   /   R",L"Exit   /   Esc"};
+
+static bool fullscreen;
+static RECT restored;
+static const DWORD normalStyle=WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX;
+static RECT monitor(HWND h){
+    MONITORINFO m={0};
+    m.cbSize=sizeof m;
+    GetMonitorInfoW(MonitorFromWindow(h,MONITOR_DEFAULTTONEAREST),&m);
+    return m.rcMonitor;
+}
+
+static void toggle(HWND h){
+    RECT before,target;
+    if(!GetWindowRect(h,&before)) return;
+    if(!fullscreen) restored=before;
+    target=fullscreen?restored:monitor(h);
+    if(IsRectEmpty(&target)) return;
+    LONG_PTR style=GetWindowLongPtrW(h,GWL_STYLE);
+    LONG_PTR next=(style&~(WS_POPUP|normalStyle))|(fullscreen?normalStyle:WS_POPUP);
+    if(!SetWindowLongPtrW(h,GWL_STYLE,next)) return;
+    fullscreen=!fullscreen;
+    if(!SetWindowPos(h,NULL,target.left,target.top,target.right-target.left,target.bottom-target.top,
+                     SWP_FRAMECHANGED|SWP_NOZORDER|SWP_NOACTIVATE)){
+        fullscreen=!fullscreen;
+        SetWindowLongPtrW(h,GWL_STYLE,style);
+    }
+    InvalidateRect(h,NULL,FALSE);
+}
+
+// One transform for drawing and hit testing, including portrait and ultrawide displays.
+typedef struct {int x,y,w,h,logical;} View;
+static View viewport(HWND h){
+    RECT r;
+    GetClientRect(h,&r);
+    int w=max(1,r.right),height=max(1,r.bottom);
+    int logical=max(W,min(1200,MulDiv(w,H,height)));
+    int width=max(1,min(w,MulDiv(height,logical,H)));
+    int pixels=max(1,min(height,MulDiv(w,H,logical)));
+    return (View){(w-width)/2,(height-pixels)/2,width,pixels,logical};
+}
+
+static RECT button(int i,int width){
+    RECT r=buttons[i];
+    r.left+=i*(width-W)/4;
+    r.right+=(i+1)*(width-W)/4;
+    return r;
+}
+
+typedef DWORD (WINAPI *ReadPad)(DWORD,XINPUT_STATE *);
+static ReadPad readPad;
+static void controller(HWND h){
+    static WORD held[4];
+    static bool active;
+    bool enabled=fullscreen&&!child&&GetForegroundWindow()==h;
+    if(!enabled){active=false;return;}
+    UINT action=0;
+    for(DWORD i=0;i<4;i++){
+        XINPUT_STATE s;
+        if(readPad(i,&s)!=ERROR_SUCCESS){held[i]=0;continue;}
+        WORD down=s.Gamepad.wButtons;
+        if(s.Gamepad.sThumbLY>18000) down|=XINPUT_GAMEPAD_DPAD_UP;
+        if(s.Gamepad.sThumbLY< -18000) down|=XINPUT_GAMEPAD_DPAD_DOWN;
+        WORD edge=down&~held[i];
+        held[i]=down;
+        if(action||!active) continue;
+        if(edge&XINPUT_GAMEPAD_DPAD_UP) action=VK_UP;
+        else if(edge&XINPUT_GAMEPAD_DPAD_DOWN) action=VK_DOWN;
+        else if(edge&XINPUT_GAMEPAD_A) action=VK_RETURN;
+        else if(edge&XINPUT_GAMEPAD_X) action='C';
+        else if(edge&XINPUT_GAMEPAD_Y) action='R';
+        else if(edge&XINPUT_GAMEPAD_B) action=VK_ESCAPE;
+    }
+    active=true;
+    if(action) SendMessageW(h,WM_KEYDOWN,action,0);
+}
 
 static void report(HWND h,const wchar_t *state,const wchar_t *detail,bool error){
     wchar_t caption[128];
     swprintf(caption,128,TITLE L"  |  %ls",state);
     SetWindowTextW(h,caption);
     swprintf(status,8192,L"%.36ls   %.8100ls",state,detail);
+    wcscpy(consoleStatus,status);
+    if(!wcscmp(state,L"Ready")) wcscpy(consoleStatus,L"Helyi játékok  /  Csak olvasás a sunapps mappából és konzolkimenet.");
+    else if(!wcscmp(state,L"Missing folder")) wcscpy(consoleStatus,L"Hiányzik a sunapps mappa. Hozd létre az indító mellett, majd frissíts.");
+    else if(!error){
+        const wchar_t *prefix=!wcscmp(state,L"Running")?L"Játék fut":
+            !wcscmp(state,L"Checking")?L"Ellenőrzés folyamatban":
+            !wcscmp(state,L"Check passed")?L"Sikeres ellenőrzés":
+            !wcscmp(state,L"Finished")?L"Játék vége":L"Kiválasztva";
+        swprintf(consoleStatus,8192,L"%ls   /   %.8100ls",prefix,detail);
+    }
     failed=error;
     InvalidateRect(h,NULL,FALSE);
 }
@@ -131,6 +217,7 @@ static void poll(HWND h){
     output[used]=0;
     wchar_t detail[8192]={0};
     MultiByteToWideChar(CP_UTF8,0,output,-1,detail,8192);
+    if(fullscreen&&!checking&&!IsIconic(h)) SetForegroundWindow(h);
     if(code) report(h,L"Error",*detail?detail:L"See error/log_YYYY-MM-DD.log for details.",true);
     else report(h,checking?L"Check passed":L"Finished",apps[selected].file,false);
 }
@@ -179,20 +266,61 @@ static void label(HDC dc,RECT r,HFONT font,COLORREF color,const wchar_t *s,UINT 
     SelectObject(dc,font);SetTextColor(dc,color);
     DrawTextW(dc,s,-1,&r,flags|DT_NOPREFIX|DT_END_ELLIPSIS);
 }
+// A deterministic dusk skyline for each entry, without opening any asset paths.
+static void banner(HDC dc,int right,const wchar_t *file){
+    unsigned seed=17;
+    while(*file) seed=seed*31+*file++;
+    COLORREF sky=RGB(32,43,82),sun=RGB(255,176,112);
+    box(dc,(RECT){440,TOP,right,205},sky);
+    for(int i=0;i<38;i++){
+        seed=1664525u*seed+1013904223u;
+        int x=446+(int)(seed%(right-455)),y=115+(int)((seed>>16)%58);
+        box(dc,(RECT){x,y,x+2,y+2},muted);
+    }
+    HGDIOBJ pen=SelectObject(dc,GetStockObject(NULL_PEN));
+    HGDIOBJ brush=SelectObject(dc,GetStockObject(DC_BRUSH));
+    SetDCBrushColor(dc,sun);
+    Ellipse(dc,right-112,122,right-42,192);
+    for(int y=155;y<190;y+=6) box(dc,(RECT){right-113,y,right-41,y+2},sky);
+    for(int layer=0;layer<2;layer++){
+        SetDCBrushColor(dc,layer?RGB(20,36,55):RGB(58,72,110));
+        for(int x=440;x<right;x+=52){
+            int end=min(right,x+80);
+            seed=1664525u*seed+1013904223u;
+            POINT peak[]={{x,205},{(x+end)/2,145+layer*25+(int)(seed%28)},{end,205}};
+            Polygon(dc,peak,3);
+        }
+    }
+    SelectObject(dc,brush);SelectObject(dc,pen);
+}
+
 static void paint(HWND h){
+    View v=viewport(h);
+    int width=v.logical;
     PAINTSTRUCT ps;
     HDC screen=BeginPaint(h,&ps),dc=CreateCompatibleDC(screen);
-    HBITMAP image=CreateCompatibleBitmap(screen,W,H);
+    HBITMAP image=CreateCompatibleBitmap(screen,v.w,v.h);
+    if(!dc||!image){
+        if(dc) DeleteDC(dc);
+        if(image) DeleteObject(image);
+        EndPaint(h,&ps);
+        return;
+    }
+    SetMapMode(dc,MM_ANISOTROPIC);
+    SetWindowExtEx(dc,width,H,NULL);
+    SetViewportExtEx(dc,v.w,v.h,NULL);
     HGDIOBJ old=SelectObject(dc,image);
     SetBkMode(dc,TRANSPARENT);
     UINT line=DT_SINGLELINE|DT_VCENTER;
-    box(dc,(RECT){0,0,W,H},mint);
-    box(dc,(RECT){2,2,W-2,H-2},ink);
-    label(dc,(RECT){24,15,700,58},heading,mint,TITLE,line);
-    label(dc,(RECT){25,57,815,91},body,muted,L"LOCAL LIBRARY     /     Up & Down to browse     /     1-9 or double-click to run",line);
+    box(dc,(RECT){0,0,width,H},mint);
+    box(dc,(RECT){2,2,width-2,H-2},ink);
+    label(dc,(RECT){24,15,700,58},heading,mint,fullscreen?L"SUNLESS   /   Játéktár":TITLE,line);
+    label(dc,(RECT){25,57,width-24,91},body,muted,fullscreen?
+          L"Fel / le   ·   Iránygombok vagy bal kar     /     F11   Ablakos mód     /     Csak megbízható játékot indíts":
+          L"LOCAL LIBRARY     /     Up & Down to browse     /     Double-click to run     /     F11 Full screen",line);
     wchar_t num[64];
     swprintf(num,64,L"%d / %d",count?selected+1:0,count);
-    label(dc,(RECT){630,16,812,58},bold,white,num,line|DT_RIGHT);
+    label(dc,(RECT){width-184,16,width-28,58},bold,white,num,line|DT_RIGHT);
     int start=selected/ROWS*ROWS;
     for(int i=start;i<count&&i<start+ROWS;i++){
         int y=TOP+(i-start)*ROW;
@@ -202,31 +330,66 @@ static void paint(HWND h){
         label(dc,(RECT){40,y,82,y+43},body,mint,num,line);
         label(dc,(RECT){86,y,407,y+43},bold,white,apps[i].title,line);
     }
-    box(dc,(RECT){440,TOP,816,434},panel);
-    if(count){
+    if(!count) label(dc,(RECT){40,TOP,406,210},bold,muted,
+        fullscreen?L"Nincs játék. Másolj .sun fájlt a sunapps mappába, majd frissíts.":L"No apps found.",DT_WORDBREAK);
+    box(dc,(RECT){440,TOP,width-24,434},panel);
+    if(fullscreen&&count&&!failed){
         App *a=apps+selected;
-        label(dc,(RECT){460,124,798,162},bold,mint,a->title,line);
-        label(dc,(RECT){460,164,798,194},body,muted,a->file,line);
-        label(dc,(RECT){460,206,798,289},body,white,a->description,DT_WORDBREAK);
+        banner(dc,width-24,a->file);
+        label(dc,(RECT){460,209,width-44,250},heading,mint,a->title,line);
+        label(dc,(RECT){460,250,width-44,275},body,muted,a->file,line);
+        label(dc,(RECT){460,281,width-44,361},body,white,a->description,DT_WORDBREAK);
+        box(dc,(RECT){460,366,width-44,367},muted);
+        label(dc,(RECT){460,373,width-44,430},body,mint,consoleStatus,DT_WORDBREAK);
+    }else{
+        if(count){
+            App *a=apps+selected;
+            label(dc,(RECT){460,124,width-44,162},bold,mint,a->title,line);
+            label(dc,(RECT){460,164,width-44,194},body,muted,a->file,line);
+            label(dc,(RECT){460,206,width-44,289},body,white,a->description,DT_WORDBREAK);
+        }
+        box(dc,(RECT){460,298,width-44,299},muted);
+        label(dc,(RECT){460,312,width-44,425},body,failed?alert:mint,fullscreen?consoleStatus:status,DT_WORDBREAK);
     }
-    box(dc,(RECT){460,298,796,299},muted);
-    label(dc,(RECT){460,312,798,425},body,failed?alert:mint,status,DT_WORDBREAK);
     for(int i=0;i<4;i++){
-        box(dc,buttons[i],i?panel:mint);
-        label(dc,buttons[i],bold,i?white:ink,labels[i],line|DT_CENTER);
+        static const wchar_t *actions[]={L"Indítás   Enter / A",L"Ellenőrzés   C / X",L"Frissítés   R / Y",L"Kilépés   Esc / B"};
+        RECT r=button(i,width);
+        box(dc,r,i?panel:mint);
+        label(dc,r,bold,i?white:ink,fullscreen?actions[i]:labels[i],line|DT_CENTER);
     }
-    BitBlt(screen,0,0,W,H,dc,0,0,SRCCOPY);
+    box(screen,ps.rcPaint,ink);
+    SetMapMode(dc,MM_TEXT);
+    BitBlt(screen,v.x,v.y,v.w,v.h,dc,0,0,SRCCOPY);
     SelectObject(dc,old);DeleteObject(image);DeleteDC(dc);EndPaint(h,&ps);
 }
 
 static LRESULT CALLBACK window(HWND h,UINT msg,WPARAM key,LPARAM lp){
     switch(msg){
     case WM_PAINT:paint(h);return 0;
-    case WM_TIMER:poll(h);return 0;
+    case WM_TIMER:
+        if(key==1) poll(h);
+        else if(key==2&&readPad) controller(h);
+        return 0;
+    case WM_ERASEBKGND:return 1;
+    case WM_DISPLAYCHANGE:
+        if(fullscreen){
+            RECT r=monitor(h);
+            if(!IsRectEmpty(&r)) SetWindowPos(h,NULL,r.left,r.top,r.right-r.left,r.bottom-r.top,SWP_NOZORDER|SWP_NOACTIVATE);
+            InvalidateRect(h,NULL,FALSE);
+        }
+        return 0;
+    case WM_MOUSEWHEEL:
+        return SendMessageW(h,WM_KEYDOWN,GET_WHEEL_DELTA_WPARAM(key)>0?VK_UP:VK_DOWN,0);
     case WM_DESTROY:PostQuitMessage(0);return 0;
     case WM_LBUTTONDOWN:case WM_LBUTTONDBLCLK:{
         POINT p={GET_X_LPARAM(lp),GET_Y_LPARAM(lp)};
-        for(int i=0;i<4;i++) if(PtInRect(buttons+i,p)){
+        View v=viewport(h);
+        if(p.x<v.x||p.y<v.y||p.x>=v.x+v.w||p.y>=v.y+v.h) return 0;
+        p.x=(p.x-v.x)*v.logical/v.w;
+        p.y=(p.y-v.y)*H/v.h;
+        for(int i=0;i<4;i++){
+            RECT r=button(i,v.logical);
+            if(!PtInRect(&r,p)) continue;
             static const int keys[]={VK_RETURN,'C','R',VK_ESCAPE};
             return SendMessageW(h,WM_KEYDOWN,keys[i],0);
         }
@@ -239,6 +402,10 @@ static LRESULT CALLBACK window(HWND h,UINT msg,WPARAM key,LPARAM lp){
         return 0;
     }
     case WM_KEYDOWN:
+        if(key==VK_F11){
+            if(!child&&!(lp&(1L<<30))) toggle(h);
+            return 0;
+        }
         if(key==VK_ESCAPE){DestroyWindow(h);return 0;}
         if(child) return 0;
         if(key==VK_UP||key==VK_DOWN){
@@ -264,6 +431,7 @@ static HFONT font(int size,int weight){
 
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE previous,PWSTR args,int show){
     (void)previous;(void)args;
+    SetProcessDPIAware();
     DWORD len=GetModuleFileNameW(NULL,exe,32768);
     if(!len||len>=32768) return 1;
     wchar_t *name=wcsrchr(exe,L'\\');
@@ -275,17 +443,30 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE previous,PWSTR args,int show){
     wc.style=CS_DBLCLKS;wc.lpfnWndProc=window;wc.hInstance=instance;
     wc.hCursor=LoadCursorW(NULL,IDC_ARROW);wc.lpszClassName=L"SunlessApps";
     if(!RegisterClassW(&wc)) return 1;
-    DWORD style=WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX;
+    DWORD style=normalStyle;
     RECT r={0,0,W,H};
     AdjustWindowRect(&r,style,FALSE);
     body=font(17,400);bold=font(18,600);heading=font(28,700);
     HWND h=CreateWindowW(wc.lpszClassName,TITLE,style,CW_USEDEFAULT,CW_USEDEFAULT,
                          r.right-r.left,r.bottom-r.top,NULL,NULL,instance,NULL);
     if(!h) return 1;
-    refresh(h);ShowWindow(h,show);
+    HMODULE pad=LoadLibraryExW(L"xinput1_4.dll",NULL,LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if(!pad) pad=LoadLibraryExW(L"xinput9_1_0.dll",NULL,LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if(pad){
+        FARPROC fn=GetProcAddress(pad,"XInputGetState");
+        memcpy(&readPad,&fn,sizeof readPad);
+        if(readPad) SetTimer(h,2,60,NULL);
+    }
+#ifdef SUNLESS_CONSOLE_LAUNCHER
+    toggle(h);
+#else
+    if(!wcscmp(args,L"--fullscreen")) toggle(h);
+#endif
+    refresh(h);ShowWindow(h,fullscreen?SW_SHOWNORMAL:show);
     MSG msg;
     while(GetMessageW(&msg,NULL,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}
     if(child){CloseHandle(child);CloseHandle(reader);}
+    if(pad) FreeLibrary(pad);
     DeleteObject(body);DeleteObject(bold);DeleteObject(heading);free(apps);
     return 0;
 }

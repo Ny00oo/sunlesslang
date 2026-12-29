@@ -1,6 +1,10 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M15.0
+# Sunless · M16.0
+
+## Mi változott M16 -ban?
+
+- **[M16.0 – Teljes képernyős játékindító](docs/roadmap/M16.0.md)** · Indítsd el a Windows-csomagból a `sunlessconsole.exe` programot. Válassz a helyi játékok közül billentyűzettel, egérrel vagy XInput-kontrollerrel. Az Enter vagy az A gomb indít, az F11 ablakos nézetre vált. A játék bezárásakor a kijelölt játékhoz térsz vissza.
 
 ## Mi változott M15 -ben?
 

@@ -138,7 +138,7 @@ sanitize-base: sunless-san
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rolling.py
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/step.py
 clean:
-	rm -f vm-storage vm-slices vm-stage.exe vm-slices.exe frame-test.exe frame-scalar.exe save-test.exe sunless sunless.exe sunlessapps.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
+	rm -f vm-storage vm-slices vm-stage.exe vm-slices.exe frame-test.exe frame-scalar.exe save-test.exe sunless sunless.exe sunlessapps.exe sunlessconsole.exe console-test.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
 
 vm-storage: $(VMSRC) $(wildcard runtime/storage/*)
 	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY -DSUNLESS_STAGE_TEST $(VMSRC) -o $@ -lcrypto -lm
@@ -179,7 +179,7 @@ WINFLAGS = -DVM_ONLY -D_WIN32_WINNT=0x0602 -D__USE_MINGW_ANSI_STDIO=1
 AUDIO_LIBS = -l:libvorbisfile.a -l:libvorbis.a -l:libogg.a -lwinmm
 .PHONY: windows windows-check
 ifeq ($(OS),Windows_NT)
-windows: sunless-vm.exe sunless.exe sunlessapps.exe
+windows: sunless-vm.exe sunless.exe sunlessapps.exe sunlessconsole.exe
 
 win-engine.exe: runtime/input.h tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c runtime/midi.h runtime/gm_bank.h runtime/raycast.h runtime/raster3d.h runtime/isolate.h runtime/winhost.h runtime/watchdog.h runtime/window.h runtime/frame.h runtime/raster2d.h runtime/wintext.h compiler/utf8.h runtime/winname.h
 	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -ldwrite $(AUDIO_LIBS)
@@ -195,15 +195,15 @@ win-names.exe: tests/win_names.c runtime/winname.h
 else
 windows:
 	@if command -v "$(WINCC)" >/dev/null 2>&1; then \
-		$(MAKE) sunless-vm.exe sunless.exe sunlessapps.exe; \
+		$(MAKE) sunless-vm.exe sunless.exe sunlessapps.exe sunlessconsole.exe; \
 	else \
 		echo "$(WINCC) unavailable: checking Windows branches only (no EXE)"; \
 		$(MAKE) windows-check; \
 	fi
 endif
 
-sunlessapps.exe: tools/launcher/sunlessapps_win.c runtime/winname.h Makefile
-	$(WINCC) $(FLAGS) -O2 -static-libgcc -municode -mwindows $< -o $@ -lgdi32 -luser32
+sunlessapps.exe sunlessconsole.exe: tools/launcher/sunlessapps_win.c runtime/winname.h Makefile
+	$(WINCC) $(FLAGS) $(if $(filter sunlessconsole.exe,$@),-DSUNLESS_CONSOLE_LAUNCHER) -O2 -static-libgcc -municode -mwindows $< -o $@ -lgdi32 -luser32
 
 GUIDE = tools/cli/guide.rc tools/cli/resource.h SUNLESS_AI_PROMPT.md
 sunless-guide.o: $(GUIDE)
@@ -331,3 +331,8 @@ test-gamegen: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless
 .PHONY: test-models
 test-models: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless sunless-vm)
 	$(BENCH_PY) tests/m15_5_models.py
+
+.PHONY: test-console
+test-console: sunlessconsole.exe
+	$(WINCC) $(FLAGS) -O2 -Iruntime tests/m16_0_console.c -o console-test.exe -lgdi32 -luser32
+	./console-test.exe

@@ -47,6 +47,7 @@ jobs:
           if grep -Ei 'warning:|error:' .tmp/build.log; then exit 1; fi
           mingw32-make windows win-names.exe win-engine.exe vm-slices.exe vm-stage.exe test-frame test-save
           ./win-engine.exe
+          mingw32-make test-console
           SUNLESS_UI_SCALE=150 SUNLESS_RENDER_SCALE=50 SUNLESS_LIGHTS=low SUNLESS_SHADOWS=sun ./win-engine.exe --scaled
           ./win-names.exe
           if objdump -p sunless.exe | grep -Ei 'DLL Name:.*(ogg|vorbis)'; then exit 1; fi
