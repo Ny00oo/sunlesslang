@@ -1,3 +1,9 @@
+# M14.1 · Helyben ellenőrizve
+
+Az [M14.1](docs/roadmap/M14.1.md) négy vezérlőt ad a Sunless példatárához. A WidgetDemo 32 kódpontos mezőt, gombot, görgethető listát és megerősítő ablakot használ. A gazda-API 1.4.0 új művelete a std.console.draw.Glyph. Az SLB4 változatlan.
+
+A 40 Windows-ellenőrzés és a csomag 131 fájljának ellenőrzése sikerült. Emulált Linuxon 591 teszt sikerült, 10 kimaradt. Az önfordítás és a Windows-kompatibilitási ellenőrzés sikerült. A vezérlők, az API és a képkocka tesztjei ASan és UBSan alatt is átmentek. Az alapverzió f3235ab.
+
 # M14.0 · Helyben ellenőrizve
 
 Az [M14.0](docs/roadmap/M14.0.md) a std.console.input modullal bővíti a gazda-API-t (1.3.0). A Windows-ablak billentyűzetet, egeret, négy XInput-eszközt és Unicode szöveget kezel. Az SLB4 változatlan. Az [InputDemo](docs/roadmap/InputDemo.sun) közös akcióhoz rendeli a szóközt, a bal egérgombot és az A gombot.

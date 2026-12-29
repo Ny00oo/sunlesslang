@@ -352,6 +352,8 @@ int sunless_main(int argc,char **argv){
         if(x>=570) return 112;
     }
     if(!accent||!help||win_pixel(0,0)!=RGB(16,32,48)) return 113;
+    if(!win_glyph(20,22,0xffffff,0x151)||!win_glyph(45,22,0xffffff,0x1f603)||
+       win_glyph(1,1,0,0xd800)||win_glyph(1,1,0,0x110000)||win_glyph(1,1,0,-1)) return 93;
     puts("Labels: Hungarian, extreme camera, clipping and Star Catcher help OK");
     // The guard is behind the middle of a sliding panel, then visible.
     const char *map[]={"1111111","1001001","1004001","1001001","1111111"};

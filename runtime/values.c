@@ -121,6 +121,7 @@ bool draw_unit(const HostApi *api,const Value *p){
     }
     case API_console_draw_Camera: return win_camera(p[0].i,p[1].i);
     case API_console_draw_Circle: return win_circle(p[0].i,p[1].i,p[2].i,p[3].i);
+    case API_console_draw_Glyph: return win_glyph(p[0].i,p[1].i,p[2].i,p[3].i);
     case API_console_draw_Label: return win_label(p[0].i,p[1].i,p[2].i,bytes(p[3].obj));
     case API_console_draw_Line: return win_line(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);
     case API_console_draw_HudRect: return win_hud_rect(p[0].i,p[1].i,p[2].i,p[3].i,p[4].i);

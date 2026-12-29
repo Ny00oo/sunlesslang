@@ -1,0 +1,107 @@
+module Widgets
+use Controls as C
+use TextField as T
+use std.console.input as I
+use std.console.draw as D
+
+pub proc Mouse in [] read [] edit [] fx [console.write] out C.Pointer
+  do
+    run x:I32 := (I.MouseX [] [] [])
+    run y:I32 := (I.MouseY [] [] [])
+    run press:Bool := (I.Pressed [256] [] [])
+    run release:Bool := (I.Released [256] [] [])
+    run wheel:I32 := (I.Wheel [] [] [])
+  give (make C.Pointer [x := x y := y press := press release := release wheel := wheel])
+end
+
+op Start in [s:T.Field b:C.Box] read [] edit [] fx [] out I32
+  give (max 0 (sub (get s cursor) (div (sub (get b w) 20) 16)))
+end
+
+pub proc TypeIn in [b:C.Box p:C.Pointer] read [] edit [s:T.Field] fx [console.write] out Bool
+  do
+    when (and (get p press) (C.Hit b p)) do
+      set s := (T.Seek s (add (Start s b) (div (sub (get p x) (get b x)) 16)))
+    end
+    run left:Bool := (I.Pressed [37] [] [])
+    run right:Bool := (I.Pressed [39] [] [])
+    run home:Bool := (I.Pressed [36] [] [])
+    run finish:Bool := (I.Pressed [35] [] [])
+    run back:Bool := (I.Pressed [8] [] [])
+    run del:Bool := (I.Pressed [46] [] [])
+    when left do set s := (T.Seek s (sub (get s cursor) 1)) end
+    when right do set s := (T.Seek s (add (get s cursor) 1)) end
+    when home do set s := (T.Seek s 0) end
+    when finish do set s := (T.Seek s (get s size)) end
+    var changed:Bool := false
+    when (or back del) do
+      run removed:Bool := (T.Erase [back] [] [s])
+      set changed := removed
+    end
+    run count:I32 := (I.TextCount [] [] [])
+    var i:I32 := 0
+    while (lt i count) do
+      run cp:I32 := (I.TextAt [i] [] [])
+      run added:Bool := (T.Insert [cp] [] [s])
+      set changed := (or changed added)
+      set i := (add i 1)
+    end
+  give changed
+end
+
+pub proc Paint in [b:C.Box color:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run rect:Unit := (D.HudRect [(get b x) (get b y) (get b w) (get b h) color] [] [])
+  give unit
+end
+
+pub proc Field in [b:C.Box s:T.Field active:Bool] read [] edit [] fx [console.write] out Unit
+  do
+    run bg:Unit := (Paint [b 2043453] [] [])
+    let start:I32 := (Start s b)
+    var i:I32 := start
+    var x:I32 := (add (get b x) 8)
+    let y:I32 := (add (get b y) 8)
+    while (and (lt i (get s size)) (le (add x 16) (add (get b x) (get b w)))) do
+      run glyph:Unit := (D.Glyph [x y 15463933 (T.Code s i)] [] [])
+      set i := (add i 1)
+      set x := (add x 16)
+    end
+    when active do
+      let caret:I32 := (add (add (get b x) 6) (mul (sub (get s cursor) start) 16))
+      run bar:Unit := (D.HudRect [caret y 2 18 6738122] [] [])
+    end
+  give unit
+end
+
+pub proc Button in [b:C.Box s:C.Button enabled:Bool] read [title:Text] edit [] fx [console.write] out Unit
+  do
+    let color:I32 := (if enabled (if (get s armed) 2259045 (if (get s hot) 3639660 2453348)) 3030087)
+    run bg:Unit := (Paint [b color] [] [])
+    run label:Unit := (D.Label [(add (get b x) 12) (add (get b y) 8) (if enabled 16777215 9660448)] [title] [])
+  give unit
+end
+
+pub proc Row in [b:C.Box s:C.Rows index:I32] read [title:Text] edit [] fx [console.write] out Unit
+  do
+    when (or (lt index (get s first)) (ge index (get s count))) do return unit end
+    let row:I32 := (sub index (get s first))
+    when (ge row (get s visible)) do return unit end
+    let h:I32 := (div (get b h) (get s visible))
+    let y:I32 := (add (get b y) (mul row h))
+    let selected:Bool := (eq index (get s selected))
+    run bg:Unit := (D.HudRect [(get b x) y (get b w) h (if selected 2381160 2043453)] [] [])
+    run name:Unit := (D.Label [(add (get b x) 12) (add y 6) (if selected 16777215 11782356)] [title] [])
+  give unit
+end
+
+pub proc Dialog in [b:C.Box yes:C.Box no:C.Box s:C.Dialog] read [title:Text confirm:Text cancel:Text] edit [] fx [console.write] out Unit
+  do
+    when (get s opened) do
+      run panel:Unit := (Paint [b 3884891] [] [])
+      run heading:Unit := (D.Label [(add (get b x) 20) (add (get b y) 18) 16777215] [title] [])
+      run a:Unit := (Button [yes (get s yes) true] [confirm] [])
+      run c:Unit := (Button [no (get s no) true] [cancel] [])
+    end
+  give unit
+end

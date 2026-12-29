@@ -1,0 +1,85 @@
+module WidgetChecks
+use Controls as C
+use TextField as T
+
+op Event in [x:I32 y:I32 press:Bool release:Bool wheel:I32] read [] edit [] fx [] out C.Pointer
+  give (make C.Pointer [x := x y := y press := press release := release wheel := wheel])
+end
+
+pub proc Field in [] read [] edit [] fx [] out I32
+  do
+    var s:T.Field := (T.Empty)
+    run empty:Bool := (T.Erase [true] [] [s])
+    run bad:Bool := (T.Insert [55296] [] [s])
+    run huge:Bool := (T.Insert [1114112] [] [s])
+    when (or empty (or bad huge)) do return 1 end
+    var i:I32 := 0
+    while (lt i 31) do
+      run added:Bool := (T.Insert [(add 65 i)] [] [s])
+      when (not added) do return 2 end
+      set i := (add i 1)
+    end
+    set s := (T.Seek s 7)
+    run emoji:Bool := (T.Insert [128515] [] [s])
+    run full:Bool := (T.Insert [337] [] [s])
+    when (or full (not emoji)) do return 3 end
+    when (or (ne (T.Code s 7) 128515) (ne (T.Code s 31) 95)) do return 4 end
+    run removed:Bool := (T.Erase [true] [] [s])
+    set i := 0
+    while (lt i 31) do
+      when (ne (T.Code s i) (add i 65)) do return 5 end
+      set i := (add i 1)
+    end
+    set s := (T.Seek s -1)
+    run del:Bool := (T.Erase [false] [] [s])
+    when (or (not del) (ne (T.Code s 0) 66)) do return 6 end
+    set s := (T.Seek s 99)
+    run last:Bool := (T.Erase [false] [] [s])
+  give (if (or last (ne (T.Code s 30) -1)) 7 0)
+end
+
+pub proc Button in [] read [] edit [] fx [] out I32
+  do
+    let box:C.Box := (C.Rect 10 20 100 30)
+    var s:C.Button := (C.Idle)
+    run a:Bool := (C.Click [box (Event 10 20 true false 0) true] [] [s])
+    when (or a (not (get s armed))) do return 1 end
+    run b:Bool := (C.Click [box (Event 110 20 false true 0) true] [] [s])
+    run c:Bool := (C.Click [box (Event 10 20 false true 0) true] [] [s])
+    run d:Bool := (C.Click [box (Event 10 20 true true 0) false] [] [s])
+    when (or b (or c d)) do return 2 end
+    run tapped:Bool := (C.Click [box (Event 109 49 true true 0) true] [] [s])
+  give (if (and tapped (not (get s armed))) 0 3)
+end
+
+pub proc Rows in [] read [] edit [] fx [] out I32
+  do
+    let b:C.Box := (C.Rect 0 0 60 60)
+    var s:C.Rows := (C.Items 0 3)
+    run empty:Bool := (C.Pick [b (Event 0 1 true false 0)] [] [s])
+    when (or empty (ne (get s selected) -1)) do return 1 end
+    set s := (C.Items 5 3)
+    run scrolled:Bool := (C.Pick [b (Event 4 5 false false -120)] [] [s])
+    run chosen:Bool := (C.Pick [b (Event 4 40 true false 0)] [] [s])
+    when (or scrolled (or (not chosen) (ne (get s selected) 3))) do return 2 end
+    set s := (C.Select s 99)
+    when (or (ne (get s selected) 4) (ne (get s first) 2)) do return 3 end
+    set s := (C.Select s -1)
+  give (if (eq (get s first) 0) 0 4)
+end
+
+pub proc Dialog in [] read [] edit [] fx [] out I32
+  do
+    let a:C.Box := (C.Rect 0 0 10 10)
+    let b:C.Box := (C.Rect 20 0 10 10)
+    var s:C.Dialog := (C.Modal true)
+    let tap:C.Pointer := (Event 1 1 true true 0)
+    run ok:I32 := (C.Decide [a b tap false false] [] [s])
+    run again:I32 := (C.Decide [a b tap true false] [] [s])
+    when (or (ne ok 1) (ne again 0)) do return 1 end
+    set s := (C.Modal true)
+    run stop:I32 := (C.Decide [a b (Event 21 5 true true 0) false false] [] [s])
+    set s := (C.Modal true)
+    run tie:I32 := (C.Decide [a b tap true true] [] [s])
+  give (if (and (eq stop -1) (eq tie -1)) 0 2)
+end

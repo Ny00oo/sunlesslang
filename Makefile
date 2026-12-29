@@ -35,7 +35,7 @@ sunless: $(SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h tools/proj
 	mkdir -p .tmp
 	$(CC) $(FLAGS) $(CFLAGS) $(LEXREF) -o $@ -lcrypto
 .PHONY: test-base test-emit sanitize-base sanitize-emit sanitize-bootstrap
-test: test-voxels test-navigation test-effects test-animation test-physics3d test-collision test-scenes test-loop test-visual test-resources test-benchmark test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
+test: test-widgets test-voxels test-navigation test-effects test-animation test-physics3d test-collision test-scenes test-loop test-visual test-resources test-benchmark test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
 .PHONY: test-host sanitize-host
 test-host: sunless-vm
 	python3 tests/m7_host.py
@@ -289,3 +289,7 @@ test-navigation: $(BENCH_CLI) $(if $(filter Windows_NT,$(OS)),sunless-vm.exe,sun
 .PHONY: test-voxels
 test-voxels: $(BENCH_CLI) $(if $(filter Windows_NT,$(OS)),sunless-vm.exe,sunless-vm)
 	$(BENCH_PY) tests/m13_7_voxels.py
+
+.PHONY: test-widgets
+test-widgets: $(BENCH_CLI) $(if $(filter Windows_NT,$(OS)),sunless-vm.exe,sunless-vm)
+	$(BENCH_PY) tests/m14_1_widgets.py

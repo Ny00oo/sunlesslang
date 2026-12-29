@@ -1,0 +1,77 @@
+module Controls
+
+pub record Box [x:I32 y:I32 w:I32 h:I32] end
+pub record Pointer [x:I32 y:I32 press:Bool release:Bool wheel:I32] end
+pub record Button [armed:Bool hot:Bool] end
+pub record Rows [count:I32 visible:I32 first:I32 selected:I32] end
+pub record Dialog [opened:Bool yes:Button no:Button] end
+
+pub op Rect in [x:I32 y:I32 w:I32 h:I32] read [] edit [] fx [] out Box
+  give (make Box [x := x y := y w := w h := h])
+end
+
+pub op Hit in [b:Box p:Pointer] read [] edit [] fx [] out Bool
+  give (and (and (ge (get p x) (get b x)) (lt (get p x) (add (get b x) (get b w))))
+    (and (ge (get p y) (get b y)) (lt (get p y) (add (get b y) (get b h)))))
+end
+
+pub op Idle in [] read [] edit [] fx [] out Button
+  give (make Button [armed := false hot := false])
+end
+
+pub proc Click in [b:Box p:Pointer enabled:Bool] read [] edit [s:Button] fx [] out Bool
+  do
+    let hot:Bool := (and enabled (Hit b p))
+    let armed:Bool := (and enabled (if (get p press) hot (get s armed)))
+    set s := (make Button [armed := (and armed (not (get p release))) hot := hot])
+  give (and hot (and armed (get p release)))
+end
+
+pub op Items in [count:I32 visible:I32] read [] edit [] fx [] out Rows
+  give (make Rows [count := (max 0 count) visible := (max 1 visible)
+    first := 0 selected := (if (gt count 0) 0 -1)])
+end
+
+pub op Select in [s:Rows index:I32] read [] edit [] fx [] out Rows
+  let i:I32 := (min (sub (get s count) 1) (max index 0))
+  let top:I32 := (max 0 (min i (get s first)))
+  give (with s [selected := i first := (max top (sub (add i 1) (get s visible)))])
+end
+
+# The caller owns the labels. Coordinates are in logical HUD pixels.
+pub proc Pick in [b:Box p:Pointer] read [] edit [s:Rows] fx [] out Bool
+  do
+    when (or (not (Hit b p)) (eq (get s count) 0)) do return false end
+    let step:I32 := (div (get b h) (get s visible))
+    when (lt step 1) do return false end
+    let last:I32 := (max 0 (sub (get s count) (get s visible)))
+    let delta:I32 := (if (gt (get p wheel) 0) -1 (if (lt (get p wheel) 0) 1 0))
+    let top:I32 := (if (and (eq (get s first) last) (eq delta 1)) last
+      (max 0 (add (get s first) delta)))
+    set s := (with s [first := top])
+    let row:I32 := (div (sub (get p y) (get b y)) step)
+    when (or (not (get p press)) (ge row (get s visible))) do return false end
+    when (ge row (sub (get s count) top)) do return false end
+    set s := (with s [selected := (add top row)])
+  give true
+end
+
+pub op Modal in [opened:Bool] read [] edit [] fx [] out Dialog
+  give (make Dialog [opened := opened yes := (Idle) no := (Idle)])
+end
+
+# 0 pending or closed, 1 accepted, -1 cancelled. Cancel wins ties.
+pub proc Decide in [yes:Box no:Box p:Pointer accept:Bool cancel:Bool] read [] edit [s:Dialog] fx [] out I32
+  do
+    when (not (get s opened)) do return 0 end
+    var a:Button := (get s yes)
+    var b:Button := (get s no)
+    run ok:Bool := (Click [yes p true] [] [a])
+    run stop:Bool := (Click [no p true] [] [b])
+    set s := (with s [yes := a no := b])
+    when (or (or accept ok) (or cancel stop)) do
+      set s := (Modal false)
+      return (if (or cancel stop) -1 1)
+    end
+  give 0
+end

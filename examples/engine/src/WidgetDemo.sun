@@ -1,0 +1,79 @@
+module WidgetDemo
+use Controls as C
+use TextField as T
+use Widgets as W
+use std.console.input as I
+use std.console.draw as D
+use std.console.gfx as G
+
+# Confirmation returns the selected row. Escape outside the dialog returns -1.
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    let field:C.Box := (C.Rect 60 82 480 36)
+    let rows:C.Box := (C.Rect 60 156 480 120)
+    let button:C.Box := (C.Rect 380 310 160 38)
+    let panel:C.Box := (C.Rect 112 130 376 140)
+    let yes:C.Box := (C.Rect 132 204 148 38)
+    let no:C.Box := (C.Rect 320 204 148 38)
+    let heading:Text := "SUNLESS     /     Új játék"
+    let prompt:Text := "Név"
+    let maps:Text := "Helyszín"
+    let forest:Text := "01    Erdő"
+    let tower:Text := "02    Torony"
+    let river:Text := "03    Folyó"
+    let lake:Text := "04    Tó"
+    let cave:Text := "05    Barlang"
+    let title:Text := "Indítás"
+    let question:Text := "Indulhat a játék?"
+    let confirm:Text := "Igen"
+    let cancel:Text := "Mégse"
+    var name:T.Field := (T.Empty)
+    var listState:C.Rows := (C.Items 5 4)
+    var play:C.Button := (C.Idle)
+    var dialog:C.Dialog := (C.Modal false)
+    var active:Bool := true
+    while true do
+      run frame:I32 := (G.Frame [] [] [])
+      when (le frame 0) do return -1 end
+      run p:C.Pointer := (W.Mouse [] [] [])
+      run enter:Bool := (I.Pressed [13] [] [])
+      run esc:Bool := (I.Pressed [27] [] [])
+      let blocked:Bool := (get dialog opened)
+      when blocked do
+        run answer:I32 := (C.Decide [yes no p enter esc] [] [dialog])
+        when (eq answer 1) do return (get listState selected) end
+      end
+      when (not blocked) do
+        when esc do return -1 end
+        when (get p press) do set active := (C.Hit field p) end
+        when active do
+          run changed:Bool := (W.TypeIn [field p] [] [name])
+        end
+        run picked:Bool := (C.Pick [rows p] [] [listState])
+        run up:Bool := (I.Pressed [38] [] [])
+        run down:Bool := (I.Pressed [40] [] [])
+        when (or up down) do
+          set listState := (C.Select listState (add (get listState selected) (if up -1 1)))
+        end
+        let enabled:Bool := (gt (get name size) 0)
+        run clicked:Bool := (C.Click [button p enabled] [] [play])
+        when (and enabled (or clicked enter)) do
+          set dialog := (C.Modal true)
+          set play := (C.Idle)
+        end
+      end
+      run bg:Unit := (D.HudRect [0 0 600 400 921891] [] [])
+      run head:Unit := (D.Label [60 20 6738122] [heading] [])
+      run hint:Unit := (D.Label [60 56 11782356] [prompt] [])
+      run editBox:Unit := (W.Field [field name (and active (not (get dialog opened)))] [] [])
+      run mapLabel:Unit := (D.Label [60 130 11782356] [maps] [])
+      run row0:Unit := (W.Row [rows listState 0] [forest] [])
+      run row1:Unit := (W.Row [rows listState 1] [tower] [])
+      run row2:Unit := (W.Row [rows listState 2] [river] [])
+      run row3:Unit := (W.Row [rows listState 3] [lake] [])
+      run row4:Unit := (W.Row [rows listState 4] [cave] [])
+      run start:Unit := (W.Button [button play (gt (get name size) 0)] [title] [])
+      run modal:Unit := (W.Dialog [panel yes no dialog] [question confirm cancel] [])
+    end
+  give -1
+end

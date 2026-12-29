@@ -42,6 +42,7 @@ bool win_tilemap(int x,int y,int cols,int rows,int tw,int th,int dw,int dh,
 bool win_rect(int x,int y,int w,int h,int rgb);
 bool win_sprite(int x,int y,int w,int h,uint64_t width,uint64_t height,
                 const unsigned char *pixels,size_t length);
+bool win_glyph(int x,int y,int rgb,int cp);
 bool win_label(int x,int y,int rgb,const char *message);
 #ifdef SUNLESS_ENGINE_TEST
 bool win_audio_test(void);

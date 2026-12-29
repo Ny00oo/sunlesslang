@@ -1,5 +1,7 @@
 ````text
-Sunless M14.0 | Windows | Engine 2D + 3D
+Sunless M14.1 | Windows | Engine 2D + 3D
+
+M14.1 – A WidgetDemo.sun mellé másold a TextField, Controls és Widgets helyi modulokat az examples/engine/src könyvtárból. A mező 32 Unicode-kódpontot kezel. Képkockánként egyszer hívd a W.Mouse műveletet, a W.TypeIn csak az aktív mezőn fusson. Nyitott párbeszédablaknál kizárólag a C.Decide kezelje az eseményeket. A D.Glyph az API 1.4.0 része.
 
 M14.0 – Egységes bevitel (API 1.3.0)
 use std.console.input as I
@@ -42,7 +44,7 @@ A ciklus előtt var clock:L.Clock := (L.Start 60). A G.Frame 0 értékénél lé
 A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
 
 API-KOMPATIBILITÁS
-• A gazdaműveletek API-verziója 1.3.0. A telepített verziót a .\sunless.exe --api-version írja ki. A nyelv verziója és az SLB4 formátum ettől független.
+• A gazdaműveletek API-verziója 1.4.0. A telepített verziót a .\sunless.exe --api-version írja ki. A nyelv verziója és az SLB4 formátum ettől független.
 • Ha a játék API 1.0.0-t igényel, a parancs elé tedd a --require-api 1.0.0 kapcsolót. A --isolate-ms mindig első marad. SL-V002 esetén ellenőrizd a verzióigényt. A kapcsoló nem ad jogosultságot és nem választ grafikus hátteret.
   .\sunless.exe --require-api 1.0.0 --allow console.write run Game.sun
 • A use std.text as S importtal a S.ByteLength, S.IsEmpty és S.Equal is használható. A ByteLength az UTF-8 bájtok számát adja vissza U64-ként.
@@ -127,6 +129,7 @@ pub proc HudRect in [x:I32 y:I32 w:I32 h:I32 rgb:I32] read [] edit [] fx [consol
 pub proc Region in [x:I32 y:I32 w:I32 h:I32 sx:I32 sy:I32 sw:I32 sh:I32 width:U64 height:U64] read [pixels:Bytes] edit [] fx [console.write] out Unit
 pub proc Tilemap in [x:I32 y:I32 cols:I32 rows:I32 tw:I32 th:I32 dw:I32 dh:I32 width:U64 height:U64] read [pixels:Bytes ids:Bytes] edit [] fx [console.write] out Unit
 pub proc Sprite in [x:I32 y:I32 w:I32 h:I32 width:U64 height:U64] read [pixels:Bytes] edit [] fx [console.write] out Unit
+pub proc Glyph in [x:I32 y:I32 rgb:I32 cp:I32] read [] edit [] fx [console.write] out Unit
 pub proc Label in [x:I32 y:I32 rgb:I32] read [message:Text] edit [] fx [console.write] out Unit
 pub proc SetMouseCapture in [enabled:Bool] read [] edit [] fx [console.write] out Bool
 pub proc MouseDeltaX in [] read [] edit [] fx [console.write] out I32

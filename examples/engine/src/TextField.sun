@@ -1,0 +1,84 @@
+module TextField
+
+# Fixed storage keeps edits bounded and makes field state copyable.
+pub record Row [a:I32 b:I32 c:I32 d:I32 e:I32 f:I32 g:I32 h:I32] end
+
+op ReadRow in [s:Row i:I32] read [] edit [] fx [] out I32
+  give (if (eq i 0) (get s a) (if (eq i 1) (get s b) (if (eq i 2) (get s c) (if (eq i 3) (get s d) (if (eq i 4) (get s e) (if (eq i 5) (get s f) (if (eq i 6) (get s g) (get s h))))))))
+end
+
+op PutRow in [s:Row i:I32 cp:I32] read [] edit [] fx [] out Row
+  give (make Row [
+    a := (if (eq i 0) cp (get s a))
+    b := (if (eq i 1) cp (get s b))
+    c := (if (eq i 2) cp (get s c))
+    d := (if (eq i 3) cp (get s d))
+    e := (if (eq i 4) cp (get s e))
+    f := (if (eq i 5) cp (get s f))
+    g := (if (eq i 6) cp (get s g))
+    h := (if (eq i 7) cp (get s h))])
+end
+
+pub record Buffer [a:Row b:Row c:Row d:Row] end
+
+op ReadBuffer in [s:Buffer i:I32] read [] edit [] fx [] out Row
+  give (if (eq i 0) (get s a) (if (eq i 1) (get s b) (if (eq i 2) (get s c) (get s d))))
+end
+
+op PutBuffer in [s:Buffer i:I32 cp:Row] read [] edit [] fx [] out Buffer
+  give (make Buffer [
+    a := (if (eq i 0) cp (get s a))
+    b := (if (eq i 1) cp (get s b))
+    c := (if (eq i 2) cp (get s c))
+    d := (if (eq i 3) cp (get s d))])
+end
+
+pub record Field [buf:Buffer size:I32 cursor:I32] end
+
+pub op Empty in [] read [] edit [] fx [] out Field
+  let row:Row := (make Row [a := 0 b := 0 c := 0 d := 0 e := 0 f := 0 g := 0 h := 0])
+  give (make Field [buf := (make Buffer [a := row b := row c := row d := row]) size := 0 cursor := 0])
+end
+
+pub op Code in [s:Field i:I32] read [] edit [] fx [] out I32
+  give (if (and (ge i 0) (lt i (get s size)))
+    (ReadRow (ReadBuffer (get s buf) (div i 8)) (rem i 8)) -1)
+end
+
+op Write in [s:Field i:I32 cp:I32] read [] edit [] fx [] out Field
+  let n:I32 := (div i 8)
+  let row:Row := (PutRow (ReadBuffer (get s buf) n) (rem i 8) cp)
+  give (with s [buf := (PutBuffer (get s buf) n row)])
+end
+
+pub op Seek in [s:Field i:I32] read [] edit [] fx [] out Field
+  give (with s [cursor := (min (get s size) (max 0 i))])
+end
+
+pub proc Insert in [cp:I32] read [] edit [s:Field] fx [] out Bool
+  do
+    when (or (ge (get s size) 32) (or (lt cp 32) (gt cp 1114111))) do return false end
+    when (or (and (ge cp 127) (le cp 159)) (and (ge cp 55296) (le cp 57343))) do return false end
+    var i:I32 := (get s size)
+    while (gt i (get s cursor)) do
+      set s := (Write s i (Code s (sub i 1)))
+      set i := (sub i 1)
+    end
+    set s := (Write s i cp)
+    set s := (with s [size := (add (get s size) 1) cursor := (add i 1)])
+  give true
+end
+
+pub proc Erase in [back:Bool] read [] edit [s:Field] fx [] out Bool
+  do
+    let pos:I32 := (sub (get s cursor) (if back 1 0))
+    when (or (lt pos 0) (ge pos (get s size))) do return false end
+    var i:I32 := pos
+    while (lt (add i 1) (get s size)) do
+      set s := (Write s i (Code s (add i 1)))
+      set i := (add i 1)
+    end
+    set s := (Write s i 0)
+    set s := (with s [size := i cursor := pos])
+  give true
+end

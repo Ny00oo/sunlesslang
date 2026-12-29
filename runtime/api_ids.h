@@ -22,6 +22,7 @@ typedef enum {
     API_console_draw_Camera,
     API_console_draw_Circle,
     API_console_draw_EndShadow3D,
+    API_console_draw_Glyph,
     API_console_draw_HudRect,
     API_console_draw_Label,
     API_console_draw_Line,

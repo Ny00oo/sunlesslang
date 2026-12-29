@@ -463,6 +463,21 @@ bool win_tilemap(int x,int y,int cols,int rows,int tw,int th,int dw,int dh,
 
 #include "raycast.h"
 
+bool win_glyph(int x,int y,int rgb,int cp){
+    if(cp<32||cp>0x10ffff||(cp>=0xd800&&cp<=0xdfff)||(cp>=127&&cp<=159)) return false;
+    WCHAR units[2]={(WCHAR)cp,0};
+    int count=1;
+    if(cp>0xffff){
+        cp-=0x10000;
+        units[0]=(WCHAR)(0xd800+(cp>>10));
+        units[1]=(WCHAR)(0xdc00+(cp&1023));
+        count=2;
+    }
+    char text[5]={0};
+    return WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,units,count,text,4,NULL,NULL)>0
+        &&win_label(x,y,rgb,text);
+}
+
 bool win_label(int x,int y,int rgb,const char *message){
     return gfx_hwnd&&gfx_old&&raster_label(win_raster2d(),x,y,rgb,message,win_text_mask);
 }

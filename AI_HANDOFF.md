@@ -1,17 +1,20 @@
 ## Current task
-- M14.0 verified locally on 21d60fd.
+- M14.1 verified locally on f3235ab.
 
 ## Changes
-- API 1.3.0 adds std.console.input. Keep the 17 new operations synchronized via tools/api_contract.py and compiler/stdlib.c. No SLB4 changes. See docs/roadmap/M14.0.md and InputDemo.sun. Windows uses XInput and Unicode messages. Headless VMs have no live devices.
+- Controls and TextField provide headless widget state. Widgets draws HUD controls and processes M14.0 input. WidgetDemo and WidgetChecks are executable examples. API 1.4.0 adds std.console.draw.Glyph for scalar rendering, SLB4 unchanged. See docs/roadmap/M14.1.md.
 
 ## Validation
-- Windows 39 checks, 125 extracted package hashes, InputDemo Setup and a local graphical Main smoke test passed. Controller state tests use synthetic samples, no physical pad tested. Alpine x86_64 QEMU make test (587 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed API and frame tests. Remote CI not run.
+- Windows 40 checks, 131 package hashes, keyboard and mouse demo smoke tests passed. Alpine x86_64 QEMU make test (591 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed widget, API and frame tests. Remote CI not run.
 
 ## README convention
-- Append M14 updates under the M14 heading. Keep previous sections.
+- Append M14 updates under “Mi változott az M14 -ben?”. Keep previous sections.
 
 ## Next task
-- M14.1 after approval. Reusable UI controls including text fields, buttons, lists and dialogs.
+- M14.2 after approval. Layout, focus, controller navigation, themes and Hungarian character support.
+
+## M14.0 baseline
+- Preserve std.console.input, action bindings and Unicode input. See docs/roadmap/M14.0.md.
 
 ## M13.7 baseline
 - Preserve optional voxel modules and checked save:0 format. See docs/roadmap/M13.7.md.

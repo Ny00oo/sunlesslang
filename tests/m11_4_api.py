@@ -70,7 +70,7 @@ class Contract(unittest.TestCase):
             self.assertEqual(run(exe, '--require-api', VERSION, 'verify', DRIVER), b'OK SLB4')
             self.assertEqual(run(exe, '--require-api', '1.0.0', 'verify', DRIVER), b'OK SLB4')
             self.assertEqual(run(exe, '--require-api', '1.1.0', 'verify', DRIVER), b'OK SLB4')
-            for invalid in ('0.9.9', '2.0.0', '1.4.0', '1.3.1', '1.0', '1.0.0.',
+            for invalid in ('0.9.9', '2.0.0', '1.5.0', '1.4.1', '1.0', '1.0.0.',
                             '+1.0.0', '01.0.0', '1..0', '1.0.65536', '', '1.0.0x'):
                 run(exe, '--require-api', invalid, 'verify', DRIVER, expected=2, cwd=self.folder)
             run(exe, '--require-api', VERSION, '--require-api', VERSION,
@@ -81,7 +81,7 @@ class Contract(unittest.TestCase):
 
     def test_interfaces(self):
         run(sys.executable, ROOT / 'tools/api_contract.py')
-        self.assertEqual(len(API['operations']), 95)
+        self.assertEqual(len(API['operations']), 96)
         for name in API['operations']:
             self.assertIn(name.encode(), self.raw, name)
         other = self.folder / 'guest.slb'
