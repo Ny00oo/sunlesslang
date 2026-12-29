@@ -1,0 +1,71 @@
+module EffectProbe
+use Effects as E
+use Sigil as S
+use EffectDraw as D
+
+pub proc Main in [] read [] edit [] fx [] out I32
+  do
+    var pool:E.Pool := (E.Clear)
+    let b:E.Burst := (E.New 100 200 0 42 32 240)
+    var i:I32 := 0
+    while (lt i 4) do
+      run slot:I32 := (E.Emit [(with b [mode := (rem i 3) seed := i])] [] [pool])
+      when (ne slot i) do return 1 end
+      set i := (add i 1)
+    end
+    let full:E.Pool := pool
+    run overflow:I32 := (E.Emit [b] [] [pool])
+    run bad:Bool := (E.Advance [-1] [] [pool])
+    when (or (or bad (ne overflow -2)) (ne full pool)) do return 2 end
+    run step:Bool := (E.Advance [239] [] [pool])
+    when (not step) do return 3 end
+    set i := 0
+    while (lt i 128) do
+      let p:E.Spark := (E.Sample (E.Slot pool (div i 32)) (rem i 32))
+      when (or (ne (get p radius) 1) (ne (get p light) 1)) do return 4 end
+      set i := (add i 1)
+    end
+    run expired:Bool := (E.Advance [1] [] [pool])
+    when (or (not expired) (ne pool (E.Clear))) do return 5 end
+    run reuse:I32 := (E.Emit [b] [] [pool])
+    run flush:Bool := (E.Advance [2147483647] [] [pool])
+  give (if (and flush (and (eq reuse 0) (eq pool (E.Clear)))) 0 6)
+end
+
+pub proc Spark in [mode:I32 seed:I32 index:I32 t:I32] read [] edit [] fx [] out E.Spark
+  do
+    let b:E.Burst := (E.New 100 200 mode seed 16 60)
+  give (E.Sample (with b [age := t]) index)
+end
+
+pub proc Limits in [count:I32 life:I32 mode:I32 x:I32] read [] edit [] fx [] out I32
+  do
+    var pool:E.Pool := (E.Clear)
+    run status:I32 := (E.Emit [(E.New x 0 mode 1 count life)] [] [pool])
+  give status
+end
+
+pub proc Timeline in [first:I32 second:I32] read [] edit [] fx [] out I32
+  do
+    var spell:S.Spell := (S.New 0 0 50)
+    run a:I32 := (S.Advance [first] [] [spell])
+    run b:I32 := (S.Advance [second] [] [spell])
+    when (or (lt a 0) (lt b 0)) do return -1 end
+  give (add (mul (add a b) 1000) (add (mul (S.Stage spell) 200) (S.Count spell)))
+end
+
+pub proc Geometry in [] read [] edit [] fx [] out I32
+  do
+    let base:S.Spell := (S.New 0 0 100)
+    run first:S.Stroke := (S.Sample [base 0] [] [])
+    run last:S.Stroke := (S.Sample [base 35] [] [])
+    when (ne (get first a) (get last b)) do return 1 end
+    when (ne (get first a) (E.Polar 0 0 33 0)) do return 2 end
+    run outside:S.Stroke := (S.Sample [base 104] [] [])
+    when (ne (get outside light) 0) do return 3 end
+    when (ne (D.Tint 16777215 128) 8421504) do return 4 end
+    var s:S.Spell := (S.New 0 0 1025)
+    let saved:S.Spell := s
+    run invalid:I32 := (S.Advance [1] [] [s])
+  give (if (and (eq invalid -1) (and (eq s saved) (eq (S.Count s) 0))) 0 5)
+end

@@ -1,3 +1,9 @@
+# M13.5 · Helyben ellenőrizve
+
+Az [M13.5](docs/roadmap/M13.5.md) tárolónként négy kibocsátást és legfeljebb 128 részecskét kezel. A varázskör a 60. lépésnél egyszeri kisülést jelez, a 180. lépésnél befejeződik. Az API 1.2.0 és az SLB4 változatlan.
+
+Mind a 37 Windows-ellenőrzés sikerült. A csomag 114 fájljának egyezett az ellenőrzőösszege. Emulált Linuxon 576 teszt sikerült, 10 kimaradt. Az önfordítás és a Windows-kompatibilitás ellenőrzése sikerült. Az effekt- és animációs tesztek ASan és UBSan alatt is átmentek. Az alapverzió d00aa0b.
+
 # M13.4 · Helyben ellenőrizve
 
 Az [M13.4](docs/roadmap/M13.4.md) sprite-lapokat és 2–64 kulcskockás helyi transzformációkat kezel. Az egyszeri, ismétlődő és oda-vissza lejátszás a rögzített szimulációs lépéseket használja. Az API 1.2.0 és az SLB4 változatlan.

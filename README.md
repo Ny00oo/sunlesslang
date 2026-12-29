@@ -1,6 +1,6 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M13.4
+# Sunless · M13.5
 
 ## Mi változott az M13 -ban?
 
@@ -9,6 +9,7 @@
 - **[M13.2 – 2D ütközések, triggerek és sugárvizsgálatok](docs/roadmap/M13.2.md)** · A motor a teljes mozgási szakaszon keresi az első akadályt, és az egy lépésen belüli triggerátlépést is jelzi. A vizsgálatok jelenetekkel és bájtonként tárolt csempetérképekkel működnek. Teszteléshez futtasd a `mingw32-make test-collision` parancsot (Linuxon `make test-collision`).
 - **[M13.3 – 3D ütközés, karaktermozgás és terep](docs/roadmap/M13.3.md)** · A karakter fal mellett csúszhat, ugorhat és talajt érhet. A mozgás és a véges sugárvizsgálat ugyanazokat a térbeli dobozokat és tereposzlopokat használja. Teszteléshez futtasd a `mingw32-make test-physics3d` parancsot (Linuxon `make test-physics3d`).
 - **[M13.4 – Sprite- és transzformációs animációk](docs/roadmap/M13.4.md)** · Az animáció egyszer, ismétlődve vagy oda-vissza játszható le. A kulcskockák a helyzetet, a forgást és a méretet vezérlik. Az AnimationDemo saját sprite-lapot készít, és külső fájl nélkül fut. Teszteléshez futtasd a `mingw32-make test-animation` parancsot (Linuxon `make test-animation`).
+- **[M13.5 – Részecskék, varázskörök és vizuális effektek](docs/roadmap/M13.5.md)** · Egyszerre négy effekt és legfeljebb 128 részecske futhat. A SpellDemo forgó varázskört, kisülést, hullámot és elhalványuló fénycsóvákat mutat be. Teszteléshez futtasd a `mingw32-make test-effects` parancsot (Linuxon `make test-effects`).
 
 ## Korábbi változások az M11.1-től az M12.5-ig
 

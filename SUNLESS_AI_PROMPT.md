@@ -1,5 +1,7 @@
 ````text
-Sunless M13.4 | Windows | Engine 2D + 3D
+Sunless M13.5 | Windows | Engine 2D + 3D
+
+M13.5 – A többfájlos SpellDemo.sun az Effects, Sigil, EffectDraw és GameLoop helyi modulokat használja. Az E.Clear négy helyet ad, egy E.New effekt 1–32 részecskét és 1–240 lépésnyi élettartamot kap. Az E.Emit eredménye 0–3 siker esetén, -1 hibás kérésnél és -2 telítettségnél. Rögzített lépésekben frissíts, képkockánként egyszer rajzolj. A Sigil.Advance 1 értékkel jelzi a kisülést. Az EffectDraw a console.write hatást és futtatási engedélyt igényli. Lásd docs/roadmap/M13.5.md.
 
 M13.4 – A többfájlos AnimationDemo.sun a helyi Animation és Tween modulokkal dolgozik. Az A.Advance lépésszámot kap a GameLoop.Frame steps mezőjéből. Az A.Play a sprite-lap lejátszóját hozza létre, az A.Sample eredményét ellenőrzés után add át a D.Region műveletnek. Az A.Start transzformációhoz is használható. A W.Pose forgása fordulatban értendő, a W.Sample 2–64 rendezett kulcsból ad helyi mátrixot. Az AnimatedScene.Advance a jelenetet és az órát együtt frissíti, ugyanazt az órát ne léptesd kétszer. Lásd docs/roadmap/M13.4.md.
 

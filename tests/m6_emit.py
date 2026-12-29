@@ -116,7 +116,7 @@ class Emitter(unittest.TestCase):
         folder.mkdir(parents=True)
         root = Path('examples/project') if name.startswith('project/Engine/') else None
         raw = pack(path, root)
-        result, guest = self.compile_guest(folder, raw, game=name.startswith(('engine2d/', 'engine3d/', 'engine/src/SceneDemo', 'engine/src/CollisionDemo', 'engine/src/PhysicsDemo', 'engine/src/Animation')))
+        result, guest = self.compile_guest(folder, raw, game=name.startswith(('engine2d/', 'engine3d/', 'engine/src/SceneDemo', 'engine/src/CollisionDemo', 'engine/src/PhysicsDemo', 'engine/src/Animation', 'engine/src/EffectProbe', 'engine/src/SpellDemo')))
         self.assertEqual(result['tag'], 'Ok', (path, result))
         self.assertEqual(run(self.machine, 'verify', guest).stdout.strip(), b'OK SLB4')
         actual = guest.read_bytes()
@@ -168,7 +168,10 @@ class Emitter(unittest.TestCase):
         self.compare('engine/src/AnimationProbe', paths.pop('engine/src/AnimationProbe'),
                      ['Main', 'Control', 'Sprite 2 4 2 9', 'Pose 50 0 0.875 0.125'])
         self.compare('engine/src/AnimationDemo', paths.pop('engine/src/AnimationDemo'), ['Wings'])
-        for module in ('Animation', 'Tween', 'AnimatedScene', 'Collision3D', 'Character3D', 'Terrain3D', 'GameLoop', 'FixedGame', 'Transform', 'Scenes',
+        self.compare('engine/src/EffectProbe', paths.pop('engine/src/EffectProbe'),
+                     ['Main', 'Geometry', 'Spark 0 0 0 30', 'Timeline 59 8'])
+        self.compare('engine/src/SpellDemo', paths.pop('engine/src/SpellDemo'), ['Smoke'])
+        for module in ('Effects', 'Sigil', 'EffectDraw', 'Animation', 'Tween', 'AnimatedScene', 'Collision3D', 'Character3D', 'Terrain3D', 'GameLoop', 'FixedGame', 'Transform', 'Scenes',
                        'Collision2D', 'SceneCollision', 'TileGrid'):
             paths.pop('engine/src/' + module)
         # Keep the frozen M6 report stable, and compare the M8 pure physics entry separately.

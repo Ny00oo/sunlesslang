@@ -1,17 +1,20 @@
 ## Current task
-- M13.4 verified locally on 10bf0ba.
+- M13.5 verified locally on d00aa0b.
 
 ## Changes
-- Animation.sun handles integer playback, once/loop/ping-pong modes and sheet sampling. Tween.sun samples 2–64 keys with shortest-arc rotation in turns. AnimatedScene.sun commits local transforms and playback together. AnimationDemo.sun draws a generated RGBA strip with D.Region. See docs/roadmap/M13.4.md. No host API or SLB4 changes.
+- Effects.sun stores four bursts of up to 32 deterministic particles per pool. Sigil.sun emits a release event when crossing tick 60, ends at tick 180. EffectDraw.sun draws strokes and trails using RGB intensity. See SpellDemo.sun, EffectProbe.sun and docs/roadmap/M13.5.md. No host API or SLB4 changes.
 
 ## Validation
-- Windows 36 checks, 108 package hashes, extracted AnimationProbe and graphical Preview passed. Alpine x86_64 QEMU make test (570 passed, 9 skipped including the Windows preview), windows-check and selfhost passed. Clang ASan+UBSan passed animation and scene tests. Remote CI not run.
+- Windows 37 checks, 114 package hashes, extracted EffectProbe and graphical Preview passed. Alpine x86_64 QEMU make test (576 passed, 10 skipped including Windows previews), windows-check and selfhost passed. Clang ASan+UBSan passed effects and animation tests. Remote CI not run.
 
 ## README convention
 - Append each completed M13 milestone to the existing “Mi változott az M13 -ban?” section in README.md. Keep earlier entries and update the version in the title.
 
 ## Next task
-- M13.5 after approval. Bounded particles, spell circles and visual effects.
+- M13.6 after approval. Optional bounded deterministic navigation and A*.
+
+## M13.4 baseline
+- Preserve fixed-tick sprite playback and atomic transform updates. See docs/roadmap/M13.4.md.
 
 ## M13.3 baseline
 - Preserve fixed-step character movement and shared box and terrain queries. See docs/roadmap/M13.3.md.

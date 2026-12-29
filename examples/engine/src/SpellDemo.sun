@@ -1,0 +1,115 @@
+module SpellDemo
+use Effects as E
+use Sigil as S
+use EffectDraw as D
+use GameLoop as L
+use std.console.gfx as G
+use std.console.draw as Draw
+
+pub record State [spell:S.Spell pool:E.Pool] end
+
+pub proc Cast in [x:I32 y:I32] read [] edit [] fx [] out State
+  do
+    var pool:E.Pool := (E.Clear)
+    run start:I32 := (E.Emit [(E.New x y 2 17 24 60)] [] [pool])
+  give (make State [spell := (S.New x y 108) pool := pool])
+end
+
+# One simulation tick, independent of presentation and wall time.
+pub proc Step in [] read [] edit [state:State] fx [] out Bool
+  do
+    var spell:S.Spell := (get state spell)
+    var pool:E.Pool := (get state pool)
+    let x:I32 := (get spell x)
+    let y:I32 := (get spell y)
+    run advanced:Bool := (E.Advance [1] [] [pool])
+    run release:I32 := (S.Advance [1] [] [spell])
+    when (or (not advanced) (lt release 0)) do return false end
+    when (eq release 1) do
+      run burst:I32 := (E.Emit [(E.New x y 0 42 32 54)] [] [pool])
+      run spray:I32 := (E.Emit [(E.New x y 1 98 18 105)] [] [pool])
+      when (or (lt burst 0) (lt spray 0)) do return false end
+    end
+    when (eq (S.Stage spell) 3) do
+      run fresh:State := (Cast [x y] [] [])
+      set state := fresh
+      return true
+    end
+    set state := (make State [spell := spell pool := pool])
+  give true
+end
+
+pub proc Smoke in [] read [] edit [] fx [] out I32
+  do
+    run initial:State := (Cast [300 185] [] [])
+    var state:State := initial
+    var i:I32 := 0
+    while (lt i 180) do
+      run ok:Bool := (Step [] [] [state])
+      when (not ok) do return 1 end
+      set i := (add i 1)
+      when (eq i 60) do
+        when (ne (S.Count (get state spell)) 140) do return 2 end
+        when (not (E.Active (E.Slot (get state pool) 1))) do return 3 end
+      end
+    end
+  give (if (eq state initial) 0 4)
+end
+
+proc Show in [limit:I32] read [] edit [] fx [console.write] out I32
+  do
+    run initial:State := (Cast [300 185] [] [])
+    var state:State := initial
+    var clock:L.Clock := (L.Start 60)
+    var wasP:Bool := false
+    var wasSpace:Bool := false
+    var frames:I32 := 0
+    while (or (eq limit 0) (lt frames limit)) do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return 0 end
+      run quit:Bool := (G.Down [27] [] [])
+      when quit do return 0 end
+      run pause:Bool := (G.Down [80] [] [])
+      run space:Bool := (G.Down [32] [] [])
+      when (and pause (not wasP)) do set clock := (L.Pause clock (not (get clock paused))) end
+      when (and space (not wasSpace)) do
+        set state := initial
+        set clock := (L.Start 60)
+      end
+      set wasP := pause
+      set wasSpace := space
+      run frame:L.Frame := (L.Advance [(if (gt limit 0) 100 ms)] [] [clock])
+      var i:I32 := 0
+      while (lt i (get frame steps)) do
+        run ok:Bool := (Step [] [] [state])
+        when (not ok) do return 1 end
+        set i := (add i 1)
+      end
+      let spell:S.Spell := (get state spell)
+      let stage:I32 := (S.Stage spell)
+      let primary:I32 := (if (eq stage 1) 16773583 6553323)
+      run bg:Unit := (G.Rect [0 0 600 400 526614] [] [])
+      run halo:Unit := (Draw.Circle [300 185 144 789540] [] [])
+      run inner:Unit := (Draw.Circle [300 185 118 1053489] [] [])
+      run glyph:Unit := (D.Circle [spell primary 16760147] [] [])
+      run sparks:Unit := (D.Particles [(get state pool) primary 16760147] [] [])
+      let title:Text := (if (get clock paused) "PAUSED" (if (eq stage 0) "CHARGE" (if (eq stage 1) "RELEASE" "AFTERGLOW")))
+      run caption:Unit := (Draw.Label [22 18 primary] [title] [])
+      let help:Text := "SPACE CAST      P PAUSE      ESC EXIT"
+      run keys:Unit := (Draw.Label [110 359 10463190] [help] [])
+      set frames := (add frames 1)
+    end
+  give 0
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run status:I32 := (Show [0] [] [])
+  give status
+end
+
+pub proc Preview in [] read [] edit [] fx [console.write] out I32
+  do
+    run status:I32 := (Show [30] [] [])
+  give status
+end

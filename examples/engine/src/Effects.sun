@@ -1,0 +1,107 @@
+module Effects
+
+# Fixed simulation ticks, screen Y grows down. Mode 0 burst, 1 fountain, 2 spiral.
+pub record Point [x:I32 y:I32] end
+pub record Burst [x:I32 y:I32 mode:I32 seed:I32 count:I32 life:I32 age:I32] end
+pub record Pool [a:Burst b:Burst c:Burst d:Burst] end
+pub record Spark [x:I32 y:I32 tx:I32 ty:I32 radius:I32 light:I32] end
+
+pub op New in [x:I32 y:I32 mode:I32 seed:I32 count:I32 life:I32] read [] edit [] fx [] out Burst
+  give (make Burst [x := x y := y mode := mode seed := seed count := count life := life age := 0])
+end
+
+op Empty in [] read [] edit [] fx [] out Burst
+  give (New 0 0 0 0 0 0)
+end
+
+pub op Clear in [] read [] edit [] fx [] out Pool
+  let e:Burst := (Empty)
+  give (make Pool [a := e b := e c := e d := e])
+end
+
+pub op Within in [x:I32] read [] edit [] fx [] out Bool
+  give (and (ge x -1000000) (le x 1000000))
+end
+
+pub op Active in [b:Burst] read [] edit [] fx [] out Bool
+  give (and (and (Within (get b x)) (Within (get b y)))
+    (and (and (ge (get b mode) 0) (le (get b mode) 2))
+      (and (and (gt (get b count) 0) (le (get b count) 32))
+        (and (and (gt (get b life) 0) (le (get b life) 240))
+             (and (ge (get b age) 0) (lt (get b age) (get b life)))))))
+end
+
+pub op Slot in [pool:Pool i:I32] read [] edit [] fx [] out Burst
+  give (if (eq i 0) (get pool a) (if (eq i 1) (get pool b)
+    (if (eq i 2) (get pool c) (if (eq i 3) (get pool d) (Empty)))))
+end
+
+# Return the slot, -1 for a bad request, -2 for a full pool.
+pub proc Emit in [b:Burst] read [] edit [pool:Pool] fx [] out I32
+  do
+    when (or (not (Active b)) (ne (get b age) 0)) do return -1 end
+    when (not (Active (get pool a))) do set pool := (with pool [a := b]) return 0 end
+    when (not (Active (get pool b))) do set pool := (with pool [b := b]) return 1 end
+    when (not (Active (get pool c))) do set pool := (with pool [c := b]) return 2 end
+    when (not (Active (get pool d))) do set pool := (with pool [d := b]) return 3 end
+  give -2
+end
+
+op Age in [b:Burst steps:I32] read [] edit [] fx [] out Burst
+  give (if (Active b) (if (ge steps (sub (get b life) (get b age))) (Empty)
+    (with b [age := (add (get b age) steps)])) (Empty))
+end
+
+pub proc Advance in [steps:I32] read [] edit [pool:Pool] fx [] out Bool
+  do
+    when (lt steps 0) do return false end
+    set pool := (make Pool [a := (Age (get pool a) steps) b := (Age (get pool b) steps)
+      c := (Age (get pool c) steps) d := (Age (get pool d) steps)])
+  give true
+end
+
+# Bhaskara's sine approximation in thousandths. Reduce before multiplication.
+op Sin in [degrees:I32] read [] edit [] fx [] out I32
+  let a:I32 := (rem (add (rem degrees 360) 360) 360)
+  let t:I32 := (rem a 180)
+  let q:I32 := (mul t (sub 180 t))
+  give (div (mul (if (lt a 180) 4000 -4000) q) (sub 40500 q))
+end
+
+pub op Polar in [x:I32 y:I32 radius:I32 degrees:I32] read [] edit [] fx [] out Point
+  let r:I32 := (min 4096 (max 0 radius))
+  let a:I32 := (rem degrees 360)
+  give (make Point [x := (add (min 1000000 (max -1000000 x)) (div (mul r (Sin (add a 90))) 1000))
+                    y := (add (min 1000000 (max -1000000 y)) (div (mul r (Sin a)) 1000))])
+end
+
+op Position in [b:Burst i:I32 t:I32] read [] edit [] fx [] out Point
+  let seed:I32 := (rem (add (rem (get b seed) 997) 997) 997)
+  let noise:I32 := (rem (add (mul seed 53) (mul i 137)) 997)
+  let x:I32 := (get b x)
+  let y:I32 := (get b y)
+  let angle:I32 := (add seed (div (mul i 360) (get b count)))
+  let r:I32 := (div (mul t (add 60 (rem noise 100))) (get b life))
+  let gravity:I32 := (div (mul t t) 40)
+  let fountain:Point := (make Point [
+    x := (add x (div (mul t (sub (rem noise 41) 20)) 10))
+    y := (add y (sub gravity (div (mul t (add 30 (rem noise 31))) 10)))])
+  give (if (eq (get b mode) 1) fountain
+    (if (eq (get b mode) 2) (Polar x y (add 8 r) (add angle (mul 4 t)))
+      (Polar x (add y (div gravity 3)) r angle)))
+end
+
+# A zero radius is the sentinel for an inactive slot or invalid index.
+pub op Sample in [b:Burst i:I32] read [] edit [] fx [] out Spark
+  let off:Spark := (make Spark [x := 0 y := 0 tx := 0 ty := 0 radius := 0 light := 0])
+  give (if (and (Active b) (and (ge i 0) (lt i (get b count)))) (Live b i) off)
+end
+
+op Live in [b:Burst i:I32] read [] edit [] fx [] out Spark
+  let t:I32 := (get b age)
+  let p:Point := (Position b i t)
+  let tail:Point := (Position b i (max 0 (sub t 2)))
+  let light:I32 := (div (mul 255 (sub (get b life) t)) (get b life))
+  give (make Spark [x := (get p x) y := (get p y) tx := (get tail x) ty := (get tail y)
+    radius := (add 1 (div light 100)) light := light])
+end

@@ -1,0 +1,53 @@
+module EffectDraw
+use Effects as E
+use Sigil as S
+use std.console.draw as D
+
+# Scale RGB channels separately. No dependency on host alpha blending.
+pub op Tint in [rgb:I32 light:I32] read [] edit [] fx [] out I32
+  let c:I32 := (max 0 (min 16777215 rgb))
+  let v:I32 := (max 0 (min 255 light))
+  let r:I32 := (div (mul (div c 65536) v) 255)
+  let g:I32 := (div (mul (rem (div c 256) 256) v) 255)
+  let b:I32 := (div (mul (rem c 256) v) 255)
+  give (add (mul r 65536) (add (mul g 256) b))
+end
+
+pub proc Circle in [s:S.Spell primary:I32 accent:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let limit:I32 := (S.Count s)
+    var i:I32 := 0
+    while (lt i limit) do
+      run edge:S.Stroke := (S.Sample [s i] [] [])
+      let a:E.Point := (get edge a)
+      let b:E.Point := (get edge b)
+      let color:I32 := (if (and (ge i 36) (lt i 96)) accent primary)
+      run line:Unit := (D.Line [(get a x) (get a y) (get b x) (get b y) (Tint color (get edge light))] [] [])
+      when (and (ge i 72) (and (lt i 96) (eq (rem i 3) 0))) do
+        run node:Unit := (D.Circle [(get a x) (get a y) 3 (Tint primary (get edge light))] [] [])
+      end
+      set i := (add i 1)
+    end
+  give unit
+end
+
+pub proc Particles in [pool:E.Pool primary:I32 accent:I32] read [] edit [] fx [console.write] out Unit
+  do
+    var slot:I32 := 0
+    while (lt slot 4) do
+      let b:E.Burst := (E.Slot pool slot)
+      when (E.Active b) do
+        var i:I32 := 0
+        while (lt i (get b count)) do
+          let p:E.Spark := (E.Sample b i)
+          let rgb:I32 := (if (eq (rem i 3) 0) accent primary)
+          let color:I32 := (Tint rgb (get p light))
+          run tail:Unit := (D.Line [(get p tx) (get p ty) (get p x) (get p y) (Tint color 128)] [] [])
+          run dot:Unit := (D.Circle [(get p x) (get p y) (get p radius) color] [] [])
+          set i := (add i 1)
+        end
+      end
+      set slot := (add slot 1)
+    end
+  give unit
+end

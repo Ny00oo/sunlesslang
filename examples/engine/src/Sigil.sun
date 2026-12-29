@@ -1,0 +1,71 @@
+module Sigil
+use Effects as E
+
+pub record Spell [x:I32 y:I32 radius:I32 age:I32] end
+pub record Stroke [a:E.Point b:E.Point light:I32] end
+
+pub op New in [x:I32 y:I32 radius:I32] read [] edit [] fx [] out Spell
+  give (make Spell [x := x y := y radius := radius age := 0])
+end
+
+pub op Valid in [s:Spell] read [] edit [] fx [] out Bool
+  give (and (and (E.Within (get s x)) (E.Within (get s y)))
+    (and (and (ge (get s radius) 12) (le (get s radius) 1024))
+         (and (ge (get s age) 0) (le (get s age) 180))))
+end
+
+# 0 charging, 1 release, 2 afterglow, 3 finished.
+pub op Stage in [s:Spell] read [] edit [] fx [] out I32
+  let t:I32 := (get s age)
+  give (if (not (Valid s)) -1 (if (lt t 60) 0 (if (lt t 90) 1 (if (lt t 180) 2 3))))
+end
+
+# Return 1 precisely once when the release boundary is crossed.
+pub proc Advance in [steps:I32] read [] edit [s:Spell] fx [] out I32
+  do
+    when (or (not (Valid s)) (lt steps 0)) do return -1 end
+    let old:I32 := (get s age)
+    let t:I32 := (min 180 (add old (min 180 steps)))
+    set s := (with s [age := t])
+  give (if (and (lt old 60) (ge t 60)) 1 0)
+end
+
+op Line in [s:Spell r:I32 a:I32 q:I32 b:I32 light:I32] read [] edit [] fx [] out Stroke
+  give (make Stroke [a := (E.Polar (get s x) (get s y) r a)
+    b := (E.Polar (get s x) (get s y) q b) light := light])
+end
+
+# 36 outer edges, 36 inner edges, 24 ticks, two squares and a 36-edge wave.
+pub op Count in [s:Spell] read [] edit [] fx [] out I32
+  let stage:I32 := (Stage s)
+  give (if (or (lt stage 0) (eq stage 3)) 0 (if (eq stage 1) 140 104))
+end
+
+pub proc Sample in [s:Spell i:I32] read [] edit [] fx [] out Stroke
+  do
+    when (or (lt i 0) (ge i (Count s))) do return (Line (New 0 0 12) 0 0 0 0 0) end
+    let t:I32 := (get s age)
+    let radius:I32 := (get s radius)
+    let r:I32 := (div (mul radius (add 30 (min t 60))) 90)
+    let light:I32 := (min 255 (min (add 40 (mul t 4)) (mul 4 (sub 180 t))))
+    let a:I32 := (add t (mul i 10))
+    when (lt i 36) do return (Line s r a r (add a 10) light) end
+    when (lt i 72) do
+      let inner:I32 := (div (mul 3 r) 4)
+      let turn:I32 := (sub a (mul 2 t))
+      return (Line s inner turn inner (add turn 10) (div (mul 3 light) 4))
+    end
+    when (lt i 96) do
+      let tick:I32 := (add t (mul i 15))
+      let len:I32 := (if (eq (rem i 3) 0) 84 93)
+      return (Line s r tick (div (mul len r) 100) tick light)
+    end
+    when (lt i 104) do
+      let angle:I32 := (sub (add (mul i 90) (if (lt i 100) 0 45)) t)
+      let size:I32 := (div (mul r 3) 4)
+      return (Line s size angle size (add angle 90) light)
+    end
+    let age:I32 := (sub t 60)
+    let wave:I32 := (div (mul radius (add 10 (mul 5 age))) 100)
+  give (Line s wave a wave (add a 10) (div (mul 255 (sub 30 age)) 30))
+end
