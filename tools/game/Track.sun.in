@@ -1,0 +1,76 @@
+module Game
+use std.console.gfx as G
+use std.console.input as I
+use std.console.draw as D
+
+# Positions are numbered 0 to 8. The score determines the next target.
+pub op Target in [score:I32] read [] edit [] fx [] out I32
+  give @TARGET@
+end
+
+pub op Step in [score:I32 position:I32] read [] edit [] fx [] out I32
+  give (if (and (lt score @GOAL@) (eq position (Target score))) (add score 1) score)
+end
+
+pub proc Play in [frames:I32] read [] edit [] fx [console.write] out I32
+  do
+    let title:Text := "@TITLE@"
+    let help:Text := "@HELP@"
+    let win:Text := "Sikerült!    R: új játék"
+    var score:I32 := 0
+    var x:I32 := @START@
+    var phase:I32 := 0
+    var clock:I32 := 0
+    var left:I32 := frames
+    while true do
+      run ms:I32 := (G.Frame [] [] [])
+      when (le ms 0) do return 0 end
+      run quit:Bool := (I.Pressed [27] [] [])
+      when quit do return 0 end
+      run reset:Bool := (I.Pressed [82] [] [])
+      when (lt score @GOAL@) do
+@UPDATE@
+      end
+      when reset do
+        set score := 0
+        set phase := 0
+        set clock := 0
+        set x := @START@
+      end
+      run bg:Unit := (D.HudRect [0 0 600 400 987948] [] [])
+      run heading:Unit := (D.Label [36 42 15660534] [title] [])
+      var j:I32 := 0
+      while (lt j @GOAL@) do
+        run progress:Unit := (D.HudRect [(add 36 (mul j @WIDTH@)) 82 (sub @WIDTH@ 5) 9 (if (lt j score) @COLOR@ 2832984)] [] [])
+        set j := (add j 1)
+      end
+      var i:I32 := 0
+      while (lt i 9) do
+        let px:I32 := (add 39 (mul i 59))
+        run tile:Unit := (D.HudRect [px 169 50 50 2832984] [] [])
+        when (and (lt score @GOAL@) (eq i (Target score))) do
+          run gem:Unit := (D.HudRect [(add px 11) 180 28 28 @COLOR@] [] [])
+          run core:Unit := (D.HudRect [(add px 19) 188 12 12 987948] [] [])
+        end
+        when (eq x i) do
+          run cursor:Unit := (D.HudRect [(add px 5) 226 40 7 15660534] [] [])
+        end
+        set i := (add i 1)
+      end
+      when (eq score @GOAL@) do
+        run complete:Unit := (D.Label [36 278 @COLOR@] [win] [])
+      end
+      run hint:Unit := (D.Label [36 343 13491423] [help] [])
+      when (gt left 0) do
+        set left := (sub left 1)
+        when (eq left 0) do return 0 end
+      end
+    end
+  give 0
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run result:I32 := (Play [0] [] [])
+  give result
+end

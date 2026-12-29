@@ -1,0 +1,72 @@
+{
+  "title": "Hetes zár",
+  "source": "module Game\nuse std.console.gfx as G\nuse std.console.draw as D\nuse std.console.input as I\n\n# Reach the seventh notch in five moves. R restarts the puzzle.\npub op Turn in [notch:I32 plus:Bool] read [] edit [] fx [] out I32\n  give (max 0 (min 10 (add notch (if plus 2 -1))))\nend\n\npub proc Main in [] read [] edit [] fx [console.write] out I32\n  do\n    let title:Text := \"Hetes zár    /    Érd el a 7. jelzést öt lépésből!\"\n    let help:Text := \"Bal: -1     Jobb: +2     R: újra     Esc: ki\"\n    let win:Text := \"A zár kinyílt!\"\n    let lose:Text := \"Elfogytak a lépések. Nyomj R-t!\"\n    var notch:I32 := 0\n    var turns:I32 := 5\n    while true do\n      run ms:I32 := (G.Frame [] [] [])\n      when (le ms 0) do return 0 end\n      run quit:Bool := (I.Pressed [27] [] [])\n      when quit do return 0 end\n      run reset:Bool := (I.Pressed [82] [] [])\n      run less:Bool := (I.Pressed [37] [] [])\n      run more:Bool := (I.Pressed [39] [] [])\n      when (and (and (gt turns 0) (ne notch 7)) (or (and less (not more)) (and more (not less)))) do\n        set notch := (Turn notch more)\n        set turns := (sub turns 1)\n      end\n      when reset do set notch := 0 set turns := 5 end\n      run bg:Unit := (D.HudRect [0 0 600 400 987948] [] [])\n      run header:Unit := (D.Label [40 48 16777215] [title] [])\n      var i:I32 := 0\n      while (lt i 11) do\n        let x:I32 := (add 40 (mul i 48))\n        run bar:Unit := (D.HudRect [x 160 36 52 (if (eq i 7) 16765538 2832984)] [] [])\n        when (eq i notch) do\n          run marker:Unit := (D.HudRect [x 224 36 7 5497538] [] [])\n        end\n        when (lt i turns) do\n          run point:Unit := (D.HudRect [x 94 36 6 5497538] [] [])\n        end\n        set i := (add i 1)\n      end\n      when (eq notch 7) do\n        run a:Unit := (D.Label [40 275 5497538] [win] [])\n      end\n      when (and (eq turns 0) (ne notch 7)) do\n        run b:Unit := (D.Label [40 275 16765538] [lose] [])\n      end\n      run text:Unit := (D.Label [40 340 16777215] [help] [])\n    end\n  give 0\nend\n",
+  "tests": {
+    "format": 1,
+    "tests": [
+      {
+        "name": "Turn0",
+        "entry": "Turn",
+        "args": [
+          0,
+          true
+        ],
+        "expect": 2
+      },
+      {
+        "name": "Turn1",
+        "entry": "Turn",
+        "args": [
+          2,
+          true
+        ],
+        "expect": 4
+      },
+      {
+        "name": "Turn2",
+        "entry": "Turn",
+        "args": [
+          4,
+          true
+        ],
+        "expect": 6
+      },
+      {
+        "name": "Turn3",
+        "entry": "Turn",
+        "args": [
+          6,
+          true
+        ],
+        "expect": 8
+      },
+      {
+        "name": "Turn4",
+        "entry": "Turn",
+        "args": [
+          8,
+          false
+        ],
+        "expect": 7
+      },
+      {
+        "name": "Turn5",
+        "entry": "Turn",
+        "args": [
+          0,
+          false
+        ],
+        "expect": 0
+      },
+      {
+        "name": "Turn6",
+        "entry": "Turn",
+        "args": [
+          10,
+          true
+        ],
+        "expect": 10
+      }
+    ]
+  }
+}

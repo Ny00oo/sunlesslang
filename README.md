@@ -4,6 +4,8 @@
 
 ## Mi változott M15 -ben?
 
+- **[M15.4 – Játékkészítés kérésből](docs/roadmap/M15.4.md)** · A `python tools/gamegen.py create "Kék kristálygyűjtő játék 6 pontig" Proba` szerkeszthető projektet készít és automatikusan teszteli. A helyi értelmező három játéktípust ismer. Egyedi ötlethez AI-feladatleírást és ellenőrzött válaszbeolvasást is ad. A csomag mentéséhez külön jóváhagyás szükséges.
+
 - **[M15.3 – Automatizált ellenőrzés és csomagolás](docs/roadmap/M15.3.md)** · A `python tools/pipeline.py examples/templates/game/Lamps.sun` ellenőrzi a forrást, lefordítja és ellenőrzi a bájtkódot, majd ablak nélkül futtatja a teszteket. Az eredmény JSON. A `--output lamps.sunapp` kapcsolóval csak sikeres ellenőrzés után jön létre új csomag.
 
 - **[M15.2 – Másolható sablonok](docs/roadmap/M15.2.md)** · A [Fénylánc](examples/templates/game) ötlámpás logikai játék, a [Napi lista](examples/templates/desktop) egérrel és billentyűzettel kezelhető feladatlista. Egy-egy forrásfájlt és csomagleírót tartalmaznak. A `sunless --ai-guide game` és a `sunless --ai-guide desktop` a módosításhoz ad segítséget.

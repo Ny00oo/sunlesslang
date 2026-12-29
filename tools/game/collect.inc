@@ -1,0 +1,5 @@
+        run back:Bool := (I.Pressed [37] [] [])
+        run forward:Bool := (I.Pressed [39] [] [])
+        let dx:I32 := (sub (if forward 1 0) (if back 1 0))
+        set x := (max 0 (min 8 (add x dx)))
+        set score := (Step score x)

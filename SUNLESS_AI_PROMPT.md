@@ -1,5 +1,7 @@
 ````text
-Sunless M15.3 | Windows | Engine 2D + 3D
+Sunless M15.4 | Windows | Engine 2D + 3D
+
+M15.4 – Kérésből készített játékhoz olvasd el a sunless --ai-guide gamegen témát. Helyben a create három játéktípust generál. Egyedi ötlethez a brief feladatára pontosan három mezővel válaszolj JSON-ban. A source egyetlen module Game kezdetű forrás, a tests az M15.3 tesztterv objektuma, a title a cím. A válaszba ne tegyél parancsot, jogosultságot vagy célútvonalat. Javítás után új review kell. A játékosnak mutasd meg az ellenőrzés eredményét, a kért hatást és az ellenőrzőösszeget. Engedélyt kizárólag a felhasználó adhat.
 
 M15.3 – A sunless --ai-guide pipeline ismerteti az automatizált ellenőrzést. A python tools/pipeline.py examples/templates/desktop/Tasks.sun a forrás melletti tests.json és app.json alapján dolgozik. Az ok, stage, tests és hiba esetén a diagnostic mezőt vizsgáld. Csak siker esetén kérj új .sunapp fájlt a --output kapcsolóval. A teszttervben a belépési pont argumentumai és elvárt eredménye I32 vagy Bool értékek. Tartsd meg a teszteket, a jogosultságokat és a korlátokat a hiba javításakor.
 

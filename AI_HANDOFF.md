@@ -1,17 +1,20 @@
 ## Current task
-- M15.3 verified locally on bf0aba2. Uncommitted.
+- M15.4 verified locally on e62d460. Uncommitted.
 
 ## Changes
-- tools/pipeline.py takes SOURCE with optional --tests, --manifest and --output. Preserve the staged graph, bounded no-grant test processes, JSON schema 1 and packaging of the tested bytes only. See docs/roadmap/M15.3.md and examples/templates/*/tests.json. API 1.4.0, SLB4 and SUNAPP1 unchanged.
+- tools/gamegen.py implements offline create, external brief/ingest, review and explicit digest-bound approve. Preserve no automatic launch or grants, console.write only, no assets and bounded limits. See docs/roadmap/M15.4.md and lock-reply.json. API 1.4.0, SLB4 and SUNAPP1 unchanged.
 
 ## Validation
-- Windows 47 checks, expanded pipeline tests 12/12, 169 staged hashes and 13 guide topics. Verified identical M15.2 packages and no output on assertion failure from extracted distribution. Alpine QEMU targeted pipeline, templates, package, guides, catalog and API, windows-check, Clang ASan/UBSan API and pipeline passed. Full Linux regression and remote CI not run.
+- Windows 48 checks, 176 staged hashes, 14 guides and 32 cases across four extracted projects. Checked all four graphical win/reset paths. Final gamegen tests 11/11 on Windows and Alpine QEMU. Targeted Linux regression, windows-check and ASan/UBSan passed (10 gamegen tests before the extra numeral test). No external inference service, full Linux regression or remote CI run.
 
 ## README convention
 - Preserve the cumulative M14 section and append M15 updates under "Mi változott M15 -ben?"
 
 ## Next task
-- M15.4 after approval. Prompt-to-game workflow using validation and explicit permission approval. Reuse tools/pipeline.py and existing templates.
+- M15.5 after approval. Benchmark model sizes using compile success, repair rounds, hallucinated APIs, test results and resource usage. Separate deterministic generator results from real model runs.
+
+## M15.3 baseline
+- Preserve isolated pipeline tests, schema 1 JSON diagnostics and packaging of verified bytecode.
 
 ## M15.2 baseline
 - Preserve the two standalone templates and the game and desktop task guides. See docs/roadmap/M15.2.md.

@@ -1,3 +1,9 @@
+# M15.4 · Helyben ellenőrizve
+
+Az [M15.4](docs/roadmap/M15.4.md) szabályalapú magyar és angol kérésből lámpás, gyűjtő- vagy reflexjátékot készít. A brief és az ingest külön modellkapcsolat nélkül támogatja a külső szerző munkáját. A review újrafordít és tesztel. Az approve kizárólag az ellenőrzött csomag SHA-256 értékével és pontosan megadott console.write engedéllyel ment új fájlt. Telepítés és indítás külön történik. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan.
+
+A 48 Windows-ellenőrzés és a 176 fájl ellenőrzése sikerült. A 11 új teszt Windowson és emulált Linuxon átment. A célzott ASan/UBSan futásban az első 10 teszt szerepelt. A négy mintaprojekt 32 próbája és a grafikus győzelem és újrakezdés ellenőrzése sikerült. Alapverzió e62d460.
+
 # M15.3 · Helyben ellenőrizve
 
 Az [M15.3](docs/roadmap/M15.3.md) a tools/pipeline.py paranccsal ellenőrzi és fordítja a forrást, hitelesíti az SLB4 szerkezetét, majd külön VM-folyamatokban, ablak nélkül teszteli a logikát. A jelentés JSON. A --output kapcsoló új SUNAPP1 fájlt kér, amelybe a tesztelt bájtkód kerül. A két sablon saját tests.json fájlt kapott. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan.
