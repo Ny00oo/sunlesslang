@@ -1,0 +1,107 @@
+module Frontier
+
+# Fixed 4-way minimum tree. Each cell has one leaf, so improving a path
+# never leaves stale queue entries. Keys sort by (g+h, h, cell).
+pub record Node [rank:U64 cost:U64 parent:U64] end
+pub record Four [rank:U64 a:Node b:Node c:Node d:Node] end
+pub record Sixteen [rank:U64 a:Four b:Four c:Four d:Four] end
+pub record Block [rank:U64 a:Sixteen b:Sixteen c:Sixteen d:Sixteen] end
+pub record Page [rank:U64 a:Block b:Block c:Block d:Block] end
+pub record Tree [rank:U64 a:Page b:Page c:Page d:Page] end
+
+pub op Infinity in [] read [] edit [] fx [] out U64
+  give 4294967295
+end
+
+pub op Empty in [] read [] edit [] fx [] out Tree
+  let inf:U64 := (Infinity)
+  let n0:Node := (make Node [rank := inf cost := inf parent := 1024])
+  let n1:Four := (make Four [rank := inf a := n0 b := n0 c := n0 d := n0])
+  let n2:Sixteen := (make Sixteen [rank := inf a := n1 b := n1 c := n1 d := n1])
+  let n3:Block := (make Block [rank := inf a := n2 b := n2 c := n2 d := n2])
+  let n4:Page := (make Page [rank := inf a := n3 b := n3 c := n3 d := n3])
+  give (make Tree [rank := inf a := n4 b := n4 c := n4 d := n4])
+end
+
+op ReadFour in [tree:Four k:U64] read [] edit [] fx [] out Node
+  give (if (eq k 0) (get tree a) (if (eq k 1) (get tree b) (if (eq k 2) (get tree c) (get tree d))))
+end
+
+op WriteFour in [tree:Four k:U64 item:Node] read [] edit [] fx [] out Four
+  let t:Four := (if (eq k 0) (with tree [a := item]) (if (eq k 1) (with tree [b := item])
+    (if (eq k 2) (with tree [c := item]) (with tree [d := item]))))
+  let best:U64 := (min (min (get (get t a) rank) (get (get t b) rank))
+                       (min (get (get t c) rank) (get (get t d) rank)))
+  give (with t [rank := best])
+end
+
+op ReadSixteen in [tree:Sixteen k:U64] read [] edit [] fx [] out Four
+  give (if (eq k 0) (get tree a) (if (eq k 1) (get tree b) (if (eq k 2) (get tree c) (get tree d))))
+end
+
+op WriteSixteen in [tree:Sixteen k:U64 item:Four] read [] edit [] fx [] out Sixteen
+  let t:Sixteen := (if (eq k 0) (with tree [a := item]) (if (eq k 1) (with tree [b := item])
+    (if (eq k 2) (with tree [c := item]) (with tree [d := item]))))
+  let best:U64 := (min (min (get (get t a) rank) (get (get t b) rank))
+                       (min (get (get t c) rank) (get (get t d) rank)))
+  give (with t [rank := best])
+end
+
+op ReadBlock in [tree:Block k:U64] read [] edit [] fx [] out Sixteen
+  give (if (eq k 0) (get tree a) (if (eq k 1) (get tree b) (if (eq k 2) (get tree c) (get tree d))))
+end
+
+op WriteBlock in [tree:Block k:U64 item:Sixteen] read [] edit [] fx [] out Block
+  let t:Block := (if (eq k 0) (with tree [a := item]) (if (eq k 1) (with tree [b := item])
+    (if (eq k 2) (with tree [c := item]) (with tree [d := item]))))
+  let best:U64 := (min (min (get (get t a) rank) (get (get t b) rank))
+                       (min (get (get t c) rank) (get (get t d) rank)))
+  give (with t [rank := best])
+end
+
+op ReadPage in [tree:Page k:U64] read [] edit [] fx [] out Block
+  give (if (eq k 0) (get tree a) (if (eq k 1) (get tree b) (if (eq k 2) (get tree c) (get tree d))))
+end
+
+op WritePage in [tree:Page k:U64 item:Block] read [] edit [] fx [] out Page
+  let t:Page := (if (eq k 0) (with tree [a := item]) (if (eq k 1) (with tree [b := item])
+    (if (eq k 2) (with tree [c := item]) (with tree [d := item]))))
+  let best:U64 := (min (min (get (get t a) rank) (get (get t b) rank))
+                       (min (get (get t c) rank) (get (get t d) rank)))
+  give (with t [rank := best])
+end
+
+op ReadTree in [tree:Tree k:U64] read [] edit [] fx [] out Page
+  give (if (eq k 0) (get tree a) (if (eq k 1) (get tree b) (if (eq k 2) (get tree c) (get tree d))))
+end
+
+op WriteTree in [tree:Tree k:U64 item:Page] read [] edit [] fx [] out Tree
+  let t:Tree := (if (eq k 0) (with tree [a := item]) (if (eq k 1) (with tree [b := item])
+    (if (eq k 2) (with tree [c := item]) (with tree [d := item]))))
+  let best:U64 := (min (min (get (get t a) rank) (get (get t b) rank))
+                       (min (get (get t c) rank) (get (get t d) rank)))
+  give (with t [rank := best])
+end
+
+pub op Lookup in [tree:Tree cell:U64] read [] edit [] fx [] out Node
+  let p:Page := (ReadTree tree (div cell 256))
+  let b:Block := (ReadPage p (rem (div cell 64) 4))
+  let s:Sixteen := (ReadBlock b (rem (div cell 16) 4))
+  let f:Four := (ReadSixteen s (rem (div cell 4) 4))
+  give (if (lt cell 1024) (ReadFour f (rem cell 4))
+    (make Node [rank := (Infinity) cost := (Infinity) parent := 1024]))
+end
+
+pub op Put in [tree:Tree cell:U64 item:Node] read [] edit [] fx [] out Tree
+  let i:U64 := (div cell 256)
+  let j:U64 := (rem (div cell 64) 4)
+  let k:U64 := (rem (div cell 16) 4)
+  let l:U64 := (rem (div cell 4) 4)
+  let p:Page := (ReadTree tree i)
+  let b:Block := (ReadPage p j)
+  let s:Sixteen := (ReadBlock b k)
+  let f:Four := (ReadSixteen s l)
+  let changed:Four := (WriteFour f (rem cell 4) item)
+  give (if (lt cell 1024)
+    (WriteTree tree i (WritePage p j (WriteBlock b k (WriteSixteen s l changed)))) tree)
+end

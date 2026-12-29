@@ -1,5 +1,7 @@
 ````text
-Sunless M13.5 | Windows | Engine 2D + 3D
+Sunless M13.6 | Windows | Engine 2D + 3D
+
+M13.6 – A NavigationDemo.sun a helyi Navigation, Frontier és TileGrid modulokkal dolgozik. Az N.Begin a térképet, egyetlen falazonosítót és a sorfolytonos kezdő- és célindexet kapja. Az N.Advance egy hívásban legfeljebb a megadott számú cellát vizsgálja. A 0 állapot folytatható keresést, 1 megtalált útvonalat, 2 elérhetetlen célt jelent. Negatív eredménynél kezeld a hibát. A keresés közben ugyanazt a változatlan Bytes térképet add át. Térképváltozáskor indíts új keresést. Az N.Route mindkét végpontot tartalmazza. Az N.Follow egy cellával lépteti az útvonal kurzorát. Lásd docs/roadmap/M13.6.md.
 
 M13.5 – A többfájlos SpellDemo.sun az Effects, Sigil, EffectDraw és GameLoop helyi modulokat használja. Az E.Clear négy helyet ad, egy E.New effekt 1–32 részecskét és 1–240 lépésnyi élettartamot kap. Az E.Emit eredménye 0–3 siker esetén, -1 hibás kérésnél és -2 telítettségnél. Rögzített lépésekben frissíts, képkockánként egyszer rajzolj. A Sigil.Advance 1 értékkel jelzi a kisülést. Az EffectDraw a console.write hatást és futtatási engedélyt igényli. Lásd docs/roadmap/M13.5.md.
 

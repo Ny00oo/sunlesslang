@@ -1,0 +1,87 @@
+module NavigationDemo
+use Navigation as N
+use TileGrid as G
+use std.fs as Fs
+
+proc Encode in [items:List<U64>] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+  give (match (toBytes items)
+    [Some [buf] (tag Result<Bytes,IoError> Ok (take buf))]
+    [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 34]))])
+end
+
+# A wall at column 2 leaves a single gate on the bottom row.
+pub proc Main in [] read [] edit [] fx [] out Result<I32,IoError>
+  do
+    let grid:G.Grid := (make G.Grid [cols := 5 rows := 4 x := 0.0 y := 0.0 size := 16.0])
+    var items:List<U64> := (list<U64>)
+    var i:U64 := 0
+    while (lt i 20) do
+      let wall:U64 := (if (and (eq (rem i 5) 2) (lt i 15)) 1 0)
+      set items := (append (take items) wall)
+      set i := (add i 1)
+    end
+    try cells:Bytes := (Encode [(take items)] [] [])
+    run initial:N.Search := (N.Begin [grid 1 0 4] [cells] [])
+    var search:N.Search := initial
+    while (eq (get search status) 0) do
+      run result:I32 := (N.Advance [2] [cells] [search])
+      when (lt result 0) do return (tag Result<I32,IoError> Ok 1) end
+    end
+    run route:List<U64> := (N.Route [search] [] [])
+    when (ne (length route) 11) do return (tag Result<I32,IoError> Ok 2) end
+    var cursor:U64 := 0
+    while (lt cursor 10) do
+      run step:I32 := (N.Follow [grid 1] [cells route] [cursor])
+      when (lt step 0) do return (tag Result<I32,IoError> Ok 3) end
+    end
+  give (tag Result<I32,IoError> Ok (if (eq (at route cursor) (tag Option<U64> Some 4)) 0 4))
+end
+
+# File-backed probe for arbitrary byte maps. Header: status+2, expansions, then route.
+pub proc Probe in [w:U64 h:U64 start:U64 goal:U64 budget:U64 repeat:Bool]
+  read [] edit [] fx [fs.read] out Result<List<U64>,IoError>
+  do
+    try cells:Bytes := (Fs.ReadAll ["grid.bin" 1024] [] [])
+    let grid:G.Grid := (make G.Grid [cols := w rows := h x := 0.0 y := 0.0 size := 1.0])
+    run initial:N.Search := (N.Begin [grid 1 start goal] [cells] [])
+    var search:N.Search := initial
+    run first:I32 := (N.Advance [budget] [cells] [search])
+    var status:I32 := first
+    while (and (and repeat (gt budget 0)) (eq status 0)) do
+      run more:I32 := (N.Advance [budget] [cells] [search])
+      set status := more
+    end
+    let code:U64 := (if (eq status -2) 0 (if (eq status -1) 1 (if (eq status 0) 2 (if (eq status 1) 3 4))))
+    var output:List<U64> := (append (append (list<U64>) code) (get search expanded))
+    run route:List<U64> := (N.Route [search] [] [])
+    var i:U64 := 0
+    while (lt i (length route)) do
+      let cell:U64 := (match (at route i) [Some [v] v] [None [] 1024])
+      set output := (append (take output) cell)
+      set i := (add i 1)
+    end
+  give (tag Result<List<U64>,IoError> Ok (take output))
+end
+
+# A dynamic obstacle stops the follower before it enters the new wall.
+pub proc Replan in [] read [] edit [] fx [] out Result<I32,IoError>
+  do
+    let grid:G.Grid := (make G.Grid [cols := 3 rows := 2 x := 0.0 y := 0.0 size := 1.0])
+    let top:List<U64> := (append (append (append (list<U64>) 0) 1) 0)
+    try cells:Bytes := (Encode [(append (append (append (take top) 0) 0) 0)] [] [])
+    let old:List<U64> := (append (append (append (list<U64>) 0) 1) 2)
+    var cursor:U64 := 0
+    run blocked:I32 := (N.Follow [grid 1] [cells old] [cursor])
+    when (or (ne blocked -2) (ne cursor 0)) do return (tag Result<I32,IoError> Ok 1) end
+    let jump:List<U64> := (append (append (list<U64>) 2) 3)
+    run invalid:I32 := (N.Follow [grid 1] [cells jump] [cursor])
+    when (or (ne invalid -1) (ne cursor 0)) do return (tag Result<I32,IoError> Ok 2) end
+    run initial:N.Search := (N.Begin [grid 1 0 2] [cells] [])
+    var s:N.Search := initial
+    run status:I32 := (N.Advance [6] [cells] [s])
+    run route:List<U64> := (N.Route [s] [] [])
+    when (or (ne status 1) (ne (length route) 5)) do return (tag Result<I32,IoError> Ok 3) end
+    run moved:I32 := (N.Follow [grid 1] [cells route] [cursor])
+  give (tag Result<I32,IoError> Ok (if (and (eq moved 0) (eq (at route cursor) (tag Option<U64> Some 3))) 0 4))
+end

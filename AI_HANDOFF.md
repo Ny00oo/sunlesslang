@@ -1,17 +1,20 @@
 ## Current task
-- M13.5 verified locally on d00aa0b.
+- M13.6 verified locally on a1dc742.
 
 ## Changes
-- Effects.sun stores four bursts of up to 32 deterministic particles per pool. Sigil.sun emits a release event when crossing tick 60, ends at tick 180. EffectDraw.sun draws strokes and trails using RGB intensity. See SpellDemo.sun, EffectProbe.sun and docs/roadmap/M13.5.md. No host API or SLB4 changes.
+- Navigation.sun uses four-way unit-cost A* on TileGrid byte maps. Frontier.sun orders by total estimated cost, Manhattan distance and cell index. Keep the map unchanged across Advance calls. Follow stops before a new obstacle. See NavigationDemo.sun and docs/roadmap/M13.6.md. No host API or SLB4 changes.
 
 ## Validation
-- Windows 37 checks, 114 package hashes, extracted EffectProbe and graphical Preview passed. Alpine x86_64 QEMU make test (576 passed, 10 skipped including Windows previews), windows-check and selfhost passed. Clang ASan+UBSan passed effects and animation tests. Remote CI not run.
+- Windows 38 checks, 118 package hashes, extracted Main and Replan passed. Verified against BFS on 32 seeded maps, exercised 1024 cells and compared 23 preview maps to the VM. Alpine x86_64 QEMU make test (581 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed navigation and 2D collision tests. Remote CI not run.
 
 ## README convention
 - Append each completed M13 milestone to the existing “Mi változott az M13 -ban?” section in README.md. Keep earlier entries and update the version in the title.
 
 ## Next task
-- M13.6 after approval. Optional bounded deterministic navigation and A*.
+- M13.7 after approval. Optional voxel module with chunks, visible-face meshing, greedy meshing, block interaction and saves.
+
+## M13.5 baseline
+- Preserve particle limits and deterministic spell timing. See docs/roadmap/M13.5.md.
 
 ## M13.4 baseline
 - Preserve fixed-tick sprite playback and atomic transform updates. See docs/roadmap/M13.4.md.

@@ -1,0 +1,118 @@
+module Navigation
+use TileGrid as G
+use Frontier as F
+use std.bytes as B
+
+# 0 searching, 1 found, 2 exhausted, -1 bad input, -2 blocked endpoint.
+pub record Search [grid:G.Grid wall:U64 start:U64 goal:U64 status:I32 expanded:U64 tree:F.Tree] end
+
+op Diff in [a:U64 b:U64] read [] edit [] fx [] out U64
+  give (sub (max a b) (min a b))
+end
+
+op Distance in [a:U64 b:U64 w:U64] read [] edit [] fx [] out U64
+  give (add (Diff (rem a w) (rem b w)) (Diff (div a w) (div b w)))
+end
+
+op Entry in [cell:U64 parent:U64 cost:U64 goal:U64 w:U64] read [] edit [] fx [] out F.Node
+  let h:U64 := (Distance cell goal w)
+  let score:U64 := (add (mul (add cost h) 256) h)
+  give (make F.Node [rank := (add (mul score 1024) cell) cost := cost parent := parent])
+end
+
+op Open in [cell:U64 wall:U64] read [cells:Bytes] edit [] fx [] out Bool
+  give (match (B.At cell cells) [Some [tile] (ne tile wall)] [None [] false])
+end
+
+pub proc Begin in [grid:G.Grid wall:U64 start:U64 goal:U64] read [cells:Bytes] edit [] fx [] out Search
+  do
+    let s:Search := (make Search [grid := grid wall := wall start := start goal := goal
+      status := -1 expanded := 0 tree := (F.Empty)])
+    when (or (not (G.Valid grid cells)) (gt wall 255)) do return s end
+    when (ge (max start goal) (byteLength cells)) do return s end
+    when (not (and (Open start wall cells) (Open goal wall cells))) do return (with s [status := -2]) end
+    let root:F.Node := (Entry start start 0 goal (get grid cols))
+  give (with s [tree := (F.Put (get s tree) start root) status := (if (eq start goal) 1 0)])
+end
+
+# Manhattan distance is consistent for unit-cost orthogonal edges.
+# Closed leaves keep their best cost and parent, with infinite priority.
+op Relax in [tree:F.Tree candidate:U64 parent:U64 cost:U64 goal:U64 w:U64 wall:U64]
+  read [cells:Bytes] edit [] fx [] out F.Tree
+  give (if (and (Open candidate wall cells) (lt cost (get (F.Lookup tree candidate) cost)))
+    (F.Put tree candidate (Entry candidate parent cost goal w)) tree)
+end
+
+# Reuse the same immutable byte map for every slice of one search.
+pub proc Advance in [budget:U64] read [cells:Bytes] edit [s:Search] fx [] out I32
+  do
+    when (ne (get s status) 0) do return (get s status) end
+    let grid:G.Grid := (get s grid)
+    let w:U64 := (get grid cols)
+    let wall:U64 := (get s wall)
+    let goal:U64 := (get s goal)
+    let n:U64 := (byteLength cells)
+    when (or (not (G.Valid grid cells)) (or (gt wall 255) (ge (max goal (get s start)) n))) do return -1 end
+    var tree:F.Tree := (get s tree)
+    var count:U64 := (get s expanded)
+    var used:U64 := 0
+    var status:I32 := 0
+    while (and (lt used budget) (eq status 0)) do
+      let rank:U64 := (get tree rank)
+      when (or (ge count n) (eq rank (F.Infinity))) do return -1 end
+      let cell:U64 := (rem rank 1024)
+      let node:F.Node := (F.Lookup tree cell)
+      when (or (ne (get node rank) rank) (or (ge (get node cost) n) (ge cell n))) do return -1 end
+      set tree := (F.Put tree cell (with node [rank := (F.Infinity)]))
+      set count := (add count 1)
+      set used := (add used 1)
+      when (eq cell goal) do set status := 1 end
+      when (ne cell goal) do
+        let cost:U64 := (add (get node cost) 1)
+        let col:U64 := (rem cell w)
+        when (ge cell w) do set tree := (Relax tree (sub cell w) cell cost goal w wall cells) end
+        when (gt col 0) do set tree := (Relax tree (sub cell 1) cell cost goal w wall cells) end
+        when (lt (add col 1) w) do set tree := (Relax tree (add cell 1) cell cost goal w wall cells) end
+        when (lt (add cell w) n) do set tree := (Relax tree (add cell w) cell cost goal w wall cells) end
+        when (eq (get tree rank) (F.Infinity)) do set status := 2 end
+      end
+    end
+    set s := (with s [tree := tree expanded := count status := status])
+  give status
+end
+
+pub proc Route in [s:Search] read [] edit [] fx [] out List<U64>
+  do
+    when (ne (get s status) 1) do return (list<U64>) end
+    var cell:U64 := (get s goal)
+    var reverse:List<U64> := (list<U64>)
+    while (ne cell (get s start)) do
+      when (or (ge cell 1024) (ge (length reverse) 1023)) do return (list<U64>) end
+      set reverse := (append (take reverse) cell)
+      set cell := (get (F.Lookup (get s tree) cell) parent)
+    end
+    var route:List<U64> := (append (list<U64>) cell)
+    var i:U64 := (length reverse)
+    while (gt i 0) do
+      set i := (sub i 1)
+      let step:U64 := (match (at reverse i) [Some [v] v] [None [] 1024])
+      set route := (append (take route) step)
+    end
+  give (take route)
+end
+
+# Move one tile, rejecting a stale cursor, a new obstacle or a non-neighbour.
+pub proc Follow in [grid:G.Grid wall:U64] read [cells:Bytes route:List<U64>] edit [cursor:U64] fx [] out I32
+  do
+    when (or (not (G.Valid grid cells)) (gt wall 255)) do return -1 end
+    when (or (ge cursor (length route)) (gt (length route) (byteLength cells))) do return -1 end
+    let current:U64 := (match (at route cursor) [Some [v] v] [None [] 1024])
+    when (not (Open current wall cells)) do return -2 end
+    let index:U64 := (add cursor 1)
+    when (eq index (length route)) do return 1 end
+    let target:U64 := (match (at route index) [Some [v] v] [None [] 1024])
+    when (not (Open target wall cells)) do return -2 end
+    when (ne (Distance current target (get grid cols)) 1) do return -1 end
+    set cursor := index
+  give (if (eq (add index 1) (length route)) 1 0)
+end

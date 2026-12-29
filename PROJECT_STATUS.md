@@ -1,3 +1,9 @@
+# M13.6 · Helyben ellenőrizve
+
+Az [M13.6](docs/roadmap/M13.6.md) négyirányú, egységköltségű A* keresést és útvonalkövetést biztosít legfeljebb 1024 cellás TileGrid térképeken. A 32 térképen végzett összehasonlításban az úthossz és az elérhetőség egyezett a szélességi keresés eredményével. Az API 1.2.0 és az SLB4 változatlan.
+
+Mind a 38 Windows-ellenőrzés sikerült. A csomag 118 fájljának egyezett az ellenőrzőösszege. Emulált Linuxon 581 teszt sikerült, 10 kimaradt. Az önfordítás és a Windows-kompatibilitás ellenőrzése sikerült. A navigációs és 2D ütközési tesztek ASan és UBSan alatt is átmentek. Az alapverzió a1dc742.
+
 # M13.5 · Helyben ellenőrizve
 
 Az [M13.5](docs/roadmap/M13.5.md) tárolónként négy kibocsátást és legfeljebb 128 részecskét kezel. A varázskör a 60. lépésnél egyszeri kisülést jelez, a 180. lépésnél befejeződik. Az API 1.2.0 és az SLB4 változatlan.
