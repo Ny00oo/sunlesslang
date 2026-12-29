@@ -1,17 +1,20 @@
 ## Current task
-- M13.7 verified locally on 2c265c3.
+- M14.0 verified locally on 21d60fd.
 
 ## Changes
-- Optional Voxels, VoxelMesh, VoxelSave and VoxelDemo modules. The 8x8x8 world uses eight 4x4x4 chunks. Use Edit for checked mutations, Build for unit or greedy faces and Clean after replacing a chunk mesh. Save uses save:0. See docs/roadmap/M13.7.md. No API or SLB4 changes.
+- API 1.3.0 adds std.console.input. Keep the 17 new operations synchronized via tools/api_contract.py and compiler/stdlib.c. No SLB4 changes. See docs/roadmap/M14.0.md and InputDemo.sun. Windows uses XInput and Unicode messages. Headless VMs have no live devices.
 
 ## Validation
-- Windows 39 checks, 123 package hashes and extracted Main, Store and Probe passed. Independent reference checked oriented material coverage. Alpine x86_64 QEMU make test (587 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed voxel and 3D physics tests. Remote CI not run.
+- Windows 39 checks, 125 extracted package hashes, InputDemo Setup and a local graphical Main smoke test passed. Controller state tests use synthetic samples, no physical pad tested. Alpine x86_64 QEMU make test (587 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed API and frame tests. Remote CI not run.
 
 ## README convention
-- Append each completed M13 milestone to the existing “Mi változott az M13 -ban?” section in README.md. Keep earlier entries and update the version in the title.
+- Append M14 updates under the M14 heading. Keep previous sections.
 
 ## Next task
-- M14.0 after approval. Unified keyboard, mouse, gamepad, action mapping and Unicode text input.
+- M14.1 after approval. Reusable UI controls including text fields, buttons, lists and dialogs.
+
+## M13.7 baseline
+- Preserve optional voxel modules and checked save:0 format. See docs/roadmap/M13.7.md.
 
 ## M13.6 baseline
 - Preserve deterministic A* path selection. See docs/roadmap/M13.6.md.

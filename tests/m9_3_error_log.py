@@ -49,7 +49,7 @@ class DailyLog(unittest.TestCase):
     def test_guide_signatures(self):
         std = json.loads((ROOT / 'tools/stdlib.json').read_text(encoding='utf-8'))
         text = (ROOT / 'SUNLESS_AI_PROMPT.md').read_text(encoding='utf-8')
-        for module in ('std.console.gfx', 'std.console.draw', 'std.console.media', 'std.console.audio', 'std.console.resources'):
+        for module in ('std.console.gfx', 'std.console.draw', 'std.console.media', 'std.console.audio', 'std.console.resources', 'std.console.input'):
             self.assertIn('use ' + module + ' as ', text)
             declarations = re.findall(r'pub proc .*?(?= do )', std[module])
             self.assertTrue(declarations, module)

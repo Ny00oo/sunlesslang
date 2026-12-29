@@ -1,3 +1,9 @@
+# M14.0 · Helyben ellenőrizve
+
+Az [M14.0](docs/roadmap/M14.0.md) a std.console.input modullal bővíti a gazda-API-t (1.3.0). A Windows-ablak billentyűzetet, egeret, négy XInput-eszközt és Unicode szöveget kezel. Az SLB4 változatlan. Az [InputDemo](docs/roadmap/InputDemo.sun) közös akcióhoz rendeli a szóközt, a bal egérgombot és az A gombot.
+
+Mind a 39 Windows-ellenőrzés és a csomag 125 fájljának ellenőrzése sikerült. Emulált Linuxon 587 teszt sikerült, 10 kimaradt. Az önfordítás, a Windows-kompatibilitási ellenőrzés, az API és a képkocka tesztjei is sikerültek. Az utóbbi kettőt ASan és UBSan alatt is ellenőriztük. A kontroller tesztje szimulált bemenetet használt. Az alapverzió 21d60fd.
+
 # M13.7 · Helyben ellenőrizve
 
 Az [M13.7](docs/roadmap/M13.7.md) opcionális voxelmodulja nyolc 4×4×4-es chunkot kezel. Egy önálló tömör chunk 96 egységlapját 6 téglalappá vonja össze. A mentés verziózott, a betöltéskor ellenőrzött világ csak siker esetén cseréli le az előzőt. Az API 1.2.0 és az SLB4 változatlan.

@@ -1,5 +1,26 @@
 ````text
-Sunless M13.7 | Windows | Engine 2D + 3D
+Sunless M14.0 | Windows | Engine 2D + 3D
+
+M14.0 – Egységes bevitel (API 1.3.0)
+use std.console.input as I
+A G.Frame előtt kösd az akciókat az I.Bind művelettel. Minden sikeres G.Frame után egyszer olvasd be a Started, Ended és TextAt eseményeket. Az I.Action a nyomva tartást jelzi. A gombok kódjai és a példa a docs/roadmap/M14.0.md és InputDemo.sun fájlban találhatók.
+pub proc Down in [code:I32] read [] edit [] fx [console.write] out Bool
+pub proc Pressed in [code:I32] read [] edit [] fx [console.write] out Bool
+pub proc Released in [code:I32] read [] edit [] fx [console.write] out Bool
+pub proc Bind in [action:I32 slot:I32 code:I32] read [] edit [] fx [console.write] out Bool
+pub proc Action in [action:I32] read [] edit [] fx [console.write] out Bool
+pub proc Started in [action:I32] read [] edit [] fx [console.write] out Bool
+pub proc Ended in [action:I32] read [] edit [] fx [console.write] out Bool
+pub proc Connected in [pad:I32] read [] edit [] fx [console.write] out Bool
+pub proc Axis in [pad:I32 axis:I32] read [] edit [] fx [console.write] out I32
+pub proc Wheel in [] read [] edit [] fx [console.write] out I32
+pub proc TextCount in [] read [] edit [] fx [console.write] out I32
+pub proc TextAt in [index:I32] read [] edit [] fx [console.write] out I32
+pub proc Overflow in [] read [] edit [] fx [console.write] out Bool
+pub proc MouseX in [] read [] edit [] fx [console.write] out I32
+pub proc MouseY in [] read [] edit [] fx [console.write] out I32
+pub proc DeltaX in [] read [] edit [] fx [console.write] out I32
+pub proc DeltaY in [] read [] edit [] fx [console.write] out I32
 
 M13.7 – A VoxelDemo.sun a Voxels, VoxelMesh és VoxelSave helyi modulokat használja. A 8×8×8 világban 0 a levegő, 1–255 a tömör anyag. V.Edit ellenőrzi a korábbi anyagot. M.Build chunkonként generál lapokat, true esetén greedy összevonással. S.Save és S.Load a save:0 helyet használja, külön gazdaengedéllyel. Lásd docs/roadmap/M13.7.md.
 
@@ -21,7 +42,7 @@ A ciklus előtt var clock:L.Clock := (L.Start 60). A G.Frame 0 értékénél lé
 A végén megadott játékötletet kizárólag Sunless nyelven valósítsd meg. Adj teljes, önálló Game.sun fájlt, majd rövid indítási és irányítási útmutatót. Ne keverj bele Python, JavaScript, C vagy Rust kódot, külső motort, pszeudokódot vagy kitalált API-t. Külső fájl nélkül is lehessen játszani, ha nem adtam erőforrásokat. A sablon szerkezetét kövesd, a játékszabályokat az ötletemhez igazítsd.
 
 API-KOMPATIBILITÁS
-• A gazdaműveletek API-verziója 1.2.0. A telepített verziót a .\sunless.exe --api-version írja ki. A nyelv verziója és az SLB4 formátum ettől független.
+• A gazdaműveletek API-verziója 1.3.0. A telepített verziót a .\sunless.exe --api-version írja ki. A nyelv verziója és az SLB4 formátum ettől független.
 • Ha a játék API 1.0.0-t igényel, a parancs elé tedd a --require-api 1.0.0 kapcsolót. A --isolate-ms mindig első marad. SL-V002 esetén ellenőrizd a verzióigényt. A kapcsoló nem ad jogosultságot és nem választ grafikus hátteret.
   .\sunless.exe --require-api 1.0.0 --allow console.write run Game.sun
 • A use std.text as S importtal a S.ByteLength, S.IsEmpty és S.Equal is használható. A ByteLength az UTF-8 bájtok számát adja vissza U64-ként.

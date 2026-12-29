@@ -1,6 +1,7 @@
 #ifndef SUNLESS_WINDOW_H
 #define SUNLESS_WINDOW_H
 #include <stdbool.h>
+#include "input.h"
 
 // One session per window. Backends deliver events synchronously, including
 // during creation and display changes. Key numbers follow the Sunless API.
@@ -21,6 +22,7 @@ typedef struct {
 
 typedef struct {
     WindowHost host;
+    InputState input;
     int width,height; // logical drawing size
     bool opened,closed,focused,fullscreen,captured;
     bool keys[256],escape,restart,left,right;

@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -561,6 +561,182 @@
       "effect": "console.write",
       "params": [],
       "result": "Bool",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.input.Action": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.input.Axis": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.input.Bind": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.input.Connected": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.input.DeltaX": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.input.DeltaY": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.input.Down": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.input.Ended": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.input.MouseX": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.input.MouseY": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.input.Overflow": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "Bool",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.input.Pressed": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.input.Released": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.input.Started": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.input.TextAt": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.input.TextCount": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.input.Wheel": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
       "inputs": 0,
       "moves": 0,
       "kind": "proc"

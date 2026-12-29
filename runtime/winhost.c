@@ -13,6 +13,7 @@
 #else
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <xinput.h>
 #include <winternl.h>
 #include <bcrypt.h>
 #include <io.h>
@@ -121,6 +122,7 @@ static WindowState session={
     .width=R3_WIDTH,.height=R3_HEIGHT,.x=-1,.y=-1
 };
 
+WindowState *win_input_window(void){return &session;}
 bool win_down(int key){return window_down(&session,key);}
 int win_mouse_x(void){return session.x;}
 int win_mouse_y(void){return session.y;}
@@ -230,6 +232,7 @@ static void mouse_event_at(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
     window_pointer(&session,viewport(hwnd),x,y,
         msg==WM_LBUTTONDOWN||(msg!=WM_LBUTTONUP&&(wp&MK_LBUTTON)),
         msg==WM_RBUTTONDOWN||(msg!=WM_RBUTTONUP&&(wp&MK_RBUTTON)));
+    if(session.x>=0) input_button(&session.input,258,(wp&MK_MBUTTON)!=0);
     // Button messages may be delivered without a preceding move. Arming
     // TME_LEAVE on a click can synthesize an immediate leave before polling.
     if(msg==WM_MOUSEMOVE&&session.x>=0){
@@ -278,6 +281,20 @@ static LRESULT CALLBACK gfx_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_CANCELMODE: case WM_CAPTURECHANGED:
         win_mouse_capture(false);
         break;
+    case WM_CHAR:
+        if(session.focused) input_utf16(&session.input,(uint16_t)wp);
+        return 0;
+    case WM_UNICHAR:
+        if(wp==UNICODE_NOCHAR) return TRUE;
+        if(session.focused) input_scalar(&session.input,wp<=0x10ffff?(int)wp:0xfffd);
+        return 0;
+    case WM_MOUSEWHEEL:
+        if(session.focused){
+            int64_t total=(int64_t)session.input.wheel+GET_WHEEL_DELTA_WPARAM(wp);
+            session.input.wheel=total>INT32_MAX?INT32_MAX:total<INT32_MIN?INT32_MIN:(int)total;
+        }
+        return 0;
+    case WM_MBUTTONDOWN: case WM_MBUTTONUP:
     case WM_MOUSEMOVE: case WM_LBUTTONDOWN: case WM_LBUTTONUP:
     case WM_RBUTTONDOWN: case WM_RBUTTONUP:
         mouse_event_at(hwnd,msg,wp,lp);
@@ -286,6 +303,8 @@ static LRESULT CALLBACK gfx_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         window_leave(&session);
         break;
     }
+    if((msg==WM_SYSKEYDOWN||msg==WM_SYSKEYUP)&&wp<256&&session.focused)
+        input_button(&session.input,(int)wp,msg==WM_SYSKEYDOWN);
     if((msg==WM_KEYDOWN||msg==WM_KEYUP)&&wp<256&&
        window_key(&session,(int)wp,msg==WM_KEYDOWN)) return 0;
     if(msg==WM_DESTROY){
@@ -340,6 +359,35 @@ static bool native_open(void *ctx) {
 
 static bool pump_window(void){return window_poll(&session);}
 
+// Load only the system implementation. Missing XInput leaves all pads offline.
+static void poll_pads(void){
+    typedef DWORD (WINAPI *ReadPad)(DWORD,XINPUT_STATE *);
+    static ReadPad read_pad;
+    static bool tried;
+    static ULONGLONG retry[4];
+    if(!session.focused) return;
+    if(!tried){
+        tried=true;
+        HMODULE dll=LoadLibraryExW(L"xinput1_4.dll",NULL,LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if(!dll) dll=LoadLibraryExW(L"xinput9_1_0.dll",NULL,LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if(dll){
+            FARPROC address=GetProcAddress(dll,"XInputGetState");
+            memcpy(&read_pad,&address,sizeof read_pad);
+        }
+    }
+    if(!read_pad) return;
+    for(int i=0;i<4;i++){
+        ULONGLONG now=GetTickCount64();
+        if(now<retry[i]) continue;
+        XINPUT_STATE state={0};
+        bool online=read_pad((DWORD)i,&state)==ERROR_SUCCESS;
+        retry[i]=online?0:now+500;
+        XINPUT_GAMEPAD g=state.Gamepad;
+        int axes[]={g.sThumbLX,g.sThumbLY,g.sThumbRX,g.sThumbRY,g.bLeftTrigger,g.bRightTrigger};
+        input_pad(&session.input,i,online,g.wButtons,axes);
+    }
+}
+
 static bool native_poll(void *ctx){
     (void)ctx;
     MSG msg;
@@ -348,6 +396,7 @@ static bool native_poll(void *ctx){
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+    poll_pads();
     return gfx_hwnd!=NULL;
 }
 

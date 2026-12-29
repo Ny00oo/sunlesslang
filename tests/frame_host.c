@@ -420,7 +420,54 @@ static void test_window(void){
     puts("Window: lifecycle, viewport, focus, taps, motion, fullscreen and close OK");
 }
 
+static void check_input(void){
+    WindowState s={.focused=true,.width=600,.height=400};
+    InputState *in=&s.input;
+    assert(!input_bind(in,-1,0,65)&&!input_bind(in,64,0,65));
+    assert(!input_bind(in,0,4,65)&&!input_bind(in,0,1,336));
+    assert(input_bind(in,0,0,'A')&&input_bind(in,0,1,256));
+    assert(input_bind(in,0,2,284)&&input_bind(in,0,3,'A'));
+    window_key(&s,'A',true);
+    assert(in->pressed['A']&&in->started[0]&&input_action(in,0));
+    input_begin(in);
+    window_key(&s,'A',true);
+    window_pointer(&s,(WindowView){0,0,600,400},1,2,true,false);
+    window_key(&s,'A',false);
+    assert(!in->pressed['A']&&in->released['A']&&!in->started[0]&&!in->ended[0]);
+    int axes[]={-32768,32767,8000,-7999,30,255};
+    input_pad(in,0,true,0x1000,axes);
+    window_leave(&s);
+    assert(!in->ended[0]&&input_action(in,0)&&in->connected[0]);
+    assert(in->axis[0][0]==-1000&&in->axis[0][1]==1000&&in->axis[0][2]==0);
+    assert(!in->axis[0][3]&&!in->axis[0][4]&&in->axis[0][5]==1000);
+    input_pad(in,0,false,0,NULL);
+    assert(in->ended[0]&&!input_action(in,0)&&!in->axis[0][1]);
+    input_pad(in,3,true,0x8000,axes);
+    assert(in->held[335]);
+    input_utf16(in,0xd83d);
+    input_begin(in);
+    input_utf16(in,0xde03);
+    input_utf16(in,0x151);
+    input_utf16(in,0xd800);
+    input_utf16(in,'a');
+    input_utf16(in,0xdc00);
+    input_utf16(in,13);
+    assert(in->count==5&&in->text[0]==0x1f603&&in->text[1]==0x151);
+    assert(in->text[2]==0xfffd&&in->text[3]=='a'&&in->text[4]==0xfffd);
+    for(int i=0;i<130;i++) input_utf16(in,'x');
+    assert(in->overflow&&in->count==128);
+    window_focus(&s,false);
+    assert(!in->held[335]&&!in->overflow&&!in->count&&!in->connected[3]);
+    window_focus(&s,true);
+    window_key(&s,'A',true);
+    window_key(&s,'A',false);
+    assert(in->started[0]&&in->ended[0]&&!input_action(in,0));
+    assert(input_bind(in,0,1,0));
+    puts("Input: shared actions, text, edges, focus and gamepads OK");
+}
+
 int main(void){
+    check_input();
     test_window();
     test_text();
     test_shapes();

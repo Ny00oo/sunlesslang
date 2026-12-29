@@ -3,6 +3,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include "window.h"
+WindowState *win_input_window(void);
 #include "raster2d.h"
 #include "raster3d.h"
 Raster3D *win_mesh_target(void);

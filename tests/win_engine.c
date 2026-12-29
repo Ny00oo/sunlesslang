@@ -204,6 +204,18 @@ int sunless_main(int argc,char **argv){
     if(!win_tone(400,1000)||win_frame()<=0||GetTickCount64()-start>=500) return 26;
     if(!win_tone(880,95)||!win_tone(440,45)||!win_tone(165,280)) return 27;
     puts("Audio: WAV + OGG sum, eight voices, PCM tones, clipping and nonblocking frame OK");
+    InputState *in=&win_input_window()->input;
+    if(!input_bind(in,1,0,'A')) return 90;
+    PostMessageW(window,WM_CHAR,0x151,0);
+    PostMessageW(window,WM_CHAR,0xd83d,0);
+    PostMessageW(window,WM_CHAR,0xde03,0);
+    PostMessageW(window,WM_MOUSEWHEEL,MAKEWPARAM(0,120),0);
+    PostMessageW(window,WM_KEYDOWN,'A',0);
+    PostMessageW(window,WM_KEYUP,'A',0);
+    if(win_frame()<=0||in->count<2||in->text[0]!=0x151||in->text[1]!=0x1f603||
+       in->wheel!=120||!in->started[1]||!in->ended[1]||input_action(in,1)) return 91;
+    if(win_frame()<=0||in->count||in->wheel||in->started[1]||in->ended[1]) return 92;
+    puts("Input: Win32 Unicode, wheel and same-frame action tap OK");
     const int keys[]={VK_LEFT,VK_RIGHT,VK_UP,VK_DOWN,'W','A','S','D','R','P','M','N','C',VK_SPACE,VK_ESCAPE};
     for(size_t i=0;i<sizeof keys/sizeof *keys;i++){
         PostMessageW(window,WM_KEYDOWN,keys[i],0);

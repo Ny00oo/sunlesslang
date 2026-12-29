@@ -1,6 +1,7 @@
 #include "watchdog.h"
 #include "resources.h"
 #include "api.h"
+#include "window.h"
 #include "storage/store.h"
 #include "values.h"
 #include "diagnostic.h"
@@ -16,6 +17,40 @@ typedef struct {
     int pc,sp;
     Value locals[LOCALS],stack[STACK];
 } Frame;
+#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+static WindowState *input_window(void){return win_input_window();}
+#else
+static WindowState *input_window(void){return NULL;}
+#endif
+static InputState headless_input;
+
+static int input_call(const HostApi *api,const Value *args){
+    WindowState *w=input_window();
+    InputState *in=w?&w->input:&headless_input;
+    int x=api->count?(int)args[0].i:0;
+    int y=api->count>1?(int)args[1].i:0;
+    switch(api->id){
+        case API_console_input_Down: return input_valid(x)&&in->held[x];
+        case API_console_input_Pressed: return input_valid(x)&&in->pressed[x];
+        case API_console_input_Released: return input_valid(x)&&in->released[x];
+        case API_console_input_Bind: return input_bind(in,x,y,(int)args[2].i);
+        case API_console_input_Action: return input_action(in,x);
+        case API_console_input_Started: return (unsigned)x<INPUT_ACTIONS&&in->started[x];
+        case API_console_input_Ended: return (unsigned)x<INPUT_ACTIONS&&in->ended[x];
+        case API_console_input_Connected: return (unsigned)x<4&&in->connected[x];
+        case API_console_input_Axis: return (unsigned)x<4&&(unsigned)y<6?in->axis[x][y]:0;
+        case API_console_input_Wheel: return in->wheel;
+        case API_console_input_TextCount: return in->count;
+        case API_console_input_TextAt: return (unsigned)x<(unsigned)in->count?in->text[x]:-1;
+        case API_console_input_Overflow: return in->overflow;
+        case API_console_input_MouseX: return w?w->x:-1;
+        case API_console_input_MouseY: return w?w->y:-1;
+        case API_console_input_DeltaX: return w?w->dx:0;
+        case API_console_input_DeltaY: return w?w->dy:0;
+        default: return 0;
+    }
+}
+
 static Frame frames[FRAMES];
 #ifdef SUNLESS_CLI
 bool cli_compiling;
@@ -301,6 +336,13 @@ static int dispatch_slice(unsigned quantum){
                     const HostApi *api=api_find(f->fn->name);
                     if(!api||api->opcode!=WRITE_TEXT||api->count!=f->fn->params||a!=f->fn->out)
                         return trap(depth,"SL-B001 host API mismatch");
+                    if(!strncmp(api->name,"std.console.input.",sizeof "std.console.input."-1)){
+                        int n=api->count;
+                        int result=input_call(api,s+f->sp-n);
+                        while(n--) drop(s[--f->sp]);
+                        s[f->sp++]=(Value){.type=(Type)a,.i=result};
+                        break;
+                    }
                     if(!strncmp(api->name,"std.console.resources.",sizeof "std.console.resources."-1)){
                         int n=api->count;
                         int result=resource_call(api->id,s+f->sp-n);
@@ -515,6 +557,9 @@ static int complete(int status){
 int vm_begin(int argc,char **argv,bool app){
     if(execution.active||!vm_frame_limit||vm_frame_limit>FRAMES) return VM_INVALID;
     memset(&execution,0,sizeof execution);
+    WindowState *window=input_window();
+    InputState *inputs=window?&window->input:&headless_input;
+    memset(inputs,0,sizeof *inputs);
     execution.app=app;
     execution.limit=instruction_limit;
     execution.frame_limit=vm_frame_limit;

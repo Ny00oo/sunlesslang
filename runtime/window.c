@@ -5,6 +5,7 @@
 void window_leave(WindowState *s){
     s->x=s->y=-1;
     s->left=s->right=false;
+    for(int k=256;k<=258;k++) input_button(&s->input,k,false);
 }
 
 bool window_open(WindowState *s){
@@ -45,6 +46,7 @@ void window_focus(WindowState *s,bool focused){
     s->focused=focused&&!s->closed;
     if(!s->focused){
         window_changed(s);
+        input_blur(&s->input);
         memset(s->keys,0,sizeof s->keys);
         s->escape=s->restart=false;
     }
@@ -67,6 +69,7 @@ bool window_poll(WindowState *s){
     if(!s->opened||s->closed) return false;
     s->escape=s->restart=false;
     s->dx=s->dy=0;
+    input_begin(&s->input);
     if(!s->host.poll(s->host.context)) window_closed(s);
     return !s->closed;
 }
@@ -81,6 +84,7 @@ bool window_toggle(WindowState *s){
 }
 
 bool window_key(WindowState *s,int key,bool pressed){
+    if(s->focused&&key>0&&key<256) input_button(&s->input,key,pressed);
     if(!s->focused||!((key>=37&&key<=40)||(key>='A'&&key<='Z')||
        (key>='0'&&key<='9')||key==9||key==16||key==17||key==13||key==32||key==27))
         return false;
@@ -110,6 +114,8 @@ void window_pointer(WindowState *s,WindowView v,int x,int y,bool left,bool right
     }
     s->x=(int)(u*s->width/v.width);
     s->y=(int)(t*s->height/v.height);
+    input_button(&s->input,256,left);
+    input_button(&s->input,257,right);
     s->left=left;
     s->right=right;
 }

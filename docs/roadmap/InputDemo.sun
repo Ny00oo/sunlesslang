@@ -1,0 +1,44 @@
+module InputDemo
+use std.console.input as I
+use std.console.gfx as G
+
+# Space, left mouse or XInput A. Bind before the first frame.
+pub proc Setup in [] read [] edit [] fx [console.write] out Bool
+  do
+    run key:Bool := (I.Bind [0 0 32] [] [])
+    run mouse:Bool := (I.Bind [0 1 256] [] [])
+    run pad:Bool := (I.Bind [0 2 284] [] [])
+  give (and key (and mouse pad))
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run ok:Bool := (Setup [] [] [])
+    when (not ok) do return 1 end
+    var playing:Bool := true
+    var x:I32 := 280
+    var color:I32 := 4562341
+    while playing do
+      run frame:I32 := (G.Frame [] [] [])
+      when (le frame 0) do return 0 end
+      run quit:Bool := (I.Pressed [27] [] [])
+      run hit:Bool := (I.Started [0] [] [])
+      run held:Bool := (I.Action [0] [] [])
+      run axis:I32 := (I.Axis [0 0] [] [])
+      run left:Bool := (I.Down [37] [] [])
+      run right:Bool := (I.Down [39] [] [])
+      run count:I32 := (I.TextCount [] [] [])
+      var i:I32 := 0
+      while (lt i count) do
+        run cp:I32 := (I.TextAt [i] [] [])
+        set color := (add 4194304 (rem (mul cp 997) 12582912))
+        set i := (add i 1)
+      end
+      let dx:I32 := (add (div axis 100) (sub (if right 5 0) (if left 5 0)))
+      set x := (max 0 (min 560 (add x dx)))
+      set playing := (not quit)
+      run bg:Unit := (G.Rect [0 0 600 400 1054752] [] [])
+      run block:Unit := (G.Rect [x (if (or hit held) 120 200) 40 40 color] [] [])
+    end
+  give 0
+end

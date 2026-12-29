@@ -35,6 +35,18 @@ def source():
   give (take names)
 end
 pub op Size in [v:Text] read [] edit [] fx [] out U64 give (LibText.ByteLength v) end
+pub proc InputProbe in [] read [] edit [] fx [console.write] out I32
+  do
+    run ok:Bool := (LibInput.Bind [63 3 335] [] [])
+    run invalid:Bool := (LibInput.Bind [64 3 335] [] [])
+    run held:Bool := (LibInput.Action [63] [] [])
+    run cp:I32 := (LibInput.TextAt [-1] [] [])
+    run axis:I32 := (LibInput.Axis [4 6] [] [])
+    run count:I32 := (LibInput.TextCount [] [] [])
+    run bad:Bool := (LibInput.Down [-1] [] [])
+    when (or (not ok) (or invalid (or held bad))) do return 1 end
+  give (if (and (eq cp -1) (and (eq count 0) (eq axis 0))) 0 2)
+end
 pub op Main in [] read [] edit [] fx [] out I32 give 7 end
 """
 
@@ -58,7 +70,7 @@ class Contract(unittest.TestCase):
             self.assertEqual(run(exe, '--require-api', VERSION, 'verify', DRIVER), b'OK SLB4')
             self.assertEqual(run(exe, '--require-api', '1.0.0', 'verify', DRIVER), b'OK SLB4')
             self.assertEqual(run(exe, '--require-api', '1.1.0', 'verify', DRIVER), b'OK SLB4')
-            for invalid in ('0.9.9', '2.0.0', '1.3.0', '1.2.1', '1.0', '1.0.0.',
+            for invalid in ('0.9.9', '2.0.0', '1.4.0', '1.3.1', '1.0', '1.0.0.',
                             '+1.0.0', '01.0.0', '1..0', '1.0.65536', '', '1.0.0x'):
                 run(exe, '--require-api', invalid, 'verify', DRIVER, expected=2, cwd=self.folder)
             run(exe, '--require-api', VERSION, '--require-api', VERSION,
@@ -69,7 +81,7 @@ class Contract(unittest.TestCase):
 
     def test_interfaces(self):
         run(sys.executable, ROOT / 'tools/api_contract.py')
-        self.assertEqual(len(API['operations']), 78)
+        self.assertEqual(len(API['operations']), 95)
         for name in API['operations']:
             self.assertIn(name.encode(), self.raw, name)
         other = self.folder / 'guest.slb'
@@ -78,6 +90,8 @@ class Contract(unittest.TestCase):
         self.assertEqual(run(VM, 'verify', other), b'OK SLB4')
         self.assertEqual(run(VM, 'exec', other, 'Size', 'abc'), b'3')
         self.assertEqual(run(VM, '--require-api', VERSION, 'exec', other, 'Main'), b'7')
+        self.assertEqual(run(VM, '--allow', 'console.write', 'exec', other, 'InputProbe'), b'0')
+        run(VM, 'exec', other, 'InputProbe', expected=5, cwd=self.folder)
         run(VM, 'exec', other, 'Names', expected=5, cwd=self.folder)
 
     def rejected(self, body):

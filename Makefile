@@ -159,7 +159,7 @@ test-save: tests/save_host.c runtime/save.c runtime/storage/save.h runtime/watch
 	./save-test.exe
 
 .PHONY: test-frame
-test-frame: compiler/utf8.h tests/frame_host.c runtime/window.c runtime/frame.c runtime/window.h runtime/frame.h runtime/raster2d.c runtime/raster2d.h runtime/raster3d.c runtime/raster3d.h
+test-frame: runtime/input.h compiler/utf8.h tests/frame_host.c runtime/window.c runtime/frame.c runtime/window.h runtime/frame.h runtime/raster2d.c runtime/raster2d.h runtime/raster3d.c runtime/raster3d.h
 	$(if $(filter Windows_NT,$(OS)),$(WINCC),$(CC)) $(FLAGS) tests/frame_host.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/raster3d.c -o frame-test.exe -lm
 	./frame-test.exe
 	$(if $(filter Windows_NT,$(OS)),$(WINCC),$(CC)) $(FLAGS) -DSUNLESS_NO_SIMD tests/frame_host.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/raster3d.c -o frame-scalar.exe -lm
@@ -179,7 +179,7 @@ AUDIO_LIBS = -l:libvorbisfile.a -l:libvorbis.a -l:libogg.a -lwinmm
 ifeq ($(OS),Windows_NT)
 windows: sunless-vm.exe sunless.exe sunlessapps.exe
 
-win-engine.exe: tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c runtime/midi.h runtime/gm_bank.h runtime/raycast.h runtime/raster3d.h runtime/isolate.h runtime/winhost.h runtime/watchdog.h runtime/window.h runtime/frame.h runtime/raster2d.h runtime/wintext.h compiler/utf8.h runtime/winname.h
+win-engine.exe: runtime/input.h tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c runtime/midi.h runtime/gm_bank.h runtime/raycast.h runtime/raster3d.h runtime/isolate.h runtime/winhost.h runtime/watchdog.h runtime/window.h runtime/frame.h runtime/raster2d.h runtime/wintext.h compiler/utf8.h runtime/winname.h
 	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -ldwrite $(AUDIO_LIBS)
 
 vm-slices.exe: $(SLICE_SRC) tests/geometry.h $(wildcard runtime/storage/* compiler/*.h runtime/*.h) Makefile
