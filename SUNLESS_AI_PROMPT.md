@@ -1,5 +1,7 @@
 ````text
-Sunless M14.2 | Windows | Engine 2D + 3D
+Sunless M14.3 | Windows | Engine 2D + 3D
+
+M14.3 – A tools/sunapp.py pack app.json uj.sunapp --source Game.sun a meglévő önfordítóval készít SUNAPP1 csomagot. Az app.json minta a docs/roadmap/widget-app.json. A permissions a Main hatásainak pontos, rendezett listája, a limits minden eleme pozitív. Csak a felsorolt assets fájlok kerülnek a csomagba. Ellenőrzéshez használd a verify vagy inspect parancsot. A csomag nem ad futtatási engedélyt. Lásd docs/roadmap/M14.3.md.
 
 M14.2 – Az Interface modult L néven importáld. Az L.Inset és L.Grid logikai HUD-koordinátákból számítja a vezérlők helyét. Az L.Cycle csak az engedélyezett elemek között léptessen. A W.PollPad előző mintáját kontrollerenként tárold, kezdetben L.Neutral. A W.StyledField, StyledRow, StyledButton és StyledDialog témája L.Palette. A T.Insert egyesíti a magyar magánhangzókat a külön bevitt ékezetekkel. Lásd docs/roadmap/M14.2.md.
 

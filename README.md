@@ -1,12 +1,13 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M14.2
+# Sunless · M14.3
 
 ## Mi változott az M14 -ben?
 
 - **[M14.0 – Egységes bevitel](docs/roadmap/M14.0.md)** · A billentyűzet, az egér és négy XInput-kontroller gombjai közös akciókhoz rendelhetők. A játék külön érzékeli a rövid koppintást, a nyomva tartást és a felengedést. A szövegbevitel Unicode-kódpontokat ad. [Futtatható példa](docs/roadmap/InputDemo.sun) · API 1.3.0, SLB4.
 - **[M14.1 – Újrafelhasználható vezérlők](docs/roadmap/M14.1.md)** · Szerkeszthető Unicode-névmező, gomb, görgethető lista és megerősítő párbeszédablak. A [WidgetDemo](examples/engine/src/WidgetDemo.sun) együtt mutatja be őket. API 1.4.0, SLB4.
 - **[M14.2 – Elrendezés és navigáció](docs/roadmap/M14.2.md)** · Az űrlap rácsban rendezi el a vezérlőket. Tab billentyűvel és kontrollerrel is bejárható, világos és sötét témát kínál, és egyesíti a külön bevitt magyar ékezeteket az alapbetűkkel.
+- **[M14.3 – Verziózott alkalmazáscsomag](docs/roadmap/M14.3.md)** · A .sunapp fájl egyesíti a bájtkódot, az erőforrásokat és a licencadatokat. A csomagoló a program elindítása nélkül ellenőrzi a Main jogosultságait, a korlátok érvényességét és a fájlok épségét.
 
 ## Mi változott az M13 -ban?
 

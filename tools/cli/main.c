@@ -10,6 +10,7 @@
 bool m2,m3;
 #endif
 static void print_usage(FILE *out){
+    fputs("app-info FILE.slb  Verify SLB4 and report Main permissions without execution.\n",out);
     fputs("--api-version  Print host API version. --require-api X.Y.Z  Check compatibility before a command.\n",out);
     fputs("--save-root DIR --save-app ID   run/exec with private save:0 through save:3 slots\n",out);
 #ifdef _WIN32
@@ -56,7 +57,7 @@ static int dispatch(int argc,char **argv){
     }
 #endif
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     const char *save_root=NULL,*save_app=NULL;
@@ -168,7 +169,8 @@ static int dispatch(int argc,char **argv){
 #endif
     if(argc<3) return usage();
     const char *cmd=argv[1];
-    bool only=!strcmp(cmd,"verify"),binary=only||!strcmp(cmd,"exec");
+    bool app_info=!strcmp(cmd,"app-info");
+    bool only=app_info||!strcmp(cmd,"verify"),binary=only||!strcmp(cmd,"exec");
 #ifndef VM_ONLY
     bool info=!strcmp(cmd,"describe");
     bool mapped=!strcmp(cmd,"build-map");
@@ -185,6 +187,24 @@ static int dispatch(int argc,char **argv){
             diag_error("VERIFY_ERROR","SL-B001","Invalid module","Check the SLB header, digest and bytecode or rebuild the module.");
             fputs("SL-B001 invalid module\n",stderr);
             return 3;
+        }
+        if(app_info){
+            const Function *entry=NULL;
+            for(int i=0;i<nfn;i++) if(!strcmp(functions[i].name,"Main")){
+                if(entry) return 3;
+                entry=&functions[i];
+            }
+            if(!slb4||!entry||entry->params||
+               (entry->out!=Int&&!io_result(entry->out,WRITE_TEXT))||
+               (entry->fx&~(FX_READ|FX_WRITE|FX_CONSOLE))){
+                fputs("SL-J005 expected SLB4 Main() returning I32 or Result<Unit,IoError>\n",stderr);
+                return 3;
+            }
+            printf("SLB4 Main %s%s%s%s\n",entry->out==Int?"I32":"Result<Unit,IoError>",
+                   entry->fx&FX_CONSOLE?" console.write":"",
+                   entry->fx&FX_READ?" fs.read":"",
+                   entry->fx&FX_WRITE?" fs.write":"");
+            return 0;
         }
         if(only){puts(slb4?"OK SLB4":effects?"OK SLB3":extended?"OK SLB2":"OK SLB1");return 0;}
         return execute(argc-3,argv+3);

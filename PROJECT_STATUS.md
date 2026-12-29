@@ -1,3 +1,9 @@
+# M14.3 · Helyben ellenőrizve
+
+Az [M14.3](docs/roadmap/M14.3.md) SUNAPP1 csomagolója a forrást vagy SLB4 bájtkódot, a jegyzéket, az erőforrásokat és a licencadatokat egy fájlba rendezi. Az app-info végrehajtás nélkül ellenőrzi a Main belépési pontot. A jogosultságok és korlátok érvényesítése indításkor az M14.4 feladata. A gazda-API 1.4.0 és az SLB4 változatlan.
+
+A 41 Windows-ellenőrzés, a csomag 136 fájljának ellenőrzése és a 11 új teszt sikerült. Emulált Linuxon 607 teszt sikerült, 10 kimaradt. Az önfordítás és a Windows-kompatibilitási ellenőrzés sikerült. A csomag-, API- és képkockatesztek ASan és UBSan alatt is átmentek. Az alapverzió 9026383.
+
 # M14.2 · Helyben ellenőrizve
 
 Az [M14.2](docs/roadmap/M14.2.md) rácsos elrendezést, fókuszváltást, kontrolleres navigációt, két témát és magyar ékezet-összevonást ad a vezérlőkhöz. A gazda-API 1.4.0 és az SLB4 változatlan.
