@@ -1,0 +1,224 @@
+[
+  {
+    "id": "wrap",
+    "header": "pub op Wrap in [pos:I32 delta:I32] read [] edit [] fx [] out I32",
+    "goal": "Move pos (0..4) by delta (-1, 0 or 1) around a circular row of five lamps. Wrap at both ends.",
+    "helper": "",
+    "cases": [
+      [
+        0,
+        -1,
+        4
+      ],
+      [
+        4,
+        1,
+        0
+      ],
+      [
+        2,
+        1,
+        3
+      ],
+      [
+        2,
+        -1,
+        1
+      ],
+      [
+        4,
+        0,
+        4
+      ]
+    ]
+  },
+  {
+    "id": "hit",
+    "header": "pub op Hit in [x:I32 y:I32] read [] edit [] fx [] out I32",
+    "goal": "Return the zero-based clicked row or -1. There are exactly three rows. Each starts at x=48, width 504, height 56, top y=94+70*row. Include left/top, exclude right/bottom and gaps.",
+    "helper": "op Top in [row:I32] read [] edit [] fx [] out I32 give (add 94 (mul row 70)) end",
+    "cases": [
+      [
+        48,
+        94,
+        0
+      ],
+      [
+        551,
+        149,
+        0
+      ],
+      [
+        552,
+        149,
+        -1
+      ],
+      [
+        48,
+        150,
+        -1
+      ],
+      [
+        47,
+        200,
+        -1
+      ],
+      [
+        150,
+        164,
+        1
+      ],
+      [
+        50,
+        290,
+        -1
+      ],
+      [
+        200,
+        289,
+        2
+      ],
+      [
+        60,
+        93,
+        -1
+      ],
+      [
+        70,
+        304,
+        -1
+      ]
+    ]
+  },
+  {
+    "id": "step",
+    "header": "pub op Step in [score:I32 pos:I32] read [] edit [] fx [] out I32",
+    "goal": "Return score increased by one only when pos equals the target and score is below 7. Otherwise keep score. The target is the remainder of (5 times score plus 1) divided by 9. Inputs are nonnegative.",
+    "helper": "",
+    "cases": [
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        2,
+        0
+      ],
+      [
+        1,
+        6,
+        2
+      ],
+      [
+        2,
+        2,
+        3
+      ],
+      [
+        6,
+        4,
+        7
+      ],
+      [
+        7,
+        0,
+        7
+      ],
+      [
+        8,
+        5,
+        8
+      ]
+    ]
+  },
+  {
+    "id": "move",
+    "header": "pub proc Move in [board:I32 slot:I32] read [] edit [] fx [] out I32",
+    "goal": "A five-lamp board is an integer 0..31 with lamp 0 the least significant bit. Toggle the selected lamp and its immediate neighbours without wrapping. Slots outside 0..4 leave board unchanged. Use Weight and Lit defined below.",
+    "helper": "op Weight in [i:I32] read [] edit [] fx [] out I32\n  give (if (eq i 0) 1 (if (eq i 1) 2 (if (eq i 2) 4 (if (eq i 3) 8 16))))\nend\n\nop Lit in [board:I32 i:I32] read [] edit [] fx [] out Bool\n  give (eq (rem (div board (Weight i)) 2) 1)\nend",
+    "cases": [
+      [
+        0,
+        0,
+        3
+      ],
+      [
+        3,
+        3,
+        31
+      ],
+      [
+        0,
+        4,
+        24
+      ],
+      [
+        31,
+        2,
+        17
+      ],
+      [
+        2,
+        1,
+        5
+      ],
+      [
+        25,
+        4,
+        1
+      ],
+      [
+        1,
+        -1,
+        1
+      ],
+      [
+        4,
+        5,
+        4
+      ]
+    ]
+  },
+  {
+    "id": "utf8",
+    "header": "pub proc Fits in [limit:U64] read [] edit [] fx [] out Bool",
+    "goal": "Check whether the UTF-8 byte length of the literal \"Őr\" is at most limit. Call the standard text byte length operation with the literal. Do not hardcode a length. Bind each Text expression to a local let variable in the do block before passing the variable by reference.",
+    "helper": "use std.text as T",
+    "cases": [
+      [
+        0,
+        false
+      ],
+      [
+        2,
+        false
+      ],
+      [
+        3,
+        true
+      ],
+      [
+        4,
+        true
+      ]
+    ]
+  },
+  {
+    "id": "label",
+    "header": "pub proc Match in [flag:Bool] read [] edit [] fx [] out Bool",
+    "goal": "Use the standard text equality operation. Compare the literal \"ajtó\" to the expression (if flag \"ajtó\" \"ajto\"), preserving the accent. Return the comparison. Bind each Text expression to a local let variable in the do block before passing the variable by reference.",
+    "helper": "use std.text as T",
+    "cases": [
+      [
+        true,
+        true
+      ],
+      [
+        false,
+        false
+      ]
+    ]
+  }
+]

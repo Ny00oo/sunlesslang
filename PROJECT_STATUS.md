@@ -1,3 +1,7 @@
+# M15.5 · Helyi modellmérés
+
+Az RTX 3060-on végzett mérésben a Qwen2.5-Coder 7B 8/18, a 14B 13/18 próbát oldott meg. Mind a 72 válasz ellenőrzését sikerült megismételni. A hat feladat, a javítási körök, a memória és a sebesség értelmezése a [mérési leírásban](docs/roadmap/M15.5.md) található. A méréshez helyi modellek szükségesek, a jelentés ellenőrzése és a regressziós tesztek modell nélkül is futnak.
+
 # M15.4 · Helyben ellenőrizve
 
 Az [M15.4](docs/roadmap/M15.4.md) szabályalapú magyar és angol kérésből lámpás, gyűjtő- vagy reflexjátékot készít. A brief és az ingest külön modellkapcsolat nélkül támogatja a külső szerző munkáját. A review újrafordít és tesztel. Az approve kizárólag az ellenőrzött csomag SHA-256 értékével és pontosan megadott console.write engedéllyel ment új fájlt. Telepítés és indítás külön történik. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan.

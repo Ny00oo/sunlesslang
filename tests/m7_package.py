@@ -51,6 +51,8 @@ def stage(folder, vm, report, native):
                   'Collision2D', 'SceneCollision', 'TileGrid', 'CollisionDemo',
                   'Transform', 'Scenes', 'SceneDemo', 'GameLoop', 'FixedGame', 'LoopDemo', 'FixedDemo', 'Replay', 'Scheduler',
                   'Components', 'Motion', 'World', 'Entity'))
+    files.extend(['tools/model_bench.py', 'benchmarks/model_tasks.json',
+                  'docs/benchmarks/m15.5-qwen.json', 'docs/roadmap/M15.5.md'])
     files.extend(['tools/gamegen.py', 'tools/game/Track.sun.in', 'tools/game/collect.inc',
                   'tools/game/timing.inc', 'docs/roadmap/M15.4.md', 'docs/roadmap/lock-reply.json'])
     files.extend(['tools/pipeline.py', 'docs/roadmap/M15.3.md',

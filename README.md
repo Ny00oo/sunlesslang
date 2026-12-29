@@ -4,6 +4,8 @@
 
 ## Mi változott M15 -ben?
 
+- **[M15.5 – Helyi AI-modellek összehasonlítása](docs/roadmap/M15.5.md)** · A mérőprogram hat Sunless-feladaton hasonlítja össze a kódmodelleket. Külön méri a fordítási és tesztsikert, a javítási köröket, az ismeretlen API-neveket, a válaszidőt és a memóriaigényt. A [mérési jelentés](docs/benchmarks/m15.5-qwen.json) modell nélkül is ellenőrizhető.
+
 - **[M15.4 – Játékkészítés kérésből](docs/roadmap/M15.4.md)** · A `python tools/gamegen.py create "Kék kristálygyűjtő játék 6 pontig" Proba` szerkeszthető projektet készít és automatikusan teszteli. A helyi értelmező három játéktípust ismer. Egyedi ötlethez AI-feladatleírást és ellenőrzött válaszbeolvasást is ad. A csomag mentéséhez külön jóváhagyás szükséges.
 
 - **[M15.3 – Automatizált ellenőrzés és csomagolás](docs/roadmap/M15.3.md)** · A `python tools/pipeline.py examples/templates/game/Lamps.sun` ellenőrzi a forrást, lefordítja és ellenőrzi a bájtkódot, majd ablak nélkül futtatja a teszteket. Az eredmény JSON. A `--output lamps.sunapp` kapcsolóval csak sikeres ellenőrzés után jön létre új csomag.

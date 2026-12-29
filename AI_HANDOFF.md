@@ -1,17 +1,18 @@
 ## Current task
-- M15.4 verified locally on e62d460. Uncommitted.
+- M15.5 implemented locally on 373a2be. Uncommitted.
 
-## Changes
-- tools/gamegen.py implements offline create, external brief/ingest, review and explicit digest-bound approve. Preserve no automatic launch or grants, console.write only, no assets and bounded limits. See docs/roadmap/M15.4.md and lock-reply.json. API 1.4.0, SLB4 and SUNAPP1 unchanged.
-
-## Validation
-- Windows 48 checks, 176 staged hashes, 14 guides and 32 cases across four extracted projects. Checked all four graphical win/reset paths. Final gamegen tests 11/11 on Windows and Alpine QEMU. Targeted Linux regression, windows-check and ASan/UBSan passed (10 gamegen tests before the extra numeral test). No external inference service, full Linux regression or remote CI run.
+## Changes and validation
+- tools/model_bench.py compares installed local Ollama models. Preserve identical prompts, seeds and bounded checks. See docs/roadmap/M15.5.md and docs/benchmarks/m15.5-qwen.json. Keep API 1.4.0, SLB4 and SUNAPP1 unchanged.
+- Windows release measurement, 6 tasks x 3 seeds. Qwen2.5-Coder 7B solved 8/18 and 14B solved 13/18. Replayed all 72 answers from separate M15.5-answers.jsonl. Use make test-models for offline regression. No remote CI run.
 
 ## README convention
 - Preserve the cumulative M14 section and append M15 updates under "Mi változott M15 -ben?"
 
 ## Next task
-- M15.5 after approval. Benchmark model sizes using compile success, repair rounds, hallucinated APIs, test results and resource usage. Separate deterministic generator results from real model runs.
+- M16.0 after approval. Check roadmap before starting the launcher.
+
+## M15.4 baseline
+- Preserve offline gamegen and digest-bound approvals. Never auto-grant permissions.
 
 ## M15.3 baseline
 - Preserve isolated pipeline tests, schema 1 JSON diagnostics and packaging of verified bytecode.

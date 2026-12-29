@@ -63,7 +63,7 @@ jobs:
         shell: pwsh
         run: |
           $env:PATH = "$env:BENCH_BIN;$env:PATH"
-          mingw32-make test-benchmark test-visual test-loop test-scenes test-collision test-physics3d test-animation test-effects test-navigation test-voxels test-widgets test-sunapp test-lifecycle test-interchange test-catalog test-guides test-templates test-pipeline test-gamegen
+          mingw32-make test-benchmark test-visual test-loop test-scenes test-collision test-physics3d test-animation test-effects test-navigation test-voxels test-widgets test-sunapp test-lifecycle test-interchange test-catalog test-guides test-templates test-pipeline test-gamegen test-models
       - name: Private save recovery and quota
         shell: pwsh
         run: py -3 tests/m11_3_storage.py

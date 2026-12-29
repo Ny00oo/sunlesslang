@@ -1,5 +1,7 @@
 ````text
-Sunless M15.4 | Windows | Engine 2D + 3D
+Sunless M15.5 | Windows | Engine 2D + 3D
+
+M15.5 – Helyi modellválasztáshoz olvasd el a sunless --ai-guide models útmutatót. A mért fordítási siker mellett nézd meg a sikeres teszteket, a javítási költséget és a betöltött modell memóriaigényét is. A mérés csak a rögzített feladatokra vonatkozik. A játék futtatásához nincs szükség modellre vagy Ollamára.
 
 M15.4 – Kérésből készített játékhoz olvasd el a sunless --ai-guide gamegen témát. Helyben a create három játéktípust generál. Egyedi ötlethez a brief feladatára pontosan három mezővel válaszolj JSON-ban. A source egyetlen module Game kezdetű forrás, a tests az M15.3 tesztterv objektuma, a title a cím. A válaszba ne tegyél parancsot, jogosultságot vagy célútvonalat. Javítás után új review kell. A játékosnak mutasd meg az ellenőrzés eredményét, a kért hatást és az ellenőrzőösszeget. Engedélyt kizárólag a felhasználó adhat.
 
