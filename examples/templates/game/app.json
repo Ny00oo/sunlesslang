@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "starter-game",
+  "version": "1.0.0",
+  "title": "Fénylánc",
+  "author": "Sunless contributors",
+  "license": "Apache-2.0",
+  "api": "1.4.0",
+  "entry": "Main",
+  "permissions": [
+    "console.write"
+  ],
+  "limits": {
+    "steps": 5000000,
+    "max_frames": 128,
+    "heap_mib": 32,
+    "timeout_ms": 120000,
+    "native_calls": 500000,
+    "io_bytes": 1048576
+  },
+  "assets": {}
+}

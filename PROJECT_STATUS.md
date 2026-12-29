@@ -1,3 +1,9 @@
+# M15.2 · Helyben ellenőrizve
+
+Az [M15.2](docs/roadmap/M15.2.md) két külön másolható sablont ad. A Fénylánc logikai játék és a Napi lista alkalmazás egy-egy forrásból és csomagleíróból áll. A game és desktop útmutatókkal 12 téma érhető el. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan.
+
+A 46 Windows-ellenőrzés közül a példaleltár és a csomagolás javítás utáni újrafuttatással sikerült. A 164 fájl ellenőrzőösszege egyezik. Mindkét sablon futott grafikus ablakban és telepített csomagként. Emulált Linuxon a célzott tesztek, a két új bájtkód-összehasonlítás, a windows-check és az ASan/UBSan vizsgálatok átmentek. Alapverzió dcb094e.
+
 # M15.1 · Helyben ellenőrizve
 
 Az [M15.1](docs/roadmap/M15.1.md) tíz magyar útmutatót tartalmaz. A `--ai-guide list` kiírja a témákat, a `--ai-guide json` géppel olvasható tárgymutatót ad. A két program ugyanazokat az aláírásokat jeleníti meg az M15.0 katalógusából. A Windows teljes útmutatója továbbra is elérhető. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan.

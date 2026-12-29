@@ -1,17 +1,20 @@
 ## Current task
-- M15.1 verified locally on 1232a58. Uncommitted.
+- M15.2 verified locally on dcb094e. Uncommitted.
 
 ## Changes
-- docs/agent/tasks Markdown plus the M15.0 catalog generate index.json and runtime/ai_guides.h via python tools/ai_guides.py --write. Both tools support --ai-guide list, json and topic IDs. Keep the full Windows guide. See docs/roadmap/M15.1.md. API 1.4.0, SLB4 and SUNAPP1 unchanged.
+- examples/templates/game and desktop contain standalone Lamps and Tasks sources with SUNAPP1 manifests. See docs/roadmap/M15.2.md. Use --ai-guide game or desktop. Preserve API 1.4.0, SLB4 and SUNAPP1.
 
 ## Validation
-- Windows 45 checks, 157 packaged hashes, ten topics on both tools, hello, Hungarian widget check and Exchange packaging passed. Alpine QEMU test-guides, test-catalog, test-api, windows-check and Clang sanitize-api passed. Added bad-source tests also passed separately on both hosts. Full Linux suite, selfhost and remote CI not rerun for this documentation and CLI change.
+- Windows 46 checks including reruns of legacy inventory and packaging after adding the two examples. Verified 164 hashes and 12 guides. Tested window input, win/reset, row clicks, install, launch, suspend, resume and stop in a private test home. Alpine QEMU targeted templates, guides, catalog, API, windows-check, ASan/UBSan and both new emitter comparisons passed. Windows preview skipped on Linux. Full Linux suite and remote CI not run.
 
 ## README convention
 - Preserve the cumulative M14 section and append M15 updates under "Mi változott M15 -ben?"
 
 ## Next task
-- M15.2 after approval. Small tested game and desktop templates. Reuse existing examples and the task guide index.
+- M15.3 after approval. Automated checking, compilation, structured diagnostics, headless tests and packaging. Reuse tests/m15_2_templates.py and tools/sunapp.py.
+
+## M15.1 baseline
+- Preserve the task guide index, generated API signatures and full Windows guide. See docs/roadmap/M15.1.md.
 
 ## M15.0 baseline
 - Preserve the generated API catalog, reference adapters and checked lifecycle state retry. See docs/roadmap/M15.0.md.

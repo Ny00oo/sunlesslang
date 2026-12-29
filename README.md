@@ -4,6 +4,8 @@
 
 ## Mi változott M15 -ben?
 
+- **[M15.2 – Másolható sablonok](docs/roadmap/M15.2.md)** · A [Fénylánc](examples/templates/game) ötlámpás logikai játék, a [Napi lista](examples/templates/desktop) egérrel és billentyűzettel kezelhető feladatlista. Egy-egy forrásfájlt és csomagleírót tartalmaznak. A `sunless --ai-guide game` és a `sunless --ai-guide desktop` a módosításhoz ad segítséget.
+
 - **[M15.1 – Feladatonkénti AI-útmutatók](docs/roadmap/M15.1.md)** · A `sunless --ai-guide list` felsorolja a témákat. A `sunless --ai-guide input` csak a bevitelhez szükséges lépéseket, példát és műveleteket írja ki. A [JSON-tárgymutató](docs/agent/tasks/index.json) a `sunless --ai-guide json` paranccsal is lekérdezhető.
 
 - **[M15.0 – Géppel olvasható API](docs/roadmap/M15.0.md)** · A `sunless --api-json` és a `sunless-vm --api-json` ugyanazt a [katalógust](spec/api/catalog.json) adja vissza. A 14 szabványos modul 99 műveleténél lekérdezhető a paraméterek neve, sorrendje, típusa és átadási módja, a visszatérési típus és a szükséges hatás. A fordító és a futtatókörnyezet közös forrásból kapja ezeket az adatokat. API 1.4.0, SLB4.

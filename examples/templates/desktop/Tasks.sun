@@ -1,0 +1,90 @@
+module Tasks
+use std.console.gfx as G
+use std.console.input as I
+use std.console.draw as D
+
+# The same geometry drives drawing and hit testing.
+op Top in [row:I32] read [] edit [] fx [] out I32
+  give (add 94 (mul row 70))
+end
+
+pub op Hit in [x:I32 y:I32] read [] edit [] fx [] out I32
+  give (if (or (lt x 48) (ge x 552)) -1
+    (if (and (ge y (Top 0)) (lt y (add (Top 0) 56))) 0
+    (if (and (ge y (Top 1)) (lt y (add (Top 1) 56))) 1
+    (if (and (ge y (Top 2)) (lt y (add (Top 2) 56))) 2 -1))))
+end
+
+op Weight in [row:I32] read [] edit [] fx [] out I32
+  give (if (eq row 0) 1 (if (eq row 1) 2 4))
+end
+
+op Done in [state:I32 row:I32] read [] edit [] fx [] out Bool
+  give (eq (rem (div state (Weight row)) 2) 1)
+end
+
+pub op Toggle in [state:I32 row:I32] read [] edit [] fx [] out I32
+  give (if (or (lt row 0) (gt row 2)) state
+    (if (Done state row) (sub state (Weight row)) (add state (Weight row))))
+end
+
+pub proc Show in [frames:I32] read [] edit [] fx [console.write] out I32
+  do
+    let title:Text := "Napi lista"
+    let first:Text := "Tervezés"
+    let second:Text := "Megvalósítás"
+    let third:Text := "Ellenőrzés"
+    let help:Text := "Fel / le    Enter vagy kattintás    Esc: ki"
+    let ready:Text := "Mindhárom kész"
+    var state:I32 := 0
+    var focus:I32 := 0
+    var left:I32 := frames
+    while true do
+      run ms:I32 := (G.Frame [] [] [])
+      when (le ms 0) do return 0 end
+      run quit:Bool := (I.Pressed [27] [] [])
+      when quit do return 0 end
+      run up:Bool := (I.Pressed [38] [] [])
+      run down:Bool := (I.Pressed [40] [] [])
+      run enter:Bool := (I.Pressed [13] [] [])
+      run click:Bool := (I.Pressed [256] [] [])
+      run x:I32 := (I.MouseX [] [] [])
+      run y:I32 := (I.MouseY [] [] [])
+      let hit:I32 := (Hit x y)
+      set focus := (rem (add focus (if up 2 (if down 1 0))) 3)
+      when (and click (ge hit 0)) do set focus := hit end
+      when (or enter (and click (ge hit 0))) do set state := (Toggle state focus) end
+      run bg:Unit := (D.HudRect [0 0 600 400 15856113] [] [])
+      run heading:Unit := (D.Label [48 40 1583941] [title] [])
+      when (eq state 7) do
+        run complete:Unit := (D.Label [380 40 1869156] [ready] [])
+      end
+      var i:I32 := 0
+      while (lt i 3) do
+        let top:I32 := (Top i)
+        let ink:I32 := (if (eq i focus) 16777215 1583941)
+        run panel:Unit := (D.HudRect [48 top 504 56 (if (eq i focus) 2242910 16777215)] [] [])
+        run box:Unit := (D.HudRect [68 (add top 16) 24 24 (if (Done state i) 3329948 12042958)] [] [])
+        when (Done state i) do
+          run tick:Unit := (D.HudRect [75 (add top 23) 10 10 1583941] [] [])
+        end
+        let baseline:I32 := (add top 18)
+        when (eq i 0) do run a:Unit := (D.Label [112 baseline ink] [first] []) end
+        when (eq i 1) do run b:Unit := (D.Label [112 baseline ink] [second] []) end
+        when (eq i 2) do run c:Unit := (D.Label [112 baseline ink] [third] []) end
+        set i := (add i 1)
+      end
+      run hint:Unit := (D.Label [48 336 1583941] [help] [])
+      when (gt left 0) do
+        set left := (sub left 1)
+        when (eq left 0) do return 0 end
+      end
+    end
+  give 0
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run result:I32 := (Show [0] [] [])
+  give result
+end

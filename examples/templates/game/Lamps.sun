@@ -1,0 +1,79 @@
+module Lamps
+use std.console.gfx as G
+use std.console.input as I
+use std.console.draw as D
+
+# Five bits, one per lamp. A move flips the selected lamp and its neighbours.
+op Weight in [i:I32] read [] edit [] fx [] out I32
+  give (if (eq i 0) 1 (if (eq i 1) 2 (if (eq i 2) 4 (if (eq i 3) 8 16))))
+end
+
+op Lit in [board:I32 i:I32] read [] edit [] fx [] out Bool
+  give (eq (rem (div board (Weight i)) 2) 1)
+end
+
+pub proc Move in [board:I32 slot:I32] read [] edit [] fx [] out I32
+  do
+    when (or (lt slot 0) (gt slot 4)) do return board end
+    var updated:I32 := board
+    var i:I32 := (max 0 (sub slot 1))
+    while (le i (min 4 (add slot 1))) do
+      let w:I32 := (Weight i)
+      set updated := (if (Lit board i) (sub updated w) (add updated w))
+      set i := (add i 1)
+    end
+  give updated
+end
+
+pub proc Play in [frames:I32] read [] edit [] fx [console.write] out I32
+  do
+    let title:Text := "Fénylánc    /    Kapcsold fel mind az öt lámpát!"
+    let help:Text := "Bal / jobb   Szóköz: váltás   R: újra   Esc: ki"
+    let win:Text := "Minden lámpa világít!    R: új játék"
+    var board:I32 := 0
+    var cursor:I32 := 2
+    var left:I32 := frames
+    while true do
+      run ms:I32 := (G.Frame [] [] [])
+      when (le ms 0) do return 0 end
+      run quit:Bool := (I.Pressed [27] [] [])
+      when quit do return 0 end
+      run prev:Bool := (I.Pressed [37] [] [])
+      run forward:Bool := (I.Pressed [39] [] [])
+      run flip:Bool := (I.Pressed [32] [] [])
+      run reset:Bool := (I.Pressed [82] [] [])
+      set cursor := (rem (add cursor (if prev 4 (if forward 1 0))) 5)
+      when (and flip (lt board 31)) do
+        run changed:I32 := (Move [board cursor] [] [])
+        set board := changed
+      end
+      when reset do set board := 0 set cursor := 2 end
+      run bg:Unit := (D.HudRect [0 0 600 400 987948] [] [])
+      run heading:Unit := (D.Label [40 44 15660534] [title] [])
+      run rail:Unit := (D.HudRect [92 188 416 4 3885414] [] [])
+      var i:I32 := 0
+      while (lt i 5) do
+        let x:I32 := (add 60 (mul i 104))
+        run lamp:Unit := (D.HudRect [x 150 64 80 (if (Lit board i) 16765538 2832984)] [] [])
+        when (eq cursor i) do
+          run mark:Unit := (D.HudRect [x 242 64 5 5497538] [] [])
+        end
+        set i := (add i 1)
+      end
+      when (eq board 31) do
+        run done:Unit := (D.Label [40 285 5497538] [win] [])
+      end
+      run hint:Unit := (D.Label [40 344 13491423] [help] [])
+      when (gt left 0) do
+        set left := (sub left 1)
+        when (eq left 0) do return 0 end
+      end
+    end
+  give 0
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run result:I32 := (Play [0] [] [])
+  give result
+end

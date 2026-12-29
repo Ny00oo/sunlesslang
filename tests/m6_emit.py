@@ -172,6 +172,8 @@ class Emitter(unittest.TestCase):
                      ['Main', 'Geometry', 'Spark 0 0 0 30', 'Timeline 59 8'])
         self.compare('engine/src/SpellDemo', paths.pop('engine/src/SpellDemo'), ['Smoke'])
         self.compare('engine/src/WidgetChecks', paths.pop('engine/src/WidgetChecks'), ['Field', 'Button', 'Rows', 'Dialog', 'Layout', 'Focus', 'Pad', 'Themes', 'Hungarian'])
+        self.compare('templates/game/Lamps', paths.pop('templates/game/Lamps'), ['Move 0 0', 'Move 3 3'])
+        self.compare('templates/desktop/Tasks', paths.pop('templates/desktop/Tasks'), ['Hit 48 94', 'Toggle 0 1'])
         self.compare('engine/src/WidgetDemo', paths.pop('engine/src/WidgetDemo'), [])
         self.compare('engine/src/VoxelDemo', paths.pop('engine/src/VoxelDemo'), ['Main'])
         self.compare('engine/src/NavigationDemo', paths.pop('engine/src/NavigationDemo'), ['Main', 'Replan'])

@@ -51,6 +51,9 @@ def stage(folder, vm, report, native):
                   'Collision2D', 'SceneCollision', 'TileGrid', 'CollisionDemo',
                   'Transform', 'Scenes', 'SceneDemo', 'GameLoop', 'FixedGame', 'LoopDemo', 'FixedDemo', 'Replay', 'Scheduler',
                   'Components', 'Motion', 'World', 'Entity'))
+    files.extend(['docs/roadmap/M15.2.md', 'examples/templates/game/Lamps.sun',
+                  'examples/templates/game/app.json', 'examples/templates/desktop/Tasks.sun',
+                  'examples/templates/desktop/app.json'])
     files.extend(['docs/roadmap/M15.1.md', 'docs/agent/effects.json', 'docs/agent/tasks/index.json'])
     files.extend(file.relative_to(ROOT) for file in sorted((ROOT/'docs/agent/tasks').glob('*.md')))
     for name in files:

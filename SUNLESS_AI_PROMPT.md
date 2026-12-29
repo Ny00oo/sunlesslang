@@ -1,5 +1,7 @@
 ````text
-Sunless M15.1 | Windows | Engine 2D + 3D
+Sunless M15.2 | Windows | Engine 2D + 3D
+
+M15.2 – Kis játékhoz kérd a sunless --ai-guide game, asztali alkalmazáshoz a sunless --ai-guide desktop témát. Az examples/templates megfelelő almappáját másold új helyre. A Main megnyitja az interaktív ablakot. Automatizált ellenőrzéshez válassz tiszta belépési pontot vagy pozitív képkockaszámot. Saját kiadáshoz adj új alkalmazásazonosítót és frissítsd a csomagleírót.
 
 M15.1 – Válassz feladatot a sunless --ai-guide list vagy a géppel olvasható sunless --ai-guide json alapján. Csak a szükséges témát kérd le, például sunless --ai-guide input. A művelet teljes neve az API-ban kereshető, a forrásban a modul importált álnevét használd. A példák elérési útja a csomag gyökeréhez viszonyított.
 

@@ -72,6 +72,9 @@ def corpus(vm, driver, ref, work):
                    'Effects', 'Sigil', 'EffectDraw', 'EffectProbe', 'SpellDemo',
                    'TextField', 'Controls', 'Interface', 'Widgets', 'WidgetDemo', 'WidgetChecks', 'Voxels', 'VoxelMesh', 'VoxelSave', 'VoxelDemo', 'Frontier', 'Navigation', 'NavigationDemo'):
         require(files.pop('engine/src/' + module, None) is not None, 'missing ' + module)
+    # test-templates compares the two compiler paths and checks both packages.
+    for name in ('templates/game/Lamps', 'templates/desktop/Tasks'):
+        require(files.pop(name, None) is not None, 'missing ' + name)
     # The M8 interactive demo has its own bounded physics and GDI checks.
     require(files.pop('engine3d/Azarisz3D', None) is not None, 'missing Azarisz3D')
     require(files.pop('engine3d/SanctumTerrain', None) is not None, 'missing SanctumTerrain')

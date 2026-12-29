@@ -35,7 +35,7 @@ sunless: $(SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h tools/proj
 	mkdir -p .tmp
 	$(CC) $(FLAGS) $(CFLAGS) $(LEXREF) -o $@ -lcrypto
 .PHONY: test-base test-emit sanitize-base sanitize-emit sanitize-bootstrap
-test: test-guides test-catalog test-interchange test-lifecycle test-sunapp test-widgets test-voxels test-navigation test-effects test-animation test-physics3d test-collision test-scenes test-loop test-visual test-resources test-benchmark test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
+test: test-templates test-guides test-catalog test-interchange test-lifecycle test-sunapp test-widgets test-voxels test-navigation test-effects test-animation test-physics3d test-collision test-scenes test-loop test-visual test-resources test-benchmark test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
 .PHONY: test-host sanitize-host
 test-host: sunless-vm
 	python3 tests/m7_host.py
@@ -315,3 +315,7 @@ test-catalog: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless
 .PHONY: test-guides
 test-guides: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless sunless-vm)
 	$(BENCH_PY) tests/m15_1_guides.py
+
+.PHONY: test-templates
+test-templates: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless sunless-vm)
+	$(BENCH_PY) tests/m15_2_templates.py
