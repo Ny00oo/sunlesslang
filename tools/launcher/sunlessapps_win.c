@@ -227,8 +227,23 @@ static void poll(HWND h){
 
 static void start(HWND h,bool check,bool manager,const wchar_t *program,wchar_t *cmd,const wchar_t *path);
 
+// Check on each action, including already-open windows and numeric shortcuts.
+static bool protected_store(void){
+    wchar_t path[32768];
+    DWORD size=GetEnvironmentVariableW(L"USERPROFILE",path,32768);
+    if(!size||size>32600) return true;
+    wcscat(path,L"\\.sunless\\apps\\family");
+    if(GetFileAttributesW(path)!=INVALID_FILE_ATTRIBUTES) return true;
+    DWORD error=GetLastError();
+    return error!=ERROR_FILE_NOT_FOUND&&error!=ERROR_PATH_NOT_FOUND;
+}
+
 static void launch(HWND h,bool check){
     if(child||!count) return;
+    if(protected_store()){
+        report(h,L"Error",L"Családi mód aktív. Nyisd meg a Telepített játékokat (F2).",true);
+        return;
+    }
     wchar_t path[280],cmd[512];
     swprintf(path,280,L"sunapps\\%ls",apps[selected].file);
     if(!regular(L"sunapps",true)||!regular(path,false)||!regular(exe,false)){

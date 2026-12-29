@@ -1,14 +1,16 @@
 ## Current task
-- M16.1 implemented locally on 59963d6. Uncommitted.
+- M16.2 implemented locally on 34036ea. Uncommitted.
 
 ## Changes and validation
-- Native launcher F2/Start opens tools/console_library.py via isolated Python. Preserve the existing source launcher without Python. See docs/roadmap/M16.1.md for local requirements, paths and controls.
-- tools/library.py verifies SUNAPP1, binds review to the package and installation scope, and backs up individual slots as SUNSAVE1. Updates retain scope, reinstall creates a fresh one. Never silently reuse an old scope or persist launch grants.
-- Windows tests cover the offline GUI, actual game sessions and slot transfers. Existing lifecycle tests passed eight consecutive runs after handling transient Windows metadata sharing errors. Run mingw32-make windows test-console test-library test-lifecycle. No remote CI or physical controller validation.
-- Append future M16 items under "Mi változott M16 -ban?".
+- tools/family.py implements profile, PIN, approval and daily budget rules in the local app store. See docs/roadmap/M16.2.md. Enforce policy at lifecycle and library boundaries, including native source shortcuts. Never pass PINs in CLI arguments or commit local family files. Keep separate profile save identities across updates and require fresh approval of changed installations.
+- Run mingw32-make windows test-console test-family test-library test-lifecycle. The 11 Windows family tests cover actual cutoff, forced exits, concurrent admission, rollback, profile isolation, PIN blocking, revocation, guarded deactivation, GUI stop accounting and native source lockout. No remote CI or physical controller validation.
+- Keep the cumulative README heading "Mi változott M16 -ban?".
 
 ## Next task
-- M16.2 after approval. Parent-approved installations, child profiles, PIN, playtime limits and offline-first policies.
+- M16.3 after approval. Consult AGENTS.md for the Math Mage game, adjustable difficulty, optional timing, local progress and parental review.
+
+## M16.1 baseline
+- Preserve offline SUNAPP1 management, F2 and the existing profile-free save format. See docs/roadmap/M16.1.md.
 
 ## M16.0 baseline
 - Preserve windowed and full-screen library modes, input handling and read-only sunapps. See docs/roadmap/M16.0.md.

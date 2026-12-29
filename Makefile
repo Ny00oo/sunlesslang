@@ -340,3 +340,7 @@ test-console: sunlessconsole.exe
 .PHONY: test-library
 test-library: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless sunless-vm)
 	$(BENCH_PY) tests/m16_1_library.py
+
+.PHONY: test-family
+test-family: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe sunlessconsole.exe,sunless sunless-vm)
+	$(BENCH_PY) tests/m16_2_family.py

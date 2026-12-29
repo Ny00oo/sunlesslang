@@ -1,5 +1,5 @@
 """Per-user installation store and foreground supervisor for verified SUNAPP1 bytes."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import json
 import os
 from pathlib import Path
@@ -21,8 +21,9 @@ ACTIONS = {"suspend": ("running", b"P", "suspended"),
            "stop": (None, b"X", "stopped")}
 
 
-def directory(path):
-    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+def directory(path, *, create=True):
+    if create:
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
     info = path.lstat()
     pkg.require(stat.S_ISDIR(info.st_mode) and not getattr(info, "st_file_attributes", 0) & 1024,
                 "invalid application directory")
@@ -195,13 +196,13 @@ def messages(stream, events):
             sys.stderr.buffer.flush()
 
 
-def supervise(folder, work, args, timeout):
+def supervise(folder, work, args, timeout, hard=False):
     session = secrets.token_hex(16)
     marker = folder / ("session-" + session)
     try:
         with lock(marker) as available:
             pkg.require(available, "session busy")
-            return monitor(folder, work, args, timeout, session)
+            return monitor(folder, work, args, timeout, session, hard)
     finally:
         try:
             marker.unlink(missing_ok=True)
@@ -209,13 +210,13 @@ def supervise(folder, work, args, timeout):
             pass  # A concurrent Windows status reader can briefly pin this unique marker.
 
 
-def monitor(folder, work, args, timeout, session):
+def monitor(folder, work, args, timeout, session, hard=False):
     report(folder, session, "starting")
     events = queue.Queue()
     pending = ""
     stopping = False
     state = "starting"
-    deadline = time.monotonic() + timeout / 1000 + 2
+    deadline = time.monotonic() + timeout / 1000 + (0 if hard else 2)
     with subprocess.Popen(args, cwd=work, stdin=subprocess.PIPE, stderr=subprocess.PIPE) as child:
         reader = threading.Thread(target=messages, args=(child.stderr, events), daemon=True)
         try:
@@ -260,8 +261,8 @@ def monitor(folder, work, args, timeout, session):
     return 0 if stopping else result
 
 
-def launch(folder, app_id, grants, reviewed=None):
-    scope, m, _, code, blobs = reviewed or installed(folder, app_id)
+def launch(folder, app_id, grants, reviewed=None, family=None):
+    scope, m, checksum, code, blobs = reviewed or installed(folder, app_id)
     pkg.require(sorted(grants) == m["permissions"], "explicit grants must match " + str(m["permissions"]))
     with tempfile.TemporaryDirectory(dir=folder) as temp:
         work = Path(temp)
@@ -273,7 +274,13 @@ def launch(folder, app_id, grants, reviewed=None):
             with dest.open("xb") as stream:
                 stream.write(blob)
         saves = directory(folder / "saves")
-        return supervise(folder, work, command_line(m, scope, assets, saves), m["limits"]["timeout_ms"])
+        timeout = m["limits"]["timeout_ms"]
+        budget = family.budget(app_id, scope, checksum, timeout) if family else nullcontext(timeout)
+        with budget as duration:
+            if family:
+                scope = family.saves(scope)
+                m = dict(m, limits=dict(m["limits"], timeout_ms=duration))
+            return supervise(folder, work, command_line(m, scope, assets, saves), duration, bool(family))
 
 
 def register(commands):
@@ -294,9 +301,12 @@ def register(commands):
             sub.add_argument("--grant", action="append", default=[], choices=sorted(pkg.PERMISSIONS))
 
 
-def run(args, *, expected_current=None):
+def run(args, *, expected_current=None, pin=None, profile=None):
+    from family import Family
     home = directory(args.home)
     op = args.command
+    if op in ("install", "update") and pin is None and Family(home).read() is not None:
+        raise ValueError("Szülői jóváhagyáshoz használd a Család felületet.")
     if op == "list":
         for path in sorted(home.glob("app-*")):
             if re.fullmatch("app-[a-z0-9_-]{1,30}", path.name) and not path.is_symlink():
@@ -325,30 +335,31 @@ def run(args, *, expected_current=None):
         return 0
     with lock(folder / "app.lock") as idle:
         pkg.require(idle, "application is busy")
-        (folder / "state").unlink(missing_ok=True)
-        target = folder / "installed"
-        pkg.require(target.exists() == (op != "install"), "already installed or missing application")
-        # Revalidate the exact release reviewed by the user under the same lock
-        # as the operation, including the installation-specific save identity.
-        reviewed = None
-        if expected_current is not None:
-            reviewed = installed(folder, app_id)
-            pkg.require((reviewed[0], reviewed[2]) == expected_current, "installation changed, refresh library")
-        if op in ("import", "export"):
-            from interchange import transfer
-            scope, manifest, _, _, _ = installed(folder, app_id)
-            return transfer(args, folder, scope, manifest, directory(folder / "saves"))
-        if op == "launch":
-            return launch(folder, app_id, args.grant, reviewed)
-        if op == "remove":
-            target.unlink()
-            print("removed", app_id)
+        with Family(home).access(op, pin, profile) as family:
+            (folder / "state").unlink(missing_ok=True)
+            target = folder / "installed"
+            pkg.require(target.exists() == (op != "install"), "already installed or missing application")
+            # Revalidate the exact release reviewed by the user under the same lock
+            # as the operation, including the installation-specific save identity.
+            reviewed = None
+            if expected_current is not None:
+                reviewed = installed(folder, app_id)
+                pkg.require((reviewed[0], reviewed[2]) == expected_current, "installation changed, refresh library")
+            if op in ("import", "export"):
+                from interchange import transfer
+                scope, manifest, _, _, _ = installed(folder, app_id)
+                return transfer(args, folder, family.saves(scope) if family else scope, manifest, directory(folder / "saves"))
+            if op == "launch":
+                return launch(folder, app_id, args.grant, reviewed, family)
+            if op == "remove":
+                target.unlink()
+                print("removed", app_id)
+                return 0
+            if op == "update":
+                scope, previous, _, _, _ = reviewed or installed(folder, app_id)
+                pkg.require(version(m) > version(previous), "update requires a newer version")
+            else:
+                scope = secrets.token_hex(15)
+            atomic(target, scope.encode("ascii") + bytes.fromhex(checksum) + raw)
+            print(op, app_id, m["version"], checksum)
             return 0
-        if op == "update":
-            scope, previous, _, _, _ = reviewed or installed(folder, app_id)
-            pkg.require(version(m) > version(previous), "update requires a newer version")
-        else:
-            scope = secrets.token_hex(15)
-        atomic(target, scope.encode("ascii") + bytes.fromhex(checksum) + raw)
-        print(op, app_id, m["version"], checksum)
-        return 0

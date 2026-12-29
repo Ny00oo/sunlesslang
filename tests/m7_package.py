@@ -53,7 +53,7 @@ def stage(folder, vm, report, native):
                   'Components', 'Motion', 'World', 'Entity'))
     files.extend(['tools/model_bench.py', 'benchmarks/model_tasks.json',
                   'docs/benchmarks/m15.5-qwen.json', 'docs/roadmap/M15.5.md', 'docs/roadmap/M16.0.md', 'docs/roadmap/M16.1.md',
-                  'tools/library.py', 'tools/console_library.py'])
+                  'tools/library.py', 'tools/console_library.py', 'tools/family.py', 'docs/roadmap/M16.2.md'])
     files.extend(['tools/gamegen.py', 'tools/game/Track.sun.in', 'tools/game/collect.inc',
                   'tools/game/timing.inc', 'docs/roadmap/M15.4.md', 'docs/roadmap/lock-reply.json'])
     files.extend(['tools/pipeline.py', 'docs/roadmap/M15.3.md',

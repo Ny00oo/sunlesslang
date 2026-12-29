@@ -2,12 +2,14 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import sys
+import time
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
 # The native launcher uses isolated Python, without site packages or cwd imports.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import library as lib
+import family
 
 INK, PANEL, TEXT, MINT = "#09111c", "#111f2e", "#e9f4fb", "#43ebcb"
 PERMISSIONS = {"console.write": "kép, hang, bevitel és konzolkimenet",
@@ -28,6 +30,12 @@ class Manager:
         self.pool = ThreadPoolExecutor(max_workers=2)
         self.busy = self.running = self.controlling = False
         self.games = []
+        self.policy = None
+        self.profile = None
+        self.badge = tk.StringVar()
+        self.header = tk.Label(root, textvariable=self.badge, fg=MINT, bg=INK, font=("Segoe UI", 13, "bold"),
+                 anchor="e")
+        self.header.grid(row=0, column=1, sticky="e", padx=22)
         root.title("Sunless  /  Telepített játékok")
         root.configure(bg=INK)
         root.geometry("960x620")
@@ -57,7 +65,7 @@ class Manager:
                 self.buttons.append(b)
                 self.operations[text] = b
         bar(1, [("Telepítés…", self.install), ("Frissítés…", lambda: self.install(True)),
-                ("Lista újraolvasása", self.refresh), ("Vissza   Esc", self.close)])
+                ("Lista újraolvasása", self.refresh), ("Család", self.settings), ("Vissza   Esc", self.close)])
         self.list = tk.Listbox(root, font=("Segoe UI", 14), bg=PANEL, fg=TEXT, height=4, width=12,
                                selectbackground=MINT, selectforeground=INK, exportselection=False,
                                highlightthickness=0, bd=0, activestyle="none")
@@ -96,6 +104,7 @@ class Manager:
             self.operations[text] = b
         tk.Label(root, textvariable=self.note, fg=MINT, bg=INK, font=self.font, anchor="w",
                  width=1).grid(row=5, columnspan=2, padx=20, pady=12, sticky="ew")
+        self.header.lift()
         self.refresh()
         self.pad = None
         self.held = [None] * 4
@@ -166,7 +175,7 @@ class Manager:
         for name, button in self.operations.items():
             if name in ("Szünet", "Folytatás", "Leállítás"):
                 enabled = self.running and not self.controlling
-            elif name in ("Telepítés…", "Lista újraolvasása", "Vissza   Esc"):
+            elif name in ("Telepítés…", "Lista újraolvasása", "Vissza   Esc", "Család"):
                 enabled = idle
             else:
                 enabled = idle and game is not None
@@ -175,7 +184,9 @@ class Manager:
                 if name == "Visszaállítás…":
                     enabled = enabled and "fs.read" in game.permissions
             button.configure(state="normal" if enabled else "disabled", disabledforeground="#71879b")
-        self.operations["Indítás   Enter"].configure(bg=MINT if idle and game else PANEL)
+        ready = idle and game and self.allowed(game)
+        self.operations["Indítás   Enter"].configure(bg=MINT if ready else PANEL,
+                                                     state="normal" if ready else "disabled")
         self.slot.configure(state="readonly" if idle and game else "disabled")
 
     def work(self, job, done, game=False, control=False):
@@ -188,13 +199,19 @@ class Manager:
                 return
             self.busy = True
             self.running = game
+            if game:
+                self.started = time.monotonic()
             self.note.set("Játék fut…" if game else "Ellenőrzés folyamatban…")
             self.list.configure(state="disabled")
         self.actions()
         future = self.pool.submit(job)
 
         def poll():
-            if not future.done():
+            # Finish the stop acknowledgement first so refresh cannot be
+            # discarded by the guard against concurrent library operations.
+            if not future.done() or (game and self.controlling):
+                if game and self.policy:
+                    self.update_badge()
                 self.root.after(60, poll)
                 return
             if control:
@@ -241,13 +258,154 @@ class Manager:
                 ridge.append((w*i/16, h*(base + rng.uniform(-.13, .13))))
             c.create_polygon(ridge+[(w, h)], fill=color, outline="")
 
+    def allowed(self, game):
+        if not self.policy:
+            return True
+        child = self.policy["profiles"][self.profile]
+        return (child["allow"].get(game.identity) == family.release(*game.reviewed)
+                and child["day"] <= family.today() and family.remaining(child) > 0)
+
+    def update_badge(self):
+        if not self.policy:
+            self.badge.set("")
+            return
+        child = self.policy["profiles"][self.profile]
+        if child["day"] > family.today():
+            self.badge.set("Ellenőrizd a rendszerórát")
+            return
+        left = family.remaining(child)
+        if self.running:
+            left = max(0, left - int(time.monotonic() - self.started))
+        self.badge.set(f'{child["name"][:16]}   ·   {left//60}:{left%60:02d} perc maradt')
+
+    def pin(self, title="Szülői PIN"):
+        return simpledialog.askstring("Család", title, parent=self.root, show="*")
+
+    def new_pin(self):
+        first = self.pin("Új szülői PIN (6–12 számjegy)")
+        if first is None:
+            return None
+        if first != self.pin("Ismételd meg a PIN-t"):
+            self.note.set("A két PIN nem egyezik.")
+            return None
+        return first
+
+    def settings(self):
+        if self.busy or self.controlling:
+            return
+        store = self.store.family
+        def name():
+            return simpledialog.askstring("Család", "Gyermek neve vagy beceneve", parent=self.root)
+        def minutes(initial=60):
+            return simpledialog.askinteger("Család", "Napi keret percben (0 = tiltás)",
+                                           parent=self.root, initialvalue=initial, minvalue=0, maxvalue=1440)
+        if not self.policy:
+            if store.inactive():
+                pin = self.pin("Családi mód visszakapcsolása – szülői PIN")
+                if pin is not None:
+                    self.work(lambda: store.toggle(pin, enable=True), lambda _: self.refresh())
+                return
+            if not self.ask("Családi mód", "A közvetlen .sun indítás letiltódik a játéktárban. "
+                            "A profilok új mentési tárat kapnak. Minden játékverzióhoz jóváhagyás kell. "
+                            "Nincs online PIN-helyreállítás. Bekapcsolod?"):
+                return
+            child = name()
+            limit = minutes() if child else None
+            pin = self.new_pin() if limit is not None else None
+            if pin is not None:
+                self.work(lambda: store.setup(pin, child, limit), lambda _: self.refresh())
+            return
+        game = self.selected()
+        kids = self.policy["profiles"]
+        keys = list(kids)
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Családi beállítások")
+        dialog.transient(self.root)
+        dialog.configure(bg=PANEL)
+        dialog.resizable(False, False)
+        tk.Label(dialog, text="Gyermekprofilok", font=("Segoe UI", 18, "bold"),
+                 bg=PANEL, fg=MINT).pack(pady=12)
+        picker = ttk.Combobox(dialog, state="readonly", width=48, font=self.font, values=[
+            f'{kids[key]["name"]}   /   {kids[key]["limit"]} perc naponta' for key in keys])
+        picker.current(keys.index(self.profile))
+        picker.pack(padx=22, pady=8)
+        tk.Label(dialog, text=game.title[:40] if game else "Nincs kiválasztott játék",
+                 bg=PANEL, fg=TEXT, font=self.font).pack(pady=6)
+
+        def choose(action):
+            key = keys[picker.current()]
+            child = kids[key]
+            dialog.destroy()
+            options = {}
+            if action == "add":
+                options["name"] = name()
+                if not options["name"]:
+                    return
+            if action in ("add", "limit"):
+                options["minutes"] = minutes(child["limit"] if action == "limit" else 60)
+                if options["minutes"] is None:
+                    return
+            if action == "pin":
+                options["new_pin"] = self.new_pin()
+                if options["new_pin"] is None:
+                    return
+            if action == "disable":
+                if self.ask("Kikapcsolás", "A játékok, a telepítés és a közvetlen .sun indítás "
+                            "ismét szülői korlátozás nélkül elérhetők lesznek. Kikapcsolod a családi módot?"):
+                    pin = self.pin()
+                    if pin is not None:
+                        self.work(lambda: store.toggle(pin, enable=False), lambda _: self.refresh())
+                return
+            if action == "delete" and not self.ask("Profil törlése", child["name"] +
+                    "\nA mentések elérhetetlenné válnak. Törlöd a profilt?"):
+                return
+            if action in ("allow", "deny"):
+                options["game"] = game
+                if not self.ask("Engedélyezés" if action == "allow" else "Tiltás",
+                                child["name"] + "\n\n" + describe(game) + "\n\nSHA-256\n" +
+                                game.checksum + "\n\nMegerősíted?"):
+                    return
+            pin = self.pin("Jelenlegi szülői PIN")
+            if pin is not None:
+                self.work(lambda: store.change(pin, action, profile=key, **options),
+                          lambda _: self.refresh())
+
+        for action, text in [("switch", "Profil aktiválása"), ("add", "Új profil"),
+                             ("limit", "Napi keret beállítása"), ("allow", "Játék engedélyezése"),
+                             ("deny", "Játék tiltása"), ("pin", "Szülői PIN cseréje"),
+                             ("delete", "Profil törlése"), ("disable", "Családi mód kikapcsolása")]:
+            enabled = (game or action not in ("allow", "deny")) and (action != "delete" or len(kids)>1)
+            tk.Button(dialog, text=text, command=lambda a=action: choose(a), bg=INK, fg=TEXT,
+                      state="normal" if enabled else "disabled", font=self.font, bd=0, pady=5
+                      ).pack(fill="x", padx=22, pady=3)
+        tk.Button(dialog, text="Vissza", command=dialog.destroy, font=self.font, bg=MINT, bd=0
+                  ).pack(fill="x", padx=22, pady=12)
+        dialog.bind("<Escape>", lambda e: dialog.destroy())
+        dialog.update_idletasks()
+        dialog.geometry(f"+{max(0,(dialog.winfo_screenwidth()-dialog.winfo_width())//2)}+"
+                        f"{max(0,(dialog.winfo_screenheight()-dialog.winfo_height())//2)}")
+        dialog.grab_set()
+        picker.focus_set()
+
+    def authorize(self, task):
+        if self.policy:
+            pin = self.pin()
+            if pin is None:
+                return
+        else:
+            pin = None
+        task(pin)
+
     def show(self):
         self.actions()
         game = self.selected()
+        self.update_badge()
         self.cover()
         self.title.configure(text=game.title if game else "Helyi játéktár")
         if game:
             detail = describe(game).split("\n", 1)[1]
+            if not self.allowed(game):
+                detail = "Zárolva   /   Családi jóváhagyás vagy játékidő szükséges.\n" + detail
             self.details.set(f"v{game.version}   ·   {detail}")
         else:
             self.details.set("Válassz helyi .sunapp fájlt a Telepítés gombbal.\n"
@@ -258,7 +416,8 @@ class Manager:
         keep = identity or (old.identity if old else None)
         def loaded(result):
             self.list.delete(0, "end")
-            self.games, broken = result
+            (self.games, broken), self.policy = result
+            self.profile = self.policy["active"] if self.policy else None
             index = 0
             for i, game in enumerate(self.games):
                 self.list.insert("end", "  " + game.title)
@@ -272,7 +431,7 @@ class Manager:
             self.show()
             self.note.set(f"{len(self.games)} játék   /   F11 nézetváltás" +
                           ("   /   Hibás telepítés: " + ", ".join(broken) if broken else ""))
-        self.work(self.store.scan, loaded)
+        self.work(lambda: (self.store.scan(), self.store.family.read()), loaded)
 
     def ask(self, title, text):
         return messagebox.askyesno(title, text, parent=self.root, default="no")
@@ -298,18 +457,22 @@ class Manager:
                     before += "Új jogosultságok: " + ", ".join(extra) + "\n"
             if self.ask(title, before + describe(candidate) + "\n\nSHA-256\n" + candidate.checksum +
                         "\n\nCsak megbízható forrást válassz. Folytatod?"):
-                self.work(lambda: self.store.install(path, candidate, old),
-                          lambda _: self.refresh(candidate.identity))
+                self.authorize(lambda pin: self.work(lambda: self.store.install(path, candidate, old, pin=pin),
+                                                     lambda _: self.refresh(candidate.identity)))
         self.work(lambda: lib.inspect(path), review)
 
     def launch(self):
         game = self.selected()
-        if not self.busy and game and self.ask("Egyszeri engedély", describe(game) +
+        if not self.busy and game and self.allowed(game) and self.ask("Egyszeri engedély", describe(game) +
                                                "\n\nEngedélyezed és elindítod?"):
             self.current = game
-            self.work(lambda: self.store.manage("launch", game, game.permissions),
-                      lambda code: self.note.set("Játék vége." if not code else f"Kilépési kód: {code}"),
-                      game=True)
+            def finished(code):
+                if self.policy:
+                    self.refresh()
+                else:
+                    self.note.set("Játék vége." if not code else f"Kilépési kód: {code}")
+            self.work(lambda: self.store.manage("launch", game, game.permissions, profile=self.profile),
+                      finished, game=True)
 
     def control(self, action):
         if self.running:
@@ -322,7 +485,8 @@ class Manager:
         if not self.busy and game and self.ask("Eltávolítás", describe(game) +
                 "\n\nÚjratelepítéskor új mentési tár indul. A régi mentéseket előbb exportáld!"
                 "\n\nEltávolítod a játékot?"):
-            self.work(lambda: self.store.manage("remove", game), lambda _: self.refresh())
+            self.authorize(lambda pin: self.work(lambda: self.store.manage("remove", game, pin=pin),
+                                                 lambda _: self.refresh()))
 
     def save(self, restore):
         game, slot = self.selected(), self.slot.get()
@@ -336,8 +500,10 @@ class Manager:
         if restore and not self.ask("Visszaállítás", f"{game.identity}   /   {slot}\n"
                                     "A meglévő mentés felülíródik. Folytatod?"):
             return
-        self.work(lambda: self.store.save(game, slot, path, restore=restore, replace=restore),
-                  lambda n: self.note.set(f"{slot}   /   Sikeres átvitel   ·   {n} bájt"))
+        self.authorize(lambda pin: self.work(
+            lambda: self.store.save(game, slot, path, restore=restore, replace=restore,
+                                    pin=pin, profile=self.profile),
+            lambda n: self.note.set(f"{slot}   /   Sikeres átvitel   ·   {n} bájt")))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 """Run with py -3 tests/m11_0_sunlessapps.py after mingw32-make windows."""
 import ctypes
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -99,7 +100,8 @@ class Apps(unittest.TestCase):
                 'pub proc Main in [] read [] edit [] fx [] out I32 do give 0 end\n', encoding='utf-8')
             if fullscreen:
                 (folder / 'A test & 1.sun').rename(root / 'demo.sun')
-            proc = subprocess.Popen([root / binary_path.name], cwd=ROOT)
+            proc = subprocess.Popen([root / binary_path.name], cwd=ROOT,
+                                    env=dict(os.environ, USERPROFILE=str(root)))
             try:
                 def wait(state):
                     caption = 'SUNLESS APPS LAUNCHER  |  ' + state
