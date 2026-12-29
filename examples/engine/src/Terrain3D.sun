@@ -1,0 +1,54 @@
+module Terrain3D
+use Collision3D as C
+
+pub record Grid [origin:C.Vec cols:U64 rows:U64 cell:F32] end
+
+# Row-major positive thicknesses. Empty result signals a rejected grid.
+pub proc Build in [g:Grid] read [heights:List<F32>] edit [] fx [] out List<C.Box>
+  do
+    let w:U64 := (get g cols)
+    let h:U64 := (get g rows)
+    let size:F32 := (get g cell)
+    let base:C.Vec := (get g origin)
+    when (or (or (eq w 0) (gt w 256)) (or (eq h 0) (gt h 256))) do return (list<C.Box>) end
+    when (or (gt (mul w h) 256) (ne (length heights) (mul w h))) do return (list<C.Box>) end
+    when (not (and (C.Finite base) (and (ge size 0.125) (le size 4096.0)))) do return (list<C.Box>) end
+    var cells:List<C.Box> := (list<C.Box>)
+    var i:U64 := 0
+    var x:F32 := (get base x)
+    var z:F32 := (get base z)
+    while (lt i (length heights)) do
+      let height:F32 := (match (at heights i) [Some [v] v] [None [] 0.0])
+      let column:C.Box := (C.Block (C.V x (get base y) z) (C.V size height size))
+      when (not (C.Valid column)) do return (list<C.Box>) end
+      set cells := (append (take cells) column)
+      set i := (add i 1)
+      set x := (add x size)
+      when (eq (rem i w) 0) do
+        set x := (get base x)
+        set z := (add z size)
+      end
+    end
+  give (take cells)
+end
+
+# Half-open XZ footprint. Query the highest surface at this point.
+pub proc Ground in [x:F32 z:F32] read [cells:List<C.Box>] edit [] fx [] out Option<F32>
+  do
+    when (gt (length cells) 256) do return (tag Option<F32> None) end
+    var i:U64 := 0
+    var found:Bool := false
+    var top:F32 := -1000000.0
+    while (lt i (length cells)) do
+      let b:C.Box := (match (at cells i) [Some [v] v] [None [] (C.Block (C.Zero) (C.Zero))])
+      when (not (C.Valid b)) do return (tag Option<F32> None) end
+      let p:C.Vec := (get b p)
+      let endPos:C.Vec := (C.EndPoint b)
+      when (and (and (ge x (get p x)) (lt x (get endPos x))) (and (ge z (get p z)) (lt z (get endPos z)))) do
+        set found := true
+        set top := (max top (get endPos y))
+      end
+      set i := (add i 1)
+    end
+  give (if found (tag Option<F32> Some top) (tag Option<F32> None))
+end

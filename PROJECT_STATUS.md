@@ -1,3 +1,9 @@
+# M13.3 · Helyben ellenőrizve
+
+Az [M13.3](docs/roadmap/M13.3.md) háromdimenziós dobozok ütközését és véges sugarak találatait vizsgálja. A karakter fal mellett csúszhat, ugorhat és talajt érhet. A lépcsőzetes terep legfeljebb 256 oszlopból áll. Az API 1.2.0 és az SLB4 változatlan.
+
+Mind a 35 Windows-ellenőrzés sikerült. A csomag 102 fájljának egyezett az ellenőrzőösszege. Emulált Linuxon 564 teszt sikerült, 8 kimaradt. Az önfordítás és a Windows-kompatibilitás ellenőrzése sikerült. A 2D és 3D tesztek ASan és UBSan alatt is átmentek. Az alapverzió 2459677.
+
 # M13.2 · Helyben ellenőrizve
 
 Az [M13.2](docs/roadmap/M13.2.md) tengelyekkel párhuzamos 2D téglalapok mozgását, triggerek eseményeit és véges sugarak találatait vizsgálja. A jelenetben legfeljebb nyolc ütköző, a térképen legfeljebb 1024 csempe kérdezhető le egyszerre. Az API 1.2.0 és az SLB4 változatlan.

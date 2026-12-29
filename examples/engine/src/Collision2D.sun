@@ -6,7 +6,7 @@ pub record Box [x:F32 y:F32 w:F32 h:F32] end
 pub record Path [x:F32 y:F32 dx:F32 dy:F32] end
 # code -1 invalid, 0 clear, 1 hit. t is a fraction of displacement.
 pub record Hit [code:I32 t:F32 x:F32 y:F32 nx:F32 ny:F32] end
-record Span [lo:F32 hi:F32] end
+pub record Span [lo:F32 hi:F32] end
 
 pub op Rect in [x:F32 y:F32 w:F32 h:F32] read [] edit [] fx [] out Box
   give (make Box [x := x y := y w := w h := h])
@@ -72,7 +72,7 @@ op Ratio in [n:F32 d:F32] read [] edit [] fx [] out F32
   give (if (lt v (sub 0.0 mag)) -2.0 (if (gt v mag) 2.0 (div v mag)))
 end
 
-op Axis in [o:F32 delta:F32 lo:F32 hi:F32 strict:Bool] read [] edit [] fx [] out Span
+pub op Axis in [o:F32 delta:F32 lo:F32 hi:F32 strict:Bool] read [] edit [] fx [] out Span
   let inside:Bool := (if strict (and (gt o lo) (lt o hi)) (and (ge o lo) (le o hi)))
   let near:F32 := (if (lt delta 0.0) hi lo)
   let far:F32 := (if (lt delta 0.0) lo hi)

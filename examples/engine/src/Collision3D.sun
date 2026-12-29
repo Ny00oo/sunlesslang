@@ -1,0 +1,118 @@
+module Collision3D
+use Collision2D as C
+
+pub record Vec [x:F32 y:F32 z:F32] end
+pub record Box [p:Vec size:Vec] end
+# index is zero based and only meaningful for code 1.
+pub record Hit [code:I32 index:U64 t:F32 point:Vec normal:Vec] end
+
+pub op V in [x:F32 y:F32 z:F32] read [] edit [] fx [] out Vec
+  give (make Vec [x := x y := y z := z])
+end
+
+pub op Zero in [] read [] edit [] fx [] out Vec
+  give (V 0.0 0.0 0.0)
+end
+
+pub op Add in [a:Vec b:Vec] read [] edit [] fx [] out Vec
+  give (V (add (get a x) (get b x)) (add (get a y) (get b y)) (add (get a z) (get b z)))
+end
+
+pub op Scale in [a:Vec k:F32] read [] edit [] fx [] out Vec
+  give (V (mul (get a x) k) (mul (get a y) k) (mul (get a z) k))
+end
+
+pub op Block in [p:Vec size:Vec] read [] edit [] fx [] out Box
+  give (make Box [p := p size := size])
+end
+
+op Safe in [v:F32] read [] edit [] fx [] out Bool
+  give (and (ge v -1000000.0) (le v 1000000.0))
+end
+
+pub op Finite in [v:Vec] read [] edit [] fx [] out Bool
+  give (and (Safe (get v x)) (and (Safe (get v y)) (Safe (get v z))))
+end
+
+op Below in [a:Vec b:Vec] read [] edit [] fx [] out Bool
+  give (and (lt (get a x) (get b x)) (and (lt (get a y) (get b y)) (lt (get a z) (get b z))))
+end
+
+pub op EndPoint in [b:Box] read [] edit [] fx [] out Vec
+  give (Add (get b p) (get b size))
+end
+
+pub op Valid in [b:Box] read [] edit [] fx [] out Bool
+  let hi:Vec := (EndPoint b)
+  give (and (Finite (get b p)) (and (Finite hi) (Below (get b p) hi)))
+end
+
+pub op Overlap in [a:Box b:Box] read [] edit [] fx [] out Bool
+  give (and (and (Valid a) (Valid b))
+    (and (Below (get a p) (EndPoint b)) (Below (get b p) (EndPoint a))))
+end
+
+pub op Invalid in [] read [] edit [] fx [] out Hit
+  give (make Hit [code := -1 index := 0 t := 0.0 point := (Zero) normal := (Zero)])
+end
+
+op Snap in [x:F32 n:F32 lo:F32 hi:F32] read [] edit [] fx [] out F32
+  give (if (eq n 0.0) x (if (lt n 0.0) lo hi))
+end
+
+op Sign in [d:F32] read [] edit [] fx [] out F32
+  give (if (lt d 0.0) 1.0 -1.0)
+end
+
+# Reuse the 2D interval arithmetic. Strict sweeps allow tangential sliding.
+proc Test in [a:Box delta:Vec b:Box strict:Bool i:U64 best:Hit] read [] edit [] fx [] out Hit
+  do
+    let p:Vec := (get a p)
+    let lo:Vec := (Add (get b p) (Scale (get a size) -1.0))
+    let hi:Vec := (EndPoint b)
+    let x:C.Span := (C.Axis (get p x) (get delta x) (get lo x) (get hi x) strict)
+    let y:C.Span := (C.Axis (get p y) (get delta y) (get lo y) (get hi y) strict)
+    let z:C.Span := (C.Axis (get p z) (get delta z) (get lo z) (get hi z) strict)
+    let start:F32 := (max (get x lo) (max (get y lo) (get z lo)))
+    let finish:F32 := (min (get x hi) (min (get y hi) (get z hi)))
+    let t:F32 := (max start 0.0)
+    when (or (gt t (get best t)) (and (eq (get best code) 1) (eq t (get best t)))) do return best end
+    when (if strict (le finish t) (lt finish t)) do return best end
+    let n:Vec := (if (lt start 0.0) (Zero)
+      (if (eq start (get x lo)) (V (Sign (get delta x)) 0.0 0.0)
+        (if (eq start (get y lo)) (V 0.0 (Sign (get delta y)) 0.0)
+          (V 0.0 0.0 (Sign (get delta z))))))
+    let atPoint:Vec := (Add p (Scale delta t))
+    let point:Vec := (V (Snap (get atPoint x) (get n x) (get lo x) (get hi x))
+      (Snap (get atPoint y) (get n y) (get lo y) (get hi y))
+      (Snap (get atPoint z) (get n z) (get lo z) (get hi z)))
+  give (make Hit [code := 1 index := i t := t point := point normal := n])
+end
+
+proc Trace in [a:Box delta:Vec strict:Bool] read [blocks:List<Box>] edit [] fx [] out Hit
+  do
+    when (or (gt (length blocks) 256) (not (and (Finite (get a p)) (Finite delta)))) do return (Invalid) end
+    when (and strict (not (Valid a))) do return (Invalid) end
+    var best:Hit := (make Hit [code := 0 index := 0 t := 1.0 point := (Add (get a p) delta) normal := (Zero)])
+    var i:U64 := 0
+    while (lt i (length blocks)) do
+      let b:Box := (match (at blocks i) [Some [v] v] [None [] (Block (Zero) (Zero))])
+      when (not (Valid b)) do return (Invalid) end
+      run hit:Hit := (Test [a delta b strict i best] [] [])
+      set best := hit
+      set i := (add i 1)
+    end
+  give best
+end
+
+pub proc Ray in [origin:Vec delta:Vec] read [blocks:List<Box>] edit [] fx [] out Hit
+  do
+    run hit:Hit := (Trace [(Block origin (Zero)) delta false] [blocks] [])
+  give hit
+end
+
+pub proc Sweep in [a:Box delta:Vec] read [blocks:List<Box>] edit [] fx [] out Hit
+  do
+    run hit:Hit := (Trace [a delta true] [blocks] [])
+  give hit
+end

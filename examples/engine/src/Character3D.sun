@@ -1,0 +1,45 @@
+module Character3D
+use Collision3D as C
+
+pub record State [body:C.Box vy:F32 grounded:Bool] end
+
+pub op Start in [body:C.Box] read [] edit [] fx [] out State
+  give (make State [body := body vy := 0.0 grounded := false])
+end
+
+# One fixed update. Horizontal travel first, then gravity. Commit only on success.
+pub proc Step in [vx:F32 vz:F32 jump:Bool dt:F32] read [blocks:List<C.Box>] edit [state:State] fx [] out I32
+  do
+    when (not (and (gt dt 0.0) (le dt 0.1))) do return -1 end
+    var vy:F32 := (get state vy)
+    when (not (C.Finite (C.V vx vy vz))) do return -1 end
+    var body:C.Box := (get state body)
+    run support:C.Hit := (C.Sweep [body (C.V 0.0 -0.01 0.0)] [blocks] [])
+    when (lt (get support code) 0) do return -1 end
+    when (and (eq (get support code) 1) (eq (get support normal) (C.Zero))) do return -2 end
+    when (and jump (and (le vy 0.0) (and (eq (get support t) 0.0) (gt (get (get support normal) y) 0.0)))) do
+      set vy := 6.0
+    end
+    var delta:C.Vec := (C.V (mul vx dt) 0.0 (mul vz dt))
+    var pass:I32 := 0
+    while (and (lt pass 2) (ne delta (C.Zero))) do
+      run wall:C.Hit := (C.Sweep [body delta] [blocks] [])
+      when (lt (get wall code) 0) do return -1 end
+      set body := (with body [p := (get wall point)])
+      let n:C.Vec := (get wall normal)
+      let rest:C.Vec := (C.Scale delta (sub 1.0 (get wall t)))
+      set delta := (C.V (if (eq (get n x) 0.0) (get rest x) 0.0) 0.0
+                        (if (eq (get n z) 0.0) (get rest z) 0.0))
+      set pass := (add pass 1)
+    end
+    set vy := (max -50.0 (sub vy (mul 18.0 dt)))
+    run vertical:C.Hit := (C.Sweep [body (C.V 0.0 (mul vy dt) 0.0)] [blocks] [])
+    when (lt (get vertical code) 0) do return -1 end
+    when (and (eq (get vertical code) 1) (eq (get vertical normal) (C.Zero))) do return -2 end
+    set body := (with body [p := (get vertical point)])
+    when (not (C.Valid body)) do return -1 end
+    let grounded:Bool := (gt (get (get vertical normal) y) 0.0)
+    when (eq (get vertical code) 1) do set vy := 0.0 end
+    set state := (make State [body := body vy := vy grounded := grounded])
+  give 0
+end

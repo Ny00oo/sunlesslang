@@ -1,0 +1,93 @@
+module PhysicsDemo
+use Collision3D as C
+use Character3D as K
+use Terrain3D as T
+use GameLoop as L
+
+op Actor in [] read [] edit [] fx [] out C.Box
+  give (C.Block (C.Zero) (C.V 1.0 2.0 1.0))
+end
+
+op Floor in [] read [] edit [] fx [] out C.Box
+  give (C.Block (C.V -8.0 -1.0 -8.0) (C.V 16.0 1.0 16.0))
+end
+
+pub proc Main in [] read [] edit [] fx [] out I32
+  do
+    let g:T.Grid := (make T.Grid [origin := (C.V -4.0 -1.0 -4.0) cols := 2 rows := 2 cell := 4.0])
+    let heights:List<F32> := (append (append (append (append (list<F32>) 1.0) 2.0) 3.0) 1.0)
+    run land:List<C.Box> := (T.Build [g] [heights] [])
+    when (ne (length land) 4) do return 1 end
+    run ground:Option<F32> := (T.Ground [0.0 -1.0] [land] [])
+    when (ne ground (tag Option<F32> Some 1.0)) do return 2 end
+    run ray:C.Hit := (C.Ray [(C.V -2.0 8.0 1.0) (C.V 0.0 -12.0 0.0)] [land] [])
+    when (or (ne (get ray index) 2) (ne (get (get ray point) y) 2.0)) do return 3 end
+    var clock:L.Clock := (L.Start 60)
+    var hero:K.State := (K.Start (with (Actor) [p := (C.V -2.0 3.0 -2.0)]))
+    var i:I32 := 0
+    while (lt i 20) do
+      run frame:L.Frame := (L.Advance [50] [] [clock])
+      var j:I32 := 0
+      while (lt j (get frame steps)) do
+        run code:I32 := (K.Step [0.0 0.0 false (get frame dt)] [land] [hero])
+        when (ne code 0) do return 4 end
+        set j := (add j 1)
+      end
+      set i := (add i 1)
+    end
+    when (not (get hero grounded)) do return 5 end
+    run step:I32 := (K.Step [80.0 0.0 false 0.05] [land] [hero])
+    when (ne step 0) do return 6 end
+  give (if (eq (get (get hero body) p) (C.V -1.0 0.0 -2.0)) 0 7)
+end
+
+pub proc Probe in [x:F32 y:F32 z:F32 dx:F32 dy:F32 dz:F32] read [] edit [] fx [] out C.Hit
+  do
+    let far:C.Box := (C.Block (C.V 0.0 0.0 5.0) (C.V 2.0 2.0 1.0))
+    let blocks:List<C.Box> := (append (append (list<C.Box>) far) (C.Block (C.Zero) (C.V 2.0 2.0 2.0)))
+    run hit:C.Hit := (C.Ray [(C.V x y z) (C.V dx dy dz)] [blocks] [])
+  give hit
+end
+
+pub proc Slide in [] read [] edit [] fx [] out I32
+  do
+    let wall:C.Box := (C.Block (C.V 3.0 0.0 -5.0) (C.V 0.125 4.0 10.0))
+    let blocks:List<C.Box> := (append (append (list<C.Box>) wall) (Floor))
+    var hero:K.State := (K.Start (Actor))
+    run moved:I32 := (K.Step [320.0 20.0 false 0.1] [blocks] [hero])
+    when (or (ne moved 0) (ne (get (get hero body) p) (C.V 2.0 0.0 2.0))) do return 1 end
+    when (C.Overlap (get hero body) wall) do return 2 end
+    run jump:I32 := (K.Step [0.0 0.0 true 0.05] [blocks] [hero])
+    when (or (ne jump 0) (get hero grounded)) do return 3 end
+    let old:F32 := (get hero vy)
+    run air:I32 := (K.Step [0.0 0.0 true 0.05] [blocks] [hero])
+    when (or (ne air 0) (ge (get hero vy) old)) do return 4 end
+    var i:I32 := 0
+    while (lt i 20) do
+      run fall:I32 := (K.Step [0.0 0.0 false 0.05] [blocks] [hero])
+      when (ne fall 0) do return 5 end
+      set i := (add i 1)
+    end
+  give (if (and (get hero grounded) (eq (get hero vy) 0.0)) 0 6)
+end
+
+pub proc Limits in [] read [] edit [] fx [] out I32
+  do
+    let grid:T.Grid := (make T.Grid [origin := (C.Zero) cols := 18446744073709551615 rows := 5 cell := 1.0])
+    let heights:List<F32> := (append (list<F32>) -1.0)
+    run bad:List<C.Box> := (T.Build [grid] [heights] [])
+    run negativeCells:List<C.Box> := (T.Build [(with grid [cols := 1 rows := 1])] [heights] [])
+    when (or (ne (length bad) 0) (ne (length negativeCells) 0)) do return 1 end
+    let ceiling:C.Box := (C.Block (C.V -1.0 2.25 -1.0) (C.V 4.0 1.0 4.0))
+    let blocks:List<C.Box> := (append (append (list<C.Box>) (Floor)) ceiling)
+    var hero:K.State := (K.Start (Actor))
+    run jump:I32 := (K.Step [0.0 0.0 true 0.1] [blocks] [hero])
+    when (or (ne jump 0) (ne (get (get (get hero body) p) y) 0.25)) do return 2 end
+    when (or (get hero grounded) (ne (get hero vy) 0.0)) do return 3 end
+    let saved:K.State := hero
+    run invalid:I32 := (K.Step [1.0 0.0 false 1.0] [blocks] [hero])
+    when (or (ne invalid -1) (ne hero saved)) do return 4 end
+    let overlap:List<C.Box> := (append (list<C.Box>) (Actor))
+    run stuck:I32 := (K.Step [0.0 1.0 false 0.05] [overlap] [hero])
+  give (if (and (eq stuck -2) (eq hero saved)) 0 5)
+end

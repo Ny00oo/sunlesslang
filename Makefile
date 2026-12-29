@@ -35,7 +35,7 @@ sunless: $(SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h tools/proj
 	mkdir -p .tmp
 	$(CC) $(FLAGS) $(CFLAGS) $(LEXREF) -o $@ -lcrypto
 .PHONY: test-base test-emit sanitize-base sanitize-emit sanitize-bootstrap
-test: test-collision test-scenes test-loop test-visual test-resources test-benchmark test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
+test: test-physics3d test-collision test-scenes test-loop test-visual test-resources test-benchmark test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
 .PHONY: test-host sanitize-host
 test-host: sunless-vm
 	python3 tests/m7_host.py
@@ -269,3 +269,7 @@ test-scenes: $(BENCH_CLI) $(if $(filter Windows_NT,$(OS)),sunless-vm.exe,sunless
 .PHONY: test-collision
 test-collision: $(BENCH_CLI) $(if $(filter Windows_NT,$(OS)),sunless-vm.exe,sunless-vm)
 	$(BENCH_PY) tests/m13_2_collision.py
+
+.PHONY: test-physics3d
+test-physics3d: $(BENCH_CLI) $(if $(filter Windows_NT,$(OS)),sunless-vm.exe,sunless-vm)
+	$(BENCH_PY) tests/m13_3_physics.py

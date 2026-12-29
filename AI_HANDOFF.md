@@ -1,17 +1,20 @@
 ## Current task
-- M13.2 verified locally on 489f1a7.
+- M13.3 verified locally on 2459677.
 
 ## Changes
-- Collision2D.sun provides swept AABB, trigger events and finite segment queries. SceneCollision.sun transforms local bounds and rejects stale scene IDs. TileGrid.sun queries byte maps up to 1024 cells. See CollisionDemo.sun and docs/roadmap/M13.2.md. Queries leave movement and response to the caller. API 1.2.0 and SLB4 unchanged.
+- Collision3D.sun reuses Collision2D.Axis for finite rays and swept AABBs. Terrain3D.sun builds up to 256 stepped columns. Character3D.sun resolves horizontal sliding then gravity in fixed steps, with Y up. See PhysicsDemo.sun and docs/roadmap/M13.3.md. No host API or SLB4 changes.
 
 ## Validation
-- make test-collision, 34 Windows checks, 97 package hashes, three extracted demos and MapTest passed. Dense 32x32 sweep passed with the default VM budget. Alpine x86_64 QEMU make test (559 passed, 8 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed all five collision tests. Remote CI not run.
+- Windows 35 checks, 102 package hashes, four extracted demos and a 256-column stress test passed. The reference compiler rejected a reserved local name in the first demo. Renamed it and repeated validation. Alpine x86_64 QEMU make test (564 passed, 8 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed both 2D and 3D suites. Remote CI not run.
 
 ## README convention
 - Append each completed M13 milestone to the existing “Mi változott az M13 -ban?” section in README.md. Keep earlier entries and update the version in the title.
 
 ## Next task
-- M13.3 after approval. Lightweight 3D collision, character movement, terrain and raycasts.
+- M13.4 after approval. Sprite and transform animation.
+
+## M13.2 baseline
+- Preserve the 2D collision, trigger and tile contracts. See docs/roadmap/M13.2.md.
 
 ## M13.1 baseline
 - Preserve epoch-scoped IDs, eight entities per scene and frame-boundary transitions. See docs/roadmap/M13.1.md.
