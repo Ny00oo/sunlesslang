@@ -1,6 +1,6 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M13.3
+# Sunless · M13.4
 
 ## Mi változott az M13 -ban?
 
@@ -8,6 +8,7 @@
 - **[M13.1 – Jelenetek és entitások](docs/roadmap/M13.1.md)** · Egy jelenet nyolc entitást kezel. A 2D transzformációk szülő–gyermek hierarchiát alkothatnak, a sebesség külön komponens. A jelenetváltás képkockahatáron érvényesül, és érvényteleníti a régi azonosítókat. Teszteléshez futtasd a `mingw32-make test-scenes` parancsot (Linuxon `make test-scenes`).
 - **[M13.2 – 2D ütközések, triggerek és sugárvizsgálatok](docs/roadmap/M13.2.md)** · A motor a teljes mozgási szakaszon keresi az első akadályt, és az egy lépésen belüli triggerátlépést is jelzi. A vizsgálatok jelenetekkel és bájtonként tárolt csempetérképekkel működnek. Teszteléshez futtasd a `mingw32-make test-collision` parancsot (Linuxon `make test-collision`).
 - **[M13.3 – 3D ütközés, karaktermozgás és terep](docs/roadmap/M13.3.md)** · A karakter fal mellett csúszhat, ugorhat és talajt érhet. A mozgás és a véges sugárvizsgálat ugyanazokat a térbeli dobozokat és tereposzlopokat használja. Teszteléshez futtasd a `mingw32-make test-physics3d` parancsot (Linuxon `make test-physics3d`).
+- **[M13.4 – Sprite- és transzformációs animációk](docs/roadmap/M13.4.md)** · Az animáció egyszer, ismétlődve vagy oda-vissza játszható le. A kulcskockák a helyzetet, a forgást és a méretet vezérlik. Az AnimationDemo saját sprite-lapot készít, és külső fájl nélkül fut. Teszteléshez futtasd a `mingw32-make test-animation` parancsot (Linuxon `make test-animation`).
 
 ## Korábbi változások az M11.1-től az M12.5-ig
 

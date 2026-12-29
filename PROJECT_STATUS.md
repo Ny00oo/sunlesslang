@@ -1,3 +1,9 @@
+# M13.4 · Helyben ellenőrizve
+
+Az [M13.4](docs/roadmap/M13.4.md) sprite-lapokat és 2–64 kulcskockás helyi transzformációkat kezel. Az egyszeri, ismétlődő és oda-vissza lejátszás a rögzített szimulációs lépéseket használja. Az API 1.2.0 és az SLB4 változatlan.
+
+Mind a 36 Windows-ellenőrzés sikerült. A csomag 108 fájljának egyezett az ellenőrzőösszege. Emulált Linuxon 570 teszt sikerült, 9 kimaradt. Az önfordítás és a Windows-kompatibilitás ellenőrzése sikerült. Az animációs és jelenettesztek ASan és UBSan alatt is átmentek. Az alapverzió 10bf0ba.
+
 # M13.3 · Helyben ellenőrizve
 
 Az [M13.3](docs/roadmap/M13.3.md) háromdimenziós dobozok ütközését és véges sugarak találatait vizsgálja. A karakter fal mellett csúszhat, ugorhat és talajt érhet. A lépcsőzetes terep legfeljebb 256 oszlopból áll. Az API 1.2.0 és az SLB4 változatlan.

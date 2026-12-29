@@ -1,5 +1,7 @@
 ````text
-Sunless M13.3 | Windows | Engine 2D + 3D
+Sunless M13.4 | Windows | Engine 2D + 3D
+
+M13.4 – A többfájlos AnimationDemo.sun a helyi Animation és Tween modulokkal dolgozik. Az A.Advance lépésszámot kap a GameLoop.Frame steps mezőjéből. Az A.Play a sprite-lap lejátszóját hozza létre, az A.Sample eredményét ellenőrzés után add át a D.Region műveletnek. Az A.Start transzformációhoz is használható. A W.Pose forgása fordulatban értendő, a W.Sample 2–64 rendezett kulcsból ad helyi mátrixot. Az AnimatedScene.Advance a jelenetet és az órát együtt frissíti, ugyanazt az órát ne léptesd kétszer. Lásd docs/roadmap/M13.4.md.
 
 M13.3 – A PhysicsDemo.sun helyi Collision3D, Terrain3D és Character3D modulokat használ. A pozitív Y felfelé mutat. A C.Block a legkisebb koordinátájú sarkot és a pozitív méretet várja. A C.Ray és C.Sweep elmozdulást kap. A karaktert rögzített lépésenként egyszer frissítsd a K.Step eljárással, az ugrást csak gombnyomáskor add át. A Terrain3D.Build pozitív vastagságokból épít legfeljebb 256 lépcsőzetes oszlopot. Az üres eredmény hibát jelez. Lásd docs/roadmap/M13.3.md.
 

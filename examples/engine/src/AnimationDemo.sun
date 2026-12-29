@@ -1,0 +1,118 @@
+module AnimationDemo
+use Animation as A
+use Tween as W
+use Transform as T
+use Motion as M
+use GameLoop as L
+use std.console.gfx as G
+use std.console.draw as D
+
+op Wings in [] read [] edit [] fx [] out A.Clip
+  give (make A.Clip [cols := 4 rows := 1 width := 8 height := 8 first := 0 count := 4 hold := 5])
+end
+
+# Four frames of a luminous moth, stored in a single RGBA strip.
+proc Sheet in [] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+    var rgba:List<U64> := (list<U64>)
+    var i:I32 := 0
+    while (lt i 256) do
+      let x:I32 := (rem i 8)
+      let y:I32 := (div i 32)
+      let pose:I32 := (rem (div i 8) 4)
+      let dist:I32 := (min x (sub 7 x))
+      let body:Bool := (and (eq dist 3) (and (ge y 2) (le y 6)))
+      let wing:Bool := (and (and (ge dist (div pose 2)) (lt dist 3))
+        (and (ge y (add (sub 2 dist) pose)) (le y (add 3 dist))))
+      let r:U64 := (if body 255 (if (eq dist 0) 210 83))
+      let g:U64 := (if body 190 242)
+      let b:U64 := (if body 60 224)
+      let alpha:U64 := (if (or body wing) 255 0)
+      set rgba := (append (append (append (append (take rgba) r) g) b) alpha)
+      set i := (add i 1)
+    end
+  give (match (toBytes rgba)
+    [Some [pixels] (tag Result<Bytes,IoError> Ok (take pixels))]
+    [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+# Screen coordinates in this example are positive and smaller than 1024.
+proc Pixel in [position:F32] read [] edit [] fx [] out I32
+  do
+    var size:I32 := 512
+    var weight:F32 := 512.0
+    var rest:F32 := (add position 0.5)
+    var result:I32 := 0
+    while (gt size 0) do
+      when (ge rest weight) do
+        set result := (add result size)
+        set rest := (sub rest weight)
+      end
+      set size := (div size 2)
+      set weight := (mul weight 0.5)
+    end
+  give result
+end
+
+proc Show in [limit:I32] read [] edit [] fx [console.write] out Result<Unit,IoError>
+  do
+    try pixels:Bytes := (Sheet [] [] [])
+    let clip:A.Clip := (Wings)
+    run wings:A.Player := (A.Play [clip 2] [] [])
+    var flight:A.Player := (A.Start 180 2)
+    let a:W.Key := (W.Pose 0 100.0 216.0 0.875 0.75 0.75 1)
+    let b:W.Key := (W.Pose 90 300.0 120.0 0.0 1.5 1.5 1)
+    let c:W.Key := (W.Pose 180 500.0 216.0 0.125 0.75 0.75 1)
+    let keys:List<W.Key> := (append (append (append (list<W.Key>) a) b) c)
+    var clock:L.Clock := (L.Start 60)
+    var sprite:A.Player := wings
+    var previous:Bool := false
+    var frames:I32 := 0
+    while (or (eq limit 0) (lt frames limit)) do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return (tag Result<Unit,IoError> Ok unit) end
+      run quit:Bool := (G.Down [27] [] [])
+      when quit do return (tag Result<Unit,IoError> Ok unit) end
+      run pause:Bool := (G.Down [80] [] [])
+      when (and pause (not previous)) do set clock := (L.Pause clock (not (get clock paused))) end
+      set previous := pause
+      run frame:L.Frame := (L.Advance [ms] [] [clock])
+      run flap:Bool := (A.Advance [(get frame steps)] [] [sprite])
+      run glide:Bool := (A.Advance [(get frame steps)] [] [flight])
+      run src:A.Frame := (A.Sample [clip sprite] [] [])
+      run sample:Option<T.Matrix> := (W.Sample [flight] [keys] [])
+      when (or (or (not flap) (not glide)) (or (lt (get src index) 0) (eq sample (tag Option<T.Matrix> None)))) do
+        return (tag Result<Unit,IoError> Err (make IoError [code := 2]))
+      end
+      let m:T.Matrix := (match sample [Some [v] v] [None [] (T.At 0.0 0.0)])
+      let star:M.Position := (T.Point m 0.0 -42.0)
+      run x:I32 := (Pixel [(get m x)] [] [])
+      run y:I32 := (Pixel [(get m y)] [] [])
+      run sx:I32 := (Pixel [(get star x)] [] [])
+      run sy:I32 := (Pixel [(get star y)] [] [])
+      run half:I32 := (Pixel [(mul (get m a) 30.0)] [] [])
+      let size:I32 := (mul half 2)
+      run sky:Unit := (G.Rect [0 0 600 400 592923] [] [])
+      run ground:Unit := (G.Rect [0 302 600 98 1056556] [] [])
+      run track:Unit := (D.Line [80 302 520 302 3236464] [] [])
+      run glow:Unit := (D.Circle [x y (add half 8) 1130312] [] [])
+      run spark:Unit := (D.Circle [sx sy 4 16761665] [] [])
+      run moth:Unit := (D.Region [(sub x half) (sub y half) size size (get src x) (get src y) (get src w) (get src h) 32 8] [pixels] [])
+      let title:Text := (if (get clock paused) "PAUSED    P RESUME" "NIGHT FLIGHT    P PAUSE    ESC EXIT")
+      run label:Unit := (D.Label [80 338 11859443] [title] [])
+      set frames := (add frames 1)
+    end
+  give (tag Result<Unit,IoError> Ok unit)
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out Result<Unit,IoError>
+  do
+    run result:Result<Unit,IoError> := (Show [0] [] [])
+  give result
+end
+
+pub proc Preview in [] read [] edit [] fx [console.write] out Result<Unit,IoError>
+  do
+    run result:Result<Unit,IoError> := (Show [16] [] [])
+  give result
+end

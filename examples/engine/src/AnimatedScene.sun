@@ -1,0 +1,20 @@
+module AnimatedScene
+use Animation as A
+use Tween as W
+use Scenes as S
+use Transform as T
+
+# Update a local transform and its playhead together, including on failure.
+pub proc Advance in [id:S.Id steps:I32] read [keys:List<W.Key>] edit [p:A.Player scene:S.Scene] fx [] out Bool
+  do
+    var candidate:A.Player := p
+    run advanced:Bool := (A.Advance [steps] [] [candidate])
+    when (not advanced) do return false end
+    run sample:Option<T.Matrix> := (W.Sample [candidate] [keys] [])
+    when (eq sample (tag Option<T.Matrix> None)) do return false end
+    let m:T.Matrix := (match sample [Some [v] v] [None [] (T.At 0.0 0.0)])
+    run applied:Bool := (S.SetLocal [id m] [] [scene])
+    when (not applied) do return false end
+    set p := candidate
+  give true
+end

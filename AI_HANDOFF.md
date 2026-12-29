@@ -1,17 +1,20 @@
 ## Current task
-- M13.3 verified locally on 2459677.
+- M13.4 verified locally on 10bf0ba.
 
 ## Changes
-- Collision3D.sun reuses Collision2D.Axis for finite rays and swept AABBs. Terrain3D.sun builds up to 256 stepped columns. Character3D.sun resolves horizontal sliding then gravity in fixed steps, with Y up. See PhysicsDemo.sun and docs/roadmap/M13.3.md. No host API or SLB4 changes.
+- Animation.sun handles integer playback, once/loop/ping-pong modes and sheet sampling. Tween.sun samples 2–64 keys with shortest-arc rotation in turns. AnimatedScene.sun commits local transforms and playback together. AnimationDemo.sun draws a generated RGBA strip with D.Region. See docs/roadmap/M13.4.md. No host API or SLB4 changes.
 
 ## Validation
-- Windows 35 checks, 102 package hashes, four extracted demos and a 256-column stress test passed. The reference compiler rejected a reserved local name in the first demo. Renamed it and repeated validation. Alpine x86_64 QEMU make test (564 passed, 8 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed both 2D and 3D suites. Remote CI not run.
+- Windows 36 checks, 108 package hashes, extracted AnimationProbe and graphical Preview passed. Alpine x86_64 QEMU make test (570 passed, 9 skipped including the Windows preview), windows-check and selfhost passed. Clang ASan+UBSan passed animation and scene tests. Remote CI not run.
 
 ## README convention
 - Append each completed M13 milestone to the existing “Mi változott az M13 -ban?” section in README.md. Keep earlier entries and update the version in the title.
 
 ## Next task
-- M13.4 after approval. Sprite and transform animation.
+- M13.5 after approval. Bounded particles, spell circles and visual effects.
+
+## M13.3 baseline
+- Preserve fixed-step character movement and shared box and terrain queries. See docs/roadmap/M13.3.md.
 
 ## M13.2 baseline
 - Preserve the 2D collision, trigger and tile contracts. See docs/roadmap/M13.2.md.

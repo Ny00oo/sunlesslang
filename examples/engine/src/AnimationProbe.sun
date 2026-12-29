@@ -1,0 +1,70 @@
+module AnimationProbe
+use Animation as A
+use Tween as W
+use AnimatedScene as H
+use Scenes as S
+use Transform as T
+
+pub proc Sprite in [mode:I32 count:I32 hold:I32 steps:I32] read [] edit [] fx [] out A.Frame
+  do
+    let clip:A.Clip := (make A.Clip [cols := 4 rows := 2 width := 16 height := 8 first := 2 count := count hold := hold])
+    run player:A.Player := (A.Play [clip mode] [] [])
+    var p:A.Player := player
+    run ok:Bool := (A.Advance [steps] [] [p])
+    run frame:A.Frame := (A.Sample [clip p] [] [])
+  give frame
+end
+
+pub proc Pose in [steps:I32 curve:I32 start:F32 finish:F32] read [] edit [] fx [] out Option<T.Matrix>
+  do
+    let a:W.Key := (W.Pose 0 0.0 8.0 start 1.0 1.0 curve)
+    let b:W.Key := (W.Pose 100 100.0 0.0 finish 3.0 1.0 0)
+    let keys:List<W.Key> := (append (append (list<W.Key>) a) b)
+    var p:A.Player := (A.Start 100 0)
+    run ok:Bool := (A.Advance [steps] [] [p])
+    run sample:Option<T.Matrix> := (W.Sample [p] [keys] [])
+  give sample
+end
+
+pub proc Control in [] read [] edit [] fx [] out I32
+  do
+    var p:A.Player := (A.Start 10 2)
+    run a:Bool := (A.Advance [13] [] [p])
+    when (or (not a) (ne (A.Tick p) 7)) do return 1 end
+    set p := (with p [paused := true])
+    let saved:A.Player := p
+    run b:Bool := (A.Advance [100] [] [p])
+    run bad:Bool := (A.Seek [20] [] [p])
+    run back:Bool := (A.Advance [-1] [] [p])
+    when (or (or bad back) (or (not b) (ne p saved))) do return 2 end
+    run seek:Bool := (A.Seek [4] [] [p])
+    when (or (not seek) (ne (A.Tick p) 4)) do return 3 end
+    set p := (A.Start 10 0)
+    run done:Bool := (A.Advance [2147483647] [] [p])
+  give (if (and done (A.Finished p)) 0 4)
+end
+
+pub proc Main in [] read [] edit [] fx [] out I32
+  do
+    var scene:S.Scene := (get (S.Start 1 60) active)
+    run parent:S.Id := (S.Spawn [(T.At 10.0 20.0)] [] [scene])
+    run child:S.Id := (S.Spawn [(T.At 1.0 0.0)] [] [scene])
+    run linked:Bool := (S.Reparent [child parent] [] [scene])
+    when (not linked) do return 1 end
+    let a:W.Key := (W.Pose 0 1.0 0.0 0.0 1.0 1.0 0)
+    let b:W.Key := (W.Pose 10 5.0 2.0 0.25 1.0 1.0 1)
+    let c:W.Key := (W.Pose 30 9.0 4.0 0.5 1.0 1.0 0)
+    let keys:List<W.Key> := (append (append (append (list<W.Key>) a) b) c)
+    var p:A.Player := (A.Start 30 2)
+    run moved:Bool := (H.Advance [child 10] [keys] [p scene])
+    run world:Option<T.Matrix> := (S.World [scene child] [] [])
+    when (or (not moved) (ne world (tag Option<T.Matrix> Some (T.TRS 15.0 22.0 0.0 1.0 1.0 1.0)))) do return 2 end
+    let old:A.Player := p
+    let previous:S.Scene := scene
+    let invalid:List<W.Key> := (append (append (append (list<W.Key>) a) b) b)
+    run rejected:Bool := (H.Advance [child 1] [invalid] [p scene])
+    when (or rejected (or (ne p old) (ne scene previous))) do return 3 end
+    run removed:Bool := (S.Destroy [child] [] [scene])
+    run stale:Bool := (H.Advance [child 1] [keys] [p scene])
+  give (if (and removed (and (not stale) (eq p old))) 0 4)
+end

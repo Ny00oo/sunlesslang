@@ -1,0 +1,88 @@
+module Animation
+
+# Modes: 0 once, 1 loop, 2 ping-pong. Phase counts forward even on the return leg.
+pub record Player [duration:I32 mode:I32 phase:I32 paused:Bool] end
+pub record Clip [cols:I32 rows:I32 width:I32 height:I32 first:I32 count:I32 hold:I32] end
+pub record Frame [index:I32 x:I32 y:I32 w:I32 h:I32] end
+
+pub op Start in [duration:I32 mode:I32] read [] edit [] fx [] out Player
+  give (make Player [duration := duration mode := mode phase := 0 paused := false])
+end
+
+pub op Valid in [p:Player] read [] edit [] fx [] out Bool
+  let d:I32 := (get p duration)
+  let m:I32 := (get p mode)
+  let t:I32 := (get p phase)
+  give (if (and (and (gt d 0) (le d 1000000)) (and (ge m 0) (le m 2)))
+    (and (ge t 0) (if (eq m 0) (le t d) (lt t (if (eq m 1) d (mul 2 d))))) false)
+end
+
+pub op Finished in [p:Player] read [] edit [] fx [] out Bool
+  give (and (Valid p) (and (eq (get p mode) 0) (eq (get p phase) (get p duration))))
+end
+
+pub op Tick in [p:Player] read [] edit [] fx [] out I32
+  let d:I32 := (get p duration)
+  let t:I32 := (get p phase)
+  give (if (Valid p) (if (gt t d) (sub (mul 2 d) t) t) -1)
+end
+
+pub proc Advance in [steps:I32] read [] edit [p:Player] fx [] out Bool
+  do
+    when (or (not (Valid p)) (lt steps 0)) do return false end
+    when (get p paused) do return true end
+    let d:I32 := (get p duration)
+    let t:I32 := (get p phase)
+    let mode:I32 := (get p mode)
+    let period:I32 := (if (eq mode 2) (mul 2 d) d)
+    let phase:I32 := (if (eq mode 0) (min d (add t (min steps d)))
+      (rem (add t (rem steps period)) period))
+    set p := (with p [phase := phase])
+  give true
+end
+
+pub proc Seek in [phase:I32] read [] edit [p:Player] fx [] out Bool
+  do
+    let candidate:Player := (with p [phase := phase])
+    when (not (Valid candidate)) do return false end
+    set p := candidate
+  give true
+end
+
+op Dimension in [n:I32] read [] edit [] fx [] out Bool
+  give (and (gt n 0) (le n 4096))
+end
+
+# For ping-pong the turn is at the start of the final frame.
+pub proc Play in [clip:Clip mode:I32] read [] edit [] fx [] out Player
+  do
+    let bad:Player := (Start 0 mode)
+    let cols:I32 := (get clip cols)
+    let rows:I32 := (get clip rows)
+    let count:I32 := (get clip count)
+    let hold:I32 := (get clip hold)
+    let first:I32 := (get clip first)
+    when (not (and (Dimension cols) (Dimension rows))) do return bad end
+    when (not (and (Dimension (get clip width)) (Dimension (get clip height)))) do return bad end
+    when (or (gt (mul cols (get clip width)) 4096) (gt (mul rows (get clip height)) 4096)) do return bad end
+    when (or (lt first 0) (or (le count 0) (gt count (sub (mul cols rows) first)))) do return bad end
+    when (or (le hold 0) (gt hold (div 1000000 count))) do return bad end
+    let frames:I32 := (if (eq mode 2) (max 1 (sub count 1)) count)
+  give (Start (mul frames hold) mode)
+end
+
+pub proc Sample in [clip:Clip p:Player] read [] edit [] fx [] out Frame
+  do
+    let bad:Frame := (make Frame [index := -1 x := 0 y := 0 w := 0 h := 0])
+    run expected:Player := (Play [clip (get p mode)] [] [])
+    when (or (not (Valid p)) (ne (get p duration) (get expected duration))) do return bad end
+    let offset:I32 := (div (get p phase) (get clip hold))
+    let last:I32 := (sub (get clip count) 1)
+    let pos:I32 := (if (and (eq (get p mode) 2) (gt offset last))
+      (sub (mul 2 last) offset) (min offset last))
+    let index:I32 := (add (get clip first) (max 0 pos))
+    let w:I32 := (get clip width)
+    let h:I32 := (get clip height)
+  give (make Frame [index := index x := (mul (rem index (get clip cols)) w)
+    y := (mul (div index (get clip cols)) h) w := w h := h])
+end

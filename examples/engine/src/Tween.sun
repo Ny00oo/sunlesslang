@@ -1,0 +1,92 @@
+module Tween
+use Transform as T
+use Motion as M
+use Animation as A
+
+# Rotation is expressed in turns. Curve belongs to the outgoing segment.
+pub record Key [tick:I32 x:F32 y:F32 turns:F32 sx:F32 sy:F32 curve:I32] end
+
+pub op Pose in [tick:I32 x:F32 y:F32 turns:F32 sx:F32 sy:F32 curve:I32] read [] edit [] fx [] out Key
+  give (make Key [tick := tick x := x y := y turns := turns sx := sx sy := sy curve := curve])
+end
+
+# Exact for the bounded integer times supported by Animation.Player.
+proc FloatTime in [ticks:I32] read [] edit [] fx [] out F32
+  do
+    var n:I32 := ticks
+    var result:F32 := 0.0
+    var bit:F32 := 1.0
+    while (gt n 0) do
+      when (eq (rem n 2) 1) do set result := (add result bit) end
+      set bit := (mul 2.0 bit)
+      set n := (div n 2)
+    end
+  give result
+end
+
+op Valid in [k:Key] read [] edit [] fx [] out Bool
+  give (and (and (ge (get k curve) 0) (le (get k curve) 2))
+    (and (and (ge (get k turns) 0.0) (le (get k turns) 1.0))
+      (and (and (M.Finite (get k x)) (M.Finite (get k y)))
+           (and (M.Finite (get k sx)) (M.Finite (get k sy))))))
+end
+
+# Fold a turn into the first quadrant. Evaluate sin on [0, pi/2].
+op Sine in [turns:F32] read [] edit [] fx [] out F32
+  let t:F32 := (if (lt turns 0.0) (add turns 1.0) (if (ge turns 1.0) (sub turns 1.0) turns))
+  let u:F32 := (if (gt t 0.5) (sub 1.0 t) t)
+  let q:F32 := (min u (sub 0.5 u))
+  let x:F32 := (mul q 6.28318530718)
+  let x2:F32 := (mul x x)
+  let a:F32 := (sub 0.00000275573192 (mul x2 0.00000002505211))
+  let b:F32 := (sub 0.00833333333 (mul x2 (sub 0.000198412698 (mul x2 a))))
+  let v:F32 := (mul x (sub 1.0 (mul x2 (sub 0.166666667 (mul x2 b)))))
+  let mag:F32 := (if (eq q 0.25) 1.0 v)
+  give (if (gt t 0.5) (sub 0.0 mag) mag)
+end
+
+op Blend in [a:F32 b:F32 u:F32] read [] edit [] fx [] out F32
+  give (add (mul (sub 1.0 u) a) (mul u b))
+end
+
+op Matrix in [a:Key b:Key fraction:F32] read [] edit [] fx [] out T.Matrix
+  let curve:I32 := (get a curve)
+  let smooth:F32 := (mul (mul fraction fraction) (sub 3.0 (mul 2.0 fraction)))
+  let u:F32 := (if (eq curve 2) 0.0 (if (eq curve 1) smooth fraction))
+  let delta:F32 := (sub (get b turns) (get a turns))
+  let arc:F32 := (if (gt delta 0.5) (sub delta 1.0) (if (lt delta -0.5) (add delta 1.0) delta))
+  let angle:F32 := (add (get a turns) (mul arc u))
+  give (T.TRS (Blend (get a x) (get b x) u) (Blend (get a y) (get b y) u)
+    (Sine (add angle 0.25)) (Sine angle)
+    (Blend (get a sx) (get b sx) u) (Blend (get a sy) (get b sy) u))
+end
+
+# Validate the complete track, including keys beyond the sample point.
+pub proc Sample in [p:A.Player] read [keys:List<Key>] edit [] fx [] out Option<T.Matrix>
+  do
+    let bad:Option<T.Matrix> := (tag Option<T.Matrix> None)
+    let t:I32 := (A.Tick p)
+    when (or (lt t 0) (or (lt (length keys) 2) (gt (length keys) 64))) do return bad end
+    let empty:Key := (Pose -1 0.0 0.0 0.0 1.0 1.0 0)
+    var left:Key := empty
+    var right:Key := empty
+    var last:I32 := -1
+    var i:U64 := 0
+    while (lt i (length keys)) do
+      let k:Key := (match (at keys i) [Some [v] v] [None [] empty])
+      let time:I32 := (get k tick)
+      when (or (not (Valid k)) (le time last)) do return bad end
+      when (and (eq i 0) (ne time 0)) do return bad end
+      when (le time t) do set left := k end
+      when (and (gt time t) (eq (get right tick) -1)) do set right := k end
+      set last := time
+      set i := (add i 1)
+    end
+    when (ne last (get p duration)) do return bad end
+    when (eq t last) do return (tag Option<T.Matrix> Some (Matrix left left 0.0)) end
+    run elapsed:F32 := (FloatTime [(sub t (get left tick))] [] [])
+    run span:F32 := (FloatTime [(sub (get right tick) (get left tick))] [] [])
+    let result:T.Matrix := (Matrix left right (div elapsed span))
+    when (not (T.Valid result)) do return bad end
+  give (tag Option<T.Matrix> Some result)
+end
