@@ -1,17 +1,20 @@
 ## Current task
-- M14.3 verified locally on 9026383.
+- M14.4 verified locally on 911b10a.
 
 ## Changes
-- tools/sunapp.py packs and checks SUNAPP1 using the existing SLB4 compiler and VM app-info command. See docs/roadmap/M14.3.md. Permissions and limits are requests only. Internal hashes do not authenticate publishers. No installation or launch yet. API 1.4.0, SLB4 unchanged.
+- tools/sunapp.py and tools/lifecycle.py manage install, launch, status, suspend, resume, stop, update and removal. See docs/roadmap/M14.4.md. Launch requires exact explicit grants, keeps saves separate, applies all limits and uses the managed VM pipe. Suspend keeps the original wall deadline. Updates preserve saves, removal detaches them. Keep session probes independent of the app lock. API 1.4.0, SLB4, SUNAPP1 unchanged.
 
 ## Validation
-- Windows 41 checks, 136 package hashes, extracted compiler reproduced the WidgetDemo package. Alpine x86_64 QEMU make test (607 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed package, API and frame tests. Remote CI not run.
+- Windows 42 checks, 138 package hashes, installed WidgetDemo suspend/resume and update tested. Alpine x86_64 QEMU make test (616 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed lifecycle, package, API and frame tests after fixing a status/launch lock race. Remote CI not run.
 
 ## README convention
 - Append M14 updates under “Mi változott az M14 -ben?”. Keep previous sections.
 
 ## Next task
-- M14.4 after approval. Installation, launch, suspend, resume, stop, update and removal. Verify the same bytes used for installation and enforce host grants and limits at launch.
+- M14.5 after approval. Safe import/export for common text, image, audio and structured data formats. No foreign executable compatibility layer.
+
+## M14.3 baseline
+- Preserve the SUNAPP1 package contract and non-executing Main checks.
 
 ## M14.2 baseline
 - Preserve Interface.sun, Hungarian composition and widget navigation.

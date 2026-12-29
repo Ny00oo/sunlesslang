@@ -1,5 +1,7 @@
 ````text
-Sunless M14.3 | Windows | Engine 2D + 3D
+Sunless M14.4 | Windows | Engine 2D + 3D
+
+M14.4 – A python tools/sunapp.py install Game.sunapp után a list kiírja az azonosítót és a szükséges jogosultságokat. A launch ID parancsnál minden kért jogosultsághoz külön --grant argumentum kell. A konzolos programhoz például --grant console.write. Külön terminálból status, suspend, resume, stop, leállítás után update ID NEW.sunapp vagy remove ID használható. A felfüggesztés beleszámít az időkorlátba. Lásd docs/roadmap/M14.4.md.
 
 M14.3 – A tools/sunapp.py pack app.json uj.sunapp --source Game.sun a meglévő önfordítóval készít SUNAPP1 csomagot. Az app.json minta a docs/roadmap/widget-app.json. A permissions a Main hatásainak pontos, rendezett listája, a limits minden eleme pozitív. Csak a felsorolt assets fájlok kerülnek a csomagba. Ellenőrzéshez használd a verify vagy inspect parancsot. A csomag nem ad futtatási engedélyt. Lásd docs/roadmap/M14.3.md.
 

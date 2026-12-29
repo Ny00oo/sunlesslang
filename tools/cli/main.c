@@ -10,6 +10,7 @@
 bool m2,m3;
 #endif
 static void print_usage(FILE *out){
+    fputs("--control pipe  Managed Main execution with all finite limits (internal supervisor mode).\n",out);
     fputs("app-info FILE.slb  Verify SLB4 and report Main permissions without execution.\n",out);
     fputs("--api-version  Print host API version. --require-api X.Y.Z  Check compatibility before a command.\n",out);
     fputs("--save-root DIR --save-app ID   run/exec with private save:0 through save:3 slots\n",out);
@@ -57,14 +58,18 @@ static int dispatch(int argc,char **argv){
     }
 #endif
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     const char *save_root=NULL,*save_app=NULL;
-    bool api_required=false;
+    bool api_required=false,managed=false;
     bool budget=false,compiler_budget=false,frames_set=false,time_set=false,heap_set=false;
     while(argc>=2){
         const char *opt=argv[1];
+        if(!strcmp(opt,"--control")){
+            if(managed||argc<4||strcmp(argv[2],"pipe")) return usage();
+            managed=true;argc-=2;argv+=2;continue;
+        }
         if(!strcmp(opt,"--require-api")){
             if(api_required||argc<4) return usage();
             if(!api_compatible(argv[2])){
@@ -142,6 +147,9 @@ static int dispatch(int argc,char **argv){
         }
         argc-=2;argv+=2;
     }
+    if(managed&&(compiler_budget||argc!=4||strcmp(argv[1],"exec")||strcmp(argv[3],"Main")||
+       !time_set||!budget||!instruction_limit||!frames_set||!heap_set||!vm_native_limit||!vm_io_limit))
+        return usage();
     if((vm_native_limit||vm_io_limit||time_set||frames_set||heap_set)&&(compiler_budget||argc<2||
        (strcmp(argv[1],"run")&&strcmp(argv[1],"exec")))) return usage();
     if(save_root||save_app){
@@ -188,6 +196,7 @@ static int dispatch(int argc,char **argv){
             fputs("SL-B001 invalid module\n",stderr);
             return 3;
         }
+        if(managed) return slb4?execute_managed():3;
         if(app_info){
             const Function *entry=NULL;
             for(int i=0;i<nfn;i++) if(!strcmp(functions[i].name,"Main")){

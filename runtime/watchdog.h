@@ -7,6 +7,7 @@
 // Single active guest. Only the VM thread changes counters or tears down state.
 enum { WATCH_CHUNK=65536 };
 bool watch_start(uint64_t ms,uint64_t calls,uint64_t bytes);
+int watch_command(bool paused);
 void watch_end(void);
 const char *watch_poll(void);
 const char *watch_native(void);

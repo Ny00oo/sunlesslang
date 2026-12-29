@@ -3,6 +3,8 @@
 #if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+static volatile LONG audio_paused;
+void win_audio_suspend(bool paused){InterlockedExchange(&audio_paused,paused?1:0);}
 #include <mmsystem.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -254,7 +256,8 @@ static DWORD WINAPI audio_worker(void *arg){
                 if(WaitForMultipleObjects(2,events,FALSE,500)!=WAIT_OBJECT_0+1) break;
                 continue;
             }
-            render(blocks[next]);
+            if(InterlockedCompareExchange(&audio_paused,0,0)) memset(blocks[next],0,sizeof blocks[0]);
+            else render(blocks[next]);
             if(waveOutWrite(device,h,sizeof *h)!=MMSYSERR_NOERROR) break;
             next=(next+1)%BUFFERS;
             if(priming&&!next){

@@ -33,6 +33,7 @@ enum { VM_YIELDED=-1, VM_INVALID=-2, VM_QUANTUM=4096 };
 int vm_begin(int argc,char **argv,bool app);
 int vm_resume(unsigned quantum);
 int vm_cancel(void);
+int execute_managed(void);
 extern size_t heap_limit;
 extern bool effects,allow_console,slb4;
 bool grant_write(const char *dir);

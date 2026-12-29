@@ -29,6 +29,7 @@ bool win_stop_music(void);
 bool win_volume(bool background,int percent);
 bool win_play(int slot,int volume);
 bool win_stop(int slot,bool unload);
+void win_audio_suspend(bool paused);
 void win_audio_close(void);
 typedef RasterImage WinImage;
 bool win_uv(const int *args,int vertices,WinImage img);

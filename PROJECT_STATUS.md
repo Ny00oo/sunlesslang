@@ -1,3 +1,9 @@
+# M14.4 · Helyben ellenőrizve
+
+Az [M14.4](docs/roadmap/M14.4.md) parancssori telepítést, felügyelt futtatást, felfüggesztést, folytatást, leállítást, frissítést és eltávolítást ad a SUNAPP1 csomagokhoz. A futtató a hat korlátot és a kifejezetten megadott jogosultságokat érvényesíti. A felfüggesztés alatt az időkeret tovább fogy. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan.
+
+A 42 Windows-ellenőrzés, a csomag 138 fájljának ellenőrzése és a kilenc életciklusteszt sikerült. Emulált Linuxon 616 teszt sikerült, 10 kimaradt. Az állapotlekérdezés és indítás zárolási hibájának javítása után az ASan és UBSan ellenőrzés is sikerült. Az önfordítás és a Windows-kompatibilitási ellenőrzés átment. Az alapverzió 911b10a.
+
 # M14.3 · Helyben ellenőrizve
 
 Az [M14.3](docs/roadmap/M14.3.md) SUNAPP1 csomagolója a forrást vagy SLB4 bájtkódot, a jegyzéket, az erőforrásokat és a licencadatokat egy fájlba rendezi. Az app-info végrehajtás nélkül ellenőrzi a Main belépési pontot. A jogosultságok és korlátok érvényesítése indításkor az M14.4 feladata. A gazda-API 1.4.0 és az SLB4 változatlan.

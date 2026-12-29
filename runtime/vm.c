@@ -608,3 +608,35 @@ int execute_main(void){
     char *args[]={"Main"};
     return run_vm(1,args,true);
 }
+
+int execute_managed(void){
+    char *args[]={"Main"};
+    int status=vm_begin(1,args,true);
+    bool paused=false;
+    if(status==VM_YIELDED){fputs("SUNAPP running\n",stderr);fflush(stderr);}
+    while(status==VM_YIELDED){
+        int command=watch_command(paused);
+        if(command=='X'){
+            finish(execution.depth);
+            return complete(0);
+        }
+        if(command=='P'||command=='R'){
+            paused=command=='P';
+#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+            win_audio_suspend(paused);
+            if(paused) win_mouse_capture(false);
+#endif
+            fputs(paused?"SUNAPP suspended\n":"SUNAPP running\n",stderr);
+            fflush(stderr);
+        }
+        if(paused){
+            const char *failure=watch_poll();
+            if(failure) return complete(stop_before_fetch(failure));
+#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+            WindowState *s=win_input_window();
+            if(s->opened&&!window_poll(s)) return vm_cancel();
+#endif
+        }else status=vm_resume(VM_QUANTUM);
+    }
+    return status;
+}

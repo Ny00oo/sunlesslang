@@ -180,6 +180,12 @@ def build(config, source=None):
 
 def verify(path, expected=None):
     raw = read_file(path, HEADER.size + MAX_MANIFEST + MAX_DATA + 32)
+    m, checksum, _, _ = snapshot(raw, expected)
+    return m, checksum
+
+
+def snapshot(raw, expected=None):
+    """Validate and retain views of the exact immutable bytes used for launch."""
     require(len(raw) >= HEADER.size + 32, "truncated package")
     if expected is not None:
         require(digest(raw) == expected, "external digest mismatch")
@@ -205,11 +211,10 @@ def verify(path, expected=None):
         return chunk
 
     code = consume(m["bytecode"])
-    for name in sorted(m["assets"]):
-        consume(m["assets"][name]["data"])
+    assets = {name: consume(m["assets"][name]["data"]) for name in sorted(m["assets"])}
     require(pos == len(body), "unexpected trailing data")
     check_main(code, m)
-    return m, digest(raw)
+    return m, digest(raw), code, assets
 
 
 def publish(out, data):
@@ -238,8 +243,12 @@ def main():
         sub = commands.add_parser(name)
         sub.add_argument("package", type=Path)
         sub.add_argument("--expect-sha256")
+    import lifecycle
+    lifecycle.register(commands)
     args = parser.parse_args()
     try:
+        if args.command not in ("pack", "verify", "inspect"):
+            return lifecycle.run(args)
         if args.command == "pack":
             data = build(args.config, args.source)
             publish(args.output, data)
@@ -257,4 +266,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.modules["sunapp"] = sys.modules[__name__]
     sys.exit(main())

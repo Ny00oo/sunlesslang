@@ -11,6 +11,9 @@ void *watch_timer(void){return timer;}
 #endif
 #else
 #include <time.h>
+#include <errno.h>
+#include <poll.h>
+#include <unistd.h>
 #endif
 
 static struct {
@@ -112,4 +115,28 @@ size_t watch_chunk(size_t n){
     if(guard.count_bytes&&n>guard.bytes)
         return guard.bytes?(size_t)guard.bytes:1; // permit the EOF probe
     return n;
+}
+
+// Poll a private supervisor pipe between VM slices. EOF means owner exit.
+int watch_command(bool paused){
+#ifdef SUNLESS_WIN_CHECK
+    (void)paused;
+    return 'X';
+#elif defined(_WIN32)
+    HANDLE pipe=GetStdHandle(STD_INPUT_HANDLE);
+    DWORD available=0,n=0;
+    unsigned char byte;
+    if(!PeekNamedPipe(pipe,NULL,0,NULL,&available,NULL)) return 'X';
+    if(!available){
+        if(paused) Sleep(15);
+        return 0;
+    }
+    return ReadFile(pipe,&byte,1,&n,NULL)&&n==1?byte:'X';
+#else
+    struct pollfd input={STDIN_FILENO,POLLIN,0};
+    int ready=poll(&input,1,paused?15:0);
+    if(!ready||(ready<0&&errno==EINTR)) return 0;
+    unsigned char byte;
+    return ready>0&&read(STDIN_FILENO,&byte,1)==1?byte:'X';
+#endif
 }
