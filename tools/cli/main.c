@@ -16,6 +16,7 @@ bool m2,m3;
 static void print_usage(FILE *out){
     fputs("--control pipe  Managed Main execution with all finite limits (internal supervisor mode).\n",out);
     fputs("app-info FILE.slb  Verify SLB4 and report Main permissions without execution.\n",out);
+    fputs("--ai-guide list | json | TOPIC  List tasks, print the JSON index or read a task guide.\n",out);
     fputs("--api-json     Print the standard library API catalog as JSON.\n",out);
     fputs("--api-version  Print host API version. --require-api X.Y.Z  Check compatibility before a command.\n",out);
     fputs("--save-root DIR --save-app ID   run/exec with private save:0 through save:3 slots\n",out);
@@ -86,7 +87,33 @@ static int transfer_slot(int argc,char **argv){
     return err?2:0;
 }
 
+static int task_guide(const char *topic){
+    static const struct { const char *name,*text; } guides[]={
+#include "ai_guides.h"
+    };
+    for(size_t i=0;i<sizeof guides/sizeof guides[0];i++){
+        if(strcmp(topic,guides[i].name)) continue;
+        const char *text=guides[i].text;
+#ifdef _WIN32
+        if(win_console(text,strlen(text))) return 0;
+#else
+        if(fputs(text,stdout)!=EOF && !fflush(stdout)) return 0;
+#endif
+        fputs("Cannot print task guide\n",stderr);
+        return 2;
+    }
+    fputs("Unknown guide. Use --ai-guide list\n",stderr);
+    return 2;
+}
+
 static int dispatch(int argc,char **argv){
+    if(argc>=2&&!strcmp(argv[1],"--ai-guide")){
+        if(argc==3) return task_guide(argv[2]);
+        if(argc!=2) return usage();
+#ifndef _WIN32
+        return task_guide("list");
+#endif
+    }
     if(argc==2&&!strcmp(argv[1],"--api-json")){
         static const char *const lines[]={
 #include "catalog.h"
@@ -109,7 +136,7 @@ static int dispatch(int argc,char **argv){
     }
 #endif
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 + M15.1 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     const char *save_root=NULL,*save_app=NULL;
@@ -328,7 +355,7 @@ int main(int argc,char **argv){
     while(i<argc&&!strncmp(argv[i],"--",2)&&strcmp(argv[i],"--version")&&strcmp(argv[i],"--ai-guide"))
         i+=!strcmp(argv[i],"--compiler-budget")?1:2;
     const char *cmd=i<argc?argv[i]:NULL;
-    const char *path=i+1<argc?argv[i+1]:NULL;
+    const char *path=i+1<argc&&strcmp(cmd,"--ai-guide")?argv[i+1]:NULL;
     if(path&&!strncmp(path,"--",2)) path=i+2<argc?argv[i+2]:NULL;
     diag_input(cmd,path);
     if(path&&cmd&&strcmp(cmd,"exec")&&strcmp(cmd,"verify")) diag_site(path,0,0);

@@ -51,6 +51,8 @@ def stage(folder, vm, report, native):
                   'Collision2D', 'SceneCollision', 'TileGrid', 'CollisionDemo',
                   'Transform', 'Scenes', 'SceneDemo', 'GameLoop', 'FixedGame', 'LoopDemo', 'FixedDemo', 'Replay', 'Scheduler',
                   'Components', 'Motion', 'World', 'Entity'))
+    files.extend(['docs/roadmap/M15.1.md', 'docs/agent/effects.json', 'docs/agent/tasks/index.json'])
+    files.extend(file.relative_to(ROOT) for file in sorted((ROOT/'docs/agent/tasks').glob('*.md')))
     for name in files:
         dest = folder/name
         dest.parent.mkdir(parents=True,exist_ok=True)
@@ -66,6 +68,15 @@ def stage(folder, vm, report, native):
         shutil.copyfile(ROOT/'.tmp/PlatformerDemo.png',folder/'PlatformerDemo.png')
         shutil.copyfile(ROOT/'.tmp/WorldDemo.png',folder/'WorldDemo.png')
         shutil.copyfile(ROOT/'.tmp/cli-x64.json',folder/'cli-x64.json')
+        index = json.loads((folder/'docs/agent/tasks/index.json').read_bytes())
+        embedded = subprocess.check_output([folder/'sunless.exe', '--ai-guide', 'json'],
+                                           cwd=folder, timeout=30)
+        if json.loads(embedded) != index:
+            raise ValueError('Embedded guide index mismatch')
+        for topic, task in index['tasks'].items():
+            for name in [f'docs/agent/tasks/{topic}.md', *task['files']]:
+                if not (folder/name).is_file():
+                    raise ValueError(f'Missing guide reference: {name}')
         cli = json.loads((folder/'cli-x64.json').read_bytes())
         if (cli['cli_sha256'] != sha(folder/'sunless.exe') or cli['driver_sha256'] != ref['driver']
                 or cli['modules'] != len(modules) or not cli['standalone_hello']

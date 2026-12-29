@@ -1,5 +1,7 @@
 ````text
-Sunless M15.0 | Windows | Engine 2D + 3D
+Sunless M15.1 | Windows | Engine 2D + 3D
+
+M15.1 – Válassz feladatot a sunless --ai-guide list vagy a géppel olvasható sunless --ai-guide json alapján. Csak a szükséges témát kérd le, például sunless --ai-guide input. A művelet teljes neve az API-ban kereshető, a forrásban a modul importált álnevét használd. A példák elérési útja a csomag gyökeréhez viszonyított.
 
 M15.0 – A telepített verzió szabványos műveleteit a sunless --api-json paranccsal kérdezd le. A spec/api/catalog.json symbols objektumában teljes név alapján keress, például std.console.input.Bind. Kövesd a parameters sorrendjét és mode mezőit, ellenőrizd a kind, result és effects értékeit. A binding null értéke Sunlessben megírt függvényt jelöl. Az examples/engine önálló moduljait a forrásukban keresd.
 

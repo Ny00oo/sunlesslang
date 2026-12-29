@@ -1,17 +1,20 @@
 ## Current task
-- M15.0 verified locally on 8250103. Uncommitted.
+- M15.1 verified locally on 1232a58. Uncommitted.
 
 ## Changes
-- tools/api_contract.py generates spec/api/catalog.json and embedded CLI/VM JSON plus compiler/stdlib_sources.h from tools/stdlib.json. See docs/roadmap/M15.0.md. API 1.4.0, SLB4 and SUNAPP1 unchanged. Retry checked state reads once across atomic replacement.
+- docs/agent/tasks Markdown plus the M15.0 catalog generate index.json and runtime/ai_guides.h via python tools/ai_guides.py --write. Both tools support --ai-guide list, json and topic IDs. Keep the full Windows guide. See docs/roadmap/M15.1.md. API 1.4.0, SLB4 and SUNAPP1 unchanged.
 
 ## Validation
-- Windows 44 checks, 144 packaged hashes, both installed catalogs, widget probe and targeted lifecycle/interchange passed. Alpine QEMU make test 636 passed, 10 skipped, one outdated bootstrap reader failed. Updated tests/m6_bootstrap.py and reran Bootstrap.test_host_interfaces successfully on Linux and Windows. No further full run. Selfhost, windows-check and Clang ASan+UBSan catalog/API/frame passed. Remote CI not run.
+- Windows 45 checks, 157 packaged hashes, ten topics on both tools, hello, Hungarian widget check and Exchange packaging passed. Alpine QEMU test-guides, test-catalog, test-api, windows-check and Clang sanitize-api passed. Added bad-source tests also passed separately on both hosts. Full Linux suite, selfhost and remote CI not rerun for this documentation and CLI change.
 
 ## README convention
 - Preserve the cumulative M14 section and append M15 updates under "Mi változott M15 -ben?"
 
 ## Next task
-- M15.1 after approval. Task-specific documentation modules using docs/agent, SUNLESS_AI_PROMPT.md and --ai-guide.
+- M15.2 after approval. Small tested game and desktop templates. Reuse existing examples and the task guide index.
+
+## M15.0 baseline
+- Preserve the generated API catalog, reference adapters and checked lifecycle state retry. See docs/roadmap/M15.0.md.
 
 ## M14.5 baseline
 - Preserve stopped-app data exchange and private slots. See docs/roadmap/M14.5.md.

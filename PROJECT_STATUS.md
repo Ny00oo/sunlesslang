@@ -1,3 +1,9 @@
+# M15.1 · Helyben ellenőrizve
+
+Az [M15.1](docs/roadmap/M15.1.md) tíz magyar útmutatót tartalmaz. A `--ai-guide list` kiírja a témákat, a `--ai-guide json` géppel olvasható tárgymutatót ad. A két program ugyanazokat az aláírásokat jeleníti meg az M15.0 katalógusából. A Windows teljes útmutatója továbbra is elérhető. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan.
+
+A 45 Windows-ellenőrzés és a 157 csomagfájl ellenőrzése sikerült. A kicsomagolt példányból mind a tíz témát, az első programot, a magyar szövegkezelést és az Exchange csomagolását ellenőriztük. Emulált Linuxon célzott tesztek, windows-check és ASan/UBSan vizsgálatok futottak. Alapverzió 1232a58.
+
 # M15.0 · Helyben ellenőrizve
 
 Az [M15.0](docs/roadmap/M15.0.md) közös leírásból állítja elő a fordítók és a VM szabványos interfészeit. A két program --api-json kapcsolója 14 modul 99 műveletét írja le. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan. Az állapotfájl cseréjekor az olvasó egyszer megismétli az ellenőrzést.
