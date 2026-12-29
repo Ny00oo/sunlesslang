@@ -17,40 +17,89 @@ EFFECT = {'': '0', 'console.write': 'FX_CONSOLE', 'fs.read': 'FX_READ', 'fs.writ
 DECL = re.compile(r'pub (op|proc) (\w+) in \[(.*?)\] read \[(.*?)\] edit \[\] fx \[(.*?)\]\s+out (\S+) ')
 
 
-def entries(modules):
-    result = {}
+def unique(pairs):
+    values = dict(pairs)
+    if len(values) != len(pairs):
+        raise ValueError('Duplicate standard module')
+    return values
+
+
+def interfaces(modules):
     for module, source in modules.items():
-        decls = DECL.findall(source)
-        if not decls or len(decls) != source.count('pub '):
+        if not re.fullmatch(r'std(?:\.[a-z]+)+', module) or not source.startswith('module ' + module + '\n'):
+            raise ValueError(module)
+        matches = list(DECL.finditer(source))
+        if not matches or len(matches) != len(re.findall(r'\bpub\b', source)):
             raise ValueError(f'Unsupported declaration in {module}')
+        for match in matches:
+            kind, name, owned, borrowed, effect, out = match.groups()
+            params = []
+            for mode, group in [('in', owned), ('read', borrowed)]:
+                for arg in group.split():
+                    key, typ = arg.split(':')
+                    if not key or not typ or any(p['name'] == key for p in params):
+                        raise ValueError(arg)
+                    params.append(dict(name=key, type=typ, mode=mode))
+            if len(params) > 24 or effect not in EFFECT:
+                raise ValueError(name)
+            yield module, name, dict(kind=kind, parameters=params, result=out,
+                                     effects=[effect] if effect else []), match.group()
+
+
+def contracts(modules):
+    symbols, reference, rows = {}, {}, {}
+    ordered = {module: [] for module in ORDERED}
+    for module, name, signature, declaration in interfaces(modules):
+        full = module + '.' + name
+        if full in symbols:
+            raise ValueError(full)
+        binding = None
         if module == 'std.text':
-            continue  # Pure Sunless code, with no host opcodes.
-        if module in ORDERED and [d[1] for d in decls] != ORDERED[module][1].split():
-            raise ValueError(f'Incompatible opcode order in {module}')
-        for index, (kind, name, owned, borrowed, effect, out) in enumerate(decls):
-            full = module + '.' + name
+            if signature['effects']:
+                raise ValueError(full)
+            reference[module] = modules[module]
+        else:
             if module in ORDERED:
-                opcode = ORDERED[module][0] + index
+                opcode = ORDERED[module][0] + len(ordered[module])
+                ordered[module].append(name)
             elif module in ('std.fs', 'std.fs.scores'):
                 opcode = FS[name]
             elif module == 'std.console' or module.startswith('std.console.'):
                 opcode = 31
             else:
                 raise ValueError(module)
-            args = [v.split(':')[1] for v in (owned + ' ' + borrowed).split()]
-            if full in result or len(args) > 24 or effect not in EFFECT:
-                raise ValueError(full)
+            params = signature['parameters']
+            args = [p['type'] for p in params]
             moves = len(args) if opcode == 50 else int(bool(args) and opcode in (31, 32, 46, 47))
-            result[full] = dict(opcode=opcode, effect=effect, params=args, result=out,
-                                inputs=len(owned.split()), moves=moves, kind=kind)
-    return dict(sorted(result.items()))
+            binding = dict(opcode=opcode, moves=moves)
+            rows[full] = dict(opcode=opcode, effect=''.join(signature['effects']), params=args,
+                              result=signature['result'], inputs=sum(p['mode'] == 'in' for p in params),
+                              moves=moves, kind=signature['kind'])
+            marker = 'intrinsic' if signature['kind'] == 'op' else 'host'
+            reference.setdefault(module, 'module ' + module + '\n')
+            reference[module] += declaration + marker + ' end\n'
+        symbols[full] = dict(module=module, name=name, **signature, binding=binding)
+    for module, names in ordered.items():
+        if names != ORDERED[module][1].split():
+            raise ValueError(f'Incompatible opcode order in {module}')
+    doc = dict(schema=1, version=VERSION, bytecode='SLB4', symbols=dict(sorted(symbols.items())))
+    return doc, reference, dict(sorted(rows.items()))
 
 
 def render():
-    modules = json.loads((ROOT / 'tools/stdlib.json').read_text(encoding='utf-8'))
-    rows = entries(modules)
+    modules = json.loads((ROOT / 'tools/stdlib.json').read_text(encoding='utf-8'), object_pairs_hook=unique)
+    document, reference, rows = contracts(modules)
     manifest = dict(version=VERSION, bytecode='SLB4', operations=rows)
     yield 'spec/api/v1.json', json.dumps(manifest, indent=2) + '\n'
+    # One symbol per line keeps C literals portable and diffs local.
+    lines = [json.dumps({k: v for k, v in document.items() if k != 'symbols'})[:-1] + ', "symbols": {']
+    lines.extend('  ' + json.dumps(k) + ': ' + json.dumps(v) + ',' for k, v in document['symbols'].items())
+    lines[-1] = lines[-1][:-1]
+    lines.append('}}')
+    yield 'spec/api/catalog.json', '\n'.join(lines) + '\n'
+    yield 'runtime/catalog.h', '// Generated JSON lines.\n' + ''.join(json.dumps(line) + ',\n' for line in lines)
+    yield 'compiler/stdlib_sources.h', '// Generated reference adapters.\n' + ''.join(
+        '{' + json.dumps(name) + ',' + json.dumps(src) + '},\n' for name, src in reference.items())
     ids = {n: 'API_' + n[4:].replace('.', '_') for n in rows}
     yield 'runtime/api_ids.h', ('// Generated identifiers, never serialized.\n'
                                 'typedef enum {\n    ' + ',\n    '.join(ids.values()) + '\n} ApiId;\n')

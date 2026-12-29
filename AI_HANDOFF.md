@@ -1,17 +1,20 @@
 ## Current task
-- M14.5 verified locally on ad9a142.
+- M15.0 verified locally on 8250103. Uncommitted.
 
 ## Changes
-- tools/interchange.py and sunapp.py convert/import/export support UTF text, JSON, CSV, PNG/SLAS and PCM WAV/AIFF. Only stopped apps can exchange data through their private slots. Preserve the existing store lock, quota and no-overwrite behavior. See docs/roadmap/M14.5.md. API 1.4.0, SLB4, SUNAPP1 unchanged.
+- tools/api_contract.py generates spec/api/catalog.json and embedded CLI/VM JSON plus compiler/stdlib_sources.h from tools/stdlib.json. See docs/roadmap/M15.0.md. API 1.4.0, SLB4 and SUNAPP1 unchanged. Retry checked state reads once across atomic replacement.
 
 ## Validation
-- Windows 43 checks, 142 package hashes and extracted Exchange round trips passed. Independent readers matched 20 PNG images and 5760 audio samples. Alpine x86_64 QEMU make test (632 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed interchange, lifecycle, package, API and frame tests. Remote CI not run.
+- Windows 44 checks, 144 packaged hashes, both installed catalogs, widget probe and targeted lifecycle/interchange passed. Alpine QEMU make test 636 passed, 10 skipped, one outdated bootstrap reader failed. Updated tests/m6_bootstrap.py and reran Bootstrap.test_host_interfaces successfully on Linux and Windows. No further full run. Selfhost, windows-check and Clang ASan+UBSan catalog/API/frame passed. Remote CI not run.
 
 ## README convention
-- Preserve the cumulative “Mi változott az M14 -ben?” section.
+- Preserve the cumulative M14 section and append M15 updates under "Mi változott M15 -ben?"
 
 ## Next task
-- M15.0 after approval. Machine-readable API synchronized with compiler and runtime contracts.
+- M15.1 after approval. Task-specific documentation modules using docs/agent, SUNLESS_AI_PROMPT.md and --ai-guide.
+
+## M14.5 baseline
+- Preserve stopped-app data exchange and private slots. See docs/roadmap/M14.5.md.
 
 ## M14.4 baseline
 - Preserve supervised lifecycle, exact grants, limits and independent session locks. See docs/roadmap/M14.4.md.

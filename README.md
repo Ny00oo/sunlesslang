@@ -1,6 +1,10 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M14.5
+# Sunless · M15.0
+
+## Mi változott M15 -ben?
+
+- **[M15.0 – Géppel olvasható API](docs/roadmap/M15.0.md)** · A `sunless --api-json` és a `sunless-vm --api-json` ugyanazt a [katalógust](spec/api/catalog.json) adja vissza. A 14 szabványos modul 99 műveleténél lekérdezhető a paraméterek neve, sorrendje, típusa és átadási módja, a visszatérési típus és a szükséges hatás. A fordító és a futtatókörnyezet közös forrásból kapja ezeket az adatokat. API 1.4.0, SLB4.
 
 ## Mi változott az M14 -ben?
 

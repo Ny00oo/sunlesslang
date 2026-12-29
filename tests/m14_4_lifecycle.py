@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -30,6 +31,23 @@ pub proc Main in [] read [] edit [] fx [fs.read fs.write] out Result<Unit,IoErro
   give saved
 end
 """
+
+
+class StateSnapshot(unittest.TestCase):
+    def test_replace_between_stat_and_open(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            path = folder / "state"
+            lifecycle.report(folder, "a" * 32, "running")
+            previous = path.lstat()
+            lifecycle.report(folder, "a" * 32, "suspended", "b" * 32)
+            with patch.object(Path, "lstat", side_effect=[previous, path.lstat()]):
+                state = lifecycle.read_state(folder)
+            self.assertEqual(state["state"], "suspended")
+            self.assertEqual(state["ack"], "b" * 32)
+            path.write_bytes(b" " * 513)
+            with self.assertRaisesRegex(ValueError, "file size limit"):
+                lifecycle.read_state(folder)
 
 
 class Lifecycle(unittest.TestCase):

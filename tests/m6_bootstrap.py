@@ -1,7 +1,6 @@
 """M6.4b. Two clean builds, three generations, two independent corpus runs."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import ast
 import io
 import json
 import os
@@ -26,9 +25,12 @@ PROJECTS = ['assets', 'engine', 'generic', 'hello', 'project', 'records', 'resou
 def reference_interfaces():
     # Project the embedded host signatures to ordinary Sunless declarations.
     # No external I/O is executed by these interface bodies.
-    code = (ROOT / 'compiler/stdlib.c').read_text()
-    for module, strings in re.findall(r'if\(!strcmp\(name,"(std(?:\.\w+)+)"\)\) return\s+((?:"(?:\\.|[^"\\])*"\s*)+);',code):
-        source = ''.join(ast.literal_eval(s) for s in re.findall(r'"(?:\\.|[^"\\])*"',strings))
+    header = (ROOT / 'compiler/stdlib_sources.h').read_text()
+    for line in header.splitlines()[1:]:
+        if not line.startswith('{') or not line.endswith('},'):
+            raise ValueError('Malformed reference adapter')
+        module, source = json.loads('[' + line[1:-2] + ']')
+
         def body(m):
             t, kind = m.groups()
             if kind == 'host' and t in ('I32', 'Bool', 'Unit'):

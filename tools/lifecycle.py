@@ -122,7 +122,14 @@ def report(folder, session, state, ack=""):
 
 def read_state(folder):
     try:
-        return pkg.decode(pkg.read_file(folder / "state", 512))
+        path = folder / "state"
+        try:
+            raw = pkg.read_file(path, 512)
+        except ValueError:
+            # Atomic publication can replace state between lstat and open.
+            # Repeat all file checks once, never retry malformed JSON.
+            raw = pkg.read_file(path, 512)
+        return pkg.decode(raw)
     except FileNotFoundError:
         return {"session": "", "state": "starting", "ack": ""}
 

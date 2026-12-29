@@ -1,5 +1,7 @@
 ````text
-Sunless M14.5 | Windows | Engine 2D + 3D
+Sunless M15.0 | Windows | Engine 2D + 3D
+
+M15.0 – A telepített verzió szabványos műveleteit a sunless --api-json paranccsal kérdezd le. A spec/api/catalog.json symbols objektumában teljes név alapján keress, például std.console.input.Bind. Kövesd a parameters sorrendjét és mode mezőit, ellenőrizd a kind, result és effects értékeit. A binding null értéke Sunlessben megírt függvényt jelöl. Az examples/engine önálló moduljait a forrásukban keresd.
 
 M14.5 – Adatcseréhez a gazdán használd a python tools/sunapp.py import ID save:0 FILE vagy export ID save:1 FILE parancsot leállított alkalmazással. Az importhoz fs.read, az exporthoz fs.write kell a csomagban. A vendég a save:0–save:3 helyeket olvassa és írja. A PNG belül RGBA8 SLAS, az AIFF PCM WAV, a szöveg UTF-8. A convert SOURCE TARGET önálló átalakítást végez. Lásd docs/roadmap/M14.5.md és Exchange.sun.
 

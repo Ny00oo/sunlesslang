@@ -1,3 +1,9 @@
+# M15.0 · Helyben ellenőrizve
+
+Az [M15.0](docs/roadmap/M15.0.md) közös leírásból állítja elő a fordítók és a VM szabványos interfészeit. A két program --api-json kapcsolója 14 modul 99 műveletét írja le. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan. Az állapotfájl cseréjekor az olvasó egyszer megismétli az ellenőrzést.
+
+A 44 Windows-ellenőrzés és a 144 csomagfájl ellenőrzése sikerült. Emulált Linuxon a teljes futásban 636 teszt sikerült, 10 kimaradt, egy régi teszt a korábbi fájlban kereste a deklarációkat. A javított teszt külön átment. Az önfordítás, a windows-check és a célzott ASan és UBSan vizsgálatok sikerültek. Alapverzió 8250103.
+
 # M14.5 · Helyben ellenőrizve
 
 Az [M14.5](docs/roadmap/M14.5.md) a TXT, PNG, SLAS, WAV, AIFF, JSON és CSV adatok ellenőrzését, átalakítását és a leállított alkalmazások mentési helyein keresztüli adatcserét támogatja. Az Exchange példa mindkét irányt bemutatja. Az API 1.4.0, az SLB4 és a SUNAPP1 változatlan.
