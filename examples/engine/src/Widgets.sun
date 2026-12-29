@@ -1,4 +1,5 @@
 module Widgets
+use Interface as L
 use Controls as C
 use TextField as T
 use std.console.input as I
@@ -57,32 +58,50 @@ end
 
 pub proc Field in [b:C.Box s:T.Field active:Bool] read [] edit [] fx [console.write] out Unit
   do
-    run bg:Unit := (Paint [b 2043453] [] [])
+    run drawn:Unit := (StyledField [b s active (L.Palette false)] [] [])
+  give unit
+end
+
+pub proc StyledField in [b:C.Box s:T.Field active:Bool theme:L.Theme] read [] edit [] fx [console.write] out Unit
+  do
+    run bg:Unit := (Paint [b (get theme card)] [] [])
     let start:I32 := (Start s b)
     var i:I32 := start
     var x:I32 := (add (get b x) 8)
     let y:I32 := (add (get b y) 8)
     while (and (lt i (get s size)) (le (add x 16) (add (get b x) (get b w)))) do
-      run glyph:Unit := (D.Glyph [x y 15463933 (T.Code s i)] [] [])
+      run glyph:Unit := (D.Glyph [x y (get theme ink) (T.Code s i)] [] [])
       set i := (add i 1)
       set x := (add x 16)
     end
     when active do
       let caret:I32 := (add (add (get b x) 6) (mul (sub (get s cursor) start) 16))
-      run bar:Unit := (D.HudRect [caret y 2 18 6738122] [] [])
+      run bar:Unit := (D.HudRect [caret y 2 18 (get theme accent)] [] [])
     end
   give unit
 end
 
 pub proc Button in [b:C.Box s:C.Button enabled:Bool] read [title:Text] edit [] fx [console.write] out Unit
   do
-    let color:I32 := (if enabled (if (get s armed) 2259045 (if (get s hot) 3639660 2453348)) 3030087)
+    run drawn:Unit := (StyledButton [b s enabled (L.Palette false)] [title] [])
+  give unit
+end
+
+pub proc StyledButton in [b:C.Box s:C.Button enabled:Bool theme:L.Theme] read [title:Text] edit [] fx [console.write] out Unit
+  do
+    let color:I32 := (if enabled (if (get s armed) (get theme ink) (if (get s hot) (get theme hover) (get theme chosen))) (get theme off))
     run bg:Unit := (Paint [b color] [] [])
-    run label:Unit := (D.Label [(add (get b x) 12) (add (get b y) 8) (if enabled 16777215 9660448)] [title] [])
+    run label:Unit := (D.Label [(add (get b x) 12) (add (get b y) 8) (if enabled (if (get s armed) (get theme base) 16777215) (get theme muted))] [title] [])
   give unit
 end
 
 pub proc Row in [b:C.Box s:C.Rows index:I32] read [title:Text] edit [] fx [console.write] out Unit
+  do
+    run drawn:Unit := (StyledRow [b s index (L.Palette false)] [title] [])
+  give unit
+end
+
+pub proc StyledRow in [b:C.Box s:C.Rows index:I32 theme:L.Theme] read [title:Text] edit [] fx [console.write] out Unit
   do
     when (or (lt index (get s first)) (ge index (get s count))) do return unit end
     let row:I32 := (sub index (get s first))
@@ -90,18 +109,50 @@ pub proc Row in [b:C.Box s:C.Rows index:I32] read [title:Text] edit [] fx [conso
     let h:I32 := (div (get b h) (get s visible))
     let y:I32 := (add (get b y) (mul row h))
     let selected:Bool := (eq index (get s selected))
-    run bg:Unit := (D.HudRect [(get b x) y (get b w) h (if selected 2381160 2043453)] [] [])
-    run name:Unit := (D.Label [(add (get b x) 12) (add y 6) (if selected 16777215 11782356)] [title] [])
+    run bg:Unit := (D.HudRect [(get b x) y (get b w) h (if selected (get theme chosen) (get theme card))] [] [])
+    run name:Unit := (D.Label [(add (get b x) 12) (add y 6) (if selected 16777215 (get theme ink))] [title] [])
   give unit
 end
 
 pub proc Dialog in [b:C.Box yes:C.Box no:C.Box s:C.Dialog] read [title:Text confirm:Text cancel:Text] edit [] fx [console.write] out Unit
   do
+    run drawn:Unit := (StyledDialog [b yes no s (L.Palette false)] [title confirm cancel] [])
+  give unit
+end
+
+pub proc StyledDialog in [b:C.Box yes:C.Box no:C.Box s:C.Dialog theme:L.Theme] read [title:Text confirm:Text cancel:Text] edit [] fx [console.write] out Unit
+  do
     when (get s opened) do
-      run panel:Unit := (Paint [b 3884891] [] [])
-      run heading:Unit := (D.Label [(add (get b x) 20) (add (get b y) 18) 16777215] [title] [])
-      run a:Unit := (Button [yes (get s yes) true] [confirm] [])
-      run c:Unit := (Button [no (get s no) true] [cancel] [])
+      run panel:Unit := (Paint [b (get theme card)] [] [])
+      run heading:Unit := (D.Label [(add (get b x) 20) (add (get b y) 18) (get theme ink)] [title] [])
+      run a:Unit := (StyledButton [yes (get s yes) true theme] [confirm] [])
+      run c:Unit := (StyledButton [no (get s no) true theme] [cancel] [])
     end
   give unit
+end
+
+# Draw before the widget. Leave two pixels of outer margin.
+pub proc Ring in [b:C.Box theme:L.Theme] read [] edit [] fx [console.write] out Unit
+  do
+    let x:I32 := (sub (get b x) 2)
+    let y:I32 := (sub (get b y) 2)
+    run r:Unit := (D.HudRect [x y (add (get b w) 4) (add (get b h) 4) (get theme accent)] [] [])
+  give unit
+end
+
+# Keep a separate previous sample for each pad. Button arguments are edges.
+pub proc PollPad in [id:I32 prior:L.Pad] read [] edit [] fx [console.write] out L.Pad
+  do
+    when (or (lt id 0) (gt id 3)) do return (L.Neutral) end
+    let base:I32 := (add 272 (mul id 16))
+    run ax:I32 := (I.Axis [id 0] [] [])
+    run ay:I32 := (I.Axis [id 1] [] [])
+    run north:Bool := (I.Pressed [(add base 0)] [] [])
+    run south:Bool := (I.Pressed [(add base 1)] [] [])
+    run west:Bool := (I.Pressed [(add base 2)] [] [])
+    run east:Bool := (I.Pressed [(add base 3)] [] [])
+    run padA:Bool := (I.Pressed [(add base 12)] [] [])
+    run padB:Bool := (I.Pressed [(add base 13)] [] [])
+    run padX:Bool := (I.Pressed [(add base 14)] [] [])
+  give (L.Navigate prior ax ay north south west east padA padB padX)
 end

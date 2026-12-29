@@ -1,7 +1,9 @@
 ````text
-Sunless M14.1 | Windows | Engine 2D + 3D
+Sunless M14.2 | Windows | Engine 2D + 3D
 
-M14.1 – A WidgetDemo.sun mellé másold a TextField, Controls és Widgets helyi modulokat az examples/engine/src könyvtárból. A mező 32 Unicode-kódpontot kezel. Képkockánként egyszer hívd a W.Mouse műveletet, a W.TypeIn csak az aktív mezőn fusson. Nyitott párbeszédablaknál kizárólag a C.Decide kezelje az eseményeket. A D.Glyph az API 1.4.0 része.
+M14.2 – Az Interface modult L néven importáld. Az L.Inset és L.Grid logikai HUD-koordinátákból számítja a vezérlők helyét. Az L.Cycle csak az engedélyezett elemek között léptessen. A W.PollPad előző mintáját kontrollerenként tárold, kezdetben L.Neutral. A W.StyledField, StyledRow, StyledButton és StyledDialog témája L.Palette. A T.Insert egyesíti a magyar magánhangzókat a külön bevitt ékezetekkel. Lásd docs/roadmap/M14.2.md.
+
+M14.1 – A WidgetDemo.sun mellé másold a TextField, Controls, Interface és Widgets helyi modulokat az examples/engine/src könyvtárból. A mező 32 Unicode-kódpontot kezel. Képkockánként egyszer hívd a W.Mouse műveletet, a W.TypeIn csak az aktív mezőn fusson. Nyitott párbeszédablaknál kizárólag a C.Decide kezelje az eseményeket. A D.Glyph az API 1.4.0 része.
 
 M14.0 – Egységes bevitel (API 1.3.0)
 use std.console.input as I

@@ -34,6 +34,21 @@ class Widget(unittest.TestCase):
                                       cwd=self.folder, timeout=60)
         self.assertEqual(out.strip(), b"0", name)
 
+    def test_layout(self):
+        self.check_widget("Layout")
+
+    def test_focus(self):
+        self.check_widget("Focus")
+
+    def test_pad(self):
+        self.check_widget("Pad")
+
+    def test_themes(self):
+        self.check_widget("Themes")
+
+    def test_hungarian(self):
+        self.check_widget("Hungarian")
+
     def test_field(self):
         self.check_widget("Field")
 

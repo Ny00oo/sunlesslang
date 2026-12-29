@@ -1,17 +1,20 @@
 ## Current task
-- M14.1 verified locally on f3235ab.
+- M14.2 verified locally on f76751f.
 
 ## Changes
-- Controls and TextField provide headless widget state. Widgets draws HUD controls and processes M14.0 input. WidgetDemo and WidgetChecks are executable examples. API 1.4.0 adds std.console.draw.Glyph for scalar rendering, SLB4 unchanged. See docs/roadmap/M14.1.md.
+- Interface.sun provides layout, focus cycling, pad navigation and palettes. TextField composes 18 Hungarian vowels. Widgets and WidgetDemo use these helpers. Keep Interface alongside Widgets. API 1.4.0, SLB4 unchanged. See docs/roadmap/M14.2.md.
 
 ## Validation
-- Windows 40 checks, 131 package hashes, keyboard and mouse demo smoke tests passed. Alpine x86_64 QEMU make test (591 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed widget, API and frame tests. Remote CI not run.
+- Windows 40 checks, 133 package hashes, keyboard and mouse demo smoke tests passed. Pad navigation tested with synthetic samples only. Alpine x86_64 QEMU make test (596 passed, 10 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed widget, API and frame tests. Remote CI not run.
 
 ## README convention
 - Append M14 updates under “Mi változott az M14 -ben?”. Keep previous sections.
 
 ## Next task
-- M14.2 after approval. Layout, focus, controller navigation, themes and Hungarian character support.
+- M14.3 after approval. Versioned application package with manifest, bytecode, assets, permissions, limits, integrity and license metadata.
+
+## M14.1 baseline
+- Preserve the four reusable controls and std.console.draw.Glyph.
 
 ## M14.0 baseline
 - Preserve std.console.input, action bindings and Unicode input. See docs/roadmap/M14.0.md.

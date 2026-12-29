@@ -42,9 +42,9 @@ def stage(folder, vm, report, native):
              'docs/engine_2d.md','LICENSE']
     files += [file.relative_to(ROOT) for file in sorted((ROOT/'compiler_sun').glob('*.sun'))]
     files += [file.relative_to(ROOT) for file in sorted((ROOT/'sunapps').glob('*.sun'))]
-    files.extend(['docs/roadmap/M13.0.md', 'docs/roadmap/M13.1.md', 'docs/roadmap/M13.2.md', 'docs/roadmap/M13.3.md', 'docs/roadmap/M13.4.md', 'docs/roadmap/M13.5.md', 'docs/roadmap/M13.6.md', 'docs/roadmap/M13.7.md', 'docs/roadmap/M14.0.md', 'docs/roadmap/M14.1.md', 'docs/roadmap/InputDemo.sun'])
+    files.extend(['docs/roadmap/M13.0.md', 'docs/roadmap/M13.1.md', 'docs/roadmap/M13.2.md', 'docs/roadmap/M13.3.md', 'docs/roadmap/M13.4.md', 'docs/roadmap/M13.5.md', 'docs/roadmap/M13.6.md', 'docs/roadmap/M13.7.md', 'docs/roadmap/M14.0.md', 'docs/roadmap/M14.1.md', 'docs/roadmap/M14.2.md', 'docs/roadmap/InputDemo.sun'])
     files.extend('examples/engine/src/' + name + '.sun' for name in
-                 ('TextField', 'Controls', 'Widgets', 'WidgetDemo', 'WidgetChecks', 'Voxels', 'VoxelMesh', 'VoxelSave', 'VoxelDemo', 'Frontier', 'Navigation', 'NavigationDemo',
+                 ('TextField', 'Controls', 'Interface', 'Widgets', 'WidgetDemo', 'WidgetChecks', 'Voxels', 'VoxelMesh', 'VoxelSave', 'VoxelDemo', 'Frontier', 'Navigation', 'NavigationDemo',
                   'Effects', 'Sigil', 'EffectDraw', 'EffectProbe', 'SpellDemo',
                   'Animation', 'Tween', 'AnimatedScene', 'AnimationProbe', 'AnimationDemo',
                   'Collision3D', 'Terrain3D', 'Character3D', 'PhysicsDemo',

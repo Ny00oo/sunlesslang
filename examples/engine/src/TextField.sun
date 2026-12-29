@@ -55,8 +55,23 @@ pub op Seek in [s:Field i:I32] read [] edit [] fx [] out Field
   give (with s [cursor := (min (get s size) (max 0 i))])
 end
 
+
+# Compose Hungarian vowels from a base and one combining mark.
+pub op Compose in [base:I32 mark:I32] read [] edit [] fx [] out I32
+  let part0:I32 := (if (eq base 97) 225 (if (eq base 101) 233 (if (eq base 105) 237 (if (eq base 111) 243 (if (eq base 117) 250 (if (eq base 65) 193 (if (eq base 69) 201 (if (eq base 73) 205 (if (eq base 79) 211 (if (eq base 85) 218 0))))))))))
+  let part1:I32 := (if (eq base 111) 246 (if (eq base 117) 252 (if (eq base 79) 214 (if (eq base 85) 220 0))))
+  let part2:I32 := (if (eq base 111) 337 (if (eq base 117) 369 (if (eq base 79) 336 (if (eq base 85) 368 0))))
+  give (if (eq mark 769) part0 (if (eq mark 776) part1 (if (eq mark 779) part2 0)))
+end
+
 pub proc Insert in [cp:I32] read [] edit [s:Field] fx [] out Bool
   do
+    let prev:I32 := (sub (get s cursor) 1)
+    let combined:I32 := (Compose (Code s prev) cp)
+    when (ne combined 0) do
+      set s := (Write s prev combined)
+      return true
+    end
     when (or (ge (get s size) 32) (or (lt cp 32) (gt cp 1114111))) do return false end
     when (or (and (ge cp 127) (le cp 159)) (and (ge cp 55296) (le cp 57343))) do return false end
     var i:I32 := (get s size)

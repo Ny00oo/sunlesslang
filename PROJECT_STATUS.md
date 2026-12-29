@@ -1,3 +1,9 @@
+# M14.2 · Helyben ellenőrizve
+
+Az [M14.2](docs/roadmap/M14.2.md) rácsos elrendezést, fókuszváltást, kontrolleres navigációt, két témát és magyar ékezet-összevonást ad a vezérlőkhöz. A gazda-API 1.4.0 és az SLB4 változatlan.
+
+A 40 Windows-ellenőrzés, a csomag 133 fájljának ellenőrzése és a kilenc vezérlőteszt sikerült. A kontrollerpróba szimulált mintákat használt. Emulált Linuxon 596 teszt sikerült, 10 kimaradt. Az önfordítás és a Windows-kompatibilitási ellenőrzés sikerült. A vezérlők, az API és a képkocka tesztjei ASan és UBSan alatt is átmentek. Az alapverzió f76751f.
+
 # M14.1 · Helyben ellenőrizve
 
 Az [M14.1](docs/roadmap/M14.1.md) négy vezérlőt ad a Sunless példatárához. A WidgetDemo 32 kódpontos mezőt, gombot, görgethető listát és megerősítő ablakot használ. A gazda-API 1.4.0 új művelete a std.console.draw.Glyph. Az SLB4 változatlan.

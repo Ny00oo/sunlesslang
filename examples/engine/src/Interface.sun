@@ -1,0 +1,67 @@
+module Interface
+use Controls as C
+
+# Equal tracks with integer remainder distributed across the cells.
+pub op Grid in [b:C.Box cols:I32 rows:I32 gap:I32 index:I32] read [] edit [] fx [] out C.Box
+  let nx:I32 := (min 600 (max 1 cols))
+  let ny:I32 := (min 400 (max 1 rows))
+  let w:I32 := (get b w)
+  let h:I32 := (get b h)
+  let g:I32 := (max 0 (min gap 600))
+  let dx:I32 := (sub w (mul g (sub nx 1)))
+  let dy:I32 := (sub h (mul g (sub ny 1)))
+  let i:I32 := (max 0 index)
+  let x:I32 := (rem i nx)
+  let y:I32 := (min ny (div i nx))
+  let l:I32 := (div (mul x dx) nx)
+  let t:I32 := (div (mul y dy) ny)
+  let valid:Bool := (and (and (eq nx cols) (eq ny rows))
+    (and (and (ge index 0) (lt y ny)) (and (ge dx nx) (ge dy ny))))
+  give (if valid (C.Rect (add (get b x) (add l (mul x g))) (add (get b y) (add t (mul y g)))
+    (sub (div (mul (add x 1) dx) nx) l) (sub (div (mul (add y 1) dy) ny) t))
+    (C.Rect 0 0 0 0))
+end
+
+pub op Inset in [b:C.Box pad:I32] read [] edit [] fx [] out C.Box
+  let d:I32 := (max 0 (min pad (div (min (get b w) (get b h)) 2)))
+  give (C.Rect (add (get b x) d) (add (get b y) d)
+    (sub (get b w) (mul 2 d)) (sub (get b h) (mul 2 d)))
+end
+
+# Indices refer to the current enabled order, separate for each modal scope.
+pub op Cycle in [current:I32 count:I32 direction:I32] read [] edit [] fx [] out I32
+  let last:I32 := (sub (max 0 count) 1)
+  let valid:Bool := (and (ge current 0) (lt current count))
+  give (if (le count 0) -1 (if (not valid) (if (lt direction 0) last 0)
+    (if (lt direction 0) (if (eq current 0) last (sub current 1))
+      (if (gt direction 0) (if (eq current last) 0 (add current 1)) current))))
+end
+
+# Hysteresis prevents stick noise from retriggering navigation.
+pub op Stick in [prior:I32 axis:I32] read [] edit [] fx [] out I32
+  give (if (ge axis 600) 1 (if (le axis -600) -1
+    (if (or (and (gt axis 300) (eq prior 1)) (and (lt axis -300) (eq prior -1))) prior 0)))
+end
+
+pub record Theme [base:I32 card:I32 ink:I32 muted:I32 accent:I32 chosen:I32 hover:I32 off:I32] end
+
+pub op Palette in [light:Bool] read [] edit [] fx [] out Theme
+  give (if light
+    (make Theme [base := 15725563 card := 16777215 ink := 1188922 muted := 3492198 accent := 9650185 chosen := 1333110 hover := 2123920 off := 13490406])
+    (make Theme [base := 1055016 card := 1977667 ink := 15923199 muted := 12636132 accent := 16764544 chosen := 1598557 hover := 2390383 off := 3490135]))
+end
+
+pub record Pad [x:I32 y:I32 across:I32 along:I32 accept:Bool cancel:Bool theme:Bool] end
+
+pub op Neutral in [] read [] edit [] fx [] out Pad
+  give (make Pad [x := 0 y := 0 across := 0 along := 0 accept := false cancel := false theme := false])
+end
+
+pub op Navigate in [s:Pad ax:I32 ay:I32 north:Bool south:Bool west:Bool east:Bool a:Bool b:Bool toggle:Bool] read [] edit [] fx [] out Pad
+  let nx:I32 := (Stick (get s x) ax)
+  let ny:I32 := (Stick (get s y) ay)
+  let dx:I32 := (if (ne nx (get s x)) nx 0)
+  let dy:I32 := (if (ne ny (get s y)) ny 0)
+  give (make Pad [x := nx y := ny across := (if west -1 (if east 1 dx))
+    along := (if north 1 (if south -1 dy)) accept := (and a (not b)) cancel := b theme := toggle])
+end

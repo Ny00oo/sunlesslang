@@ -171,11 +171,11 @@ class Emitter(unittest.TestCase):
         self.compare('engine/src/EffectProbe', paths.pop('engine/src/EffectProbe'),
                      ['Main', 'Geometry', 'Spark 0 0 0 30', 'Timeline 59 8'])
         self.compare('engine/src/SpellDemo', paths.pop('engine/src/SpellDemo'), ['Smoke'])
-        self.compare('engine/src/WidgetChecks', paths.pop('engine/src/WidgetChecks'), ['Field', 'Button', 'Rows', 'Dialog'])
+        self.compare('engine/src/WidgetChecks', paths.pop('engine/src/WidgetChecks'), ['Field', 'Button', 'Rows', 'Dialog', 'Layout', 'Focus', 'Pad', 'Themes', 'Hungarian'])
         self.compare('engine/src/WidgetDemo', paths.pop('engine/src/WidgetDemo'), [])
         self.compare('engine/src/VoxelDemo', paths.pop('engine/src/VoxelDemo'), ['Main'])
         self.compare('engine/src/NavigationDemo', paths.pop('engine/src/NavigationDemo'), ['Main', 'Replan'])
-        for module in ('TextField', 'Controls', 'Widgets', 'Voxels', 'VoxelMesh', 'VoxelSave', 'Frontier', 'Navigation', 'Effects', 'Sigil', 'EffectDraw', 'Animation', 'Tween', 'AnimatedScene', 'Collision3D', 'Character3D', 'Terrain3D', 'GameLoop', 'FixedGame', 'Transform', 'Scenes',
+        for module in ('TextField', 'Controls', 'Interface', 'Widgets', 'Voxels', 'VoxelMesh', 'VoxelSave', 'Frontier', 'Navigation', 'Effects', 'Sigil', 'EffectDraw', 'Animation', 'Tween', 'AnimatedScene', 'Collision3D', 'Character3D', 'Terrain3D', 'GameLoop', 'FixedGame', 'Transform', 'Scenes',
                        'Collision2D', 'SceneCollision', 'TileGrid'):
             paths.pop('engine/src/' + module)
         # Keep the frozen M6 report stable, and compare the M8 pure physics entry separately.
