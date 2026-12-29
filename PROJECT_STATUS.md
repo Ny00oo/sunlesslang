@@ -1,3 +1,9 @@
+# M13.2 · Helyben ellenőrizve
+
+Az [M13.2](docs/roadmap/M13.2.md) tengelyekkel párhuzamos 2D téglalapok mozgását, triggerek eseményeit és véges sugarak találatait vizsgálja. A jelenetben legfeljebb nyolc ütköző, a térképen legfeljebb 1024 csempe kérdezhető le egyszerre. Az API 1.2.0 és az SLB4 változatlan.
+
+Mind a 34 Windows-ellenőrzés sikerült. A csomag 97 fájljának egyezett az ellenőrzőösszege. Emulált Linuxon 559 teszt sikerült, 8 kimaradt. Az önfordítás és a Windows-kompatibilitás ellenőrzése sikerült. Az öt új teszt ASan és UBSan alatt is átment. Az alapverzió 489f1a7.
+
 # M13.1 · Helyben ellenőrizve
 
 Az [M13.1](docs/roadmap/M13.1.md) jelenetenként nyolc entitást, hierarchikus 2D transzformációkat és opcionális sebességkomponenst kezel. A jelenetváltás képkockahatáron érvényesül. Az azonosítók az adott játékpéldányhoz tartoznak. Az API 1.2.0 és az SLB4 változatlan.

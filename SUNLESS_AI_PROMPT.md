@@ -1,5 +1,7 @@
 ````text
-Sunless M13.1 | Windows | Engine 2D + 3D
+Sunless M13.2 | Windows | Engine 2D + 3D
+
+M13.2 – A többfájlos CollisionDemo.sun a Collision2D, SceneCollision és TileGrid helyi modulokat használja. A C.Rect bal felső sarkot és pozitív méretet kap, a C.Segment kezdőpontot és elmozdulást. A Hit.code értéke -1 hibánál, 0 szabad útnál és 1 találatnál. A C.Sweep és a G.Move a mozgó befoglaló téglalap megállási helyét adja. Az állapotot a játék frissíti. A C.Trigger vagy a G.Trigger számára a ténylegesen megtett elmozdulást add át. A G.Grid legfeljebb 1024 egybájtos cellát kezel. A használatot és a modulfüggőségeket a docs/roadmap/M13.2.md ismerteti.
 
 M13.1 – A többfájlos SceneDemo.sun a Scenes és a Transform helyi modulokat használja az examples/engine/src mappából. Másold melléjük a docs/roadmap/M13.1.md szerinti függőségeket. Egy jelenetben 8 entitás fér el, sikertelen Spawn eredménye (A.Root). Az A.Id csak a saját játékpéldányában használható. A játék active mezőjéből kiolvasott jelenetet módosítás után írd vissza. Képkockánként egyszer hívd az A.Advance eljárást, ez a rögzített lépéseket is elvégzi. Sikeres váltáskor új, üres jelenet jön létre. A régi azonosítókat és a korábbi jelenet másolatát engedd el.
 

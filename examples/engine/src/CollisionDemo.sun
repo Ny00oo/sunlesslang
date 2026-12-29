@@ -1,0 +1,87 @@
+module CollisionDemo
+use Collision2D as C
+use TileGrid as G
+use SceneCollision as H
+use Transform as T
+use Scenes as A
+
+pub proc Main in [] read [] edit [] fx [] out I32
+  do
+    var s:A.Scene := (get (A.Start 1 60) active)
+    run actor:A.Id := (A.Spawn [(T.At 0.0 0.0)] [] [s])
+    run parent:A.Id := (A.Spawn [(T.TRS 12.0 0.0 0.0 1.0 1.0 1.0)] [] [s])
+    run wall:A.Id := (A.Spawn [(T.At 0.0 2.0)] [] [s])
+    run linked:Bool := (A.Reparent [wall parent] [] [s])
+    when (not linked) do return 1 end
+    let shape:C.Box := (C.Rect 0.0 0.0 2.0 2.0)
+    let player:H.Collider := (make H.Collider [id := actor shape := shape])
+    let block:H.Collider := (make H.Collider [id := wall shape := shape])
+    run stop:C.Hit := (H.Sweep [s player 32.0 0.0 block] [] [])
+    when (or (ne (get stop code) 1) (ne (get stop x) 6.0)) do return 2 end
+    run moved:Bool := (A.SetLocal [actor (T.At (get stop x) (get stop y))] [] [s])
+    when (not moved) do return 3 end
+    let items:List<H.Collider> := (append (append (list<H.Collider>) block) player)
+    let path:C.Path := (C.Segment 0.0 1.0 20.0 0.0)
+    run nearest:H.Target := (H.Ray [s path] [items] [])
+    when (ne (get nearest id) actor) do return 4 end
+    run deleted:Bool := (A.Destroy [actor] [] [s])
+    run stale:H.Target := (H.Ray [s path] [items] [])
+  give (if (and deleted (eq (get (get stale hit) code) -1)) 0 5)
+end
+
+pub proc Probe in [x:F32 y:F32 dx:F32 dy:F32] read [] edit [] fx [] out C.Hit
+  do
+    run hit:C.Hit := (C.Ray [(C.Segment x y dx dy) (C.Rect 2.0 3.0 4.0 5.0)] [] [])
+  give hit
+end
+
+pub proc Event in [x:F32 dx:F32] read [] edit [] fx [] out I32
+  do
+    run event:I32 := (C.Trigger [(C.Rect x 0.0 1.0 1.0) dx 0.0 (C.Rect 4.0 0.0 2.0 2.0)] [] [])
+  give event
+end
+
+pub proc Edges in [] read [] edit [] fx [] out I32
+  do
+    let a:C.Box := (C.Rect 0.0 1.0 2.0 2.0)
+    let b:C.Box := (C.Rect 2.0 0.0 1.0 4.0)
+    when (C.Overlap a b) do return 1 end
+    run slide:C.Hit := (C.Sweep [a 0.0 5.0 b] [] [])
+    run away:C.Hit := (C.Sweep [a -5.0 0.0 b] [] [])
+    run into:C.Hit := (C.Sweep [a 5.0 0.0 b] [] [])
+    when (or (ne (get slide code) 0) (ne (get away code) 0)) do return 2 end
+    when (or (ne (get into t) 0.0) (ne (get into nx) -1.0)) do return 3 end
+    run bad:C.Hit := (C.Sweep [(with a [w := 0.0]) 0.0 0.0 b] [] [])
+    when (ne (get bad code) -1) do return 4 end
+    run inside:C.Hit := (C.Sweep [a 0.0 0.0 a] [] [])
+  give (if (and (C.Overlap a a) (eq (get inside t) 0.0)) 0 5)
+end
+
+proc Encode in [items:List<U64>] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+  give (match (toBytes items)
+    [Some [buf] (tag Result<Bytes,IoError> Ok (take buf))]
+    [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 34]))])
+end
+
+# Row 0 has a sensor and two walls. Row 1 is empty.
+pub proc MapTest in [] read [] edit [] fx [] out Result<I32,IoError>
+  do
+    let top:List<U64> := (append (append (append (append (list<U64>) 0) 2) 1) 1)
+    try cells:Bytes := (Encode [(append (append (append (append (take top) 0) 0) 0) 0)] [] [])
+    let g:G.Grid := (make G.Grid [cols := 4 rows := 2 x := -8.0 y := -4.0 size := 4.0])
+    when (ne (G.Cell g 1 0 cells) (tag Option<U64> Some 2)) do return (tag Result<I32,IoError> Ok 1) end
+    when (ne (G.Cell g 4 0 cells) (tag Option<U64> None)) do return (tag Result<I32,IoError> Ok 2) end
+    run move:G.Contact := (G.Move [g 1 (C.Rect -8.0 -3.0 1.0 1.0) 128.0 0.0] [cells] [])
+    when (or (ne (get move col) 2) (ne (get (get move hit) x) -1.0)) do return (tag Result<I32,IoError> Ok 3) end
+    let travelled:F32 := (sub (get (get move hit) x) -8.0)
+    run crossed:I32 := (G.Trigger [g 1 0 2 (C.Rect -8.0 -3.0 1.0 1.0) travelled 0.0] [cells] [])
+    when (ne crossed 1) do return (tag Result<I32,IoError> Ok 7) end
+    run ray:G.Contact := (G.Ray [g 1 (C.Segment 10.0 -3.0 -40.0 0.0)] [cells] [])
+    when (or (ne (get ray col) 3) (ne (get (get ray hit) nx) 1.0)) do return (tag Result<I32,IoError> Ok 4) end
+    run bad:G.Contact := (G.Ray [(with g [cols := 18446744073709551615]) 1 (C.Segment 0.0 0.0 1.0 0.0)] [cells] [])
+    when (ne (get (get bad hit) code) -1) do return (tag Result<I32,IoError> Ok 5) end
+    when (G.Valid (with g [rows := 1]) cells) do return (tag Result<I32,IoError> Ok 6) end
+    run clear:G.Contact := (G.Move [g 1 (C.Rect -8.0 0.0 1.0 1.0) 128.0 0.0] [cells] [])
+  give (tag Result<I32,IoError> Ok (get (get clear hit) code))
+end

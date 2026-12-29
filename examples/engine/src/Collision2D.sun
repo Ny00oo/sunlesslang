@@ -1,0 +1,133 @@
+module Collision2D
+use Motion as M
+use Transform as T
+
+pub record Box [x:F32 y:F32 w:F32 h:F32] end
+pub record Path [x:F32 y:F32 dx:F32 dy:F32] end
+# code -1 invalid, 0 clear, 1 hit. t is a fraction of displacement.
+pub record Hit [code:I32 t:F32 x:F32 y:F32 nx:F32 ny:F32] end
+record Span [lo:F32 hi:F32] end
+
+pub op Rect in [x:F32 y:F32 w:F32 h:F32] read [] edit [] fx [] out Box
+  give (make Box [x := x y := y w := w h := h])
+end
+
+pub op Segment in [x:F32 y:F32 dx:F32 dy:F32] read [] edit [] fx [] out Path
+  give (make Path [x := x y := y dx := dx dy := dy])
+end
+
+op Safe in [v:F32] read [] edit [] fx [] out Bool
+  give (and (ge v -1000000000.0) (le v 1000000000.0))
+end
+
+pub op Valid in [b:Box] read [] edit [] fx [] out Bool
+  let x:F32 := (get b x)
+  let y:F32 := (get b y)
+  let r:F32 := (add x (get b w))
+  let bottom:F32 := (add y (get b h))
+  give (and (and (and (Safe x) (Safe y)) (and (Safe r) (Safe bottom)))
+    (and (gt r x) (gt bottom y)))
+end
+
+pub op ValidPath in [p:Path] read [] edit [] fx [] out Bool
+  give (and (and (Safe (get p x)) (Safe (get p y)))
+    (and (Safe (get p dx)) (Safe (get p dy))))
+end
+
+pub op Overlap in [a:Box b:Box] read [] edit [] fx [] out Bool
+  give (and (and (Valid a) (Valid b))
+    (and (and (lt (get a x) (add (get b x) (get b w))) (lt (get b x) (add (get a x) (get a w))))
+         (and (lt (get a y) (add (get b y) (get b h))) (lt (get b y) (add (get a y) (get a h))))))
+end
+
+# Axis-aligned enclosure of the transformed local rectangle.
+pub op Bounds in [m:T.Matrix b:Box] read [] edit [] fx [] out Option<Box>
+  let o:M.Position := (T.Point m (get b x) (get b y))
+  let ax:F32 := (mul (get m a) (get b w))
+  let ay:F32 := (mul (get m b) (get b w))
+  let bx:F32 := (mul (get m c) (get b h))
+  let by:F32 := (mul (get m d) (get b h))
+  let x:F32 := (add (get o x) (add (min ax 0.0) (min bx 0.0)))
+  let y:F32 := (add (get o y) (add (min ay 0.0) (min by 0.0)))
+  let w:F32 := (add (max ax (sub 0.0 ax)) (max bx (sub 0.0 bx)))
+  let h:F32 := (add (max ay (sub 0.0 ay)) (max by (sub 0.0 by)))
+  let result:Box := (Rect x y w h)
+  give (if (and (and (T.Valid m) (Valid b)) (Valid result))
+    (tag Option<Box> Some result) (tag Option<Box> None))
+end
+
+pub op Invalid in [] read [] edit [] fx [] out Hit
+  give (make Hit [code := -1 t := 0.0 x := 0.0 y := 0.0 nx := 0.0 ny := 0.0])
+end
+
+pub op Clear in [p:Path] read [] edit [] fx [] out Hit
+  give (make Hit [code := 0 t := 1.0 x := (add (get p x) (get p dx))
+    y := (add (get p y) (get p dy)) nx := 0.0 ny := 0.0])
+end
+
+# Clip to a finite range outside [0,1] before division, including tiny deltas.
+op Ratio in [n:F32 d:F32] read [] edit [] fx [] out F32
+  let mag:F32 := (max d (sub 0.0 d))
+  let v:F32 := (if (lt d 0.0) (sub 0.0 n) n)
+  give (if (lt v (sub 0.0 mag)) -2.0 (if (gt v mag) 2.0 (div v mag)))
+end
+
+op Axis in [o:F32 delta:F32 lo:F32 hi:F32 strict:Bool] read [] edit [] fx [] out Span
+  let inside:Bool := (if strict (and (gt o lo) (lt o hi)) (and (ge o lo) (le o hi)))
+  let near:F32 := (if (lt delta 0.0) hi lo)
+  let far:F32 := (if (lt delta 0.0) lo hi)
+  give (if (eq delta 0.0)
+    (make Span [lo := (if inside -2.0 2.0) hi := (if inside 2.0 -2.0)])
+    (make Span [lo := (Ratio (sub near o) delta) hi := (Ratio (sub far o) delta)]))
+end
+
+# Expand the obstacle by the moving box. Rays have zero extent.
+proc Cast in [p:Path w:F32 h:F32 b:Box strict:Bool] read [] edit [] fx [] out Hit
+  do
+    when (not (and (ValidPath p) (Valid b))) do return (Invalid) end
+    let dx:F32 := (get p dx)
+    let dy:F32 := (get p dy)
+    let u:Span := (Axis (get p x) dx (sub (get b x) w) (add (get b x) (get b w)) strict)
+    let v:Span := (Axis (get p y) dy (sub (get b y) h) (add (get b y) (get b h)) strict)
+    let start:F32 := (max (get u lo) (get v lo))
+    let finish:F32 := (min (get u hi) (get v hi))
+    let t:F32 := (max start 0.0)
+    when (or (gt t 1.0) (if strict (le finish t) (lt finish t))) do return (Clear p) end
+    let horizontal:Bool := (ge (get u lo) (get v lo))
+    let nx:F32 := (if (and horizontal (ge start 0.0)) (if (lt dx 0.0) 1.0 -1.0) 0.0)
+    let ny:F32 := (if (and (not horizontal) (ge start 0.0)) (if (lt dy 0.0) 1.0 -1.0) 0.0)
+    # Snap the blocked axis to the face to avoid re-entering from roundoff.
+    let x:F32 := (if (eq nx 0.0) (add (get p x) (mul dx t))
+      (if (lt nx 0.0) (sub (get b x) w) (add (get b x) (get b w))))
+    let y:F32 := (if (eq ny 0.0) (add (get p y) (mul dy t))
+      (if (lt ny 0.0) (sub (get b y) h) (add (get b y) (get b h))))
+  give (make Hit [code := 1 t := t x := x y := y nx := nx ny := ny])
+end
+
+pub proc Ray in [p:Path b:Box] read [] edit [] fx [] out Hit
+  do
+    run hit:Hit := (Cast [p 0.0 0.0 b false] [] [])
+  give hit
+end
+
+pub proc Sweep in [a:Box dx:F32 dy:F32 b:Box] read [] edit [] fx [] out Hit
+  do
+    when (not (Valid a)) do return (Invalid) end
+    let p:Path := (Segment (get a x) (get a y) dx dy)
+    run hit:Hit := (Cast [p (get a w) (get a h) b true] [] [])
+  give hit
+end
+
+# Relative displacement against a stationary sensor. 4 means enter and exit.
+pub proc Trigger in [a:Box dx:F32 dy:F32 sensor:Box] read [] edit [] fx [] out I32
+  do
+    run hit:Hit := (Sweep [a dx dy sensor] [] [])
+    when (lt (get hit code) 0) do return -1 end
+    let dest:Box := (with a [x := (add (get a x) dx) y := (add (get a y) dy)])
+    when (not (Valid dest)) do return -1 end
+    let before:Bool := (Overlap a sensor)
+    let after:Bool := (Overlap dest sensor)
+    when before do return (if after 2 3) end
+    when after do return 1 end
+  give (if (and (eq (get hit code) 1) (lt (get hit t) 1.0)) 4 0)
+end

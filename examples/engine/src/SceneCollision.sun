@@ -1,0 +1,48 @@
+module SceneCollision
+use Scenes as A
+use Transform as T
+use Collision2D as C
+
+pub record Collider [id:A.Id shape:C.Box] end
+pub record Target [id:A.Id hit:C.Hit] end
+
+pub proc Bounds in [s:A.Scene body:Collider] read [] edit [] fx [] out Option<C.Box>
+  do
+    run world:Option<T.Matrix> := (A.World [s (get body id)] [] [])
+  give (match world [Some [m] (C.Bounds m (get body shape))] [None [] (tag Option<C.Box> None)])
+end
+
+# Explicit collider list, caller chooses which bodies participate.
+pub proc Ray in [s:A.Scene p:C.Path] read [items:List<Collider>] edit [] fx [] out Target
+  do
+    let invalid:Target := (make Target [id := (A.Root) hit := (C.Invalid)])
+    when (or (not (C.ValidPath p)) (gt (length items) 8)) do return invalid end
+    var best:Target := (make Target [id := (A.Root) hit := (C.Clear p)])
+    var i:U64 := 0
+    while (lt i (length items)) do
+      let body:Collider := (match (at items i) [Some [v] v]
+        [None [] (make Collider [id := (A.Root) shape := (C.Rect 0.0 0.0 0.0 0.0)])])
+      run shape:Option<C.Box> := (Bounds [s body] [] [])
+      when (eq shape (tag Option<C.Box> None)) do return invalid end
+      let b:C.Box := (match shape [Some [v] v] [None [] (get body shape)])
+      run hit:C.Hit := (C.Ray [p b] [] [])
+      let old:C.Hit := (get best hit)
+      when (and (eq (get hit code) 1) (or (eq (get old code) 0) (lt (get hit t) (get old t)))) do
+        set best := (make Target [id := (get body id) hit := hit])
+      end
+      set i := (add i 1)
+    end
+  give best
+end
+
+pub proc Sweep in [s:A.Scene actor:Collider dx:F32 dy:F32 wall:Collider] read [] edit [] fx [] out C.Hit
+  do
+    when (eq (get actor id) (get wall id)) do return (C.Invalid) end
+    run first:Option<C.Box> := (Bounds [s actor] [] [])
+    run second:Option<C.Box> := (Bounds [s wall] [] [])
+    when (or (eq first (tag Option<C.Box> None)) (eq second (tag Option<C.Box> None))) do return (C.Invalid) end
+    let a:C.Box := (match first [Some [v] v] [None [] (get actor shape)])
+    let b:C.Box := (match second [Some [v] v] [None [] (get wall shape)])
+    run hit:C.Hit := (C.Sweep [a dx dy b] [] [])
+  give hit
+end

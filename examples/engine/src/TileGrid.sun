@@ -1,0 +1,113 @@
+module TileGrid
+use Collision2D as C
+use std.bytes as B
+
+pub record Grid [cols:U64 rows:U64 x:F32 y:F32 size:F32] end
+pub record Contact [hit:C.Hit col:U64 row:U64] end
+
+pub op Valid in [g:Grid] read [cells:Bytes] edit [] fx [] out Bool
+  let w:U64 := (get g cols)
+  let h:U64 := (get g rows)
+  let dims:Bool := (and (and (gt w 0) (le w 128)) (and (gt h 0) (le h 128)))
+  let size:F32 := (get g size)
+  let limits:Bool := (and (ge size 0.125) (le size 4096.0))
+  let origin:Bool := (and (and (ge (get g x) -1000000.0) (le (get g x) 1000000.0))
+    (and (ge (get g y) -1000000.0) (le (get g y) 1000000.0)))
+  give (if (and dims (and limits origin))
+    (and (le (mul w h) 1024) (eq (byteLength cells) (mul w h))) false)
+end
+
+pub op Cell in [g:Grid col:U64 row:U64] read [cells:Bytes] edit [] fx [] out Option<U64>
+  give (if (and (Valid g cells) (and (lt col (get g cols)) (lt row (get g rows))))
+    (B.At (add (mul row (get g cols)) col) cells) (tag Option<U64> None))
+end
+
+# Row-major order breaks ties. Reject rows and columns outside the swept bounds.
+proc Trace in [g:Grid tile:U64 p:C.Path w:F32 h:F32] read [cells:Bytes] edit [] fx [] out Contact
+  do
+    let invalid:Contact := (make Contact [hit := (C.Invalid) col := 0 row := 0])
+    when (or (not (Valid g cells)) (or (gt tile 255) (not (C.ValidPath p)))) do return invalid end
+    let a:C.Box := (C.Rect (get p x) (get p y) w h)
+    let ray:Bool := (and (eq w 0.0) (eq h 0.0))
+    when (and (not ray) (not (C.Valid a))) do return invalid end
+    var best:Contact := (make Contact [hit := (C.Clear p) col := 0 row := 0])
+    let size:F32 := (get g size)
+    let dx:F32 := (get p dx)
+    let dy:F32 := (get p dy)
+    let left:F32 := (add (get p x) (min 0.0 dx))
+    let top:F32 := (add (get p y) (min 0.0 dy))
+    let right:F32 := (add (add (get p x) w) (max 0.0 dx))
+    let bottom:F32 := (add (add (get p y) h) (max 0.0 dy))
+    var row:U64 := 0
+    var y:F32 := (get g y)
+    while (and (lt row (get g rows)) (le y bottom)) do
+      when (ge (add y size) top) do
+        var col:U64 := 0
+        var x:F32 := (get g x)
+        while (and (lt col (get g cols)) (le x right)) do
+          when (ge (add x size) left) do
+            let offset:U64 := (add (mul row (get g cols)) col)
+            when (eq (B.At offset cells) (tag Option<U64> Some tile)) do
+              let b:C.Box := (C.Rect x y size size)
+              var hit:C.Hit := (C.Invalid)
+              when ray do
+                run point:C.Hit := (C.Ray [p b] [] [])
+                set hit := point
+              end
+              when (not ray) do
+                run body:C.Hit := (C.Sweep [a dx dy b] [] [])
+                set hit := body
+              end
+              when (lt (get hit code) 0) do return invalid end
+              let old:C.Hit := (get best hit)
+              when (and (eq (get hit code) 1) (or (eq (get old code) 0) (lt (get hit t) (get old t)))) do
+                set best := (make Contact [hit := hit col := col row := row])
+              end
+            end
+          end
+          set col := (add col 1)
+          set x := (add x size)
+        end
+      end
+      set row := (add row 1)
+      set y := (add y size)
+    end
+  give best
+end
+
+pub proc Ray in [g:Grid tile:U64 p:C.Path] read [cells:Bytes] edit [] fx [] out Contact
+  do
+    run result:Contact := (Trace [g tile p 0.0 0.0] [cells] [])
+  give result
+end
+
+pub proc Move in [g:Grid tile:U64 a:C.Box dx:F32 dy:F32] read [cells:Bytes] edit [] fx [] out Contact
+  do
+    when (not (C.Valid a)) do return (make Contact [hit := (C.Invalid) col := 0 row := 0]) end
+    let p:C.Path := (C.Segment (get a x) (get a y) dx dy)
+    run result:Contact := (Trace [g tile p (get a w) (get a h)] [cells] [])
+  give result
+end
+
+# Evaluate only the displacement actually travelled, after resolving walls.
+pub proc Trigger in [g:Grid col:U64 row:U64 tile:U64 a:C.Box dx:F32 dy:F32] read [cells:Bytes] edit [] fx [] out I32
+  do
+    let cell:Option<U64> := (Cell g col row cells)
+    when (or (eq cell (tag Option<U64> None)) (gt tile 255)) do return -1 end
+    when (ne cell (tag Option<U64> Some tile)) do return 0 end
+    let size:F32 := (get g size)
+    var x:F32 := (get g x)
+    var y:F32 := (get g y)
+    var i:U64 := 0
+    while (lt i col) do
+      set x := (add x size)
+      set i := (add i 1)
+    end
+    set i := 0
+    while (lt i row) do
+      set y := (add y size)
+      set i := (add i 1)
+    end
+    run event:I32 := (C.Trigger [a dx dy (C.Rect x y size size)] [] [])
+  give event
+end

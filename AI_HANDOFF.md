@@ -1,18 +1,20 @@
 ## Current task
-- M13.1 verified locally on 9b3ce7c.
+- M13.2 verified locally on 489f1a7.
 
 ## Changes
-- examples/engine/src/Scenes.sun uses four two-slot Components.Scene pages, epoch-scoped IDs, optional velocity and mandatory local 2D transforms. Transform.sun provides affine composition. Request queues one switch, Cancel returns a game copy. Advance consumes the transition boundary without carrying elapsed time and otherwise commits all four pages together.
-- See docs/roadmap/M13.1.md and SceneDemo.sun. Handles are scoped to a single game instance. Preserve the entire Game for rollback. API 1.2.0 and SLB4 unchanged.
+- Collision2D.sun provides swept AABB, trigger events and finite segment queries. SceneCollision.sun transforms local bounds and rejects stale scene IDs. TileGrid.sun queries byte maps up to 1024 cells. See CollisionDemo.sun and docs/roadmap/M13.2.md. Queries leave movement and response to the caller. API 1.2.0 and SLB4 unchanged.
 
 ## Validation
-- make test-scenes, 33 Windows checks, 92 package hashes and extracted FixedDemo and SceneDemo passed. Separate 8-node chain with 8 catch-up steps passed. Alpine x86_64 QEMU make test (554 passed, 8 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed all four scene tests. Remote CI not run.
+- make test-collision, 34 Windows checks, 97 package hashes, three extracted demos and MapTest passed. Dense 32x32 sweep passed with the default VM budget. Alpine x86_64 QEMU make test (559 passed, 8 skipped), windows-check and selfhost passed. Clang ASan+UBSan passed all five collision tests. Remote CI not run.
 
 ## README convention
 - Append each completed M13 milestone to the existing “Mi változott az M13 -ban?” section in README.md. Keep earlier entries and update the version in the title.
 
 ## Next task
-- M13.2 after approval. Lightweight 2D collision, triggers, tilemaps and raycasts.
+- M13.3 after approval. Lightweight 3D collision, character movement, terrain and raycasts.
+
+## M13.1 baseline
+- Preserve epoch-scoped IDs, eight entities per scene and frame-boundary transitions. See docs/roadmap/M13.1.md.
 
 ## M13.0 baseline
 - Preserve GameLoop and FixedGame semantics. See docs/roadmap/M13.0.md.

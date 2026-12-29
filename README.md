@@ -1,11 +1,12 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M13.1
+# Sunless · M13.2
 
 ## Mi változott az M13 -ban?
 
 - **[M13.0 – Játék-életciklus és rögzített időlépés](docs/roadmap/M13.0.md)** · A GameLoop 30, 60 vagy 120 Hz-en vezérli a szimulációt. A FixedGame a meglévő ütemezőt és visszajátszást használja. A két példa ellenőrzéséhez futtasd a `mingw32-make test-loop` parancsot (Linuxon `make test-loop`).
 - **[M13.1 – Jelenetek és entitások](docs/roadmap/M13.1.md)** · Egy jelenet nyolc entitást kezel. A 2D transzformációk szülő–gyermek hierarchiát alkothatnak, a sebesség külön komponens. A jelenetváltás képkockahatáron érvényesül, és érvényteleníti a régi azonosítókat. Teszteléshez futtasd a `mingw32-make test-scenes` parancsot (Linuxon `make test-scenes`).
+- **[M13.2 – 2D ütközések, triggerek és sugárvizsgálatok](docs/roadmap/M13.2.md)** · A motor a teljes mozgási szakaszon keresi az első akadályt, és az egy lépésen belüli triggerátlépést is jelzi. A vizsgálatok jelenetekkel és bájtonként tárolt csempetérképekkel működnek. Teszteléshez futtasd a `mingw32-make test-collision` parancsot (Linuxon `make test-collision`).
 
 ## Korábbi változások az M11.1-től az M12.5-ig
 
