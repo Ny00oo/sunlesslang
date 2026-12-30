@@ -47,3 +47,22 @@ def validate(blob, physical):
     if rsdp:
         require(not rsdp % 16 and any(a <= rsdp and rsdp + 36 <= b for a, b in areas['acpi']), 'rsdp')
     return areas
+
+
+DISPLAY = Struct('<QQIIII')
+
+
+def validate_video(blob, physical):
+    """Validate the v2 extension, preserving strict v1 decoding."""
+    require(96 <= len(blob) <= 64+4096*24+32, 'video length')
+    header = list(HEADER.unpack_from(blob))
+    require(header[1] == 2 and header[3] == len(blob), 'video version')
+    header[1] = 1
+    header[3] -= DISPLAY.size
+    areas = validate(HEADER.pack(*header)+blob[64:-DISPLAY.size], physical)
+    require(areas['info'][0][1]-physical >= len(blob), 'video storage')
+    base, size, w, h, stride, fmt = DISPLAY.unpack_from(blob, len(blob)-DISPLAY.size)
+    require(0 < w <= 4096 and 0 < h <= 4096 and w <= stride <= 8192, 'geometry')
+    require(fmt in (0, 1) and 4*stride*h <= size <= 32*1024*1024, 'pixels')
+    require(areas['display'] == [(base, base+((size+4095)//4096)*4096)], 'aperture')
+    return areas, (w, h, stride, fmt)

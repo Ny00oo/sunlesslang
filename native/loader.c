@@ -7,8 +7,12 @@ typedef struct {
     U64 (*allocate)(U32,U32,U64,U64 *);
     U64 free_pages;
     U64 (*map)(U64 *,void *,U64 *,U64 *,U32 *);
-    U64 rest[21];
+    U64 allocate_pool;
+    U64 (*release)(void *);
+    U64 rest[19];
     U64 (*exit_boot)(void *,U64);
+    U64 after_exit[10];
+    U64 (*locate)(const void *,void *,void **);
 } Services;
 typedef struct { U64 pad[12]; Services *boot; } System;
 typedef struct { U32 type,pad; U64 base,virt,pages,attr; } Descriptor;
@@ -36,6 +40,8 @@ static void check_cpu(void){
     phys_bits=cpu(0x80000008,0)&255;
     if(phys_bits<32 || phys_bits>52) fail();
 }
+
+#include "gop.h"
 
 #define NX (1ULL<<63)
 static void map_page(U64 addr,U64 bits){
@@ -90,10 +96,11 @@ static void prepare(void){
     record(STACK,TOP,STACK_MEM);
     record(TABLES,COPY,PAGES);
     record(COPY,END,DATA);
+    if(video.bytes) record(video.base,video.base+display_span(video),DISPLAY);
     for(U64 a=INFO;a<END;a+=PAGE) map_page(a,NX|(a>=STACK?2:0));
     map_page((U64)jump_address,0);
     boot->magic=MAGIC;
-    boot->version=1;
+    boot->version=video.bytes?2:1;
     boot->header=64;
     boot->stride=24;
     boot->base=INFO;
@@ -132,10 +139,20 @@ static void normalize(U64 size,U64 stride){
             if(d->type!=2) fail();
             owned+=(end<END?end:END)-(a>BASE?a:BASE);
         }
+        if(video.bytes && a<video.base+display_span(video) && end>video.base &&
+           d->type!=0 && d->type!=11) fail();
         if(d->type==7 && !(d->attr&(1ULL<<63))) add_free(a,end);
     }
     if(owned!=END-BASE || boot->count<=6) fail();
     boot->size=64+boot->count*24;
+    if(video.bytes){
+#ifdef BAD_STRIDE
+        video.stride=video.width-1;
+#endif
+        for(unsigned i=0;i<sizeof video;i++)
+            ((Byte *)boot)[boot->size+i]=((const Byte *)&video)[i];
+        boot->size+=sizeof video;
+    }
 }
 
 void efi_main(void *handle,System *system){
@@ -144,6 +161,7 @@ void efi_main(void *handle,System *system){
     logline("SUNLESS:LOADER");
     check_cpu();
     Services *bs=system->boot;
+    select_video(bs);
     U64 base=BASE;
     if(bs->allocate(2,2,(END-BASE)/PAGE,&base) || base!=BASE) fail();
     prepare();
@@ -170,7 +188,7 @@ void efi_main(void *handle,System *system){
     boot->rows[0].length=~4095ULL;
 #endif
 #ifdef BAD_VERSION
-    boot->version=2;
+    boot->version=99;
 #endif
     /* Enable NX and supervisor write protection. Flush global firmware TLB
        entries before switching to the identity-mapped M17.1 address space. */

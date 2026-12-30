@@ -1,8 +1,10 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.3
+# Sunless · M17.4
 
 ## Mi változott M17 -ben?
+
+**[M17.4 – Natív grafikus képkimenet](docs/roadmap/M17.4.md)** – A Sunless kernel már saját képet rajzol az UEFI által átadott képpufferbe. A napfogyatkozást ábrázoló tesztkép 1024 × 768 és 800 × 600 felbontásban is ellenőrizhető. A kész QEMU-képet a `python3 tools/native_boot.py --image sunless.img --show` parancs jeleníti meg.
 
 **[M17.3 – Megszakítások és időzítők](docs/roadmap/M17.3.md)** – A natív kernel kezeli a processzorkivételeket és az időzítő megszakításait. Monoton órát, várakozást, egyszeri és ismétlődő időzítőket kapott. A QEMU-próba megszakít egy aktív ciklust, felébreszti a várakozó processzort és ellenőrzi a váratlan hibák utáni leállást.
 

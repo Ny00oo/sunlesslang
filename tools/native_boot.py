@@ -1,4 +1,4 @@
-"""Build the freestanding M17.3 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M17.4 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -45,6 +45,7 @@ def build(out, variant='normal'):
     (out/'kernel.inc').write_text('_Alignas(8) static const Byte kernel_image[] = {' +
                                   ','.join(map(str, elf)) + '};\n', encoding='ascii')
     define = {'bad-version': ['-DBAD_VERSION'], 'bad-range': ['-DBAD_RANGE'],
+              'small': ['-DSMALL_MODE'], 'bad-stride': ['-DBAD_STRIDE'],
               'retry': ['-DSTALE_KEYS=2'], 'exhaust': ['-DSTALE_KEYS=3']}.get(variant, [])
     run(zig, '-cc1', '-triple', 'x86_64-pc-windows-msvc', *flags, '-I', out,
         *define, SRC/'loader.c', '-o', out/'loader.obj')
@@ -84,8 +85,82 @@ def fat(efi):
     return disk
 
 
-def smoke(image, ram, cpus, variant, report):
-    from boot_contract import validate
+def capture(cmd, folder):
+    """Wait for the guest's completed frame, then read the emulated display."""
+    import threading
+    import time
+    with sp.Popen(cmd + ['-qmp', 'stdio'], cwd=folder, stdin=sp.PIPE, stdout=sp.PIPE) as vm:
+        guard = threading.Timer(60, vm.kill)
+        guard.start()
+
+        def request(name, **args):
+            vm.stdin.write(json.dumps(dict(execute=name, arguments=args)).encode()+b'\n')
+            vm.stdin.flush()
+            for line in vm.stdout:
+                msg = json.loads(line)
+                if 'error' in msg:
+                    raise RuntimeError(msg)
+                if 'return' in msg:
+                    return
+            raise RuntimeError('QMP disconnected')
+
+        try:
+            if 'QMP' not in json.loads(vm.stdout.readline()):
+                raise RuntimeError('QMP unavailable')
+            request('qmp_capabilities')
+            while vm.poll() is None:
+                try:
+                    data = (folder/'serial.log').read_bytes()
+                except (FileNotFoundError, PermissionError):
+                    data = b''
+                if b'SUNLESS:FRAME\r\n' in data:
+                    request('screendump', filename='frame.ppm')
+                    request('quit')
+                    vm.wait(timeout=5)
+                    break
+                time.sleep(.025)
+            return vm
+        finally:
+            guard.cancel()
+            if vm.poll() is None:
+                vm.kill()
+                vm.wait()
+
+
+def verify_frame(folder, report, lines, mode):
+    import zlib
+    w, h, stride, fmt, expected = map(int, lines[lines.index(b'SUNLESS:FRAME')-1].split())
+    if (w, h, stride, fmt) != mode:
+        raise ValueError('frame mode')
+    ppm = (folder/'frame.ppm').read_bytes()
+    header = f'P6\n{w} {h}\n255\n'.encode()
+    if not ppm.startswith(header) or len(ppm) != len(header)+w*h*3:
+        raise ValueError('unexpected screendump format')
+    pixels = ppm[len(header):]
+    digest = 2166136261
+    for r, g, b in struct.iter_unpack('BBB', pixels):
+        digest = ((digest ^ ((r<<16)|(g<<8)|b))*16777619) & 0xffffffff
+    if digest != expected:
+        raise ValueError(('frame mismatch', digest, expected))
+
+    def chunk(tag, payload):
+        return struct.pack('>I', len(payload))+tag+payload+struct.pack('>I', zlib.crc32(tag+payload))
+
+    # Known RGB captures are independent of the guest's rolling digest.
+    golden = {(1024, 768): '5991a254678882fab0a5a5a7d1df4cef7682be922737dca72fcc37160b6108b2',
+              (800, 600): '49d1b68937425f81fb9bbf7077e09057ee511f3f8c693ee905931809b11405ed'}
+    if golden.get((w, h)) != hashlib.sha256(pixels).hexdigest():
+        raise ValueError('unexpected M17.4 test pattern')
+    rows = b''.join(b'\0'+pixels[i:i+w*3] for i in range(0, len(pixels), w*3))
+    png = (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) +
+           chunk(b'IDAT', zlib.compress(rows, 9))+chunk(b'IEND', b''))
+    report.with_suffix('.png').write_bytes(png)
+    print('GOP', w, h, 'stride', stride, 'RGB', hashlib.sha256(pixels).hexdigest())
+    return dict(width=w, height=h, stride=stride, format=fmt, rgb_sha256=hashlib.sha256(pixels).hexdigest())
+
+
+def smoke(image, ram, cpus, variant, report, show=False):
+    from boot_contract import validate, validate_video
     qemu = os.environ.get('QEMU', 'qemu-system-x86_64')
     code = Path(os.environ.get('OVMF_CODE', '/usr/share/OVMF/OVMF_CODE_4M.fd')).resolve()
     template = Path(os.environ.get('OVMF_VARS', '/usr/share/OVMF/OVMF_VARS_4M.fd')).resolve()
@@ -107,8 +182,16 @@ def smoke(image, ram, cpus, variant, report):
                '-drive', 'if=virtio,format=raw,readonly=on,file=disk.img']
         if Path(qemu).is_absolute() and (Path(qemu).parent/'share').is_dir():
             cmd += ['-L', str(Path(qemu).parent/'share')]
+        if show:
+            index = cmd.index('-display')
+            del cmd[index:index+2]
+            sp.run(cmd, cwd=folder, check=True)
+            return
         try:
-            result = sp.run(cmd, cwd=folder, timeout=60)
+            if variant == 'headless':
+                cmd += ['-vga', 'none']
+            graphics = variant in ('normal', 'retry', 'small')
+            result = capture(cmd, folder) if graphics else sp.run(cmd, cwd=folder, timeout=60)
         finally:
             if (folder/'serial.log').exists():
                 shutil.copyfile(folder/'serial.log', report)
@@ -119,15 +202,19 @@ def smoke(image, ram, cpus, variant, report):
             expected.extend([b'SUNLESS:RETRY'] * 2)
         if variant not in ('bad-elf', 'exhaust'):
             expected.append(b'SUNLESS:EXIT')
-        good = variant in ('normal', 'retry')
+        good = graphics or variant == 'headless'
         entered = good or variant == 'unhandled'
         expected.append(b'SUNLESS:KERNEL' if entered else b'SUNLESS:ERROR')
         if entered:
             expected.extend([b'SUNLESS:PHYSICAL', b'SUNLESS:GUARD', b'SUNLESS:MEMORY',
                              b'SUNLESS:EXCEPTIONS'])
             expected.extend([b'SUNLESS:IRQ0', b'SUNLESS:TIMER'] if good else [b'SUNLESS:FAULT'])
+        if good:
+            expected.append(b'SUNLESS:FRAME' if graphics else b'SUNLESS:HEADLESS')
         # isa-debug-exit maps the guest value n to process status (2*n+1).
         status = 3 if good else (7 if variant in ('bad-elf', 'exhaust') else 5)
+        if graphics:
+            status = 0  # QMP quit after capture
         if variant == 'unhandled':
             status = 9
         if variant == 'unhandled' and (not lines or lines[-1] != b'06'):
@@ -139,7 +226,14 @@ def smoke(image, ram, cpus, variant, report):
                       sha256=hashlib.sha256(image.read_bytes()).hexdigest())
         if entered:
             blob = bytes.fromhex(lines[lines.index(b'SUNLESS:KERNEL')-1].decode('ascii'))
-            areas = validate(blob, 0x2010000)
+            if variant == 'headless':
+                areas = validate(blob, 0x2010000)
+            else:
+                areas, mode = validate_video(blob, 0x2010000)
+                if graphics:
+                    if mode[:2] != ((800, 600) if variant == 'small' else (1024, 768)):
+                        raise ValueError('wrong GOP resolution')
+                    record.update(verify_frame(folder, report, lines, mode))
             total = sum(b-a for a,b in areas['free'])
             if not ram*1024**2//2 < total < ram*1024**2:
                 raise ValueError('unexpected memory size')
@@ -169,7 +263,10 @@ if __name__ == '__main__':
     parser.add_argument('--out', type=Path, default=ROOT/'.tmp/native')
     parser.add_argument('--test', action='store_true')
     parser.add_argument('--image', type=Path, help='test an existing VM image without compiling')
+    parser.add_argument('--show', action='store_true', help='leave the VM window open until closed')
     args = parser.parse_args()
+    if args.show and args.test:
+        parser.error('--show is for interactive viewing only')
     if args.image and args.test:
         parser.error('--test builds its own image')
     args.out.mkdir(parents=True, exist_ok=True)
@@ -177,9 +274,12 @@ if __name__ == '__main__':
         build(args.out)
     image = args.image or args.out/'sunless.img'
     if not image.is_file() or image.stat().st_size != 8388608:
-        parser.error('expected an 8 MiB M17.3 image')
+        parser.error('expected an 8 MiB M17.4 image')
     digest = hashlib.sha256(image.read_bytes()).hexdigest()
     print('SHA256', digest, flush=True)
+    if args.show:
+        smoke(image, 1024, 1, 'normal', None, show=True)
+        raise SystemExit(0)
     results = []
     if args.test or args.image:
         for ram, cpus in ((1024, 1), (2048, 2)):
@@ -187,9 +287,11 @@ if __name__ == '__main__':
             if hashlib.sha256(image.read_bytes()).hexdigest() != digest:
                 raise RuntimeError('image changed')
     if args.test:
-        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust', 'unhandled'):
+        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust', 'unhandled', 'small', 'bad-stride', 'headless'):
             build(args.out/variant, variant)
             results.append(smoke(args.out/variant/'sunless.img', 1024, 1, variant,
                                  args.out/f'{variant}.log'))
+        if results[0]['stride'] == next(r['stride'] for r in results if r['case']=='small'):
+            raise ValueError('expected two distinct strides')
     if results:
         (args.out/'report.json').write_text(json.dumps(results, indent=2) + '\n', encoding='ascii')

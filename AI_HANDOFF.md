@@ -1,4 +1,8 @@
 ## Current task
+- M17.4 local on e32c279. See docs/roadmap/M17.4.md and spec/native/boot-v2.md. Run make test-native-boot. QEMU QMP captures verified at 1024x768 and 800x600, 11 boot cases including no VGA and bad stride. Linux C tests passed normally and under ASan/UBSan. Identical Alpine/Windows images.
+- Next upon request: M17.5 keyboard and mouse. Current visual test frees the software surface after presenting, masks IRQ0 and halts. Keep a deterministic capture path when adding an event loop. Preserve v1 serial and v2 graphics checks. No physical media.
+
+## M17.3 history
 - M17.3 local on 605412c. See docs/roadmap/M17.3.md and make test-native-boot. QEMU x86-64 q35 with PIC/PIT, eight boots including fatal #UD. Windows/Alpine image hashes match. ASan + UBSan host layout/memory/timer checks passed. Single CPU, no scheduler. IRQ0 records expirations, no callbacks. Keep the temporary mapping under local IRQ exclusion.
 - Next upon request: M17.4 framebuffer. SUNBOOT v1 has no geometry. Version any extension, preserve the v1 tests, reserve GOP pages and map them explicitly before use. No physical media.
 

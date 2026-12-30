@@ -1,3 +1,11 @@
+# M17.4 · Natív grafikus képkimenet
+
+Az [első grafikus kernelkép](docs/roadmap/M17.4.md) tesztjei a QEMU
+képernyőjét két különböző felbontásban vizsgálták. A tizenegy indítás
+a várt eredményt adta. A soros v1 mód megmaradt, a grafikus átadás
+[SUNBOOT v2](spec/native/boot-v2.md) formátumú. A képkimenet statikus.
+Fizikai gépen nem történt indítás.
+
 # M17.3 · Megszakítások és időzítők
 
 A [natív óra és kivételkezelő](docs/roadmap/M17.3.md) mind a nyolc

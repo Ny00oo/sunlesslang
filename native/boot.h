@@ -1,4 +1,4 @@
-/* SUNBOOT v1, little-endian x86-64. All addresses below belong to the VM. */
+/* SUNBOOT v1/v2, little-endian x86-64. All addresses below belong to the VM. */
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
@@ -13,7 +13,7 @@ enum {
     COPY = TABLES + 12*PAGE, STATE = COPY + 25*PAGE,
     /* The loader uses at most seven table pages. Last four are kernel-owned. */
     ROOT = TABLES + 8*PAGE, LEAVES = ROOT + 3*PAGE,
-    TRAPS = STATE + 160*PAGE, IDT = TRAPS + PAGE, CLOCK_BASE = TRAPS + 2*PAGE,
+    VIDEO_PT = STATE + 160*PAGE, TRAPS = VIDEO_PT + 18*PAGE, IDT = TRAPS + PAGE, CLOCK_BASE = TRAPS + 2*PAGE,
     END = TRAPS + 9*PAGE,
     WINDOW = BASE + 511*PAGE, MAX_ROWS = 4096
 };
@@ -28,8 +28,9 @@ typedef struct {
     U32 size, count, stride;
     U64 base, entry, top, rsdp, flags;
     Row rows[MAX_ROWS];
+    Byte extra[32]; /* v2 trailer follows the last populated row */
 } Boot;
-_Static_assert(offsetof(Boot, rows)==64 && sizeof(Row)==24 && sizeof(Boot)==98368,
+_Static_assert(offsetof(Boot, rows)==64 && sizeof(Row)==24 && sizeof(Boot)==98400,
                "SUNBOOT layout");
 _Static_assert(sizeof(Boot)<=STACK-INFO, "handoff pages");
 

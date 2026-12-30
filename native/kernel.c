@@ -1,6 +1,7 @@
 #include "check.h"
 #include "memory.h"
 #include "time_test.h"
+#include "video.h"
 
 __asm__(".section .entry,\"ax\"\n"
         ".global start\nstart:\n"
@@ -61,5 +62,5 @@ __attribute__((noreturn)) void kernel(const Boot *b, U64 sp){
     logline("SUNLESS:KERNEL");
     memory_test(b);
     time_test();
-    stop(1);
+    video_test(b);
 }

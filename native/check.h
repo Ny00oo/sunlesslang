@@ -1,5 +1,5 @@
 #pragma once
-#include "boot.h"
+#include "display.h"
 
 typedef struct {
     Byte ident[16];
@@ -39,11 +39,12 @@ static inline bool decode_segments(const Byte *image,U64 size,Segment s[2]){
 
 /* The initial direct map has a stricter layout than generic SUNBOOT v1. */
 static inline bool valid_layout(const Boot *b,U32 size){
-    if(size<64 || size>sizeof(Boot) || b->size!=size || b->magic!=MAGIC || b->version!=1 ||
+    if(size<64 || size>sizeof(Boot) || b->size!=size || b->magic!=MAGIC || (b->version!=1 && b->version!=2) ||
        b->header!=64 || b->stride!=24 || b->flags || b->base!=INFO ||
-       !b->count || b->count>MAX_ROWS || b->size!=64+24*b->count ||
+       !b->count || b->count>MAX_ROWS || b->size!=64+24*b->count+(b->version==2?32:0) ||
        b->top!=TOP || b->entry!=BASE || b->rsdp) return false;
     bool ro=false,copy=false,entry=false,stack=false,info=false,tables=false,free_ram=false,display=false;
+    Row aperture={0};
     U64 prev=0;
     for(U32 i=0;i<b->count;i++){
         Row r=b->rows[i];
@@ -80,9 +81,15 @@ static inline bool valid_layout(const Boot *b,U32 size){
             break;
         case DISPLAY:
             if(display) return false;
+            aperture=r;
             display=true;
             break;
         }
+    }
+    if(b->version==2){
+        Display d=display_info(b);
+        if(!display || !display_valid(d) || d.base!=aperture.base ||
+           display_span(d)!=aperture.length) return false;
     }
     return entry && ro && stack && info && tables && copy && free_ram;
 }

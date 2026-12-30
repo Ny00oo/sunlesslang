@@ -40,7 +40,7 @@ static void map_cases(void){
         {PAGE,BASE-PAGE,FREE,0}, {BASE,PAGE,CODE,0}, {BASE+PAGE,PAGE,RODATA,0},
         {INFO,STACK-INFO,INFO_MEM,0}, {STACK,TOP-STACK,STACK_MEM,0},
         {TABLES,COPY-TABLES,PAGES,0}, {COPY,END-COPY,DATA,0}
-    }};
+    },{0}};
     const U32 size=b.size;
     assert(valid_layout(&b,size));
     for(U32 i=0;i<size;i++) assert(!valid_layout(&b,i));
