@@ -1,8 +1,10 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.2
+# Sunless · M17.3
 
 ## Mi változott M17 -ben?
+
+**[M17.3 – Megszakítások és időzítők](docs/roadmap/M17.3.md)** – A natív kernel kezeli a processzorkivételeket és az időzítő megszakításait. Monoton órát, várakozást, egyszeri és ismétlődő időzítőket kapott. A QEMU-próba megszakít egy aktív ciklust, felébreszti a várakozó processzort és ellenőrzi a váratlan hibák utáni leállást.
 
 **[M17.2 – Fizikai és virtuális memória](docs/roadmap/M17.2.md)** – A kernel már 4 KiB-os lapokat foglal és szabadít fel. Saját laptáblái védik a kódot, az adatokat és a verem határát. A QEMU-próba memóriahiányt idéz elő, ellenőrzi a visszaadott lapok újrafelhasználását és öt valódi lapkivételt vizsgál.
 

@@ -61,7 +61,7 @@ static void memory_test(const Boot *b){
     Frames *f=(Frames *)STATE;
     require_memory(frames_init(f,b));
     install_root(b);
-    install_fault_gate();
+    install_interrupts();
     physical_test(f);
     require_memory(!page_create(f,BASE,true) && !page_create(f,HEAP+1,true));
     U64 frame=page_create(f,HEAP,true);

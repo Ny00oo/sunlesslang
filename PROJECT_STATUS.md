@@ -1,3 +1,11 @@
+# M17.3 · Megszakítások és időzítők
+
+A [natív óra és kivételkezelő](docs/roadmap/M17.3.md) mind a nyolc
+QEMU-próbán a várt eredményt adta. Az egymillió ütemes szimuláció,
+a Linux ASan és UBSan ellenőrzés és a Windows–Linux képazonosság is
+sikerült. Egy CPU aktív, az idő a kézbesített IRQ0 ütemeket követi.
+A következő cél a képpufferes megjelenítés.
+
 # M17.2 · Fizikai és virtuális memória
 
 A [memóriakezelő](docs/roadmap/M17.2.md) QEMU alatt mindkét profilon

@@ -8,6 +8,7 @@ on:
       - 'tools/boot_contract.py'
       - 'tests/native_layout.c'
       - 'tests/native_memory.c'
+      - 'tests/native_timers.c'
       - 'tests/m17_0_boot.py'
       - 'Makefile'
       - '.github/workflows/native.yml'
@@ -42,10 +43,10 @@ jobs:
           .tmp/zig/bin/python -m pip install ziglang==0.13.0
       - name: Check C validators under sanitizers
         run: |
-          clang -std=c17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/native_layout.c -o .tmp/check
-          UBSAN_OPTIONS=halt_on_error=1 .tmp/check
-          clang -std=c17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/native_memory.c -o .tmp/memory
-          UBSAN_OPTIONS=halt_on_error=1 .tmp/memory
+          for test in layout memory timers; do
+            clang -std=c17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie "tests/native_$test.c" -o ".tmp/$test"
+            UBSAN_OPTIONS=halt_on_error=1 ".tmp/$test"
+          done
       - name: Build once and verify UEFI handoff on both profiles
         run: |
           export ZIG=$(.tmp/zig/bin/python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).with_name("zig"))')

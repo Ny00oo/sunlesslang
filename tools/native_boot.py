@@ -1,4 +1,4 @@
-"""Build the freestanding M17.2 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M17.3 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -34,7 +34,8 @@ def build(out, variant='normal'):
     flags = ['-emit-obj', '-ffreestanding', '-internal-isystem', include,
              '-disable-red-zone', '-target-feature', '-sse', '-target-feature', '-mmx',
              '-Os', '-std=c17', '-Wall', '-Wextra', '-Werror']
-    run(zig, '-cc1', '-triple', 'x86_64-unknown-none-elf', *flags,
+    kernel_flags = ['-DUNEXPECTED_FAULT'] if variant == 'unhandled' else []
+    run(zig, '-cc1', '-triple', 'x86_64-unknown-none-elf', *flags, *kernel_flags,
         SRC/'kernel.c', '-o', out/'kernel.o')
     run(zig, 'ld.lld', '-T', SRC/'kernel.ld', '-z', 'max-page-size=4096',
         out/'kernel.o', '-o', out/'kernel.elf')
@@ -119,17 +120,24 @@ def smoke(image, ram, cpus, variant, report):
         if variant not in ('bad-elf', 'exhaust'):
             expected.append(b'SUNLESS:EXIT')
         good = variant in ('normal', 'retry')
-        expected.append(b'SUNLESS:KERNEL' if good else b'SUNLESS:ERROR')
-        if good:
-            expected.extend([b'SUNLESS:PHYSICAL', b'SUNLESS:GUARD', b'SUNLESS:MEMORY'])
+        entered = good or variant == 'unhandled'
+        expected.append(b'SUNLESS:KERNEL' if entered else b'SUNLESS:ERROR')
+        if entered:
+            expected.extend([b'SUNLESS:PHYSICAL', b'SUNLESS:GUARD', b'SUNLESS:MEMORY',
+                             b'SUNLESS:EXCEPTIONS'])
+            expected.extend([b'SUNLESS:IRQ0', b'SUNLESS:TIMER'] if good else [b'SUNLESS:FAULT'])
         # isa-debug-exit maps the guest value n to process status (2*n+1).
         status = 3 if good else (7 if variant in ('bad-elf', 'exhaust') else 5)
+        if variant == 'unhandled':
+            status = 9
+        if variant == 'unhandled' and (not lines or lines[-1] != b'06'):
+            raise RuntimeError('missing fatal invalid-opcode diagnostic')
         if markers != expected or result.returncode != status:
             raise RuntimeError((report, markers, result.returncode))
         record = dict(case=variant, memory_mib=ram, cpus=cpus, exit_status=result.returncode,
                       markers=[m.decode('ascii') for m in markers],
                       sha256=hashlib.sha256(image.read_bytes()).hexdigest())
-        if good:
+        if entered:
             blob = bytes.fromhex(lines[lines.index(b'SUNLESS:KERNEL')-1].decode('ascii'))
             areas = validate(blob, 0x2010000)
             total = sum(b-a for a,b in areas['free'])
@@ -145,6 +153,13 @@ def smoke(image, ram, cpus, variant, report):
                           largest_run_pages=largest, fragmented_runs=holes,
                           tsc_ticks_per_1024_reservations=ticks)
             print('SUNBOOT', len(blob), 'bytes, free pages:', total//4096)
+        if good:
+            ticks, ns, wakes, periodic = map(int, lines[lines.index(b'SUNLESS:TIMER')+1].split())
+            if (ticks < 12 or ns != ticks*11932*10**9//1193182 or
+                    not 1 <= wakes <= 10 or periodic != ticks//2):
+                raise ValueError('inconsistent clock, wakeup or expiration count')
+            record.update(irq0=ticks, monotonic_ns=ns, wakeups=wakes, periodic=periodic)
+            print('IRQ0', ticks, 'monotonic ns', ns, 'wakeups', wakes)
         print(variant, ram, cpus, 'OK', flush=True)
         return record
 
@@ -162,7 +177,7 @@ if __name__ == '__main__':
         build(args.out)
     image = args.image or args.out/'sunless.img'
     if not image.is_file() or image.stat().st_size != 8388608:
-        parser.error('expected an 8 MiB M17.2 image')
+        parser.error('expected an 8 MiB M17.3 image')
     digest = hashlib.sha256(image.read_bytes()).hexdigest()
     print('SHA256', digest, flush=True)
     results = []
@@ -172,7 +187,7 @@ if __name__ == '__main__':
             if hashlib.sha256(image.read_bytes()).hexdigest() != digest:
                 raise RuntimeError('image changed')
     if args.test:
-        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust'):
+        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust', 'unhandled'):
             build(args.out/variant, variant)
             results.append(smoke(args.out/variant/'sunless.img', 1024, 1, variant,
                                  args.out/f'{variant}.log'))

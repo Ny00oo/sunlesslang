@@ -1,5 +1,6 @@
 #pragma once
 #include "frames.h"
+#include "irq.h"
 
 /* One supervisor-only PML4 slot. No arbitrary physical aliases or executable
    heap pages. The calling CPU owns the window with interrupts disabled. */
@@ -68,7 +69,7 @@ static inline void set_entry(Walk *p,int level,U64 e){
     window(0);
 }
 
-static inline U64 page_create(Frames *f,U64 va,bool writable){
+static inline U64 page_create_locked(Frames *f,U64 va,bool writable){
     if(!heap_address(va)) return 0;
     Walk p;
     int first=walk(va,&p);
@@ -95,12 +96,12 @@ static inline U64 page_create(Frames *f,U64 va,bool writable){
     return fresh[3];
 }
 
-static inline U64 page_lookup(U64 va){
+static inline U64 page_lookup_locked(U64 va){
     Walk p;
     return heap_address(va) && walk(va,&p)==4?p.leaf:0;
 }
 
-static inline bool page_protect(U64 va,bool writable){
+static inline bool page_protect_locked(U64 va,bool writable){
     Walk p;
     if(!heap_address(va) || walk(va,&p)!=4) return false;
     set_entry(&p,3,(p.leaf&ADDRESS)|PRESENT|NOEXEC|(writable?WRITE:0));
@@ -108,7 +109,7 @@ static inline bool page_protect(U64 va,bool writable){
     return true;
 }
 
-static inline bool page_destroy(Frames *f,U64 va){
+static inline bool page_destroy_locked(Frames *f,U64 va){
     Walk p;
     if(!heap_address(va) || walk(va,&p)!=4) return false;
     U64 frame=p.leaf&ADDRESS;
@@ -125,4 +126,32 @@ static inline bool page_destroy(Frames *f,U64 va){
         if(j!=512) break;
     }
     return true;
+}
+
+static inline U64 page_create(Frames *f,U64 va,bool writable){
+    U64 flags=irq_save();
+    U64 result=page_create_locked(f,va,writable);
+    irq_restore(flags);
+    return result;
+}
+
+static inline U64 page_lookup(U64 va){
+    U64 flags=irq_save();
+    U64 result=page_lookup_locked(va);
+    irq_restore(flags);
+    return result;
+}
+
+static inline bool page_protect(U64 va,bool writable){
+    U64 flags=irq_save();
+    bool result=page_protect_locked(va,writable);
+    irq_restore(flags);
+    return result;
+}
+
+static inline bool page_destroy(Frames *f,U64 va){
+    U64 flags=irq_save();
+    bool result=page_destroy_locked(f,va);
+    irq_restore(flags);
+    return result;
 }

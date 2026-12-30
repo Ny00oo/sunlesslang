@@ -1,4 +1,8 @@
 ## Current task
+- M17.3 local on 605412c. See docs/roadmap/M17.3.md and make test-native-boot. QEMU x86-64 q35 with PIC/PIT, eight boots including fatal #UD. Windows/Alpine image hashes match. ASan + UBSan host layout/memory/timer checks passed. Single CPU, no scheduler. IRQ0 records expirations, no callbacks. Keep the temporary mapping under local IRQ exclusion.
+- Next upon request: M17.4 framebuffer. SUNBOOT v1 has no geometry. Version any extension, preserve the v1 tests, reserve GOP pages and map them explicitly before use. No physical media.
+
+## M17.2 history
 - M17.2 local on b00e4f9. See docs/roadmap/M17.2.md. Run make test-native-boot with the M17.1 tools. Seven QEMU attempts passed, including guard, NX, write protection and rollback. Native C tests passed normally and with ASan/UBSan. Windows and Alpine images matched.
 - Next upon request: M17.3 interrupts and timers. Extend the minimal GDT/TSS and vector 14 IST in native/faults.h. Page-table access currently relies on one CPU, masked IRQs and one temporary mapping. Do not enable preemption across window access. No physical media.
 
