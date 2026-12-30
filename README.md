@@ -1,8 +1,10 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M16.4
+# Sunless · M16.5
 
 ## Mi változott M16 -ban?
+
+- **[M16.5 – Bővíthető VM](docs/roadmap/M16.5.md)** · Megbízható saját játékhoz a `sunless --vm-unlimited --allow console.write run Game.sun` kikapcsolja a lépéskeretet, és igény szerint növeli az objektumtárat és a hívási vermet. A gép memóriája elfogyhat. A kapcsoló a kezelt játékok korlátait nem módosítja.
 
 - **M16.4 mérési eredmény** · A [Zorin OS 18.1 gépen](docs/roadmap/M16.4.md) a Celeron J4025 és az UHD 600 mindkét idő- és memóriacélt teljesítette. Ez a hivatalos referenciahardver. Mind a 2160 képkocka belefért az időkeretbe.
 

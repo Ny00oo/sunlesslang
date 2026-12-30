@@ -1,5 +1,7 @@
 ````text
-Sunless M16.4 | Windows | Engine 2D + 3D
+Sunless M16.5 | Windows | Engine 2D + 3D
+
+M16.5 – Megbízható saját programhoz a sunless --vm-unlimited --allow console.write run Game.sun parancs kikapcsolja a lépésszámlálási korlátot, és igény szerint növeli a VM objektumtárát és hívási vermét. A gép memóriája elfogyhat. Ha csak több futásidő kell, használd a --steps 0 kapcsolót. A --timeout-ms külön megadható. A jogosultságok és a kezelt alkalmazások korlátai megmaradnak.
 
 M16.4 – A hivatalos referenciahardver Intel Celeron J4025 és Intel UHD Graphics 600. Zorin OS-en a python3 Sunless-M16.4.pyz paranccsal mérj. A Windows-csomag hardware mappájában futtasd a py -3 -B hardware.py parancsot. A JSON jelentésből együtt közöld a géptípust, a p95 képkockaidőt és a folyamat csúcsmemóriáját. A control eredmény más gépre vonatkozik. A mért CPU-időből ne állíts tényleges kijelzési FPS-t.
 

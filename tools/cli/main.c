@@ -35,7 +35,8 @@ static void print_usage(FILE *out){
           "sunless [--root DIR] check|check2|check3|check4 [--json] FILE | graph FILE | check --ast FILE\n"
           "sunless run FILE ENTRY [ARGS...] | build FILE NEW.slb | build-map FILE NEW.slb | verify FILE.slb | describe FILE NAME | exec FILE.slb ENTRY [ARGS...]\n",out);
 #endif
-    fputs("--heap-mib N (1..32)  Guest object heap ceiling in MiB.\n"
+    fputs("--vm-unlimited  Trusted run/exec: unlimited steps, expandable heap and call stack.\n"
+          "--heap-mib N (1..32)  Guest object heap ceiling in MiB.\n"
           "--max-frames N (1..128)  Call frame ceiling including entry.\n"
           "--native-calls N (positive)  Maximum host calls.\n"
           "--io-bytes N (positive)  Combined guest file reads and writes.\n"
@@ -140,7 +141,7 @@ static int dispatch(int argc,char **argv){
         return 0;
     }
     const char *save_root=NULL,*save_app=NULL;
-    bool api_required=false,managed=false;
+    bool api_required=false,managed=false,unlimited=false;
     bool budget=false,compiler_budget=false,frames_set=false,time_set=false,heap_set=false;
     while(argc>=2){
         const char *opt=argv[1];
@@ -157,6 +158,12 @@ static int dispatch(int argc,char **argv){
             }
             api_required=true;
             argc-=2;argv+=2;
+            continue;
+        }
+        if(!strcmp(opt,"--vm-unlimited")){
+            if(unlimited) return usage();
+            unlimited=true;
+            argc--;argv++;
             continue;
         }
         if(!strcmp(opt,"--compiler-budget")){
@@ -224,6 +231,13 @@ static int dispatch(int argc,char **argv){
             allow_console=true;
         }
         argc-=2;argv+=2;
+    }
+    if(unlimited){
+        if(managed||budget||heap_set||frames_set||argc<3||
+           (strcmp(argv[1],"run")&&strcmp(argv[1],"exec"))) return usage();
+        instruction_limit=0;
+        heap_limit=SIZE_MAX;
+        vm_expand_frames=true;
     }
     if(managed&&(compiler_budget||argc!=4||strcmp(argv[1],"exec")||strcmp(argv[3],"Main")||
        !time_set||!budget||!instruction_limit||!frames_set||!heap_set||!vm_native_limit||!vm_io_limit))
@@ -353,7 +367,7 @@ int main(int argc,char **argv){
     // Keep the original argv even though dispatch consumes leading options.
     int i=1;
     while(i<argc&&!strncmp(argv[i],"--",2)&&strcmp(argv[i],"--version")&&strcmp(argv[i],"--ai-guide"))
-        i+=!strcmp(argv[i],"--compiler-budget")?1:2;
+        i+=(!strcmp(argv[i],"--compiler-budget")||!strcmp(argv[i],"--vm-unlimited"))?1:2;
     const char *cmd=i<argc?argv[i]:NULL;
     const char *path=i+1<argc&&strcmp(cmd,"--ai-guide")?argv[i+1]:NULL;
     if(path&&!strncmp(path,"--",2)) path=i+2<argc?argv[i+2]:NULL;

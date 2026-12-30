@@ -51,7 +51,7 @@ def stage(folder, vm, report, native):
                   'Collision2D', 'SceneCollision', 'TileGrid', 'CollisionDemo',
                   'Transform', 'Scenes', 'SceneDemo', 'GameLoop', 'FixedGame', 'LoopDemo', 'FixedDemo', 'Replay', 'Scheduler',
                   'Components', 'Motion', 'World', 'Entity'))
-    files.extend(['tools/model_bench.py', 'benchmarks/model_tasks.json',
+    files.extend(['docs/roadmap/M16.5.md', 'tools/model_bench.py', 'benchmarks/model_tasks.json',
                   'docs/benchmarks/m15.5-qwen.json', 'docs/roadmap/M15.5.md', 'docs/roadmap/M16.0.md', 'docs/roadmap/M16.1.md',
                   'tools/math_mage.py', 'examples/engine/math-mage.json', 'docs/roadmap/M16.3.md',
                   'tools/library.py', 'tools/console_library.py', 'tools/family.py', 'docs/roadmap/M16.2.md'])

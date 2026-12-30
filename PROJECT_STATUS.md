@@ -1,3 +1,7 @@
+# M16.5 · Igény szerint növekvő VM
+
+A [--vm-unlimited](docs/roadmap/M16.5.md) a helyi run és exec parancsokhoz választható. A VM lépéskeret nélkül fut, az objektumtár és a hívási verem igény szerint növekszik. A kezelt alkalmazások, a fordító, a fájlkorlátok és a jogosultságok változatlanok. Az alapértelmezett korlátok külön kapcsoló nélkül érvényesek.
+
 # M16.4 · Referenciahardver
 
 Az [offline mérőeszköz](docs/roadmap/M16.4.md) elérhető Windows és Linux x64 rendszerre. A [Windows kontrollmérés](docs/benchmarks/m16.4-control.json) i5-14600KF gépen készült. A 2D p95 0,1542 ms, a 3D p95 3,0539 ms. A Linux-csomag virtuális Alpine gépen mind a hat kört és a jelentés ellenőrzését teljesítette. A [Zorin OS 18.1 gépen](docs/benchmarks/m16.4-zorin-j4025.json) J4025 és UHD 600 mellett 2160 képkockából egy sem lépte túl az időkeretet. Az M16.4 lezárult. A hivatalos referenciahardver a J4025 és az UHD 600. Zorin OS-en a saját mappába másolt fájl a `python3 Sunless-M16.4.pyz` paranccsal indítható. A megőrzendő eredmény a hardware-*.json.

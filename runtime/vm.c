@@ -11,6 +11,7 @@
 #include <errno.h>
 #include <signal.h>
 #include <inttypes.h>
+#include <limits.h>
 
 typedef struct {
     Function *fn;
@@ -51,7 +52,25 @@ static int input_call(const HostApi *api,const Value *args){
     }
 }
 
-static Frame frames[FRAMES];
+static Frame initial_frames[FRAMES];
+static Frame *frames=initial_frames;
+static size_t capacity=FRAMES;
+bool vm_expand_frames;
+
+// Keep the default path allocation-free. Only live frames own values.
+static bool grow_frames(void){
+    if(capacity>SIZE_MAX/sizeof(Frame)/2) return false;
+    bool first=frames==initial_frames;
+    Frame *next=realloc(first?NULL:frames,2*capacity*sizeof(Frame));
+    if(!next) return false;
+    if(first){
+        memcpy(next,initial_frames,sizeof initial_frames);
+        memset(initial_frames,0,sizeof initial_frames);
+    }
+    frames=next;
+    capacity*=2;
+    return true;
+}
 #ifdef SUNLESS_CLI
 bool cli_compiling;
 #endif
@@ -174,10 +193,12 @@ static struct {Function *fn;int pc;} io_sites[FRAMES];
 static int io_depth;
 static void capture_io(int depth,Value result){
     if(!result.obj->tag) return;
-    io_depth=depth;
-    for(int i=0;i<=depth;i++){
-        io_sites[i].fn=frames[i].fn;
-        io_sites[i].pc=frames[i].pc-1;
+    // Bound diagnostic storage to the innermost calls even on a deep stack.
+    int first=depth>=FRAMES?depth-FRAMES+1:0;
+    io_depth=depth-first;
+    for(int i=0;i<=io_depth;i++){
+        io_sites[i].fn=frames[first+i].fn;
+        io_sites[i].pc=frames[first+i].pc-1;
     }
 }
 
@@ -189,14 +210,15 @@ static int trap(int depth,const char *msg){
     vm_failure(msg);
     profile.trapped=true;
     profile.failure=msg;
-    profile.frame_count=depth+1;
+    int first=depth>=FRAMES?depth-FRAMES+1:0;
+    profile.frame_count=depth-first+1;
     fprintf(stderr,"%s\n",msg);
-    for(int j=depth;j>=0;j--){
+    for(int j=depth;j>=first;j--){
         Frame *f=&frames[j];
         // The fetch loop advances pc before dispatch, including on budget exhaustion.
         if(profile.trace){
-            profile.active[j].fn=(int)(f->fn-functions);
-            profile.active[j].pc=f->pc-1;
+            profile.active[j-first].fn=(int)(f->fn-functions);
+            profile.active[j-first].pc=f->pc-1;
         }
         record_frame(f->fn,f->pc-1,j==depth);
         Ins i=code[f->pc-1];
@@ -429,6 +451,12 @@ static int dispatch_slice(unsigned quantum){
             case JZ: if(!s[--f->sp].i) f->pc=a; break;
             case CALL:{
                 if((unsigned)(depth+1)>=execution.frame_limit) return trap(depth,"SL-R004 call depth exceeded");
+                if((size_t)(depth+1)==capacity){
+                    if(!grow_frames()) return trap(depth,"SL-R005 allocation failed");
+                    // Reallocation may have moved both the caller and its operands.
+                    f=frames+depth;
+                    s=f->stack;
+                }
                 Frame *g=frames+(++depth);
                 if(profile.enabled){
                     profile.calls++;
@@ -550,6 +578,11 @@ static int complete(int status){
         watch_end();
         execution.active=false;
         report_profile(status);
+        if(frames!=initial_frames){
+            free(frames);
+            frames=initial_frames;
+            capacity=FRAMES;
+        }
     }
     return status;
 }
@@ -562,7 +595,7 @@ int vm_begin(int argc,char **argv,bool app){
     memset(inputs,0,sizeof *inputs);
     execution.app=app;
     execution.limit=instruction_limit;
-    execution.frame_limit=vm_frame_limit;
+    execution.frame_limit=vm_expand_frames?INT_MAX:vm_frame_limit;
     uint64_t timeout=vm_timeout_ms,calls=vm_native_limit,bytes=vm_io_limit;
 #ifdef SUNLESS_CLI
     if(cli_compiling){

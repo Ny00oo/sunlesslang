@@ -1,4 +1,9 @@
 ## Current task
+- M16.5 implemented locally on ed9c3a9. Trusted local run/exec only, --vm-unlimited opts into step-free execution and expandable heap and frames. Keep managed quotas, compiler ceilings, file limits and grants. See docs/roadmap/M16.5.md.
+- 54 Windows groups passed. After the diagnostic argument fix, five focused tests, CLI validation, bootstrap, packaging, 207 checksums and three benchmark window smoke tests passed. The first independent packaging attempt lacked screenshots, supplied from the passing M16.5 graphical tests.
+- Alpine QEMU passed four targeted tests normally and using ASan/UBSan VM before the diagnostic parsing fix. Full Linux suite and remote CI not run. Next is M17.0 after approval.
+
+## M16.4 baseline
 - M16.4 complete. Official device is Intel Celeron J4025 / UHD 600. Reassessed the verified Zorin OS 18.1 samples using the approved device profile. All time and memory checks passed. See docs/benchmarks/m16.4-zorin-j4025.json.
 - Windows validation covered 53 groups. An unrelated tests/effects.py invocation failed on the Windows CLI. The intended make test-effects passed all seven tests. After adding Linux support, rechecked hardware, guides, CLI, bootstrap, packaging, 206 checksums and the complete Windows control run. See docs/benchmarks/m16.4-control.json for the summary.
 - Alpine QEMU passed targeted benchmark and guide checks, sanitize-api, five hardware tests and the six-round Linux zipapp run with offline verification. No full Linux suite or remote CI. See docs/roadmap/M16.4.md for packaging.

@@ -5,6 +5,7 @@
 #include "winhost.h"
 #endif
 #include <inttypes.h>
+#include <limits.h>
 #include <math.h>
 
 size_t heap_limit=32*1024*1024;
@@ -283,7 +284,7 @@ static bool append_value(Value *args,Value *out){
     size_t n=(size_t)old->count;
     size_t capacity=(old->bytes-sizeof(Object))/sizeof(Value);
     const size_t limit=(heap_limit-sizeof(Object))/sizeof(Value);
-    if(n>=limit||n>capacity) return false;
+    if(n>=INT_MAX||n>=limit||n>capacity) return false;
     if(n==capacity) capacity=n==0?4:n>limit/2?limit:n*2;
     Object *obj=old;
     if(old->refs!=1){

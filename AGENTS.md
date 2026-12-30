@@ -173,6 +173,7 @@ Baseline: M10.5. This roadmap is a proposed direction, not a claim that the list
 - M16.2: Parent-approved installations, child profiles, PIN, playtime limits and offline-first policies.
 - M16.3: Math Mage reference game: arithmetic in a magic circle, numeric input and Enter, addition/fire, subtraction/ice, multiplication/lightning, division/nature. Correct answers activate spells; optional timing and adjustable difficulty. No mandatory speed penalty. Local progress storage and parental review.
 - M16.4: Reference hardware validation completed on Intel Celeron J4025 / UHD 600, Zorin OS 18.1.
+- M16.5: Explicit --vm-unlimited mode for trusted local run/exec. Preserve managed quotas.
 
 ### M17 - Native OS Foundation
 - M17.0: Define kernel architecture, threat model and hardware scope before implementation.

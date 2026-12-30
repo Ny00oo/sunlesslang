@@ -23,6 +23,7 @@ extern Ins code[CODEMAX];
 extern int nc,nfn;
 extern uint64_t instruction_limit;
 extern unsigned vm_frame_limit;
+extern bool vm_expand_frames;
 extern uint64_t vm_timeout_ms,vm_native_limit,vm_io_limit;
 
 // Single verified module, one active invocation, same thread only.
