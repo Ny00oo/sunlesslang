@@ -1,3 +1,7 @@
+# M16.4 · Referenciahardver
+
+Az [offline mérőeszköz](docs/roadmap/M16.4.md) elérhető Windows és Linux x64 rendszerre. A [Windows kontrollmérés](docs/benchmarks/m16.4-control.json) i5-14600KF gépen készült. A 2D p95 0,1542 ms, a 3D p95 3,0539 ms. A Linux-csomag virtuális Alpine gépen mind a hat kört és a jelentés ellenőrzését teljesítette. A [Zorin OS 18.1 gépen](docs/benchmarks/m16.4-zorin-j4025.json) J4025 és UHD 600 mellett 2160 képkockából egy sem lépte túl az időkeretet. Az M16.4 lezárult. A hivatalos referenciahardver a J4025 és az UHD 600. Zorin OS-en a saját mappába másolt fájl a `python3 Sunless-M16.4.pyz` paranccsal indítható. A megőrzendő eredmény a hardware-*.json.
+
 # M16.3 · Math Mage
 
 A Windows-csomag packages/MathMage.sunapp játékát a Telepített játékok felületről lehet telepíteni. A varázskörben négy művelet váltakozik, három választható nehézséggel. A T a stopper, a 30 másodperces cél és az időmérés nélküli mód között vált. A feladat időtúllépés után is megoldható. A save:0 őrzi a szintet, az időmérési módot és a válaszszámlálókat. A Család menüben a kiválasztott profil eredményei PIN-nel olvashatók. [Kezelés, mentés és tesztelés](docs/roadmap/M16.3.md).

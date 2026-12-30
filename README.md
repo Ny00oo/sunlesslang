@@ -1,8 +1,12 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M16.0
+# Sunless · M16.4
 
 ## Mi változott M16 -ban?
+
+- **M16.4 mérési eredmény** · A [Zorin OS 18.1 gépen](docs/roadmap/M16.4.md) a Celeron J4025 és az UHD 600 mindkét idő- és memóriacélt teljesítette. Ez a hivatalos referenciahardver. Mind a 2160 képkocka belefért az időkeretbe.
+
+- **[M16.4 – Hardvermérés](docs/roadmap/M16.4.md)** · Zorin OS-en a `python3 Sunless-M16.4.pyz` paranccsal indul a mérés. A Windows-csomag `hardware` könyvtárában a `py -3 -B hardware.py` parancs offline méri a 2D és 3D jelenetek képkockaidejét és csúcsmemóriáját. A jelentés külön jelöli az Intel Celeron J4025 / UHD 600 gépen és az egyéb gépeken végzett méréseket.
 
 - **[M16.3 – Math Mage](docs/roadmap/M16.3.md)** · A Windows-csomagban található `packages/MathMage.sunapp` egy magyar nyelvű számolós játék. Írd be a varázskörben látható feladat eredményét, majd nyomj Entert. A helyes válasz tüzet, jeget, villámot vagy növényeket idéz meg. A bal és jobb nyíl választ nehézséget, a T az időmérést váltja. A játék helyben ment. Családi módban a szülő PIN-nel nézheti meg az eredményeket.
 

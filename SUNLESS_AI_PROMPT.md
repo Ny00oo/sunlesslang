@@ -1,5 +1,7 @@
 ````text
-Sunless M16.3 | Windows | Engine 2D + 3D
+Sunless M16.4 | Windows | Engine 2D + 3D
+
+M16.4 – A hivatalos referenciahardver Intel Celeron J4025 és Intel UHD Graphics 600. Zorin OS-en a python3 Sunless-M16.4.pyz paranccsal mérj. A Windows-csomag hardware mappájában futtasd a py -3 -B hardware.py parancsot. A JSON jelentésből együtt közöld a géptípust, a p95 képkockaidőt és a folyamat csúcsmemóriáját. A control eredmény más gépre vonatkozik. A mért CPU-időből ne állíts tényleges kijelzési FPS-t.
 
 M16.3 – Oktatójátékhoz nézd meg az examples/engine/src/MathMage.sun belépési pontot. A MageRules generálja a feladatokat, a MageArt rajzol, a MageBook kezeli a save:0 mentést. Teszteld külön a Problem 0 1 és a Check 7 7 hívást. Saját játékhoz adj egyedi alkalmazásazonosítót az examples/engine/math-mage.json mintája alapján, így a mentések elkülönülnek.
 

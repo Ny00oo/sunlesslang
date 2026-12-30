@@ -113,6 +113,8 @@ def stage(folder, vm, report, native):
             if hello != output.splitlines(keepends=True)[0]:
                 raise ValueError('standalone CLI package mismatch')
     if native:
+        subprocess.run([sys.executable, '-B', 'tools/hardware.py', '--prepare',
+                        str((folder / 'hardware').resolve())], cwd=ROOT, check=True, timeout=300)
         # Ship an installable offline game. Never install it or grant rights here.
         sample = folder/'packages/Lamps.sunapp'
         sample.parent.mkdir()

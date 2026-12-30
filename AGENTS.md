@@ -77,7 +77,7 @@ Only request an action from the owner when access, credentials, physical hardwar
 
 ## Reference Hardware and Performance
 
-Reference device: Intel Celeron J4005, 2 cores / 2 threads, up to 2.7 GHz, Intel UHD Graphics 600, no dedicated GPU.
+Reference device: Intel Celeron J4025, 2 cores / 2 threads, Intel UHD Graphics 600, no dedicated GPU.
 
 Initial targets, not measured guarantees:
 
@@ -172,7 +172,7 @@ Baseline: M10.5. This roadmap is a proposed direction, not a claim that the list
 - M16.1: Offline package installation, game management and saves.
 - M16.2: Parent-approved installations, child profiles, PIN, playtime limits and offline-first policies.
 - M16.3: Math Mage reference game: arithmetic in a magic circle, numeric input and Enter, addition/fire, subtraction/ice, multiplication/lightning, division/nature. Correct answers activate spells; optional timing and adjustable difficulty. No mandatory speed penalty. Local progress storage and parental review.
-- M16.4: Reference hardware validation.
+- M16.4: Reference hardware validation completed on Intel Celeron J4025 / UHD 600, Zorin OS 18.1.
 
 ### M17 - Native OS Foundation
 - M17.0: Define kernel architecture, threat model and hardware scope before implementation.

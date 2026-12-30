@@ -1,13 +1,13 @@
 ## Current task
-- M16.3 complete. Math Mage, the updated AI guide and three standalone benchmarks ship together.
+- M16.4 complete. Official device is Intel Celeron J4025 / UHD 600. Reassessed the verified Zorin OS 18.1 samples using the approved device profile. All time and memory checks passed. See docs/benchmarks/m16.4-zorin-j4025.json.
+- Windows validation covered 53 groups. An unrelated tests/effects.py invocation failed on the Windows CLI. The intended make test-effects passed all seven tests. After adding Linux support, rechecked hardware, guides, CLI, bootstrap, packaging, 206 checksums and the complete Windows control run. See docs/benchmarks/m16.4-control.json for the summary.
+- Alpine QEMU passed targeted benchmark and guide checks, sanitize-api, five hardware tests and the six-round Linux zipapp run with offline verification. No full Linux suite or remote CI. See docs/roadmap/M16.4.md for packaging.
+- Next milestone after owner approval is M17.0, architecture and threat model.
 
-## Changes and validation
+## M16.3 baseline
 - MathMage, MageRules, MageBook and MageArt in examples/engine/src implement the reference game. Package examples/engine/math-mage.json as packages/MathMage.sunapp. Keep save:0 format in sync with tools/math_mage.py. Parent review checks the PIN and reads only the selected profile without switching players.
 - Run mingw32-make windows test-math-mage. Six Windows tests include live play and restart. Also exercised installation, approval, all four spells and review via the family UI in a temporary store. No remote CI or reference hardware validation.
 - Append future M16 items under "Mi változott M16 -ban?".
-
-## Next task
-- M16.4 after approval. Reference hardware validation.
 
 ## M16.2 baseline
 - Preserve the local family policy, profile-specific save scope and exact installation approvals. See docs/roadmap/M16.2.md.

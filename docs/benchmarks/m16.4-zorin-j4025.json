@@ -1,0 +1,199 @@
+{
+  "schema": "sunless-m16.4-summary-v1",
+  "utc": "2026-12-30T12:59:51.614270+00:00",
+  "system": {
+    "os": "Linux",
+    "version": "6.17.0-35-generic",
+    "arch": "x86_64",
+    "threads": 2,
+    "renderer": "software",
+    "cpu": "Intel(R) Celeron(R) J4025 CPU @ 2.00GHz",
+    "ram_bytes": 15872106496,
+    "cores": 2,
+    "gpu": [
+      "Intel UHD Graphics 600"
+    ],
+    "distribution": "Zorin OS 18.1"
+  },
+  "build": {
+    "gcc": "14.2.0",
+    "target": "x86_64-alpine-linux-musl",
+    "flags": [
+      "-std=c17",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-Werror",
+      "-ffp-contract=off",
+      "-Icompiler",
+      "-Iruntime",
+      "-Itools/project",
+      "-O2",
+      "-DVM_ONLY",
+      "-lcrypto",
+      "-lm"
+    ],
+    "harness": "13ea8c88b55206f5b1562ab09732fa6a354477295606fa767b21db30b68fa8fd",
+    "bytecode": "bcae100b71796bc63f1690dff8f056ab6d84ea8c01f8057e65a705579ce3109c",
+    "expected": {
+      "2d": "e6564b84474b2ab2ad5d809a64014ac18ca042977f673a3d8c59d629b6c830ad",
+      "3d": "c0d1640db7f0a0c1ab7b4b940a2705327f7b309d38b66ec1d25d9d967aad668a",
+      "lit": "98e95d3ab9a0786741dc7a5797c2aa68c5297eb70f05e45ed99ad5b68e012c43"
+    },
+    "engine": "7b80d81058eb76b113bb3fca7caeada389b7a9b8d6a0d0f65b7a385e69b257e3"
+  },
+  "workload": {
+    "width": 600,
+    "height": 400,
+    "trials": 6,
+    "warmup": 60,
+    "frames": 120,
+    "vm_iterations": 256,
+    "lights": "full",
+    "shadows": "full",
+    "simd": "auto",
+    "memory": "peak working set (Windows) / max RSS (Linux)",
+    "timing": "VM + CPU raster, no presentation"
+  },
+  "results": {
+    "2d": {
+      "samples": 720,
+      "frame_ns": {
+        "p50": 554274,
+        "p95": 562138,
+        "p99": 598263
+      },
+      "vm_ns": {
+        "p50": 60678,
+        "p95": 63614,
+        "p99": 66626
+      },
+      "native_ns": {
+        "p50": 493004,
+        "p95": 500314,
+        "p99": 535722
+      },
+      "mean_ns": 555751,
+      "maximum_ns": 645576,
+      "budget_fps": 60,
+      "over_budget": 0,
+      "peak_bytes": 20299776,
+      "trial_peak_bytes": [
+        20168704,
+        20168704,
+        20168704,
+        20168704,
+        20299776,
+        20299776
+      ],
+      "trial_p50_ns": [
+        555393,
+        554576,
+        553902,
+        555161,
+        553484,
+        553768
+      ],
+      "frames": "e6564b84474b2ab2ad5d809a64014ac18ca042977f673a3d8c59d629b6c830ad"
+    },
+    "3d": {
+      "samples": 720,
+      "frame_ns": {
+        "p50": 9239509,
+        "p95": 9363798,
+        "p99": 9870101
+      },
+      "vm_ns": {
+        "p50": 61801,
+        "p95": 66562,
+        "p99": 70518
+      },
+      "native_ns": {
+        "p50": 9177735,
+        "p95": 9300987,
+        "p99": 9801635
+      },
+      "mean_ns": 9258815,
+      "maximum_ns": 10095202,
+      "budget_fps": 30,
+      "over_budget": 0,
+      "peak_bytes": 20299776,
+      "trial_peak_bytes": [
+        20168704,
+        20168704,
+        20168704,
+        20299776,
+        20299776,
+        20299776
+      ],
+      "trial_p50_ns": [
+        9274631,
+        9237626,
+        9189850,
+        9217352,
+        9248805,
+        9212993
+      ],
+      "frames": "c0d1640db7f0a0c1ab7b4b940a2705327f7b309d38b66ec1d25d9d967aad668a"
+    },
+    "lit": {
+      "samples": 720,
+      "frame_ns": {
+        "p50": 24965941,
+        "p95": 25364597,
+        "p99": 25951712
+      },
+      "vm_ns": {
+        "p50": 67016,
+        "p95": 70986,
+        "p99": 74324
+      },
+      "native_ns": {
+        "p50": 24898733,
+        "p95": 25296899,
+        "p99": 25881833
+      },
+      "mean_ns": 25023719,
+      "maximum_ns": 29040106,
+      "budget_fps": 30,
+      "over_budget": 0,
+      "peak_bytes": 20299776,
+      "trial_peak_bytes": [
+        20168704,
+        20168704,
+        20168704,
+        20299776,
+        20299776,
+        20299776
+      ],
+      "trial_p50_ns": [
+        24971375,
+        24954028,
+        24974114,
+        24962228,
+        24970081,
+        24959176
+      ],
+      "frames": "98e95d3ab9a0786741dc7a5797c2aa68c5297eb70f05e45ed99ad5b68e012c43"
+    }
+  },
+  "assessment": {
+    "status": "pass",
+    "hardware_mismatch": [],
+    "checks": {
+      "2d": {
+        "target_fps": 60,
+        "limit_mib": 32,
+        "p95_ok": true,
+        "memory_ok": true
+      },
+      "3d": {
+        "target_fps": 30,
+        "limit_mib": 128,
+        "p95_ok": true,
+        "memory_ok": true
+      }
+    }
+  },
+  "source_sha256": "ec347a427333dccdfeccb651b4ba2220e79490e7f97fb97040772d9ee659d724"
+}
