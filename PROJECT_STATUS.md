@@ -1,3 +1,9 @@
+# M17.5 · Natív bevitel
+
+A [PS/2 bemutató](docs/roadmap/M17.5.md) megszakításokkal kezeli a billentyűzetet
+és az egeret. A 13 QEMU-próba a korábbi statikus képeket és az új felületet is
+ellenőrzi. Az M17.6 feladata a PCI- és USB-eszközök felismerése.
+
 # M17.4 · Natív grafikus képkimenet
 
 Az [első grafikus kernelkép](docs/roadmap/M17.4.md) tesztjei a QEMU

@@ -1,4 +1,4 @@
-"""Build the freestanding M17.4 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M17.5 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -35,6 +35,8 @@ def build(out, variant='normal'):
              '-disable-red-zone', '-target-feature', '-sse', '-target-feature', '-mmx',
              '-Os', '-std=c17', '-Wall', '-Wextra', '-Werror']
     kernel_flags = ['-DUNEXPECTED_FAULT'] if variant == 'unhandled' else []
+    if variant in ('reference', 'reference-small'):
+        kernel_flags.append('-DSTATIC_REFERENCE')
     run(zig, '-cc1', '-triple', 'x86_64-unknown-none-elf', *flags, *kernel_flags,
         SRC/'kernel.c', '-o', out/'kernel.o')
     run(zig, 'ld.lld', '-T', SRC/'kernel.ld', '-z', 'max-page-size=4096',
@@ -45,7 +47,7 @@ def build(out, variant='normal'):
     (out/'kernel.inc').write_text('_Alignas(8) static const Byte kernel_image[] = {' +
                                   ','.join(map(str, elf)) + '};\n', encoding='ascii')
     define = {'bad-version': ['-DBAD_VERSION'], 'bad-range': ['-DBAD_RANGE'],
-              'small': ['-DSMALL_MODE'], 'bad-stride': ['-DBAD_STRIDE'],
+              'small': ['-DSMALL_MODE'], 'reference-small': ['-DSMALL_MODE'], 'bad-stride': ['-DBAD_STRIDE'],
               'retry': ['-DSTALE_KEYS=2'], 'exhaust': ['-DSTALE_KEYS=3']}.get(variant, [])
     run(zig, '-cc1', '-triple', 'x86_64-pc-windows-msvc', *flags, '-I', out,
         *define, SRC/'loader.c', '-o', out/'loader.obj')
@@ -85,7 +87,60 @@ def fat(efi):
     return disk
 
 
-def capture(cmd, folder):
+def replay(request, wait):
+    """Drive the emulated devices; wait for guest acknowledgements, not sleeps."""
+    count = 0
+
+    def send(events, state=None):
+        nonlocal count
+        request('input-send-event', events=events)
+        if state:
+            count += 1
+            def ready(data):
+                rows = [r for r in data.splitlines() if r.startswith(b'UI ') and len(r)==7]
+                return len(rows)>=count and rows[count-1] == b'UI '+state.encode()
+            wait(ready, state)
+
+    def key(code, down, state=None):
+        send([dict(type='key', data=dict(down=down, key=dict(type='qcode', data=code)))], state)
+
+    def button(name, down, state=None):
+        send([dict(type='btn', data=dict(button=name, down=down))], state)
+
+    def move(x, y, state):
+        send([dict(type='rel', data=dict(axis=a, value=v)) for a,v in [('x',x),('y',y)] if v], state)
+
+    key('tab', True, '1000')
+    key('tab', False)
+    key('ret', True, '1010')
+    request('screendump', filename='pressed.ppm')
+    key('ret', False, '1100')
+    request('screendump', filename='night.ppm')
+    key('spc', True, '1110')
+    key('right', True, '2100')
+    key('spc', False)
+    key('right', False)
+    key('left', True, '1100')
+    key('left', False)
+    move(95, 43, '1103')
+    button('left', True, '2113')
+    button('left', False, '2203')
+    request('screendump', filename='aurora.ppm')
+    move(-95, 0, '2202')
+    button('left', True, '1212')
+    move(-95, 0, '1211')
+    button('left', False, '1201')
+    button('right', True, '0001')
+    button('right', False)
+    button('middle', True, '1001')
+    button('middle', False)
+    key('esc', True, '0001')
+    key('esc', False)
+    request('screendump', filename='reset.ppm')
+    return count
+
+
+def capture(cmd, folder, interactive):
     """Wait for the guest's completed frame, then read the emulated display."""
     import threading
     import time
@@ -108,17 +163,25 @@ def capture(cmd, folder):
             if 'QMP' not in json.loads(vm.stdout.readline()):
                 raise RuntimeError('QMP unavailable')
             request('qmp_capabilities')
-            while vm.poll() is None:
-                try:
-                    data = (folder/'serial.log').read_bytes()
-                except (FileNotFoundError, PermissionError):
-                    data = b''
-                if b'SUNLESS:FRAME\r\n' in data:
-                    request('screendump', filename='frame.ppm')
-                    request('quit')
-                    vm.wait(timeout=5)
-                    break
-                time.sleep(.025)
+            def wait(predicate, label):
+                deadline = time.monotonic()+10
+                while vm.poll() is None and time.monotonic()<deadline:
+                    try:
+                        data = (folder/'serial.log').read_bytes()
+                    except (FileNotFoundError, PermissionError):
+                        data = b''
+                    if predicate(data):
+                        return
+                    time.sleep(.015)
+                raise RuntimeError(('guest did not reach', label))
+
+            marker = b'SUNLESS:INPUT' if interactive else b'SUNLESS:FRAME'
+            wait(lambda data: marker in data.splitlines(), marker)
+            request('screendump', filename='frame.ppm')
+            if interactive:
+                replay(request, wait)
+            request('quit')
+            vm.wait(timeout=5)
             return vm
         finally:
             guard.cancel()
@@ -127,7 +190,7 @@ def capture(cmd, folder):
                 vm.wait()
 
 
-def verify_frame(folder, report, lines, mode):
+def verify_frame(folder, report, lines, mode, interactive):
     import zlib
     w, h, stride, fmt, expected = map(int, lines[lines.index(b'SUNLESS:FRAME')-1].split())
     if (w, h, stride, fmt) != mode:
@@ -149,14 +212,43 @@ def verify_frame(folder, report, lines, mode):
     # Known RGB captures are independent of the guest's rolling digest.
     golden = {(1024, 768): '5991a254678882fab0a5a5a7d1df4cef7682be922737dca72fcc37160b6108b2',
               (800, 600): '49d1b68937425f81fb9bbf7077e09057ee511f3f8c693ee905931809b11405ed'}
-    if golden.get((w, h)) != hashlib.sha256(pixels).hexdigest():
-        raise ValueError('unexpected M17.4 test pattern')
-    rows = b''.join(b'\0'+pixels[i:i+w*3] for i in range(0, len(pixels), w*3))
-    png = (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) +
-           chunk(b'IDAT', zlib.compress(rows, 9))+chunk(b'IEND', b''))
-    report.with_suffix('.png').write_bytes(png)
-    print('GOP', w, h, 'stride', stride, 'RGB', hashlib.sha256(pixels).hexdigest())
-    return dict(width=w, height=h, stride=stride, format=fmt, rgb_sha256=hashlib.sha256(pixels).hexdigest())
+    def save(name, rgb):
+        rows = b''.join(b'\0'+rgb[i:i+w*3] for i in range(0, len(rgb), w*3))
+        png = (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) +
+               chunk(b'IDAT', zlib.compress(rows, 9))+chunk(b'IEND', b''))
+        name.write_bytes(png)
+        return hashlib.sha256(rgb).hexdigest()
+
+    first = save(report.with_suffix('.png'), pixels)
+    record = dict(width=w, height=h, stride=stride, format=fmt, rgb_sha256=first)
+    if not interactive:
+        if golden.get((w, h)) != first:
+            raise ValueError('unexpected M17.4 test pattern')
+        return record
+    images = [first]
+    for name in ('pressed', 'night', 'aurora', 'reset'):
+        raw = (folder/(name+'.ppm')).read_bytes()
+        if not raw.startswith(header) or len(raw) != len(ppm):
+            raise ValueError(name)
+        images.append(save(report.with_name(report.stem+'-'+name+'.png'), raw[len(header):]))
+    states = [r[3:].decode('ascii') for r in lines if r.startswith(b'UI ')]
+    if len(states)!=16 or len(set(images))!=5:
+        raise ValueError('interaction replay')
+    approved = {800: ['1666482b9102c2e73f496b8092bf5aa44a374384f9dc49ed29d745a4ae08ad79',
+           '5c2eae031a917974fb1b26cc1ad2d9e65b93522cd3b49ec0296aaaa7d4598844',
+           'a6cd913635ca08753eecd64cd3d6bf7ea1cd672dd01bd27fd18d7c627256f227',
+           '480810c5f007a7544ee1032e32116c14c18c5ac992bf8975a513c96cc77ae959',
+           'f8d29c77be6623ad70a32cf5e58cc1b683140beae263ef8aa059d058e75e9b3e'],
+     1024: ['c935478bad0b1d21224b0581a23217e0cfffb0b66a1c3fb97edc3fd50559ef5a',
+            '2c5e543665e6451e8ad02aa611031e2a095d341e37804b0a0a7552451f3af640',
+            '5a1ac9fdadea86a2e314103074f752bebc140c3c86c4e2843bd744917e46d252',
+            '9c612f47806cd3b8d1722a0566595387eff695b8d32c537299f1ac717b4e1937',
+            '410a624edd0bf47dfbf31eba43795efcb46f9d4a830fda5bb3da6b426b294fc2']}
+    if images != approved[w]:
+        raise ValueError('interactive frame regression')
+    print(w, h, 'PS/2: 16 transitions, five verified frames')
+    record.update(ui_states=states, scene_hashes=images)
+    return record
 
 
 def smoke(image, ram, cpus, variant, report, show=False):
@@ -190,8 +282,9 @@ def smoke(image, ram, cpus, variant, report, show=False):
         try:
             if variant == 'headless':
                 cmd += ['-vga', 'none']
-            graphics = variant in ('normal', 'retry', 'small')
-            result = capture(cmd, folder) if graphics else sp.run(cmd, cwd=folder, timeout=60)
+            interactive = variant in ('normal', 'retry', 'small')
+            graphics = interactive or variant in ('reference', 'reference-small')
+            result = capture(cmd, folder, interactive) if graphics else sp.run(cmd, cwd=folder, timeout=60)
         finally:
             if (folder/'serial.log').exists():
                 shutil.copyfile(folder/'serial.log', report)
@@ -211,6 +304,8 @@ def smoke(image, ram, cpus, variant, report, show=False):
             expected.extend([b'SUNLESS:IRQ0', b'SUNLESS:TIMER'] if good else [b'SUNLESS:FAULT'])
         if good:
             expected.append(b'SUNLESS:FRAME' if graphics else b'SUNLESS:HEADLESS')
+        if interactive:
+            expected.append(b'SUNLESS:INPUT')
         # isa-debug-exit maps the guest value n to process status (2*n+1).
         status = 3 if good else (7 if variant in ('bad-elf', 'exhaust') else 5)
         if graphics:
@@ -231,9 +326,9 @@ def smoke(image, ram, cpus, variant, report, show=False):
             else:
                 areas, mode = validate_video(blob, 0x2010000)
                 if graphics:
-                    if mode[:2] != ((800, 600) if variant == 'small' else (1024, 768)):
+                    if mode[:2] != ((800, 600) if variant in ('small', 'reference-small') else (1024, 768)):
                         raise ValueError('wrong GOP resolution')
-                    record.update(verify_frame(folder, report, lines, mode))
+                    record.update(verify_frame(folder, report, lines, mode, interactive))
             total = sum(b-a for a,b in areas['free'])
             if not ram*1024**2//2 < total < ram*1024**2:
                 raise ValueError('unexpected memory size')
@@ -274,7 +369,7 @@ if __name__ == '__main__':
         build(args.out)
     image = args.image or args.out/'sunless.img'
     if not image.is_file() or image.stat().st_size != 8388608:
-        parser.error('expected an 8 MiB M17.4 image')
+        parser.error('expected an 8 MiB M17.5 image')
     digest = hashlib.sha256(image.read_bytes()).hexdigest()
     print('SHA256', digest, flush=True)
     if args.show:
@@ -287,7 +382,7 @@ if __name__ == '__main__':
             if hashlib.sha256(image.read_bytes()).hexdigest() != digest:
                 raise RuntimeError('image changed')
     if args.test:
-        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust', 'unhandled', 'small', 'bad-stride', 'headless'):
+        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust', 'unhandled', 'small', 'bad-stride', 'headless', 'reference', 'reference-small'):
             build(args.out/variant, variant)
             results.append(smoke(args.out/variant/'sunless.img', 1024, 1, variant,
                                  args.out/f'{variant}.log'))

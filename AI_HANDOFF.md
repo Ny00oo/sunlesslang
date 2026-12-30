@@ -1,4 +1,8 @@
 ## Current task
+- M17.5 on f24ace7. See docs/roadmap/M17.5.md. Run make test-native-boot for host input tests and 13 QEMU cases. The interactive PS/2 loop retains its surface. STATIC_REFERENCE preserves M17.4 captures.
+- Next upon request is M17.6 PCI/USB discovery, removal and invalid descriptor handling. QEMU only.
+
+## M17.4 history
 - M17.4 local on e32c279. See docs/roadmap/M17.4.md and spec/native/boot-v2.md. Run make test-native-boot. QEMU QMP captures verified at 1024x768 and 800x600, 11 boot cases including no VGA and bad stride. Linux C tests passed normally and under ASan/UBSan. Identical Alpine/Windows images.
 - Next upon request: M17.5 keyboard and mouse. Current visual test frees the software surface after presenting, masks IRQ0 and halts. Keep a deterministic capture path when adding an event loop. Preserve v1 serial and v2 graphics checks. No physical media.
 

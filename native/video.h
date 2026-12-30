@@ -3,6 +3,9 @@
 #include "pages.h"
 
 #define SCANOUT (2ULL<<40)
+#ifndef STATIC_REFERENCE
+#include "interactive.h"
+#endif
 __attribute__((noreturn)) static void video_test(const Boot *b){
     if(b->version==1){
         logline("SUNLESS:HEADLESS");
@@ -25,10 +28,15 @@ __attribute__((noreturn)) static void video_test(const Boot *b){
     root[SCANOUT>>39]=VIDEO_PT|3;
     __asm__ volatile("mov %0,%%cr3"::"r"((U64)ROOT):"memory");
     Frames *f=(Frames *)STATE;
+#ifdef STATIC_REFERENCE
     U32 before=f->available;
+#endif
     const unsigned count=(W*H*4+PAGE-1)/PAGE;
     for(unsigned i=0;i<count;i++) require_memory(page_create(f,HEAP+i*PAGE,true)!=0);
     FrameSurface s={(U32 *)HEAP,W,H,W};
+#ifndef STATIC_REFERENCE
+    interactive(d,s);
+#else
     landscape(s,d);
     U32 hash=0;
     require_memory(present(d,(volatile U32 *)SCANOUT,
@@ -40,4 +48,5 @@ __attribute__((noreturn)) static void video_test(const Boot *b){
     logline("");
     logline("SUNLESS:FRAME");
     for(;;) __asm__ volatile("cli; hlt");
+#endif
 }

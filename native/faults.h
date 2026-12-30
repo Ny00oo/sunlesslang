@@ -55,6 +55,8 @@ static inline Byte in8(uint16_t port){
     __asm__ volatile("inb %1,%0":"=a"(v):"Nd"(port));
     return v;
 }
+#include "ps2.h"
+
 static void pic_start(void){
     out8(0x21,255); out8(0xa1,255);
     out8(0x20,0x11); out8(0xa0,0x11);
@@ -84,6 +86,8 @@ void interrupt_dispatch(InterruptFrame *frame){
         if(v==32){
             clock_irq(CLOCK);
             IRQ_STATE->delivered++;
+        }else if(v==33 || v==44){
+            ps2_irq();
         }else{
             uint16_t mask=v<40?0x21:0xa1;
             out8(mask,(Byte)(in8(mask)|(1u<<(v&7))));

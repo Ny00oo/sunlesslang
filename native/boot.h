@@ -13,7 +13,7 @@ enum {
     COPY = TABLES + 12*PAGE, STATE = COPY + 25*PAGE,
     /* The loader uses at most seven table pages. Last four are kernel-owned. */
     ROOT = TABLES + 8*PAGE, LEAVES = ROOT + 3*PAGE,
-    VIDEO_PT = STATE + 160*PAGE, TRAPS = VIDEO_PT + 18*PAGE, IDT = TRAPS + PAGE, CLOCK_BASE = TRAPS + 2*PAGE,
+    VIDEO_PT = STATE + 160*PAGE, INPUT_BASE = VIDEO_PT + 18*PAGE, TRAPS = INPUT_BASE + PAGE, IDT = TRAPS + PAGE, CLOCK_BASE = TRAPS + 2*PAGE,
     END = TRAPS + 9*PAGE,
     WINDOW = BASE + 511*PAGE, MAX_ROWS = 4096
 };

@@ -1,8 +1,13 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.4
+# Sunless · M17.5
 
 ## Mi változott M17 -ben?
+
+**[M17.5 · Natív billentyűzet és egér](docs/roadmap/M17.5.md)**
+A QEMU-ban futó kernelben már billentyűzettel és egérrel is válthatsz
+a Dusk, Night és Aurora látvány között. A fókusz, a lenyomás és az aktív
+választás külön jelzést kapott.
 
 **[M17.4 – Natív grafikus képkimenet](docs/roadmap/M17.4.md)** – A Sunless kernel már saját képet rajzol az UEFI által átadott képpufferbe. A napfogyatkozást ábrázoló tesztkép 1024 × 768 és 800 × 600 felbontásban is ellenőrizhető. A kész QEMU-képet a `python3 tools/native_boot.py --image sunless.img --show` parancs jeleníti meg.
 
