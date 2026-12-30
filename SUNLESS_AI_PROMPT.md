@@ -1,5 +1,7 @@
 ````text
-Sunless M16.5 | Windows | Engine 2D + 3D
+Sunless M16.6 | Windows | Engine 2D + 3D
+
+M16.6 – Windows grafikus futtatásnál a run vagy exec előtt válassz megjelenítőt. A --renderer software az alapértelmezés. A --renderer opengl OpenGL 3.3 Core Profile támogatást követel, a --renderer auto először ezt próbálja és szükség esetén szoftveres módot választ. A --allow console.write jogosultság külön kell. A textúrázott 3D és az árnyékok számítása szoftveres marad.
 
 M16.5 – Megbízható saját programhoz a sunless --vm-unlimited --allow console.write run Game.sun parancs kikapcsolja a lépésszámlálási korlátot, és igény szerint növeli a VM objektumtárát és hívási vermét. A gép memóriája elfogyhat. Ha csak több futásidő kell, használd a --steps 0 kapcsolót. A --timeout-ms külön megadható. A jogosultságok és a kezelt alkalmazások korlátai megmaradnak.
 

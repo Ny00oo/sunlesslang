@@ -1,8 +1,10 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M16.5
+# Sunless · M16.6
 
 ## Mi változott M16 -ban?
+
+- **[M16.6 – OpenGL 3.3 Core Profile](docs/roadmap/M16.6.md)** · Windows alatt a `sunless.exe --renderer opengl --allow console.write run Game.sun` paranccsal választható. A `--renderer auto` megpróbálja az OpenGL-t, majd szükség esetén szoftveres módra vált. Kapcsoló nélkül a `--renderer software` marad érvényben.
 
 - **[M16.5 – Bővíthető VM](docs/roadmap/M16.5.md)** · Megbízható saját játékhoz a `sunless --vm-unlimited --allow console.write run Game.sun` kikapcsolja a lépéskeretet, és igény szerint növeli az objektumtárat és a hívási vermet. A gép memóriája elfogyhat. A kapcsoló a kezelt játékok korlátait nem módosítja.
 
@@ -156,7 +158,7 @@ Ha nincs hangmappa, az alábbi parancsokkal fájlolvasási engedély nélkül, h
 
 ## M10.0 · Sanctum Terrain
 
-A `SanctumTerrain.sun` harc nélküli, szabadon bejárható 3D völgy. Kövesd a boltozat alatt futó ösvényt a fahídig, majd mássz fel a túlparti szentélyhez. A lebegő szigeteket repülő kamerával is körbejárhatod. A jelenetet a CPU rajzolja, OpenGL és külön grafikus könyvtár nélkül.
+A `SanctumTerrain.sun` harc nélküli, szabadon bejárható 3D völgy. Kövesd a boltozat alatt futó ösvényt a fahídig, majd mássz fel a túlparti szentélyhez. A lebegő szigeteket repülő kamerával is körbejárhatod. Alapbeállításban a jelenetet a CPU rajzolja.
 
 ~~~powershell
 .\sunless.exe check examples\engine3d\SanctumTerrain.sun

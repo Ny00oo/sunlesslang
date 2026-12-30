@@ -38,6 +38,9 @@ typedef struct {
     bool casting,shadows;
     Shadow3 map;
     double x,y,z,cy,sy,cp,sp,focal;
+    // Optional opaque triangle sink. NULL vertices transfer depth back to the CPU.
+    bool (*solid)(const double *xyz,uint32_t rgb,double sun);
+    bool draw_failed;
 } Raster3D;
 
 bool raster_visible(const Raster3D *r,const int lo[3],const int hi[3]);

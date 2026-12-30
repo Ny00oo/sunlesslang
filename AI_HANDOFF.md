@@ -1,4 +1,9 @@
 ## Current task
+- M16.6 implemented locally on 66cf6fd. Windows run/exec accepts --renderer software (default), opengl (strict 3.3 core), auto (prefer GL). See docs/roadmap/M16.6.md for hybrid CPU/GPU coverage. Keep the software baseline and managed launch rules.
+- 55 Windows groups passed after retest. Relative pointer check initially returned 80, then passed twice with --pointer and once with --opengl. On RTX 3060 tested strict rejection and fallback via test-only unsupported context, real Core 3.3, scaled view, terrain, input, and bytecode. Packaged 208 checksums verified and three benchmark launches per mode. No FPS comparison or UHD 600 GL measurement.
+- Alpine QEMU passed test-frame (also ASan/UBSan), test-benchmark, windows-check and non-graphical renderer selection. No full Linux suite or remote CI. M17.0 awaits approval.
+
+## M16.5 baseline
 - M16.5 implemented locally on ed9c3a9. Trusted local run/exec only, --vm-unlimited opts into step-free execution and expandable heap and frames. Keep managed quotas, compiler ceilings, file limits and grants. See docs/roadmap/M16.5.md.
 - 54 Windows groups passed. After the diagnostic argument fix, five focused tests, CLI validation, bootstrap, packaging, 207 checksums and three benchmark window smoke tests passed. The first independent packaging attempt lacked screenshots, supplied from the passing M16.5 graphical tests.
 - Alpine QEMU passed four targeted tests normally and using ASan/UBSan VM before the diagnostic parsing fix. Full Linux suite and remote CI not run. Next is M17.0 after approval.

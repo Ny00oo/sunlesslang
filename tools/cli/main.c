@@ -35,6 +35,7 @@ static void print_usage(FILE *out){
           "sunless [--root DIR] check|check2|check3|check4 [--json] FILE | graph FILE | check --ast FILE\n"
           "sunless run FILE ENTRY [ARGS...] | build FILE NEW.slb | build-map FILE NEW.slb | verify FILE.slb | describe FILE NAME | exec FILE.slb ENTRY [ARGS...]\n",out);
 #endif
+    fputs("--renderer software|opengl|auto  Graphics backend for run/exec (default software).\n",out);
     fputs("--vm-unlimited  Trusted run/exec: unlimited steps, expandable heap and call stack.\n"
           "--heap-mib N (1..32)  Guest object heap ceiling in MiB.\n"
           "--max-frames N (1..128)  Call frame ceiling including entry.\n"
@@ -137,14 +138,23 @@ static int dispatch(int argc,char **argv){
     }
 #endif
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 + M15.1 + M15.2 + M15.3 + M15.4 + M15.5 / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 + M15.1 + M15.2 + M15.3 + M15.4 + M15.5 + M16.0 + M16.1 + M16.2 + M16.3 + M16.4 + M16.5 + M16.6 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     const char *save_root=NULL,*save_app=NULL;
+    const char *renderer=NULL;
     bool api_required=false,managed=false,unlimited=false;
     bool budget=false,compiler_budget=false,frames_set=false,time_set=false,heap_set=false;
     while(argc>=2){
         const char *opt=argv[1];
+        if(!strcmp(opt,"--renderer")){
+            if(renderer||argc<4) return usage();
+            renderer=argv[2];
+            if(strcmp(renderer,"software")&&strcmp(renderer,"auto")&&strcmp(renderer,"opengl"))
+                return usage();
+            argc-=2;argv+=2;
+            continue;
+        }
         if(!strcmp(opt,"--control")){
             if(managed||argc<4||strcmp(argv[2],"pipe")) return usage();
             managed=true;argc-=2;argv+=2;continue;
@@ -231,6 +241,18 @@ static int dispatch(int argc,char **argv){
             allow_console=true;
         }
         argc-=2;argv+=2;
+    }
+    if(renderer){
+        if(managed||compiler_budget||argc<3||(strcmp(argv[1],"run")&&strcmp(argv[1],"exec")))
+            return usage();
+#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+        if(strcmp(renderer,"software")) win_renderer(!strcmp(renderer,"auto"));
+#else
+        if(!strcmp(renderer,"opengl")){
+            fputs("Sunless: OpenGL 3.3 Core unavailable in this build.\n",stderr);
+            return 2;
+        }
+#endif
     }
     if(unlimited){
         if(managed||budget||heap_set||frames_set||argc<3||
@@ -374,6 +396,9 @@ int main(int argc,char **argv){
     diag_input(cmd,path);
     if(path&&cmd&&strcmp(cmd,"exec")&&strcmp(cmd,"verify")) diag_site(path,0,0);
     int status=dispatch(argc,argv);
+#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+    if(win_renderer_failed()&&!status) status=4;
+#endif
     diag_finish(argc,argv,status);
     return status;
 }

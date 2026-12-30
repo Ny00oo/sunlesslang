@@ -108,6 +108,10 @@ static HGDIOBJ gfx_old = NULL;
 static int gfx_color = 0x46e682;
 static HANDLE gfx_key = INVALID_HANDLE_VALUE;
 static char last_key = 'R';
+#include "win_gl.h"
+static bool request_gl,auto_gl,renderer_failed;
+void win_renderer(bool automatic){request_gl=true;auto_gl=automatic;}
+bool win_renderer_failed(void){return renderer_failed;}
 static HANDLE frame_timer;
 static FrameClock frame_clock;
 static POINT center,saved_cursor;
@@ -247,6 +251,7 @@ static void gfx_cleanup(void){
 
 static void native_destroy(void *ctx){
     (void)ctx;
+    gl_close();
     win_text_close();
     raster_end(&terrain);
     if (frame_timer) CloseHandle(frame_timer);
@@ -259,7 +264,7 @@ static void native_destroy(void *ctx){
 
 static LRESULT CALLBACK gfx_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if(msg==WM_PRINTCLIENT&&gfx_old){
-        paint_buffer(hwnd,(HDC)wp);
+        if(gl_cpu()) paint_buffer(hwnd,(HDC)wp);
         return 0;
     }
     if((msg==WM_KEYDOWN&&wp==VK_F11)||
@@ -308,6 +313,7 @@ static LRESULT CALLBACK gfx_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if((msg==WM_KEYDOWN||msg==WM_KEYUP)&&wp<256&&
        window_key(&session,(int)wp,msg==WM_KEYDOWN)) return 0;
     if(msg==WM_DESTROY){
+        gl_close();
         raster_end(&terrain);
         window_closed(&session);
         gfx_hwnd=NULL;
@@ -353,6 +359,16 @@ static bool native_open(void *ctx) {
         ReleaseDC(gfx_hwnd, hdc);
     }
     if(!gfx_old||!gfx_bits){native_destroy(NULL);return false;}
+    if(request_gl&&!gl_open(gfx_hwnd)){
+        gl_close();
+        if(!auto_gl){
+            renderer_failed=true;
+            fputs("Sunless: OpenGL 3.3 Core Profile initialization failed. Use --renderer software.\n",stderr);
+            native_destroy(NULL);
+            return false;
+        }
+        fputs("Sunless renderer: software (OpenGL 3.3 Core unavailable)\n",stderr);
+    }
     window_focus(&session,GetFocus()==gfx_hwnd);
     return true;
 }
@@ -401,6 +417,16 @@ static bool native_poll(void *ctx){
 }
 
 static bool present(void){
+    if(gpu.context){
+        if(gl_present(gfx_hwnd,viewport(gfx_hwnd))) return true;
+        if(!auto_gl||!gl_cpu()){
+            renderer_failed=true;
+            fputs("Sunless: OpenGL presentation failed.\n",stderr);
+            return false;
+        }
+        gl_close();
+        fputs("Sunless renderer: software (OpenGL presentation failed)\n",stderr);
+    }
     HDC hdc=GetDC(gfx_hwnd);
     if(!hdc) return false;
     bool shown=paint_buffer(gfx_hwnd,hdc);
@@ -419,7 +445,7 @@ bool win_camera(int x,int y){
 
 static bool win_acquire_surface(void *ctx,FrameSurface *out){
     (void)ctx;
-    if(session.closed||!gfx_hwnd||!gfx_old||!gfx_bits||!GdiFlush()) return false;
+    if(session.closed||!gfx_hwnd||!gfx_old||!gfx_bits||!GdiFlush()||!gl_cpu()) return false;
     *out=(FrameSurface){gfx_bits,R3_WIDTH,R3_HEIGHT,R3_WIDTH};
     return true;
 }
@@ -429,15 +455,25 @@ static Raster2D win_raster2d(void){
 }
 
 bool win_hud_rect(int x,int y,int w,int h,int rgb){
+    if(gpu.context&&!terrain.pixels){
+        if(x<0||y<0||w>R3_WIDTH-x||h>R3_HEIGHT-y) return false;
+        return gl_shape(x,y,w,h,-1,rgb);
+    }
     return gfx_hwnd&&gfx_old&&raster_hud_rect(win_raster2d(),x,y,w,h,rgb);
 }
 
 bool win_rect(int x,int y,int w,int h,int rgb){
     if(!world) return win_hud_rect(x,y,w,h,rgb);
+    if(gpu.context&&!terrain.pixels)
+        return gl_shape((int64_t)x-cam_x,(int64_t)y-cam_y,w,h,-1,rgb);
     return gfx_hwnd&&gfx_old&&raster_rect(win_raster2d(),x,y,w,h,rgb);
 }
 
 bool win_circle(int cx,int cy,int radius,int rgb){
+    // Keep squared distances within a signed GLSL integer.
+    if(gpu.context&&!terrain.pixels&&radius>=0&&radius<=32767)
+        return gl_shape((int64_t)cx-cam_x-radius,(int64_t)cy-cam_y-radius,
+                        2*radius+1,2*radius+1,radius,rgb);
     return gfx_hwnd&&gfx_old&&raster_circle(win_raster2d(),cx,cy,radius,rgb);
 }
 
@@ -483,13 +519,21 @@ bool win_label(int x,int y,int rgb,const char *message){
 }
 
 #ifdef SUNLESS_ENGINE_TEST
-uint32_t win_pixel(int x,int y){return GetPixel(gfx_mem,x,y);}
+uint32_t win_pixel(int x,int y){return gl_cpu()?GetPixel(gfx_mem,x,y):CLR_INVALID;}
 #endif
 
 Raster3D *win_mesh_target(void){return gfx_hwnd&&gfx_old?&terrain:NULL;}
 
 bool win_draw3d(const int *args,int count){
-    if(count==8) return raster_begin_profile(&terrain,(FrameSource){NULL,win_acquire_surface},args,render);
+    if(count==8){
+        if(!raster_begin_profile(&terrain,(FrameSource){NULL,win_acquire_surface},args,render)) return false;
+        if(gpu.context&&render.scale==100){
+            gpu.BindFramebuffer(GL_FRAMEBUFFER,gpu.canvas);
+            glClear(GL_DEPTH_BUFFER_BIT);
+            terrain.solid=gl_solid;
+        }
+        return true;
+    }
     if(!gfx_hwnd||!gfx_old) return false;
     if(count==0) return raster_shadow_end(&terrain);
     if(count==5) return raster_shadow_begin(&terrain,args);

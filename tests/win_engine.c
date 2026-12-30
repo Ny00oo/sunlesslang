@@ -80,6 +80,10 @@ static int check_lighting(void){
 }
 
 int sunless_main(int argc,char **argv){
+    if(argc>=2&&(!strcmp(argv[1],"--opengl")||!strcmp(argv[1],"--auto"))){
+        win_renderer(!strcmp(argv[1],"--auto"));
+        argc--;argv++;
+    }
     bool require_pointer=argc==2&&!strcmp(argv[1],"--pointer");
     if(win_frame()<=0) return 1;
     if(argc==2&&!strcmp(argv[1],"--scaled")){
@@ -108,6 +112,11 @@ int sunless_main(int argc,char **argv){
            !win_draw3d(camera,8)||!win_draw3d(back,10)||win_pixel(300,200)!=0) return 70;
         if(!win_draw3d(front,10)||GetRValue(win_pixel(300,200))<130||
            win_pixel(300,95)!=0||win_pixel(300,305)!=0) return 71;
+        // Preserve occlusion when a translucent face switches to CPU shading.
+        int translucent[]={-200,-200,200,-200,200,200,200,200,200,200,-200,200,(int)0x800000ffu};
+        if(!win_draw3d(translucent,13)||GetBValue(win_pixel(300,200))||
+           GetBValue(win_pixel(300,95))<60) return 119;
+        if(!win_draw3d(camera,8)||!win_draw3d(front,10)) return 120;
         if(!win_draw3d(rear,13)||GetBValue(win_pixel(300,200))||
            GetBValue(win_pixel(300,95))<130) return 72;
         if(!win_draw3d(camera,8)||!win_draw3d(rear,13)||GetBValue(win_pixel(300,200))<130||

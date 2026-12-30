@@ -8,6 +8,8 @@ typedef struct { double x,y,z,u,v; } Point3;
 enum { NEAR_Z=10 };
 
 void raster_end(Raster3D *r){
+    r->solid=NULL;
+    r->draw_failed=false;
     r->pixels=NULL;
     r->stride=0;
 }
@@ -352,6 +354,11 @@ static void fill3(Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,Normal3 no
     double l=fmax(0,fmin(a.x,fmin(b.x,c.x))),u=fmin(r->width-1,fmax(a.x,fmax(b.x,c.x)));
     double t=fmax(0,fmin(a.y,fmin(b.y,c.y))),v=fmin(r->height-1,fmax(a.y,fmax(b.y,c.y)));
     if(l>u+0.5||t>v+0.5) return;
+    if(r->solid){
+        const double xyz[]={a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z};
+        if(!r->solid(xyz,rgb,normal.sun)) r->draw_failed=true;
+        return;
+    }
     for(int y=(int)t;y<=(int)v;y++){
         if((y&15)==0&&watch_poll()) return;
         for(int x=(int)l;x<=(int)u;x++){
@@ -415,10 +422,15 @@ static bool face(Raster3D *r,const int *a,int vertices,const RasterTexture *tex)
     if(!r->pixels||(vertices!=3&&vertices!=4)) return false;
     int stride=tex?5:3;
     uint32_t color=(uint32_t)a[vertices*stride];
+    unsigned alpha=color>>24;
+    if(r->solid&&(tex||r->lamps||r->casting||r->shadows||(alpha&&alpha<255))){
+        if(!r->solid(NULL,0,0)) return false;
+        r->solid=NULL;
+    }
     triangle3(r,a,a+stride,a+2*stride,color,tex);
     if(watch_poll()) return false;
     if(vertices==4) triangle3(r,a,a+2*stride,a+3*stride,color,tex);
-    return !watch_poll();
+    return !r->draw_failed&&!watch_poll();
 }
 
 bool raster_face(Raster3D *r,const int *a,int vertices){

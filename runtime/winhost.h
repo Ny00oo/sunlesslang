@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "window.h"
+void win_renderer(bool automatic);
+bool win_renderer_failed(void);
 WindowState *win_input_window(void);
 #include "raster2d.h"
 #include "raster3d.h"

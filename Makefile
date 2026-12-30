@@ -181,8 +181,8 @@ AUDIO_LIBS = -l:libvorbisfile.a -l:libvorbis.a -l:libogg.a -lwinmm
 ifeq ($(OS),Windows_NT)
 windows: sunless-vm.exe sunless.exe sunlessapps.exe sunlessconsole.exe
 
-win-engine.exe: runtime/input.h tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c runtime/midi.h runtime/gm_bank.h runtime/raycast.h runtime/raster3d.h runtime/isolate.h runtime/winhost.h runtime/watchdog.h runtime/window.h runtime/frame.h runtime/raster2d.h runtime/wintext.h compiler/utf8.h runtime/winname.h
-	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -ldwrite $(AUDIO_LIBS)
+win-engine.exe: runtime/win_gl.h runtime/input.h tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c runtime/midi.h runtime/gm_bank.h runtime/raycast.h runtime/raster3d.h runtime/isolate.h runtime/winhost.h runtime/watchdog.h runtime/window.h runtime/frame.h runtime/raster2d.h runtime/wintext.h compiler/utf8.h runtime/winname.h
+	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -lopengl32 -luser32 -ldwrite $(AUDIO_LIBS)
 
 vm-slices.exe: $(SLICE_SRC) tests/geometry.h $(wildcard runtime/storage/* compiler/*.h runtime/*.h) Makefile
 	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CONSOLE_ONLY -O2 -static-libgcc -municode $(SLICE_SRC) -o $@ -lntdll -lbcrypt -lm -luser32
@@ -215,10 +215,10 @@ sunless-driver.o: tools/cli/driver.rc $(GUIDE) compiler_sun/driver.slb
 CLISRC = tools/cli/packer.c
 CLIHEADERS = tools/cli/cli_cmds.c tools/cli/cli_host.h tools/cli/cli_host.inc tools/cli/packer.h tools/cli/stdlib.inc
 sunless.exe: $(VMSRC) $(CLISRC) $(CLIHEADERS) $(wildcard runtime/storage/* compiler/*.h runtime/*.h) sunless-driver.o Makefile
-	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CLI -O2 -static-libgcc -municode $(VMSRC) $(CLISRC) sunless-driver.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -ldwrite $(AUDIO_LIBS)
+	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CLI -O2 -static-libgcc -municode $(VMSRC) $(CLISRC) sunless-driver.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -lopengl32 -luser32 -ldwrite $(AUDIO_LIBS)
 
 sunless-vm.exe: $(VMSRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h) sunless-guide.o Makefile
-	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) sunless-guide.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -luser32 -ldwrite $(AUDIO_LIBS)
+	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) sunless-guide.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -lopengl32 -luser32 -ldwrite $(AUDIO_LIBS)
 
 # Only a compiler check. The declaration fixture has no linkable API stubs.
 # Some libc headers (notably musl) fix wchar_t independently of -fshort-wchar.

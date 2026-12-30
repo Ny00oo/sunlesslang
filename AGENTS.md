@@ -175,6 +175,8 @@ Baseline: M10.5. This roadmap is a proposed direction, not a claim that the list
 - M16.4: Reference hardware validation completed on Intel Celeron J4025 / UHD 600, Zorin OS 18.1.
 - M16.5: Explicit --vm-unlimited mode for trusted local run/exec. Preserve managed quotas.
 
+- M16.6: Opt-in OpenGL 3.3 Core renderer. Default software, explicit opengl or auto.
+
 ### M17 - Native OS Foundation
 - M17.0: Define kernel architecture, threat model and hardware scope before implementation.
 - M17.1: UEFI boot and virtual-machine smoke test.

@@ -51,6 +51,8 @@ jobs:
           SUNLESS_UI_SCALE=150 SUNLESS_RENDER_SCALE=50 SUNLESS_LIGHTS=low SUNLESS_SHADOWS=sun ./win-engine.exe --scaled
           ./win-names.exe
           if objdump -p sunless.exe | grep -Ei 'DLL Name:.*(ogg|vorbis)'; then exit 1; fi
+      - name: Renderer selection and OpenGL fallback
+        run: py -3 tests/m16_6_renderer.py
       - name: VM slices, cancellation and quotas
         shell: pwsh
         run: py -3 tests/m11_2_slices.py

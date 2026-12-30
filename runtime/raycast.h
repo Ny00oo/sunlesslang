@@ -198,6 +198,7 @@ static int ray_present(int map){
     info.bmiHeader.biHeight=-RH;
     info.bmiHeader.biPlanes=1;
     info.bmiHeader.biBitCount=32;
+    if(!gl_cpu()) return -1;
     int n=StretchDIBits(gfx_mem,0,0,RW*2,RH*2,0,0,RW,RH,ray.color,&info,DIB_RGB_COLORS,SRCCOPY);
     ray.ready=false;
     return n>0?1:-1;

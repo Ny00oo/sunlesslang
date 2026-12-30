@@ -1,3 +1,7 @@
+# M16.6 · Választható OpenGL 3.3 Core Profile
+
+A [grafikus Windows-futtató](docs/roadmap/M16.6.md) alapértelmezésben szoftveres. A --renderer opengl explicit Core-környezetet kér, a --renderer auto sikertelen indulásnál szoftveres módot választ. A megjelenítés és a rajzolási műveletek egy része GPU-n fut. A textúrázott, árnyékos és pontfényes 3D műveletek a CPU-n maradnak. RTX 3060-on mindhárom benchmark mindhárom módban elindult. Az UHD 600 OpenGL-próbája még nem történt meg.
+
 # M16.5 · Igény szerint növekvő VM
 
 A [--vm-unlimited](docs/roadmap/M16.5.md) a helyi run és exec parancsokhoz választható. A VM lépéskeret nélkül fut, az objektumtár és a hívási verem igény szerint növekszik. A kezelt alkalmazások, a fordító, a fájlkorlátok és a jogosultságok változatlanok. Az alapértelmezett korlátok külön kapcsoló nélkül érvényesek.
