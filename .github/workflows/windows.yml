@@ -51,6 +51,8 @@ jobs:
           SUNLESS_UI_SCALE=150 SUNLESS_RENDER_SCALE=50 SUNLESS_LIGHTS=low SUNLESS_SHADOWS=sun ./win-engine.exe --scaled
           ./win-names.exe
           if objdump -p sunless.exe | grep -Ei 'DLL Name:.*(ogg|vorbis)'; then exit 1; fi
+      - name: Native boot contract (host only)
+        run: py -3 -B tests/m17_0_boot.py
       - name: Embedded SLM models
         run: py -3 tests/m16_7_slm.py
       - name: Renderer selection and OpenGL fallback

@@ -1,3 +1,13 @@
+# M17.0 · Natív operációs rendszer alapjai
+
+Elkészült a [közös kernel terve](docs/roadmap/M17.0.md), a
+[fenyegetési modell](docs/roadmap/M17.0-threats.md) és a
+[SUNBOOT v1 adatformátum](spec/native/boot-v1.md). A fejlesztői gépen
+futó ellenőrző tesztjei Windowson és virtuális Alpine Linuxon átmentek.
+A Linux képfelületi regresszió normál és ASan + UBSan módban is sikeres.
+Az M16.7 marad a futtatható csomag. Az M17.1 feladata az első
+UEFI-indítás QEMU-ban. Fizikai gépen nem indult natív Sunless rendszer.
+
 # M16.7 · Közös Windows és Linux indítócsomag
 
 A [natív Linux menü és az SLM1 modellek](docs/roadmap/M16.7.md) mintája a [Beacon](sunapps/Beacon.sun). A Linux-verziót x86-64 virtuális gépen, X11 alatt ellenőriztük. A fizikai J4025 gépen még nem történt mérés.
