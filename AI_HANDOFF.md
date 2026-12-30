@@ -1,4 +1,8 @@
 ## Current task
+- M17.1 implemented locally on 5c44656. See docs/roadmap/M17.1.md. Run make test-native-boot with Zig 0.13, QEMU and OVMF. Seven VM boots, ten contract tests, host C validators under ASan/UBSan, 56 Windows groups passed. Windows and Alpine produced identical images. No physical media.
+- Next upon request: M17.2 physical and virtual memory management. Preserve reserved and omitted ranges, bootstrap tables and transition page until safe handoff. Do not treat initial identity mappings as a general allocator.
+
+## M17.0 history
 - M17.0 architecture baseline on 5960cee. See docs/roadmap/M17.0.md, M17.0-threats.md and spec/native/boot-v1.md. This is a host-only contract, not bootable firmware. The M16.7 runtime and SLB4 are unchanged.
 - Run python -B tests/m17_0_boot.py or make test-native-contract. Ten tests passed on Windows and Alpine under QEMU. Linux test-frame passed normally and with ASan + UBSan.
 - Next after owner request: M17.1 UEFI boot in QEMU/OVMF, serial markers and a negative fixture on disposable virtual media. No physical disk operations.

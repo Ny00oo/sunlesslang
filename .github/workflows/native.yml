@@ -1,0 +1,49 @@
+name: Sunless native UEFI
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'native/**'
+      - 'tools/native_boot.py'
+      - 'tools/boot_contract.py'
+      - 'tests/native_layout.c'
+      - 'tests/m17_0_boot.py'
+      - 'Makefile'
+      - '.github/workflows/native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch and verify the triggering commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          format=sha1
+          if [[ ${#GITHUB_SHA} == 64 ]]; then format=sha256; fi
+          git init --object-format="$format" .
+          git config core.autocrlf false
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          git status --short --branch
+      - name: Install host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+          python3 -m venv .tmp/zig
+          .tmp/zig/bin/python -m pip install ziglang==0.13.0
+      - name: Check C validators under sanitizers
+        run: |
+          clang -std=c17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/native_layout.c -o .tmp/check
+          UBSAN_OPTIONS=halt_on_error=1 .tmp/check
+      - name: Build once and verify UEFI handoff on both profiles
+        run: |
+          export ZIG=$(.tmp/zig/bin/python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).with_name("zig"))')
+          make test-native-boot

@@ -1,10 +1,12 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.0
+# Sunless · M17.1
 
 ## Mi változott M17 -ben?
 
-**[M17.0 – A natív rendszer alapjai](docs/roadmap/M17.0.md)** – Elkészült a Console és a Desktop közös x86-64 kernelének terve, a [fenyegetési modell](docs/roadmap/M17.0-threats.md) és a [betöltő adatainak ellenőrzése](spec/native/boot-v1.md). A jelenlegi futtatható Windows és Linux csomag az M16.7. Az első virtuális UEFI-indítás az M17.1 feladata.
+**[M17.1 – Első natív kernelindítás](docs/roadmap/M17.1.md)** – A Sunless UEFI-betöltője QEMU-ban már átadja a vezérlést a saját x86-64 kernelnek. A 8 MiB-os tesztkép mindkét gépprofilon elindult. A kernel soros ellenőrzés után leáll. A játékokhoz továbbra is az M16.7 csomag használható.
+
+**[M17.0 – A natív rendszer alapjai](docs/roadmap/M17.0.md)** – Elkészült a Console és a Desktop közös x86-64 kernelének terve, a [fenyegetési modell](docs/roadmap/M17.0-threats.md) és a [betöltő adatainak ellenőrzése](spec/native/boot-v1.md). A jelenlegi futtatható Windows és Linux csomag az M16.7.
 
 ## Mi változott M16 -ban?
 

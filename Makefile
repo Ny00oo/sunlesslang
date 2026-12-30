@@ -12,9 +12,22 @@ all: sunless-vm
 reference: sunless
 sunless-linux: $(SRC) $(wildcard runtime/*.h compiler/*.h runtime/storage/*)
 	$(CC) $(FLAGS) $(CFLAGS) -DSUNLESS_X11 $(SRC) -o $@ -lX11 -lcrypto -lm
+.PHONY: native-image test-native-layout test-native-boot
+NATIVE_PY = $(if $(filter Windows_NT,$(OS)),python,python3)
+native-image:
+	$(NATIVE_PY) -B tools/native_boot.py
+
+test-native-layout:
+	$(NATIVE_PY) -c "from pathlib import Path; Path('.tmp').mkdir(exist_ok=True)"
+	$(if $(filter Windows_NT,$(OS)),$(WINCC),$(CC)) $(FLAGS) -O2 tests/native_layout.c -o .tmp/native-layout.exe
+	./.tmp/native-layout.exe
+
+test-native-boot: test-native-contract test-native-layout
+	$(NATIVE_PY) -B tools/native_boot.py --test
+
 .PHONY: test-native-contract
 test-native-contract:
-	$(if $(filter Windows_NT,$(OS)),python,python3) -B tests/m17_0_boot.py
+	$(NATIVE_PY) -B tests/m17_0_boot.py
 
 .PHONY: test-slm
 test-slm: sunless

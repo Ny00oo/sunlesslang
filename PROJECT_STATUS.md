@@ -1,3 +1,7 @@
+# M17.1 · Első x86-64 kernelindítás
+
+A [natív UEFI-tesztek](docs/roadmap/M17.1.md) mind a hét esetben a várt eredményt adták. Azonos Windows és Linux build, két RAM-profil, két CPU-konfiguráció, korlátozott újrapróbálkozás és hibás ELF, illetve SUNBOOT bemenetek. A Windows-regresszió 56 csoportja átment. A teszt virtuális gépen futott. Fizikai telepítés és grafikus natív rendszer még nincs.
+
 # M17.0 · Natív operációs rendszer alapjai
 
 Elkészült a [közös kernel terve](docs/roadmap/M17.0.md), a
