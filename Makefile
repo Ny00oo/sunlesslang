@@ -10,6 +10,11 @@ FAULTSRC = $(SRC) tests/read_faults.c -Wl,--wrap=read,--wrap=pread,--wrap=fstat,
 .PHONY: all clean test sanitize selfhost reference bootstrap
 all: sunless-vm
 reference: sunless
+sunless-linux: $(SRC) $(wildcard runtime/*.h compiler/*.h runtime/storage/*)
+	$(CC) $(FLAGS) $(CFLAGS) -DSUNLESS_X11 $(SRC) -o $@ -lX11 -lcrypto -lm
+.PHONY: test-slm
+test-slm: sunless
+	python3 tests/m16_7_slm.py
 selfhost: sunless-vm
 	mkdir -p .tmp
 	@set -e; dir=$$(mktemp -d .tmp/selfhost.XXXXXXXX); \
@@ -35,7 +40,7 @@ sunless: $(SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h tools/proj
 	mkdir -p .tmp
 	$(CC) $(FLAGS) $(CFLAGS) $(LEXREF) -o $@ -lcrypto
 .PHONY: test-base test-emit sanitize-base sanitize-emit sanitize-bootstrap
-test: test-unlimited test-hardware test-models test-gamegen test-pipeline test-templates test-guides test-catalog test-interchange test-lifecycle test-sunapp test-widgets test-voxels test-navigation test-effects test-animation test-physics3d test-collision test-scenes test-loop test-visual test-resources test-benchmark test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
+test: test-slm test-unlimited test-hardware test-models test-gamegen test-pipeline test-templates test-guides test-catalog test-interchange test-lifecycle test-sunapp test-widgets test-voxels test-navigation test-effects test-animation test-physics3d test-collision test-scenes test-loop test-visual test-resources test-benchmark test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
 .PHONY: test-host sanitize-host
 test-host: sunless-vm
 	python3 tests/m7_host.py
@@ -138,7 +143,7 @@ sanitize-base: sunless-san
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/rolling.py
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/step.py
 clean:
-	rm -f vm-storage vm-slices vm-stage.exe vm-slices.exe frame-test.exe frame-scalar.exe save-test.exe sunless sunless.exe sunlessapps.exe sunlessconsole.exe console-test.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
+	rm -f sunless-linux vm-storage vm-slices vm-stage.exe vm-slices.exe frame-test.exe frame-scalar.exe save-test.exe sunless sunless.exe sunlessapps.exe sunlessconsole.exe console-test.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
 
 vm-storage: $(VMSRC) $(wildcard runtime/storage/*)
 	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY -DSUNLESS_STAGE_TEST $(VMSRC) -o $@ -lcrypto -lm

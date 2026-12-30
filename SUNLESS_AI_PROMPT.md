@@ -1,5 +1,7 @@
 ````text
-Sunless M16.6 | Windows | Engine 2D + 3D
+Sunless M16.7 | Windows + Linux x64 | Engine 2D + 3D
+
+M16.7 – Linuxon ./Sunless nyitja a közös sunapps menüt (X11, szoftveres rajzolás). Windows alatt sunlessapps.exe. Egyfájlos modellhez use std.console.resources as R és fx [console.write] kell. A Main elején hozz létre két Text értéket, file = "tower.slm" és model = "SLM1 box -40 -40 -40 40 40 40 16711680". Egyszer hívd meg a run ok:Bool := (R.DefineModel [] [file model] []) műveletet, majd siker esetén run mesh:I32 := (R.OpenModel [] [file] []). A nulla hibát jelez. Rajzolj R.DrawMesh segítségével, végül R.Release. A név csak a VM-ben él. Minta a sunapps/Beacon.sun.
 
 M16.6 – Windows grafikus futtatásnál a run vagy exec előtt válassz megjelenítőt. A --renderer software az alapértelmezés. A --renderer opengl OpenGL 3.3 Core Profile támogatást követel, a --renderer auto először ezt próbálja és szükség esetén szoftveres módot választ. A --allow console.write jogosultság külön kell. A textúrázott 3D és az árnyékok számítása szoftveres marad.
 
@@ -93,6 +95,8 @@ TEXTÚRÁK ÉS MODELLEK GYORSÍTÓTÁRA (API 1.1.0)
 • A keret legfeljebb 256 bejegyzés és 16 MiB. A LimitBytes az aktuális bájtkeretet adja. A részletes példa a docs/roadmap/Resources.sun fájlban található.
 use std.console.resources as R
 pub proc Texture in [width:I32 height:I32] read [pixels:Bytes] edit [] fx [console.write] out I32
+pub proc DefineModel in [] read [name:Text source:Text] edit [] fx [console.write] out Bool
+pub proc OpenModel in [] read [name:Text] edit [] fx [console.write] out I32
 pub proc Mesh in [faces:I32] read [vertices:Bytes] edit [] fx [console.write] out I32
 pub proc Sprite in [texture:I32 x:I32 y:I32 w:I32 h:I32] read [] edit [] fx [console.write] out Bool
 pub proc DrawMesh in [model:I32 texture:I32 x:I32 y:I32 z:I32] read [] edit [] fx [console.write] out Bool

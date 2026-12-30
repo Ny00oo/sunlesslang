@@ -1,7 +1,7 @@
 #include "watchdog.h"
 #include "values.h"
 #include <errno.h>
-#ifdef _WIN32
+#if defined(_WIN32) || defined(SUNLESS_X11)
 #include "winhost.h"
 #endif
 #include <inttypes.h>
@@ -80,7 +80,7 @@ static const unsigned char *span_start(Value v){
     Value *parts=v.obj->values;
     return (const unsigned char*)bytes(parts[0].obj)+parts[1].u;
 }
-#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+#if defined(SUNLESS_X11) || (defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY))
 bool audio_load(int slot,Value buffer){
     return win_load(slot,span_start(buffer),span_size(buffer));
 }

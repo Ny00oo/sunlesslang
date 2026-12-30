@@ -94,7 +94,7 @@ static int ray_view(int x,int y,int angle,int zoom,int optic){
     if(zoom<100||zoom>140||optic<0||optic>1) return -1;
     ray.focal=FOCAL*zoom/100.0;
     ray.optic=optic!=0;
-    if(!gfx_hwnd||!gfx_old||!free_at(x,y)) return -1;
+    if(!ray_target_ready()||!free_at(x,y)) return -1;
     ray.x=x/1000.0;ray.y=y/1000.0;
     ray.c=cos(radians(angle));ray.s=sin(radians(angle));
     memset(ray.markers,0,sizeof ray.markers);
@@ -179,7 +179,7 @@ static void scope_ring(void){
 }
 
 static int ray_present(int map){
-    if(!ray.ready||!gfx_hwnd||!gfx_old) return -1;
+    if(!ray.ready||!ray_target_ready()) return -1;
     if(ray.optic) scope_ring();
     if(map){
         for(int j=0;j<ray.height*4;j++) for(int i=0;i<ray.width*4;i++){
@@ -192,6 +192,10 @@ static int ray_present(int map){
             if(i>=0&&j>=0&&i<RW&&j<RH) ray.color[j][i]=k<2?0xffffff:0x4effee;
         }
     }
+#ifdef SUNLESS_X11
+    for(int y=0;y<RH*2;y++) for(int x=0;x<RW*2;x++) pixels[y][x]=ray.color[y/2][x/2];
+    int n=1;
+#else
     BITMAPINFO info={0};
     info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
     info.bmiHeader.biWidth=RW;
@@ -200,6 +204,7 @@ static int ray_present(int map){
     info.bmiHeader.biBitCount=32;
     if(!gl_cpu()) return -1;
     int n=StretchDIBits(gfx_mem,0,0,RW*2,RH*2,0,0,RW,RH,ray.color,&info,DIB_RGB_COLORS,SRCCOPY);
+#endif
     ray.ready=false;
     return n>0?1:-1;
 }

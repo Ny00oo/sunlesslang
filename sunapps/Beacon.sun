@@ -1,0 +1,45 @@
+# Title: Beacon | SLM
+# Description: A lighthouse built from embedded 3D models. Left / Right, Esc.
+module Beacon
+use std.console.gfx as G
+use std.console.draw as D
+use std.console.resources as R
+
+pub proc Load in [] read [] edit [] fx [console.write] out I32
+  do
+    let file:Text := "tower.slm"
+    let model:Text := "SLM1 box -125 -142 -100 125 -125 100 2439013; box -44 -125 -44 44 -55 44 15656654; box -44 -55 -44 44 -20 44 14243401; box -44 -20 -44 44 56 44 15656654; box -58 56 -58 58 67 58 2180184; box -34 67 -34 34 104 34 16767821; box -43 104 -43 43 114 43 14243401; tri -43 114 -43 0 151 0 43 114 -43 16739167; tri 43 114 -43 0 151 0 43 114 43 13514317; tri 43 114 43 0 151 0 -43 114 43 16739167; tri -43 114 43 0 151 0 -43 114 -43 13514317"
+    run tower:Bool := (R.DefineModel [] [file model] [])
+    when (not tower) do return 0 end
+    run handle:I32 := (R.OpenModel [] [file] [])
+  give handle
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run tower:I32 := (Load [] [] [])
+    when (eq tower 0) do return 1 end
+    let caption:Text := "BEACON   /   SLM 1"
+    let keys:Text := "LEFT + RIGHT    /    ESC"
+    var x:I32 := 0
+    var playing:Bool := true
+    while playing do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return 0 end
+      run quit:Bool := (G.Down [27] [] [])
+      run left:Bool := (G.Down [37] [] [])
+      run right:Bool := (G.Down [39] [] [])
+      set playing := (not quit)
+      set x := (max -210 (min 210 (add x (if left -4 (if right 4 0)))))
+      run sky:Unit := (G.Rect [0 0 600 400 1120828] [] [])
+      run moon:Unit := (D.Circle [435 95 47 16772299] [] [])
+      run sea:Unit := (G.Rect [0 266 600 134 1726056] [] [])
+      run camera:Unit := (D.Begin3D [600 400 58 x 80 0 0 -80] [] [])
+      run drawn:Bool := (R.DrawMesh [tower 0 0 0 470] [] [])
+      when (not drawn) do return 2 end
+      run title:Unit := (D.Label [18 18 15396082] [caption] [])
+      run help:Unit := (D.Label [18 370 15396082] [keys] [])
+    end
+    run released:Bool := (R.Release [tower] [] [])
+  give (if released 0 3)
+end

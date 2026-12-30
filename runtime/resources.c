@@ -4,7 +4,7 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+#if defined(SUNLESS_X11) || (defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY))
 #include "winhost.h"
 #define RESOURCE_GRAPHICS
 #endif
@@ -17,6 +17,7 @@ typedef struct {
     int width,height; // mesh: triangle count and bytes per triangle
     int vertices; // zero for the original unindexed layout
     int32_t lo[3],hi[3];
+    const unsigned char *model; // borrowed from the VM-local SLM store
     Value buffer; // one retained immutable Bytes, already charged to VM heap
 } Resource;
 static Resource slots[SLOTS];
@@ -45,19 +46,27 @@ static const unsigned char *payload(Value v){
 }
 static size_t length(Value v){return v.obj->bytes-sizeof(Object);}
 
+#include "slm.h"
+static const unsigned char *mesh_bytes(const Resource *r){
+    return r->model?r->model:payload(r->buffer);
+}
+
 static Resource *resource_lookup(int handle){
     if(handle>0) for(unsigned i=0;i<SLOTS;i++)
         if(slots[i].handle==handle) return &slots[i];
     return NULL;
 }
 static void discard(Resource *item){
-    used-=(int)length(item->buffer);
-    drop(item->buffer);
+    if(!item->model){
+        used-=(int)length(item->buffer);
+        drop(item->buffer);
+    }
     *item=(Resource){0};
     active--;
 }
 void resource_clear(void){
     if(active) for(unsigned i=0;i<SLOTS;i++) if(slots[i].handle) discard(&slots[i]);
+    clear_models();
     limit=0;
     // Never recycle a numeric handle, including after cancellation or a new VM.
 }
@@ -68,13 +77,13 @@ static int32_t word(const unsigned char *p){
 }
 
 static const unsigned char *face_data(const Resource *mesh){
-    return payload(mesh->buffer)+(size_t)mesh->vertices*(mesh->kind==MESH?12:20);
+    return mesh_bytes(mesh)+(size_t)mesh->vertices*(mesh->kind==MESH?12:20);
 }
 
 // Validate all references before publication. Only referenced vertices
 // contribute to bounds, so unused vertices cannot break translation.
 static bool bounds(Resource *item){
-    const unsigned char *base=payload(item->buffer),*p=face_data(item);
+    const unsigned char *base=mesh_bytes(item),*p=face_data(item);
     int stride=item->kind==MESH?12:20;
     for(int k=0;k<3;k++){
         item->lo[k]=INT32_MAX;
@@ -107,7 +116,7 @@ static int acquire(Resource item){
     for(unsigned i=0;i<SLOTS;i++){
         Resource *r=&slots[i];
         if(!r->handle){if(!empty) empty=r;continue;}
-        if(r->kind!=item.kind||r->width!=item.width||r->height!=item.height||
+        if(r->model||r->kind!=item.kind||r->width!=item.width||r->height!=item.height||
            r->vertices!=item.vertices) continue;
         if(r->buffer.obj!=item.buffer.obj){
             size_t pos=0;
@@ -161,7 +170,7 @@ static bool submit(Raster3D *target,const Draw *d){
     if(watch_poll()) return false;
     if(!raster_visible(target,d->lo,d->hi)) return true;
     const Resource *mesh=d->mesh,*tex=d->tex;
-    const unsigned char *base=payload(mesh->buffer),*p=face_data(mesh);
+    const unsigned char *base=mesh_bytes(mesh),*p=face_data(mesh);
     int stride=tex?5:3;
     RasterTexture image={0};
     if(tex) image=(RasterTexture){payload(tex->buffer),tex->width,tex->height};
@@ -195,8 +204,33 @@ bool resource_draw(Raster3D *target,const Value *commands,int count){
     return true;
 }
 
+static int open_model(const char *name){
+    int i=model_index(name);
+    if(i<0) return 0;
+    Resource *r=resource_lookup(models[i].handle);
+    if(r){
+        if(r->refs==INT_MAX) return 0;
+        r->refs++;
+        return r->handle;
+    }
+    if(serial>=INT32_MAX) return 0;
+    for(int j=0;j<SLOTS;j++) if(!slots[j].handle){
+        Resource item={.kind=MESH,.model=models[i].data,.refs=1,.width=models[i].faces,.height=40};
+        if(!bounds(&item)) return 0;
+        models[i].handle=item.handle=(int)++serial;
+        slots[j]=item;
+        active++;
+        return item.handle;
+    }
+    return 0;
+}
+
 int resource_call(ApiId id,const Value *p){
     switch(id){
+    case API_console_resources_DefineModel:
+        return define_model((const char *)payload(p[0]),(const char *)payload(p[1]));
+    case API_console_resources_OpenModel:
+        return open_model((const char *)payload(p[0]));
     case API_console_resources_Texture:{
         int w=(int)p[0].i,h=(int)p[1].i;
         if(w<=0||h<=0||!raster_image_valid((RasterImage){w,h,payload(p[2]),length(p[2])})) return 0;

@@ -177,6 +177,10 @@ Baseline: M10.5. This roadmap is a proposed direction, not a claim that the list
 
 - M16.6: Opt-in OpenGL 3.3 Core renderer. Default software, explicit opengl or auto.
 
+### M16.7 - Native Linux launcher and embedded models
+
+Keep one shared sunapps directory. Test the Linux menu and VM-only SLM1 resources as described in docs/roadmap/M16.7.md.
+
 ### M17 - Native OS Foundation
 - M17.0: Define kernel architecture, threat model and hardware scope before implementation.
 - M17.1: UEFI boot and virtual-machine smoke test.

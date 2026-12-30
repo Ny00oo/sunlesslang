@@ -225,7 +225,14 @@ bool load_project(const char *entry,bool strict){
     }
     char expected[PATH_MAX+MODNAME+8];
     snprintf(expected,sizeof expected,"%s%s%.*s",root,strcmp(root,"/")?"/":"",MODNAME+4,m->path);
-    if(strcmp(expected,absolute)){
+    bool alias=false;
+#ifdef SUNLESS_X11
+    // A standalone game may be renamed (e.g. Benchmark_easy.sun declares Game).
+    // Only the already loaded entry may differ. Never redirect an import.
+    alias=!source_root&&!strchr(m->path,'/')&&strlen(absolute)>4&&
+          !strcmp(absolute+strlen(absolute)-4,".sun");
+#endif
+    if(!alias&&strcmp(expected,absolute)){
         issue("SL-I002",2,2,"Entry does not match root and module path",m->path,NULL,0);
         *m->path=0;
         return false;

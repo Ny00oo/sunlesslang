@@ -5,7 +5,7 @@
 #include "storage/store.h"
 #include "values.h"
 #include "diagnostic.h"
-#ifdef _WIN32
+#if defined(_WIN32) || defined(SUNLESS_X11)
 #include "winhost.h"
 #endif
 #include <errno.h>
@@ -18,7 +18,7 @@ typedef struct {
     int pc,sp;
     Value locals[LOCALS],stack[STACK];
 } Frame;
-#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+#if defined(SUNLESS_X11) || (defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY))
 static WindowState *input_window(void){return win_input_window();}
 #else
 static WindowState *input_window(void){return NULL;}
@@ -372,7 +372,7 @@ static int dispatch_slice(unsigned quantum){
                         s[f->sp++]=(Value){.type=(Type)a,.i=result};
                         break;
                     }
-#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+#if defined(SUNLESS_X11) || (defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY))
                     if(a==Int){
                         int result;
                         if(!strncmp(api->name,"std.console.ray.",16)){
@@ -655,7 +655,7 @@ int execute_managed(void){
         }
         if(command=='P'||command=='R'){
             paused=command=='P';
-#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+#if defined(SUNLESS_X11) || (defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY))
             win_audio_suspend(paused);
             if(paused) win_mouse_capture(false);
 #endif
@@ -665,7 +665,7 @@ int execute_managed(void){
         if(paused){
             const char *failure=watch_poll();
             if(failure) return complete(stop_before_fetch(failure));
-#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY)
+#if defined(SUNLESS_X11) || (defined(_WIN32) && !defined(SUNLESS_WIN_CHECK) && !defined(SUNLESS_CONSOLE_ONLY))
             WindowState *s=win_input_window();
             if(s->opened&&!window_poll(s)) return vm_cancel();
 #endif

@@ -497,6 +497,7 @@ bool win_tilemap(int x,int y,int cols,int rows,int tw,int th,int dw,int dh,
     return gfx_hwnd&&gfx_old&&raster_tilemap(win_raster2d(),x,y,cols,rows,tw,th,dw,dh,img,ids,size);
 }
 
+static bool ray_target_ready(void){return gfx_hwnd&&gfx_old;}
 #include "raycast.h"
 
 bool win_glyph(int x,int y,int rgb,int cp){

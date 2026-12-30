@@ -1,4 +1,7 @@
 ## Current task
+- M16.7 local. See docs/roadmap/M16.7.md. Ship tools/combine.py output with both native launchers. Alpine x86_64 Xvfb exercised all six builds and Beacon through menu launch, Escape and return. Linux uses X11 software graphics, no sound or gamepad. VM-only SLM1 API 1.5.0.
+
+## Current task
 - M16.6 implemented locally on 66cf6fd. Windows run/exec accepts --renderer software (default), opengl (strict 3.3 core), auto (prefer GL). See docs/roadmap/M16.6.md for hybrid CPU/GPU coverage. Keep the software baseline and managed launch rules.
 - 55 Windows groups passed after retest. Relative pointer check initially returned 80, then passed twice with --pointer and once with --opengl. On RTX 3060 tested strict rejection and fallback via test-only unsupported context, real Core 3.3, scaled view, terrain, input, and bytecode. Packaged 208 checksums verified and three benchmark launches per mode. No FPS comparison or UHD 600 GL measurement.
 - Alpine QEMU passed test-frame (also ASan/UBSan), test-benchmark, windows-check and non-graphical renderer selection. No full Linux suite or remote CI. M17.0 awaits approval.

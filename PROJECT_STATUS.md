@@ -1,3 +1,7 @@
+# M16.7 · Közös Windows és Linux indítócsomag
+
+A [natív Linux menü és az SLM1 modellek](docs/roadmap/M16.7.md) mintája a [Beacon](sunapps/Beacon.sun). A Linux-verziót x86-64 virtuális gépen, X11 alatt ellenőriztük. A fizikai J4025 gépen még nem történt mérés.
+
 # M16.6 · Választható OpenGL 3.3 Core Profile
 
 A [grafikus Windows-futtató](docs/roadmap/M16.6.md) alapértelmezésben szoftveres. A --renderer opengl explicit Core-környezetet kér, a --renderer auto sikertelen indulásnál szoftveres módot választ. A megjelenítés és a rajzolási műveletek egy része GPU-n fut. A textúrázott, árnyékos és pontfényes 3D műveletek a CPU-n maradnak. RTX 3060-on mindhárom benchmark mindhárom módban elindult. Az UHD 600 OpenGL-próbája még nem történt meg.

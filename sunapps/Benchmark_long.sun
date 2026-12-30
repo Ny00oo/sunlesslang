@@ -1564,11 +1564,11 @@ proc PirateScene in [t:I32 level:I32] read [artCorsair:Bytes artCorsairBack:Byte
       var piece:I32 := 0
       while (lt piece 12) do
         let col:I32 := (rem piece 3)
-        let band:I32 := (div piece 3)
+        let tileBand:I32 := (div piece 3)
         let partH:I32 := (div height 4)
         let fragX:I32 := (add (add tx (mul col 12)) (div (mul (sub (mul col 2) 2) elapsed) 45))
-        let fragY:I32 := (min (sub 252 partH) (add (add (sub 250 height) (mul band partH)) (div (mul elapsed elapsed) (add 7000 (mul band 1300)))))
-        run fragment:Unit := (D.Region [fragX fragY 12 partH (mul col 8) (mul band 12) 8 12 24 48] [artCampanile] [])
+        let fragY:I32 := (min (sub 252 partH) (add (add (sub 250 height) (mul tileBand partH)) (div (mul elapsed elapsed) (add 7000 (mul tileBand 1300)))))
+        run fragment:Unit := (D.Region [fragX fragY 12 partH (mul col 8) (mul tileBand 12) 8 12 24 48] [artCampanile] [])
         set piece := (add piece 1)
       end
     end

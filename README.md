@@ -1,8 +1,10 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M16.6
+# Sunless · M16.7
 
 ## Mi változott M16 -ban?
+
+**[M16.7](docs/roadmap/M16.7.md)** – A közös x64 csomagban Windows alatt a `sunlessapps.exe`, Linuxon a `./Sunless` indítja a közös `sunapps` mappa játékait. A [Beacon.sun](sunapps/Beacon.sun) a saját adataiból egy virtuális `tower.slm` modellt épít. A játék terjesztéséhez egyetlen fájl elég.
 
 - **[M16.6 – OpenGL 3.3 Core Profile](docs/roadmap/M16.6.md)** · Windows alatt a `sunless.exe --renderer opengl --allow console.write run Game.sun` paranccsal választható. A `--renderer auto` megpróbálja az OpenGL-t, majd szükség esetén szoftveres módra vált. Kapcsoló nélkül a `--renderer software` marad érvényben.
 

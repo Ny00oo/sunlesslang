@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -940,6 +940,18 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.DefineModel": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "Text",
+        "Text"
+      ],
+      "result": "Bool",
+      "inputs": 0,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.DrawBatch": {
       "opcode": 31,
       "effect": "console.write",
@@ -998,6 +1010,17 @@
       ],
       "result": "I32",
       "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.OpenModel": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "Text"
+      ],
+      "result": "I32",
+      "inputs": 0,
       "moves": 1,
       "kind": "proc"
     },
