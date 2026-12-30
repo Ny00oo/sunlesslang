@@ -45,7 +45,7 @@ def stage(folder, vm, report, native):
     files.extend(['docs/roadmap/M13.0.md', 'docs/roadmap/M13.1.md', 'docs/roadmap/M13.2.md', 'docs/roadmap/M13.3.md', 'docs/roadmap/M13.4.md', 'docs/roadmap/M13.5.md', 'docs/roadmap/M13.6.md', 'docs/roadmap/M13.7.md', 'docs/roadmap/M14.0.md', 'docs/roadmap/M14.1.md', 'docs/roadmap/M14.2.md', 'docs/roadmap/M14.3.md', 'docs/roadmap/widget-app.json', 'tools/sunapp.py', 'tools/lifecycle.py', 'docs/roadmap/M14.4.md', 'docs/roadmap/M14.5.md', 'docs/roadmap/Exchange.sun', 'docs/roadmap/exchange.json', 'tools/interchange.py', 'docs/roadmap/InputDemo.sun'])
     files.extend('examples/engine/src/' + name + '.sun' for name in
                  ('TextField', 'Controls', 'Interface', 'Widgets', 'WidgetDemo', 'WidgetChecks', 'Voxels', 'VoxelMesh', 'VoxelSave', 'VoxelDemo', 'Frontier', 'Navigation', 'NavigationDemo',
-                  'Effects', 'Sigil', 'EffectDraw', 'EffectProbe', 'SpellDemo',
+                  'MathMage', 'MageRules', 'MageBook', 'MageArt', 'Effects', 'Sigil', 'EffectDraw', 'EffectProbe', 'SpellDemo',
                   'Animation', 'Tween', 'AnimatedScene', 'AnimationProbe', 'AnimationDemo',
                   'Collision3D', 'Terrain3D', 'Character3D', 'PhysicsDemo',
                   'Collision2D', 'SceneCollision', 'TileGrid', 'CollisionDemo',
@@ -53,6 +53,7 @@ def stage(folder, vm, report, native):
                   'Components', 'Motion', 'World', 'Entity'))
     files.extend(['tools/model_bench.py', 'benchmarks/model_tasks.json',
                   'docs/benchmarks/m15.5-qwen.json', 'docs/roadmap/M15.5.md', 'docs/roadmap/M16.0.md', 'docs/roadmap/M16.1.md',
+                  'tools/math_mage.py', 'examples/engine/math-mage.json', 'docs/roadmap/M16.3.md',
                   'tools/library.py', 'tools/console_library.py', 'tools/family.py', 'docs/roadmap/M16.2.md'])
     files.extend(['tools/gamegen.py', 'tools/game/Track.sun.in', 'tools/game/collect.inc',
                   'tools/game/timing.inc', 'docs/roadmap/M15.4.md', 'docs/roadmap/lock-reply.json'])
@@ -120,6 +121,12 @@ def stage(folder, vm, report, native):
                         '--source', 'examples/templates/game/Lamps.sun'],
                        cwd=folder, check=True, timeout=120)
         subprocess.run([sys.executable, '-B', 'tools/sunapp.py', 'verify', 'packages/Lamps.sunapp'],
+                       cwd=folder, check=True, timeout=60)
+        subprocess.run([sys.executable, '-B', 'tools/sunapp.py', 'pack',
+                        'examples/engine/math-mage.json', 'packages/MathMage.sunapp',
+                        '--source', 'examples/engine/src/MathMage.sun'],
+                       cwd=folder, check=True, timeout=240)
+        subprocess.run([sys.executable, '-B', 'tools/sunapp.py', 'verify', 'packages/MathMage.sunapp'],
                        cwd=folder, check=True, timeout=60)
     rows = [f'{sha(p)}  {p.relative_to(folder).as_posix()}\n'
             for p in sorted(folder.rglob('*')) if p.is_file()]

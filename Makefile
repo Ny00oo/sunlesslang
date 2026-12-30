@@ -344,3 +344,7 @@ test-library: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless
 .PHONY: test-family
 test-family: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe sunlessconsole.exe,sunless sunless-vm)
 	$(BENCH_PY) tests/m16_2_family.py
+
+.PHONY: test-math-mage
+test-math-mage: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless sunless-vm)
+	$(BENCH_PY) tests/m16_3_math_mage.py

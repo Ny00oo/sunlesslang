@@ -69,6 +69,7 @@ def corpus(vm, driver, ref, work):
                    'Collision2D', 'SceneCollision', 'TileGrid', 'CollisionDemo',
                    'Collision3D', 'Terrain3D', 'Character3D', 'PhysicsDemo',
                    'Animation', 'Tween', 'AnimatedScene', 'AnimationProbe', 'AnimationDemo',
+                   'MathMage', 'MageRules', 'MageBook', 'MageArt',  # test-math-mage
                    'Effects', 'Sigil', 'EffectDraw', 'EffectProbe', 'SpellDemo',
                    'TextField', 'Controls', 'Interface', 'Widgets', 'WidgetDemo', 'WidgetChecks', 'Voxels', 'VoxelMesh', 'VoxelSave', 'VoxelDemo', 'Frontier', 'Navigation', 'NavigationDemo'):
         require(files.pop('engine/src/' + module, None) is not None, 'missing ' + module)

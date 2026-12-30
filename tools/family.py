@@ -198,6 +198,10 @@ class Family:
             yield Session(self, d)
 
 
+def save_scope(profile, installation):
+    return pkg.digest(bytes.fromhex(profile + installation))[:30]
+
+
 class Session:
     def __init__(self, family, d):
         self.family, self.d = family, d
@@ -205,7 +209,7 @@ class Session:
         self.p = d["profiles"][self.key]
 
     def saves(self, scope):
-        return pkg.digest(bytes.fromhex(self.key + scope))[:30]
+        return save_scope(self.key, scope)
 
     @contextmanager
     def budget(self, identity, scope, checksum, timeout):

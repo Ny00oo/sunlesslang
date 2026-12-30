@@ -10,6 +10,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import library as lib
 import family
+import math_mage
 
 INK, PANEL, TEXT, MINT = "#09111c", "#111f2e", "#e9f4fb", "#43ebcb"
 PERMISSIONS = {"console.write": "kép, hang, bevitel és konzolkimenet",
@@ -349,6 +350,14 @@ class Manager:
                 options["new_pin"] = self.new_pin()
                 if options["new_pin"] is None:
                     return
+            if action == "review":
+                pin = self.pin()
+                if pin is not None:
+                    def display(result):
+                        self.note.set("Szülői áttekintés")
+                        messagebox.showinfo("Math Mage · Eredmények", math_mage.summary(result), parent=self.root)
+                    self.work(lambda: math_mage.report(self.store, game, key, pin), display)
+                return
             if action == "disable":
                 if self.ask("Kikapcsolás", "A játékok, a telepítés és a közvetlen .sun indítás "
                             "ismét szülői korlátozás nélkül elérhetők lesznek. Kikapcsolod a családi módot?"):
@@ -371,9 +380,12 @@ class Manager:
                           lambda _: self.refresh())
 
         for action, text in [("switch", "Profil aktiválása"), ("add", "Új profil"),
-                             ("limit", "Napi keret beállítása"), ("allow", "Játék engedélyezése"),
+                             ("limit", "Napi keret beállítása"), ("review", "Math Mage · Eredmények"),
+                             ("allow", "Játék engedélyezése"),
                              ("deny", "Játék tiltása"), ("pin", "Szülői PIN cseréje"),
                              ("delete", "Profil törlése"), ("disable", "Családi mód kikapcsolása")]:
+            if action == "review" and (not game or game.identity != "math-mage"):
+                continue
             enabled = (game or action not in ("allow", "deny")) and (action != "delete" or len(kids)>1)
             tk.Button(dialog, text=text, command=lambda a=action: choose(a), bg=INK, fg=TEXT,
                       state="normal" if enabled else "disabled", font=self.font, bd=0, pady=5

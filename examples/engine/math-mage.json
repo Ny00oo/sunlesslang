@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "math-mage",
+  "version": "1.0.0",
+  "title": "Math Mage",
+  "author": "Sunless contributors",
+  "license": "Apache-2.0",
+  "api": "1.4.0",
+  "entry": "Main",
+  "permissions": [
+    "console.write",
+    "fs.read",
+    "fs.write"
+  ],
+  "limits": {
+    "steps": 18000000000,
+    "max_frames": 128,
+    "heap_mib": 32,
+    "timeout_ms": 3600000,
+    "native_calls": 100000000,
+    "io_bytes": 8388608
+  },
+  "assets": {}
+}

@@ -1,0 +1,2040 @@
+# Title: Long Benchmark
+# Description: több jelenetből álló tesztsor
+module Game
+use std.console.gfx as G
+use std.console.draw as D
+use std.console.input as I
+use std.console.media as M
+
+record Particle [x:I32 y:I32] end
+
+op Work in [seed:I32] read [] edit [] fx [] out I32
+  give (rem (add (mul seed 73) 19) 65521)
+end
+
+proc Number in [x:I32 y:I32 number:I32] read [] edit [] fx [console.write] out Unit
+ do
+  var n:I32 := (max 0 number)
+  var place:I32 := 1
+  while (ge (div n place) 10) do
+    set place := (mul place 10)
+  end
+  var px:I32 := x
+  while (gt place 0) do
+    run glyph:Unit := (D.Glyph [px y 16777215 (add 48 (rem (div n place) 10))] [] [])
+    set px := (add px 9)
+    set place := (div place 10)
+  end
+ give unit
+end
+
+proc Geometry in [count:I32 phase:I32] read [] edit [] fx [console.write] out Unit
+ do
+  var i:I32 := 0
+  while (lt i count) do
+    let x:I32 := (sub (mul (rem i 12) 100) 600)
+    let z:I32 := (add 350 (mul (div i 12) 110))
+    let h:I32 := (add 30 (rem (add (mul i 17) phase) 120))
+    run face:Unit := (D.Quad3D [x -100 z x h z (add x 75) h z (add x 75) -100 z 4249500] [] [])
+    run side:Unit := (D.Quad3D [(add x 75) -100 z (add x 75) h z (add x 75) h (add z 75) (add x 75) -100 (add z 75) 2642040] [] [])
+    run roof:Unit := (D.Tri3D [x h z x h (add z 75) (add x 75) h z 10079487] [] [])
+    set i := (add i 1)
+  end
+ give unit
+end
+
+proc TunnelTexture in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var colors:List<U64> := (list<U64>)
+  for i from 0 until 256 do
+    let seam:Bool := (or (eq (rem i 16) 0) (lt i 16))
+    let stripe:Bool := (eq (rem i 16) 3)
+    set colors := (append (take colors) (if seam 25 (if stripe 180 95)))
+    set colors := (append (take colors) (if seam 32 (if stripe 145 115)))
+    set colors := (append (take colors) (if seam 40 (if stripe 45 140)))
+    set colors := (append (take colors) 255)
+  end
+ give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc Ship in [x:I32 y:I32 z:I32] read [] edit [] fx [console.write] out Unit
+ do
+  run top:Unit := (D.Tri3D [(sub x 85) y (sub z 60) x (add y 32) (add z 110) (add x 85) y (sub z 60) 10531008] [] [])
+  run back:Unit := (D.Tri3D [(sub x 85) y (sub z 60) (add x 85) y (sub z 60) x (add y 32) (sub z 30) 5267568] [] [])
+  run bottom:Unit := (D.Tri3D [(add x 85) y (sub z 60) x (sub y 22) (add z 110) (sub x 85) y (sub z 60) 6316128] [] [])
+  run cockpit:Unit := (D.Tri3D [(sub x 23) (add y 25) (sub z 25) x (add y 45) (add z 45) (add x 23) (add y 25) (sub z 25) 3407871] [] [])
+ give unit
+end
+
+op WidthAt in [segment:I32] read [] edit [] fx [] out I32
+  let wave:I32 := (rem (add segment 12000) 12)
+  give (add 280 (mul 55 (min wave (sub 12 wave))))
+end
+
+proc Turret in [x:I32 y:I32 z:I32] read [] edit [] fx [console.write] out Unit
+ do
+  run base:Unit := (D.Quad3D [(sub x 65) y (sub z 60) (sub x 65) y (add z 60) (add x 65) y (add z 60) (add x 65) y (sub z 60) 5263440] [] [])
+  run front:Unit := (D.Quad3D [(sub x 40) y (sub z 35) (sub x 40) (add y 55) (sub z 35) (add x 40) (add y 55) (sub z 35) (add x 40) y (sub z 35) 8421504] [] [])
+  run barrel:Unit := (D.Quad3D [(sub x 12) (add y 55) (sub z 90) (sub x 12) (add y 78) (sub z 90) (add x 12) (add y 78) (sub z 90) (add x 12) (add y 55) (sub z 90) 16744448] [] [])
+ give unit
+end
+
+proc Shield in [x:I32 y:I32 z:I32 tint:I32] read [] edit [] fx [console.write] out Unit
+ do
+  run shell0:Unit := (D.Tri3D [(add x 0) (add y 0) (add z -145) (add x 63) (add y 36) (add z -126) (add x 72) (add y 0) (add z -126) tint] [] [])
+  run shell1:Unit := (D.Tri3D [(add x 0) (add y 0) (add z -145) (add x 36) (add y 63) (add z -126) (add x 63) (add y 36) (add z -126) tint] [] [])
+  run shell2:Unit := (D.Tri3D [(add x 0) (add y 0) (add z -145) (add x 0) (add y 72) (add z -126) (add x 36) (add y 63) (add z -126) tint] [] [])
+  run shell3:Unit := (D.Tri3D [(add x 0) (add y 0) (add z -145) (add x -36) (add y 63) (add z -126) (add x 0) (add y 72) (add z -126) tint] [] [])
+  run shell4:Unit := (D.Tri3D [(add x 0) (add y 0) (add z -145) (add x -63) (add y 36) (add z -126) (add x -36) (add y 63) (add z -126) tint] [] [])
+  run shell5:Unit := (D.Tri3D [(add x 0) (add y 0) (add z -145) (add x -72) (add y 0) (add z -126) (add x -63) (add y 36) (add z -126) tint] [] [])
+  run shell6:Unit := (D.Tri3D [(add x 0) (add y 0) (add z -145) (add x -63) (add y -36) (add z -126) (add x -72) (add y 0) (add z -126) tint] [] [])
+  run shell7:Unit := (D.Tri3D [(add x 0) (add y 0) (add z -145) (add x -36) (add y -63) (add z -126) (add x -63) (add y -36) (add z -126) tint] [] [])
+  run shell8:Unit := (D.Tri3D [(add x 0) (add y 0) (add z -145) (add x 0) (add y -72) (add z -126) (add x -36) (add y -63) (add z -126) tint] [] [])
+  run shell9:Unit := (D.Tri3D [(add x 0) (add y 0) (add z -145) (add x 36) (add y -63) (add z -126) (add x 0) (add y -72) (add z -126) tint] [] [])
+  run shell10:Unit := (D.Tri3D [(add x 0) (add y 0) (add z -145) (add x 63) (add y -36) (add z -126) (add x 36) (add y -63) (add z -126) tint] [] [])
+  run shell11:Unit := (D.Tri3D [(add x 0) (add y 0) (add z -145) (add x 72) (add y 0) (add z -126) (add x 63) (add y -36) (add z -126) tint] [] [])
+  run shell12:Unit := (D.Quad3D [(add x 63) (add y 36) (add z -126) (add x 109) (add y 63) (add z -73) (add x 126) (add y 0) (add z -73) (add x 72) (add y 0) (add z -126) tint] [] [])
+  run shell13:Unit := (D.Quad3D [(add x 36) (add y 63) (add z -126) (add x 63) (add y 109) (add z -73) (add x 109) (add y 63) (add z -73) (add x 63) (add y 36) (add z -126) tint] [] [])
+  run shell14:Unit := (D.Quad3D [(add x 0) (add y 72) (add z -126) (add x 0) (add y 126) (add z -73) (add x 63) (add y 109) (add z -73) (add x 36) (add y 63) (add z -126) tint] [] [])
+  run shell15:Unit := (D.Quad3D [(add x -36) (add y 63) (add z -126) (add x -63) (add y 109) (add z -73) (add x 0) (add y 126) (add z -73) (add x 0) (add y 72) (add z -126) tint] [] [])
+  run shell16:Unit := (D.Quad3D [(add x -63) (add y 36) (add z -126) (add x -109) (add y 63) (add z -73) (add x -63) (add y 109) (add z -73) (add x -36) (add y 63) (add z -126) tint] [] [])
+  run shell17:Unit := (D.Quad3D [(add x -72) (add y 0) (add z -126) (add x -126) (add y 0) (add z -73) (add x -109) (add y 63) (add z -73) (add x -63) (add y 36) (add z -126) tint] [] [])
+  run shell18:Unit := (D.Quad3D [(add x -63) (add y -36) (add z -126) (add x -109) (add y -63) (add z -73) (add x -126) (add y 0) (add z -73) (add x -72) (add y 0) (add z -126) tint] [] [])
+  run shell19:Unit := (D.Quad3D [(add x -36) (add y -63) (add z -126) (add x -63) (add y -109) (add z -73) (add x -109) (add y -63) (add z -73) (add x -63) (add y -36) (add z -126) tint] [] [])
+  run shell20:Unit := (D.Quad3D [(add x 0) (add y -72) (add z -126) (add x 0) (add y -126) (add z -73) (add x -63) (add y -109) (add z -73) (add x -36) (add y -63) (add z -126) tint] [] [])
+  run shell21:Unit := (D.Quad3D [(add x 36) (add y -63) (add z -126) (add x 63) (add y -109) (add z -73) (add x 0) (add y -126) (add z -73) (add x 0) (add y -72) (add z -126) tint] [] [])
+  run shell22:Unit := (D.Quad3D [(add x 63) (add y -36) (add z -126) (add x 109) (add y -63) (add z -73) (add x 63) (add y -109) (add z -73) (add x 36) (add y -63) (add z -126) tint] [] [])
+  run shell23:Unit := (D.Quad3D [(add x 72) (add y 0) (add z -126) (add x 126) (add y 0) (add z -73) (add x 109) (add y -63) (add z -73) (add x 63) (add y -36) (add z -126) tint] [] [])
+  run shell24:Unit := (D.Quad3D [(add x 109) (add y 63) (add z -73) (add x 126) (add y 72) (add z 0) (add x 145) (add y 0) (add z 0) (add x 126) (add y 0) (add z -73) tint] [] [])
+  run shell25:Unit := (D.Quad3D [(add x 63) (add y 109) (add z -73) (add x 73) (add y 126) (add z 0) (add x 126) (add y 72) (add z 0) (add x 109) (add y 63) (add z -73) tint] [] [])
+  run shell26:Unit := (D.Quad3D [(add x 0) (add y 126) (add z -73) (add x 0) (add y 145) (add z 0) (add x 73) (add y 126) (add z 0) (add x 63) (add y 109) (add z -73) tint] [] [])
+  run shell27:Unit := (D.Quad3D [(add x -63) (add y 109) (add z -73) (add x -72) (add y 126) (add z 0) (add x 0) (add y 145) (add z 0) (add x 0) (add y 126) (add z -73) tint] [] [])
+  run shell28:Unit := (D.Quad3D [(add x -109) (add y 63) (add z -73) (add x -126) (add y 72) (add z 0) (add x -72) (add y 126) (add z 0) (add x -63) (add y 109) (add z -73) tint] [] [])
+  run shell29:Unit := (D.Quad3D [(add x -126) (add y 0) (add z -73) (add x -145) (add y 0) (add z 0) (add x -126) (add y 72) (add z 0) (add x -109) (add y 63) (add z -73) tint] [] [])
+  run shell30:Unit := (D.Quad3D [(add x -109) (add y -63) (add z -73) (add x -126) (add y -72) (add z 0) (add x -145) (add y 0) (add z 0) (add x -126) (add y 0) (add z -73) tint] [] [])
+  run shell31:Unit := (D.Quad3D [(add x -63) (add y -109) (add z -73) (add x -73) (add y -126) (add z 0) (add x -126) (add y -72) (add z 0) (add x -109) (add y -63) (add z -73) tint] [] [])
+  run shell32:Unit := (D.Quad3D [(add x 0) (add y -126) (add z -73) (add x 0) (add y -145) (add z 0) (add x -73) (add y -126) (add z 0) (add x -63) (add y -109) (add z -73) tint] [] [])
+  run shell33:Unit := (D.Quad3D [(add x 63) (add y -109) (add z -73) (add x 73) (add y -126) (add z 0) (add x 0) (add y -145) (add z 0) (add x 0) (add y -126) (add z -73) tint] [] [])
+  run shell34:Unit := (D.Quad3D [(add x 109) (add y -63) (add z -73) (add x 126) (add y -73) (add z 0) (add x 73) (add y -126) (add z 0) (add x 63) (add y -109) (add z -73) tint] [] [])
+  run shell35:Unit := (D.Quad3D [(add x 126) (add y 0) (add z -73) (add x 145) (add y 0) (add z 0) (add x 126) (add y -73) (add z 0) (add x 109) (add y -63) (add z -73) tint] [] [])
+ give unit
+end
+
+proc Tunnel in [level:I32 phase:I32] read [pixels:Bytes] edit [] fx [console.write] out Unit
+ do
+  let shift:I32 := (rem (mul phase 2) 240)
+  let segment:I32 := (div (mul phase 2) 240)
+  let shot:I32 := (rem phase 1800)
+  let firing:Bool := (lt shot 1200)
+  let gunZ:I32 := (sub 1800 (div (mul shot 2) 3))
+  let gunX:I32 := (if (eq (rem (div phase 1800) 2) 0) -180 180)
+  let gunY:I32 := -180
+  let sx:I32 := (sub 90 (max (sub (rem (div phase 4) 360) 180) (sub 180 (rem (div phase 4) 360))))
+  let sy:I32 := (sub 35 (max (sub (rem (div phase 7) 140) 70) (sub 70 (rem (div phase 7) 140))))
+  run view:Unit := (D.Begin3D [600 400 78 0 0 0 0 0] [] [])
+  run lamp:Unit := (D.PointLight3D [sx (add sy 55) 440 1100 16769184 260] [] [])
+  run shadow:Unit := (D.BeginShadow3D [0 1000 5000 400 300] [] [])
+  run gunCaster:Unit := (Turret [gunX gunY gunZ] [] [])
+  run caster:Unit := (Ship [sx sy 360] [] [])
+  var k:I32 := 0
+  while (lt k (add 6 (mul level 2))) do
+    let z:I32 := (sub (add 260 (mul k 240)) shift)
+    run rib:Unit := (D.Quad3D [-280 -220 z -280 -150 z -230 -150 z -230 -220 z 5263440] [] [])
+    run rib2:Unit := (D.Quad3D [230 150 z 230 220 z 280 220 z 280 150 z 5263440] [] [])
+    set k := (add k 1)
+  end
+  run done:Unit := (D.EndShadow3D [] [] [])
+  var j:I32 := 0
+  while (lt j (add 7 (mul level 2))) do
+    let a:I32 := (sub (mul j 240) shift)
+    let b:I32 := (add a 240)
+    let wa:I32 := (WidthAt (add segment j))
+    let wb:I32 := (WidthAt (add (add segment j) 1))
+    let ha:I32 := (sub wa 60)
+    let hb:I32 := (sub wb 60)
+    run floor:Unit := (D.QuadUV [(sub 0 wa) (sub 0 ha) a 0 1000 (sub 0 wb) (sub 0 hb) b 0 0 wb (sub 0 hb) b 2000 0 wa (sub 0 ha) a 2000 1000 16777215 16 16] [pixels] [])
+    run ceiling:Unit := (D.QuadUV [wa ha a 0 1000 wb hb b 0 0 (sub 0 wb) hb b 2000 0 (sub 0 wa) ha a 2000 1000 16777215 16 16] [pixels] [])
+    run wallA:Unit := (D.QuadUV [(sub 0 wa) ha a 0 1000 (sub 0 wb) hb b 0 0 (sub 0 wb) (sub 0 hb) b 2000 0 (sub 0 wa) (sub 0 ha) a 2000 1000 16777215 16 16] [pixels] [])
+    run wallB:Unit := (D.QuadUV [wa (sub 0 ha) a 0 1000 wb (sub 0 hb) b 0 0 wb hb b 2000 0 wa ha a 2000 1000 16777215 16 16] [pixels] [])
+    set j := (add j 1)
+  end
+  set k := 0
+  while (lt k (add 6 (mul level 2))) do
+    let z:I32 := (sub (add 260 (mul k 240)) shift)
+    run rib:Unit := (D.Quad3D [-280 -220 z -280 -150 z -230 -150 z -230 -220 z 5263440] [] [])
+    run rib2:Unit := (D.Quad3D [230 150 z 230 220 z 280 220 z 280 150 z 5263440] [] [])
+    set k := (add k 1)
+  end
+  run gunVisible:Unit := (Turret [gunX gunY gunZ] [] [])
+  run craft:Unit := (Ship [sx sy 360] [] [])
+  run glow:Unit := (D.Quad3D [(sub sx 12) (add sy 10) 298 (sub sx 12) (add sy 25) 298 (add sx 12) (add sy 25) 298 (add sx 12) (add sy 10) 298 65535] [] [])
+  when firing do
+    let progress:I32 := (min 1000 (div (mul shot 1000) 850))
+    let bx:I32 := (add gunX (div (mul (sub sx gunX) progress) 1000))
+    let by:I32 := (add (add gunY 65) (div (mul (sub sy (add gunY 65)) progress) 1000))
+    let bz:I32 := (add (sub gunZ 90) (div (mul (sub 505 (sub gunZ 90)) progress) 1000))
+    when (lt shot 850) do
+      run bolt:Unit := (D.Quad3D [(sub bx 7) (sub by 7) bz (sub bx 7) (add by 7) bz (add bx 7) (add by 7) bz (add bx 7) (sub by 7) bz 16737792] [] [])
+    end
+    let shieldColor:I32 := (if (ge shot 750) 1342226431 402702335)
+    run bubble:Unit := (Shield [sx sy 360 shieldColor] [] [])
+  end
+ give unit
+end
+
+proc ArtCorsair in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var codes:List<U64> := (list<U64>)
+  set codes := (append (take codes) 110107100)
+  set codes := (append (take codes) 30103700)
+  set codes := (append (take codes) 40100402)
+  set codes := (append (take codes) 10303600)
+  set codes := (append (take codes) 40200301)
+  set codes := (append (take codes) 360000401)
+  set codes := (append (take codes) 110100103)
+  set codes := (append (take codes) 10303600)
+  set codes := (append (take codes) 330001101)
+  set codes := (append (take codes) 400000504)
+  set codes := (append (take codes) 360000804)
+  set codes := (append (take codes) 100001204)
+  set codes := (append (take codes) 200000203)
+  set codes := (append (take codes) 100001604)
+  set codes := (append (take codes) 10500103)
+  set codes := (append (take codes) 160402000)
+  set codes := (append (take codes) 40500800)
+  set codes := (append (take codes) 160402000)
+  set codes := (append (take codes) 80500400)
+  set codes := (append (take codes) 160402000)
+  set codes := (append (take codes) 110500100)
+  set codes := (append (take codes) 160402000)
+  set codes := (append (take codes) 110500100)
+  set codes := (append (take codes) 160402000)
+  set codes := (append (take codes) 110500100)
+  set codes := (append (take codes) 160402000)
+  set codes := (append (take codes) 110500100)
+  set codes := (append (take codes) 160402000)
+  set codes := (append (take codes) 110500100)
+  set codes := (append (take codes) 160402000)
+  set codes := (append (take codes) 110500100)
+  set codes := (append (take codes) 80402000)
+  set codes := (append (take codes) 20300600)
+  set codes := (append (take codes) 110500100)
+  set codes := (append (take codes) 10402000)
+  set codes := (append (take codes) 20301300)
+  set codes := (append (take codes) 60500100)
+  set codes := (append (take codes) 20300300)
+  set codes := (append (take codes) 20303400)
+  set codes := (append (take codes) 10500100)
+  set codes := (append (take codes) 20300800)
+  set codes := (append (take codes) 20303400)
+  set codes := (append (take codes) 20301000)
+  set codes := (append (take codes) 20303400)
+  set codes := (append (take codes) 20301000)
+  set codes := (append (take codes) 120601300)
+  set codes := (append (take codes) 50600307)
+  set codes := (append (take codes) 50600307)
+  set codes := (append (take codes) 20600307)
+  set codes := (append (take codes) 10600203)
+  set codes := (append (take codes) 70600307)
+  set codes := (append (take codes) 40600300)
+  set codes := (append (take codes) 30700708)
+  set codes := (append (take codes) 30700508)
+  set codes := (append (take codes) 30700508)
+  set codes := (append (take codes) 30700508)
+  set codes := (append (take codes) 20600408)
+  set codes := (append (take codes) 30600500)
+  set codes := (append (take codes) 30700708)
+  set codes := (append (take codes) 30700508)
+  set codes := (append (take codes) 30700508)
+  set codes := (append (take codes) 30700508)
+  set codes := (append (take codes) 10600408)
+  set codes := (append (take codes) 20600700)
+  set codes := (append (take codes) 100003808)
+  set codes := (append (take codes) 110003806)
+  set codes := (append (take codes) 300900306)
+  set codes := (append (take codes) 130000306)
+  set codes := (append (take codes) 150003406)
+  set codes := (append (take codes) 550003206)
+  var palette:List<U64> := (list<U64>)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 32)
+  set palette := (append (take palette) 32)
+  set palette := (append (take palette) 42)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 112)
+  set palette := (append (take palette) 69)
+  set palette := (append (take palette) 38)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 233)
+  set palette := (append (take palette) 216)
+  set palette := (append (take palette) 166)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 203)
+  set palette := (append (take palette) 184)
+  set palette := (append (take palette) 139)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 102)
+  set palette := (append (take palette) 53)
+  set palette := (append (take palette) 31)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 36)
+  set palette := (append (take palette) 36)
+  set palette := (append (take palette) 43)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 183)
+  set palette := (append (take palette) 122)
+  set palette := (append (take palette) 56)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 225)
+  set palette := (append (take palette) 170)
+  set palette := (append (take palette) 80)
+  set palette := (append (take palette) 255)
+  var colors:List<U64> := (list<U64>)
+  var idx:U64 := 0
+  while (lt idx (length codes)) do
+    var packed:U64 := (match (at codes idx) [Some [v] v] [None [] 0])
+    while (gt packed 0) do
+      let code:U64 := (rem packed 100000)
+      let base:U64 := (mul (rem code 100) 4)
+      let count:U64 := (div code 100)
+      var pixel:U64 := 0
+      while (lt pixel count) do
+        var channel:U64 := 0
+        while (lt channel 4) do
+          let component:U64 := (match (at palette (add base channel)) [Some [v] v] [None [] 0])
+          set colors := (append (take colors) component)
+          set channel := (add channel 1)
+        end
+        set pixel := (add pixel 1)
+      end
+      set packed := (div packed 100000)
+    end
+    set idx := (add idx 1)
+  end
+ give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc ArtCorsairBack in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var codes:List<U64> := (list<U64>)
+  set codes := (append (take codes) 110106200)
+  set codes := (append (take codes) 40103700)
+  set codes := (append (take codes) 30100402)
+  set codes := (append (take codes) 40103700)
+  set codes := (append (take codes) 30100402)
+  set codes := (append (take codes) 360000103)
+  set codes := (append (take codes) 10301101)
+  set codes := (append (take codes) 110103600)
+  set codes := (append (take codes) 460000103)
+  set codes := (append (take codes) 430000504)
+  set codes := (append (take codes) 280000804)
+  set codes := (append (take codes) 100000203)
+  set codes := (append (take codes) 240001204)
+  set codes := (append (take codes) 10300105)
+  set codes := (append (take codes) 160401000)
+  set codes := (append (take codes) 40502000)
+  set codes := (append (take codes) 160400800)
+  set codes := (append (take codes) 80502000)
+  set codes := (append (take codes) 160400400)
+  set codes := (append (take codes) 110502000)
+  set codes := (append (take codes) 160400100)
+  set codes := (append (take codes) 110502000)
+  set codes := (append (take codes) 160400100)
+  set codes := (append (take codes) 110502000)
+  set codes := (append (take codes) 160400100)
+  set codes := (append (take codes) 110502000)
+  set codes := (append (take codes) 160400100)
+  set codes := (append (take codes) 110502000)
+  set codes := (append (take codes) 160400100)
+  set codes := (append (take codes) 110502000)
+  set codes := (append (take codes) 160400100)
+  set codes := (append (take codes) 110502000)
+  set codes := (append (take codes) 20300100)
+  set codes := (append (take codes) 80400600)
+  set codes := (append (take codes) 20302000)
+  set codes := (append (take codes) 60500300)
+  set codes := (append (take codes) 20300100)
+  set codes := (append (take codes) 10401300)
+  set codes := (append (take codes) 20302000)
+  set codes := (append (take codes) 10500800)
+  set codes := (append (take codes) 20300100)
+  set codes := (append (take codes) 20303400)
+  set codes := (append (take codes) 20301000)
+  set codes := (append (take codes) 20303400)
+  set codes := (append (take codes) 20301000)
+  set codes := (append (take codes) 70602300)
+  set codes := (append (take codes) 10600307)
+  set codes := (append (take codes) 20600203)
+  set codes := (append (take codes) 50600307)
+  set codes := (append (take codes) 50600307)
+  set codes := (append (take codes) 120600307)
+  set codes := (append (take codes) 20600300)
+  set codes := (append (take codes) 30700408)
+  set codes := (append (take codes) 30700508)
+  set codes := (append (take codes) 30700508)
+  set codes := (append (take codes) 30700508)
+  set codes := (append (take codes) 40600708)
+  set codes := (append (take codes) 10600500)
+  set codes := (append (take codes) 30700408)
+  set codes := (append (take codes) 30700508)
+  set codes := (append (take codes) 30700508)
+  set codes := (append (take codes) 30700508)
+  set codes := (append (take codes) 30600708)
+  set codes := (append (take codes) 380800700)
+  set codes := (append (take codes) 80000206)
+  set codes := (append (take codes) 110003806)
+  set codes := (append (take codes) 300900306)
+  set codes := (append (take codes) 130000306)
+  set codes := (append (take codes) 150003406)
+  set codes := (append (take codes) 570003206)
+  var palette:List<U64> := (list<U64>)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 32)
+  set palette := (append (take palette) 32)
+  set palette := (append (take palette) 42)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 112)
+  set palette := (append (take palette) 69)
+  set palette := (append (take palette) 38)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 233)
+  set palette := (append (take palette) 216)
+  set palette := (append (take palette) 166)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 203)
+  set palette := (append (take palette) 184)
+  set palette := (append (take palette) 139)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 102)
+  set palette := (append (take palette) 53)
+  set palette := (append (take palette) 31)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 36)
+  set palette := (append (take palette) 36)
+  set palette := (append (take palette) 43)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 183)
+  set palette := (append (take palette) 122)
+  set palette := (append (take palette) 56)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 225)
+  set palette := (append (take palette) 170)
+  set palette := (append (take palette) 80)
+  set palette := (append (take palette) 255)
+  var colors:List<U64> := (list<U64>)
+  var idx:U64 := 0
+  while (lt idx (length codes)) do
+    var packed:U64 := (match (at codes idx) [Some [v] v] [None [] 0])
+    while (gt packed 0) do
+      let code:U64 := (rem packed 100000)
+      let base:U64 := (mul (rem code 100) 4)
+      let count:U64 := (div code 100)
+      var pixel:U64 := 0
+      while (lt pixel count) do
+        var channel:U64 := 0
+        while (lt channel 4) do
+          let component:U64 := (match (at palette (add base channel)) [Some [v] v] [None [] 0])
+          set colors := (append (take colors) component)
+          set channel := (add channel 1)
+        end
+        set pixel := (add pixel 1)
+      end
+      set packed := (div packed 100000)
+    end
+    set idx := (add idx 1)
+  end
+ give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc ArtPalazzo in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var codes:List<U64> := (list<U64>)
+  set codes := (append (take codes) 10101500)
+  set codes := (append (take codes) 40103000)
+  set codes := (append (take codes) 70102600)
+  set codes := (append (take codes) 100102400)
+  set codes := (append (take codes) 130102000)
+  set codes := (append (take codes) 160101800)
+  set codes := (append (take codes) 200101400)
+  set codes := (append (take codes) 220101100)
+  set codes := (append (take codes) 260100800)
+  set codes := (append (take codes) 280100500)
+  set codes := (append (take codes) 320100200)
+  set codes := (append (take codes) 300200100)
+  set codes := (append (take codes) 10200200)
+  set codes := (append (take codes) 10202803)
+  set codes := (append (take codes) 10200200)
+  set codes := (append (take codes) 10202803)
+  set codes := (append (take codes) 300200200)
+  set codes := (append (take codes) 300200200)
+  set codes := (append (take codes) 60200200)
+  set codes := (append (take codes) 60200204)
+  set codes := (append (take codes) 60200204)
+  set codes := (append (take codes) 60200204)
+  set codes := (append (take codes) 50200200)
+  set codes := (append (take codes) 40200404)
+  set codes := (append (take codes) 40200404)
+  set codes := (append (take codes) 50200404)
+  set codes := (append (take codes) 40200200)
+  set codes := (append (take codes) 20200604)
+  set codes := (append (take codes) 20200604)
+  set codes := (append (take codes) 40200604)
+  set codes := (append (take codes) 40200200)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 20200104)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 20200104)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 40200104)
+  set codes := (append (take codes) 40200200)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 20200104)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 20200104)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 40200104)
+  set codes := (append (take codes) 40200200)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 20200104)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 20200104)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 40200104)
+  set codes := (append (take codes) 50200200)
+  set codes := (append (take codes) 40200405)
+  set codes := (append (take codes) 40200405)
+  set codes := (append (take codes) 50200405)
+  set codes := (append (take codes) 50200200)
+  set codes := (append (take codes) 40200405)
+  set codes := (append (take codes) 40200405)
+  set codes := (append (take codes) 50200405)
+  set codes := (append (take codes) 300200200)
+  set codes := (append (take codes) 300200200)
+  set codes := (append (take codes) 10200200)
+  set codes := (append (take codes) 10202803)
+  set codes := (append (take codes) 10200200)
+  set codes := (append (take codes) 10202803)
+  set codes := (append (take codes) 300200200)
+  set codes := (append (take codes) 300200200)
+  set codes := (append (take codes) 60200200)
+  set codes := (append (take codes) 60200204)
+  set codes := (append (take codes) 60200204)
+  set codes := (append (take codes) 60200204)
+  set codes := (append (take codes) 50200200)
+  set codes := (append (take codes) 40200404)
+  set codes := (append (take codes) 40200404)
+  set codes := (append (take codes) 50200404)
+  set codes := (append (take codes) 40200200)
+  set codes := (append (take codes) 20200604)
+  set codes := (append (take codes) 20200606)
+  set codes := (append (take codes) 40200604)
+  set codes := (append (take codes) 40200200)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 20200104)
+  set codes := (append (take codes) 20200606)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 40200104)
+  set codes := (append (take codes) 40200200)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 20200104)
+  set codes := (append (take codes) 20200606)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 40200104)
+  set codes := (append (take codes) 40200200)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 20200104)
+  set codes := (append (take codes) 20200606)
+  set codes := (append (take codes) 40500104)
+  set codes := (append (take codes) 40200104)
+  set codes := (append (take codes) 50200200)
+  set codes := (append (take codes) 30200405)
+  set codes := (append (take codes) 30200606)
+  set codes := (append (take codes) 50200405)
+  set codes := (append (take codes) 50200200)
+  set codes := (append (take codes) 30200405)
+  set codes := (append (take codes) 30200606)
+  set codes := (append (take codes) 50200405)
+  set codes := (append (take codes) 120200200)
+  set codes := (append (take codes) 120200606)
+  set codes := (append (take codes) 120200200)
+  set codes := (append (take codes) 120200606)
+  set codes := (append (take codes) 100)
+  var palette:List<U64> := (list<U64>)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 139)
+  set palette := (append (take palette) 60)
+  set palette := (append (take palette) 53)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 214)
+  set palette := (append (take palette) 155)
+  set palette := (append (take palette) 105)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 246)
+  set palette := (append (take palette) 214)
+  set palette := (append (take palette) 160)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 245)
+  set palette := (append (take palette) 214)
+  set palette := (append (take palette) 161)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 52)
+  set palette := (append (take palette) 78)
+  set palette := (append (take palette) 96)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 89)
+  set palette := (append (take palette) 67)
+  set palette := (append (take palette) 51)
+  set palette := (append (take palette) 255)
+  var colors:List<U64> := (list<U64>)
+  var idx:U64 := 0
+  while (lt idx (length codes)) do
+    var packed:U64 := (match (at codes idx) [Some [v] v] [None [] 0])
+    while (gt packed 0) do
+      let code:U64 := (rem packed 100000)
+      let base:U64 := (mul (rem code 100) 4)
+      let count:U64 := (div code 100)
+      var pixel:U64 := 0
+      while (lt pixel count) do
+        var channel:U64 := 0
+        while (lt channel 4) do
+          let component:U64 := (match (at palette (add base channel)) [Some [v] v] [None [] 0])
+          set colors := (append (take colors) component)
+          set channel := (add channel 1)
+        end
+        set pixel := (add pixel 1)
+      end
+      set packed := (div packed 100000)
+    end
+    set idx := (add idx 1)
+  end
+ give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc ArtCampanile in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var codes:List<U64> := (list<U64>)
+  set codes := (append (take codes) 10101200)
+  set codes := (append (take codes) 30102200)
+  set codes := (append (take codes) 50102000)
+  set codes := (append (take codes) 70101800)
+  set codes := (append (take codes) 90101600)
+  set codes := (append (take codes) 120101300)
+  set codes := (append (take codes) 140101100)
+  set codes := (append (take codes) 160100900)
+  set codes := (append (take codes) 180100700)
+  set codes := (append (take codes) 200100500)
+  set codes := (append (take codes) 180200500)
+  set codes := (append (take codes) 180200600)
+  set codes := (append (take codes) 180200600)
+  set codes := (append (take codes) 60300800)
+  set codes := (append (take codes) 60300204)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300404)
+  set codes := (append (take codes) 40301000)
+  set codes := (append (take codes) 40300604)
+  set codes := (append (take codes) 40301000)
+  set codes := (append (take codes) 40300604)
+  set codes := (append (take codes) 40301000)
+  set codes := (append (take codes) 40300604)
+  set codes := (append (take codes) 40301000)
+  set codes := (append (take codes) 40300604)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300404)
+  set codes := (append (take codes) 60301000)
+  set codes := (append (take codes) 60300204)
+  set codes := (append (take codes) 140301000)
+  set codes := (append (take codes) 140501000)
+  set codes := (append (take codes) 140501000)
+  set codes := (append (take codes) 140501000)
+  set codes := (append (take codes) 140301000)
+  set codes := (append (take codes) 140301000)
+  set codes := (append (take codes) 140301000)
+  set codes := (append (take codes) 140301000)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300406)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300406)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300406)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300406)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300406)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300406)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300406)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300406)
+  set codes := (append (take codes) 140301000)
+  set codes := (append (take codes) 140301000)
+  set codes := (append (take codes) 140301000)
+  set codes := (append (take codes) 140301000)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300407)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300407)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300407)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300407)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300407)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300407)
+  set codes := (append (take codes) 50301000)
+  set codes := (append (take codes) 50300407)
+  set codes := (append (take codes) 500)
+  var palette:List<U64> := (list<U64>)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 147)
+  set palette := (append (take palette) 68)
+  set palette := (append (take palette) 56)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 242)
+  set palette := (append (take palette) 208)
+  set palette := (append (take palette) 161)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 196)
+  set palette := (append (take palette) 140)
+  set palette := (append (take palette) 99)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 54)
+  set palette := (append (take palette) 71)
+  set palette := (append (take palette) 90)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 238)
+  set palette := (append (take palette) 208)
+  set palette := (append (take palette) 160)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 70)
+  set palette := (append (take palette) 86)
+  set palette := (append (take palette) 106)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 118)
+  set palette := (append (take palette) 81)
+  set palette := (append (take palette) 61)
+  set palette := (append (take palette) 255)
+  var colors:List<U64> := (list<U64>)
+  var idx:U64 := 0
+  while (lt idx (length codes)) do
+    var packed:U64 := (match (at codes idx) [Some [v] v] [None [] 0])
+    while (gt packed 0) do
+      let code:U64 := (rem packed 100000)
+      let base:U64 := (mul (rem code 100) 4)
+      let count:U64 := (div code 100)
+      var pixel:U64 := 0
+      while (lt pixel count) do
+        var channel:U64 := 0
+        while (lt channel 4) do
+          let component:U64 := (match (at palette (add base channel)) [Some [v] v] [None [] 0])
+          set colors := (append (take colors) component)
+          set channel := (add channel 1)
+        end
+        set pixel := (add pixel 1)
+      end
+      set packed := (div packed 100000)
+    end
+    set idx := (add idx 1)
+  end
+ give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc ArtRaider0 in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var codes:List<U64> := (list<U64>)
+  set codes := (append (take codes) 80102300)
+  set codes := (append (take codes) 80101000)
+  set codes := (append (take codes) 120100800)
+  set codes := (append (take codes) 120100600)
+  set codes := (append (take codes) 60200900)
+  set codes := (append (take codes) 60201200)
+  set codes := (append (take codes) 60201200)
+  set codes := (append (take codes) 60201200)
+  set codes := (append (take codes) 80301100)
+  set codes := (append (take codes) 10200900)
+  set codes := (append (take codes) 10200703)
+  set codes := (append (take codes) 10200800)
+  set codes := (append (take codes) 80300100)
+  set codes := (append (take codes) 60000202)
+  set codes := (append (take codes) 10000102)
+  set codes := (append (take codes) 20000803)
+  set codes := (append (take codes) 40000102)
+  set codes := (append (take codes) 20000102)
+  set codes := (append (take codes) 100000803)
+  set codes := (append (take codes) 100000803)
+  set codes := (append (take codes) 20000304)
+  set codes := (append (take codes) 100000304)
+  set codes := (append (take codes) 20000304)
+  set codes := (append (take codes) 100000304)
+  set codes := (append (take codes) 20000304)
+  set codes := (append (take codes) 100000304)
+  set codes := (append (take codes) 20000304)
+  set codes := (append (take codes) 150000304)
+  set codes := (append (take codes) 50000304)
+  var palette:List<U64> := (list<U64>)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 40)
+  set palette := (append (take palette) 35)
+  set palette := (append (take palette) 44)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 231)
+  set palette := (append (take palette) 174)
+  set palette := (append (take palette) 118)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 163)
+  set palette := (append (take palette) 61)
+  set palette := (append (take palette) 57)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 52)
+  set palette := (append (take palette) 57)
+  set palette := (append (take palette) 75)
+  set palette := (append (take palette) 255)
+  var colors:List<U64> := (list<U64>)
+  var idx:U64 := 0
+  while (lt idx (length codes)) do
+    var packed:U64 := (match (at codes idx) [Some [v] v] [None [] 0])
+    while (gt packed 0) do
+      let code:U64 := (rem packed 100000)
+      let base:U64 := (mul (rem code 100) 4)
+      let count:U64 := (div code 100)
+      var pixel:U64 := 0
+      while (lt pixel count) do
+        var channel:U64 := 0
+        while (lt channel 4) do
+          let component:U64 := (match (at palette (add base channel)) [Some [v] v] [None [] 0])
+          set colors := (append (take colors) component)
+          set channel := (add channel 1)
+        end
+        set pixel := (add pixel 1)
+      end
+      set packed := (div packed 100000)
+    end
+    set idx := (add idx 1)
+  end
+ give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc ArtRaider1 in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var codes:List<U64> := (list<U64>)
+  set codes := (append (take codes) 80102300)
+  set codes := (append (take codes) 80101000)
+  set codes := (append (take codes) 120100800)
+  set codes := (append (take codes) 120100600)
+  set codes := (append (take codes) 60200900)
+  set codes := (append (take codes) 60201200)
+  set codes := (append (take codes) 60201200)
+  set codes := (append (take codes) 60201200)
+  set codes := (append (take codes) 80301100)
+  set codes := (append (take codes) 10200900)
+  set codes := (append (take codes) 10200703)
+  set codes := (append (take codes) 10200800)
+  set codes := (append (take codes) 80300100)
+  set codes := (append (take codes) 60000202)
+  set codes := (append (take codes) 10000102)
+  set codes := (append (take codes) 20000803)
+  set codes := (append (take codes) 40000102)
+  set codes := (append (take codes) 20000102)
+  set codes := (append (take codes) 100000803)
+  set codes := (append (take codes) 100000803)
+  set codes := (append (take codes) 20000304)
+  set codes := (append (take codes) 100000304)
+  set codes := (append (take codes) 20000304)
+  set codes := (append (take codes) 100000304)
+  set codes := (append (take codes) 20000304)
+  set codes := (append (take codes) 100000304)
+  set codes := (append (take codes) 20000304)
+  set codes := (append (take codes) 100000304)
+  set codes := (append (take codes) 100000304)
+  var palette:List<U64> := (list<U64>)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 40)
+  set palette := (append (take palette) 35)
+  set palette := (append (take palette) 44)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 231)
+  set palette := (append (take palette) 174)
+  set palette := (append (take palette) 118)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 163)
+  set palette := (append (take palette) 61)
+  set palette := (append (take palette) 57)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 52)
+  set palette := (append (take palette) 57)
+  set palette := (append (take palette) 75)
+  set palette := (append (take palette) 255)
+  var colors:List<U64> := (list<U64>)
+  var idx:U64 := 0
+  while (lt idx (length codes)) do
+    var packed:U64 := (match (at codes idx) [Some [v] v] [None [] 0])
+    while (gt packed 0) do
+      let code:U64 := (rem packed 100000)
+      let base:U64 := (mul (rem code 100) 4)
+      let count:U64 := (div code 100)
+      var pixel:U64 := 0
+      while (lt pixel count) do
+        var channel:U64 := 0
+        while (lt channel 4) do
+          let component:U64 := (match (at palette (add base channel)) [Some [v] v] [None [] 0])
+          set colors := (append (take colors) component)
+          set channel := (add channel 1)
+        end
+        set pixel := (add pixel 1)
+      end
+      set packed := (div packed 100000)
+    end
+    set idx := (add idx 1)
+  end
+ give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc ArtLoot0 in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var codes:List<U64> := (list<U64>)
+  set codes := (append (take codes) 80102300)
+  set codes := (append (take codes) 80101000)
+  set codes := (append (take codes) 120100800)
+  set codes := (append (take codes) 120100600)
+  set codes := (append (take codes) 60200900)
+  set codes := (append (take codes) 60201200)
+  set codes := (append (take codes) 60201200)
+  set codes := (append (take codes) 60201200)
+  set codes := (append (take codes) 80301100)
+  set codes := (append (take codes) 10200900)
+  set codes := (append (take codes) 60400703)
+  set codes := (append (take codes) 10200300)
+  set codes := (append (take codes) 70300100)
+  set codes := (append (take codes) 10500204)
+  set codes := (append (take codes) 30000304)
+  set codes := (append (take codes) 10000102)
+  set codes := (append (take codes) 40400703)
+  set codes := (append (take codes) 10400106)
+  set codes := (append (take codes) 10200200)
+  set codes := (append (take codes) 70300200)
+  set codes := (append (take codes) 50000604)
+  set codes := (append (take codes) 60400703)
+  set codes := (append (take codes) 30700500)
+  set codes := (append (take codes) 30700200)
+  set codes := (append (take codes) 30701000)
+  set codes := (append (take codes) 30700200)
+  set codes := (append (take codes) 30701000)
+  set codes := (append (take codes) 30700200)
+  set codes := (append (take codes) 30701000)
+  set codes := (append (take codes) 30700200)
+  set codes := (append (take codes) 30701500)
+  set codes := (append (take codes) 500)
+  var palette:List<U64> := (list<U64>)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 40)
+  set palette := (append (take palette) 35)
+  set palette := (append (take palette) 44)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 231)
+  set palette := (append (take palette) 174)
+  set palette := (append (take palette) 118)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 163)
+  set palette := (append (take palette) 61)
+  set palette := (append (take palette) 57)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 230)
+  set palette := (append (take palette) 172)
+  set palette := (append (take palette) 32)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 245)
+  set palette := (append (take palette) 162)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 66)
+  set palette := (append (take palette) 216)
+  set palette := (append (take palette) 220)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 52)
+  set palette := (append (take palette) 57)
+  set palette := (append (take palette) 75)
+  set palette := (append (take palette) 255)
+  var colors:List<U64> := (list<U64>)
+  var idx:U64 := 0
+  while (lt idx (length codes)) do
+    var packed:U64 := (match (at codes idx) [Some [v] v] [None [] 0])
+    while (gt packed 0) do
+      let code:U64 := (rem packed 100000)
+      let base:U64 := (mul (rem code 100) 4)
+      let count:U64 := (div code 100)
+      var pixel:U64 := 0
+      while (lt pixel count) do
+        var channel:U64 := 0
+        while (lt channel 4) do
+          let component:U64 := (match (at palette (add base channel)) [Some [v] v] [None [] 0])
+          set colors := (append (take colors) component)
+          set channel := (add channel 1)
+        end
+        set pixel := (add pixel 1)
+      end
+      set packed := (div packed 100000)
+    end
+    set idx := (add idx 1)
+  end
+ give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc ArtLoot1 in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var codes:List<U64> := (list<U64>)
+  set codes := (append (take codes) 80102300)
+  set codes := (append (take codes) 80101000)
+  set codes := (append (take codes) 120100800)
+  set codes := (append (take codes) 120100600)
+  set codes := (append (take codes) 60200900)
+  set codes := (append (take codes) 60201200)
+  set codes := (append (take codes) 60201200)
+  set codes := (append (take codes) 60201200)
+  set codes := (append (take codes) 80301100)
+  set codes := (append (take codes) 10200900)
+  set codes := (append (take codes) 60400703)
+  set codes := (append (take codes) 10200300)
+  set codes := (append (take codes) 70300100)
+  set codes := (append (take codes) 10500204)
+  set codes := (append (take codes) 30000304)
+  set codes := (append (take codes) 10000102)
+  set codes := (append (take codes) 40400703)
+  set codes := (append (take codes) 10400106)
+  set codes := (append (take codes) 10200200)
+  set codes := (append (take codes) 70300200)
+  set codes := (append (take codes) 50000604)
+  set codes := (append (take codes) 60400703)
+  set codes := (append (take codes) 30700500)
+  set codes := (append (take codes) 30700200)
+  set codes := (append (take codes) 30701000)
+  set codes := (append (take codes) 30700200)
+  set codes := (append (take codes) 30701000)
+  set codes := (append (take codes) 30700200)
+  set codes := (append (take codes) 30701000)
+  set codes := (append (take codes) 30700200)
+  set codes := (append (take codes) 30701000)
+  set codes := (append (take codes) 1000)
+  var palette:List<U64> := (list<U64>)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 40)
+  set palette := (append (take palette) 35)
+  set palette := (append (take palette) 44)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 231)
+  set palette := (append (take palette) 174)
+  set palette := (append (take palette) 118)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 163)
+  set palette := (append (take palette) 61)
+  set palette := (append (take palette) 57)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 230)
+  set palette := (append (take palette) 172)
+  set palette := (append (take palette) 32)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 245)
+  set palette := (append (take palette) 162)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 66)
+  set palette := (append (take palette) 216)
+  set palette := (append (take palette) 220)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 52)
+  set palette := (append (take palette) 57)
+  set palette := (append (take palette) 75)
+  set palette := (append (take palette) 255)
+  var colors:List<U64> := (list<U64>)
+  var idx:U64 := 0
+  while (lt idx (length codes)) do
+    var packed:U64 := (match (at codes idx) [Some [v] v] [None [] 0])
+    while (gt packed 0) do
+      let code:U64 := (rem packed 100000)
+      let base:U64 := (mul (rem code 100) 4)
+      let count:U64 := (div code 100)
+      var pixel:U64 := 0
+      while (lt pixel count) do
+        var channel:U64 := 0
+        while (lt channel 4) do
+          let component:U64 := (match (at palette (add base channel)) [Some [v] v] [None [] 0])
+          set colors := (append (take colors) component)
+          set channel := (add channel 1)
+        end
+        set pixel := (add pixel 1)
+      end
+      set packed := (div packed 100000)
+    end
+    set idx := (add idx 1)
+  end
+ give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc ArtBall in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var codes:List<U64> := (list<U64>)
+  set codes := (append (take codes) 40100200)
+  set codes := (append (take codes) 10100300)
+  set codes := (append (take codes) 40100102)
+  set codes := (append (take codes) 10100100)
+  set codes := (append (take codes) 60100302)
+  set codes := (append (take codes) 210100102)
+  set codes := (append (take codes) 60100100)
+  set codes := (append (take codes) 40100300)
+  set codes := (append (take codes) 200)
+  var palette:List<U64> := (list<U64>)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 41)
+  set palette := (append (take palette) 38)
+  set palette := (append (take palette) 49)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 139)
+  set palette := (append (take palette) 135)
+  set palette := (append (take palette) 144)
+  set palette := (append (take palette) 255)
+  var colors:List<U64> := (list<U64>)
+  var idx:U64 := 0
+  while (lt idx (length codes)) do
+    var packed:U64 := (match (at codes idx) [Some [v] v] [None [] 0])
+    while (gt packed 0) do
+      let code:U64 := (rem packed 100000)
+      let base:U64 := (mul (rem code 100) 4)
+      let count:U64 := (div code 100)
+      var pixel:U64 := 0
+      while (lt pixel count) do
+        var channel:U64 := 0
+        while (lt channel 4) do
+          let component:U64 := (match (at palette (add base channel)) [Some [v] v] [None [] 0])
+          set colors := (append (take colors) component)
+          set channel := (add channel 1)
+        end
+        set pixel := (add pixel 1)
+      end
+      set packed := (div packed 100000)
+    end
+    set idx := (add idx 1)
+  end
+ give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc ArtRubble in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var codes:List<U64> := (list<U64>)
+  set codes := (append (take codes) 10103600)
+  set codes := (append (take codes) 30102200)
+  set codes := (append (take codes) 40102100)
+  set codes := (append (take codes) 60101900)
+  set codes := (append (take codes) 10100500)
+  set codes := (append (take codes) 10100500)
+  set codes := (append (take codes) 70100600)
+  set codes := (append (take codes) 30100200)
+  set codes := (append (take codes) 30100500)
+  set codes := (append (take codes) 140100300)
+  set codes := (append (take codes) 50100300)
+  set codes := (append (take codes) 140100200)
+  set codes := (append (take codes) 210100300)
+  set codes := (append (take codes) 220100200)
+  set codes := (append (take codes) 20100200)
+  set codes := (append (take codes) 280101702)
+  var palette:List<U64> := (list<U64>)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 173)
+  set palette := (append (take palette) 128)
+  set palette := (append (take palette) 97)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 228)
+  set palette := (append (take palette) 188)
+  set palette := (append (take palette) 139)
+  set palette := (append (take palette) 255)
+  var colors:List<U64> := (list<U64>)
+  var idx:U64 := 0
+  while (lt idx (length codes)) do
+    var packed:U64 := (match (at codes idx) [Some [v] v] [None [] 0])
+    while (gt packed 0) do
+      let code:U64 := (rem packed 100000)
+      let base:U64 := (mul (rem code 100) 4)
+      let count:U64 := (div code 100)
+      var pixel:U64 := 0
+      while (lt pixel count) do
+        var channel:U64 := 0
+        while (lt channel 4) do
+          let component:U64 := (match (at palette (add base channel)) [Some [v] v] [None [] 0])
+          set colors := (append (take colors) component)
+          set channel := (add channel 1)
+        end
+        set pixel := (add pixel 1)
+      end
+      set packed := (div packed 100000)
+    end
+    set idx := (add idx 1)
+  end
+ give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc ArtCorsairReflection in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var codes:List<U64> := (list<U64>)
+  set codes := (append (take codes) 320600900)
+  set codes := (append (take codes) 340601500)
+  set codes := (append (take codes) 30601300)
+  set codes := (append (take codes) 30603009)
+  set codes := (append (take codes) 380601100)
+  set codes := (append (take codes) 20600800)
+  set codes := (append (take codes) 70003808)
+  set codes := (append (take codes) 70800306)
+  set codes := (append (take codes) 50800307)
+  set codes := (append (take codes) 50800307)
+  set codes := (append (take codes) 50800307)
+  set codes := (append (take codes) 40800307)
+  set codes := (append (take codes) 50000106)
+  set codes := (append (take codes) 70800406)
+  set codes := (append (take codes) 50800307)
+  set codes := (append (take codes) 50800307)
+  set codes := (append (take codes) 50800307)
+  set codes := (append (take codes) 40800307)
+  set codes := (append (take codes) 30000206)
+  set codes := (append (take codes) 30701206)
+  set codes := (append (take codes) 30700506)
+  set codes := (append (take codes) 30700506)
+  set codes := (append (take codes) 20300206)
+  set codes := (append (take codes) 30700106)
+  set codes := (append (take codes) 230000706)
+  set codes := (append (take codes) 100000203)
+  set codes := (append (take codes) 340000203)
+  set codes := (append (take codes) 100000203)
+  set codes := (append (take codes) 340000203)
+  set codes := (append (take codes) 10000203)
+  set codes := (append (take codes) 80000105)
+  set codes := (append (take codes) 200000203)
+  set codes := (append (take codes) 130000104)
+  set codes := (append (take codes) 10000203)
+  set codes := (append (take codes) 30000605)
+  set codes := (append (take codes) 200000203)
+  set codes := (append (take codes) 60000804)
+  set codes := (append (take codes) 10000203)
+  set codes := (append (take codes) 200001105)
+  set codes := (append (take codes) 10001604)
+  set codes := (append (take codes) 200001105)
+  set codes := (append (take codes) 10001604)
+  set codes := (append (take codes) 200001105)
+  set codes := (append (take codes) 10001604)
+  set codes := (append (take codes) 200001105)
+  set codes := (append (take codes) 10001604)
+  set codes := (append (take codes) 200001105)
+  set codes := (append (take codes) 10001604)
+  set codes := (append (take codes) 200001105)
+  set codes := (append (take codes) 10001604)
+  set codes := (append (take codes) 200001105)
+  set codes := (append (take codes) 40001604)
+  set codes := (append (take codes) 200000805)
+  set codes := (append (take codes) 80001604)
+  set codes := (append (take codes) 200000405)
+  set codes := (append (take codes) 100001604)
+  set codes := (append (take codes) 10500103)
+  set codes := (append (take codes) 120402400)
+  set codes := (append (take codes) 20301000)
+  set codes := (append (take codes) 80402800)
+  set codes := (append (take codes) 50404300)
+  set codes := (append (take codes) 10304600)
+  set codes := (append (take codes) 360001101)
+  set codes := (append (take codes) 110100103)
+  set codes := (append (take codes) 10303600)
+  set codes := (append (take codes) 40200301)
+  set codes := (append (take codes) 370000401)
+  set codes := (append (take codes) 40200301)
+  set codes := (append (take codes) 370000401)
+  set codes := (append (take codes) 1100001101)
+  var palette:List<U64> := (list<U64>)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 32)
+  set palette := (append (take palette) 32)
+  set palette := (append (take palette) 42)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 112)
+  set palette := (append (take palette) 69)
+  set palette := (append (take palette) 38)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 233)
+  set palette := (append (take palette) 216)
+  set palette := (append (take palette) 166)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 203)
+  set palette := (append (take palette) 184)
+  set palette := (append (take palette) 139)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 102)
+  set palette := (append (take palette) 53)
+  set palette := (append (take palette) 31)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 36)
+  set palette := (append (take palette) 36)
+  set palette := (append (take palette) 43)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 183)
+  set palette := (append (take palette) 122)
+  set palette := (append (take palette) 56)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 225)
+  set palette := (append (take palette) 170)
+  set palette := (append (take palette) 80)
+  set palette := (append (take palette) 255)
+  var colors:List<U64> := (list<U64>)
+  var idx:U64 := 0
+  var pos:U64 := 0
+  while (lt idx (length codes)) do
+    var packed:U64 := (match (at codes idx) [Some [v] v] [None [] 0])
+    while (gt packed 0) do
+      let code:U64 := (rem packed 100000)
+      let base:U64 := (mul (rem code 100) 4)
+      let count:U64 := (div code 100)
+      var pixel:U64 := 0
+      while (lt pixel count) do
+        var channel:U64 := 0
+        while (lt channel 4) do
+          let component:U64 := (match (at palette (add base channel)) [Some [v] v] [None [] 0])
+          let water:U64 := (if (eq channel 0) 50 (if (eq channel 1) 126 158))
+          let strength:U64 := (sub 40 (div (mul (div pos 48) 30) 31))
+          let faded:U64 := (div (add (mul component strength) (mul water (sub 100 strength))) 100)
+          set colors := (append (take colors) (if (eq channel 3) component faded))
+          set channel := (add channel 1)
+        end
+        set pos := (add pos 1)
+        set pixel := (add pixel 1)
+      end
+      set packed := (div packed 100000)
+    end
+    set idx := (add idx 1)
+  end
+ give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc ArtCorsairBackReflection in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var codes:List<U64> := (list<U64>)
+  set codes := (append (take codes) 320600700)
+  set codes := (append (take codes) 340601500)
+  set codes := (append (take codes) 30601300)
+  set codes := (append (take codes) 30603009)
+  set codes := (append (take codes) 380601100)
+  set codes := (append (take codes) 380801000)
+  set codes := (append (take codes) 70000206)
+  set codes := (append (take codes) 40800106)
+  set codes := (append (take codes) 50800307)
+  set codes := (append (take codes) 50800307)
+  set codes := (append (take codes) 50800307)
+  set codes := (append (take codes) 70800307)
+  set codes := (append (take codes) 50000306)
+  set codes := (append (take codes) 40800206)
+  set codes := (append (take codes) 50800307)
+  set codes := (append (take codes) 50800307)
+  set codes := (append (take codes) 50800307)
+  set codes := (append (take codes) 70800307)
+  set codes := (append (take codes) 30000406)
+  set codes := (append (take codes) 30700706)
+  set codes := (append (take codes) 20300106)
+  set codes := (append (take codes) 30700206)
+  set codes := (append (take codes) 30700506)
+  set codes := (append (take codes) 30700506)
+  set codes := (append (take codes) 130001206)
+  set codes := (append (take codes) 100000203)
+  set codes := (append (take codes) 340000203)
+  set codes := (append (take codes) 100000203)
+  set codes := (append (take codes) 340000203)
+  set codes := (append (take codes) 80000203)
+  set codes := (append (take codes) 10000105)
+  set codes := (append (take codes) 340000203)
+  set codes := (append (take codes) 30000203)
+  set codes := (append (take codes) 10000605)
+  set codes := (append (take codes) 130000203)
+  set codes := (append (take codes) 200000104)
+  set codes := (append (take codes) 10001105)
+  set codes := (append (take codes) 60000203)
+  set codes := (append (take codes) 200000804)
+  set codes := (append (take codes) 10001105)
+  set codes := (append (take codes) 200001604)
+  set codes := (append (take codes) 10001105)
+  set codes := (append (take codes) 200001604)
+  set codes := (append (take codes) 10001105)
+  set codes := (append (take codes) 200001604)
+  set codes := (append (take codes) 10001105)
+  set codes := (append (take codes) 200001604)
+  set codes := (append (take codes) 10001105)
+  set codes := (append (take codes) 200001604)
+  set codes := (append (take codes) 10001105)
+  set codes := (append (take codes) 200001604)
+  set codes := (append (take codes) 40000805)
+  set codes := (append (take codes) 200001604)
+  set codes := (append (take codes) 80000405)
+  set codes := (append (take codes) 200001604)
+  set codes := (append (take codes) 10300105)
+  set codes := (append (take codes) 160401000)
+  set codes := (append (take codes) 20302000)
+  set codes := (append (take codes) 120401000)
+  set codes := (append (take codes) 80403600)
+  set codes := (append (take codes) 50404000)
+  set codes := (append (take codes) 110103300)
+  set codes := (append (take codes) 360000103)
+  set codes := (append (take codes) 10301101)
+  set codes := (append (take codes) 40103600)
+  set codes := (append (take codes) 30100402)
+  set codes := (append (take codes) 360000103)
+  set codes := (append (take codes) 40200401)
+  set codes := (append (take codes) 370000301)
+  set codes := (append (take codes) 1190001101)
+  var palette:List<U64> := (list<U64>)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 0)
+  set palette := (append (take palette) 32)
+  set palette := (append (take palette) 32)
+  set palette := (append (take palette) 42)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 112)
+  set palette := (append (take palette) 69)
+  set palette := (append (take palette) 38)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 233)
+  set palette := (append (take palette) 216)
+  set palette := (append (take palette) 166)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 203)
+  set palette := (append (take palette) 184)
+  set palette := (append (take palette) 139)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 102)
+  set palette := (append (take palette) 53)
+  set palette := (append (take palette) 31)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 36)
+  set palette := (append (take palette) 36)
+  set palette := (append (take palette) 43)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 183)
+  set palette := (append (take palette) 122)
+  set palette := (append (take palette) 56)
+  set palette := (append (take palette) 255)
+  set palette := (append (take palette) 225)
+  set palette := (append (take palette) 170)
+  set palette := (append (take palette) 80)
+  set palette := (append (take palette) 255)
+  var colors:List<U64> := (list<U64>)
+  var idx:U64 := 0
+  var pos:U64 := 0
+  while (lt idx (length codes)) do
+    var packed:U64 := (match (at codes idx) [Some [v] v] [None [] 0])
+    while (gt packed 0) do
+      let code:U64 := (rem packed 100000)
+      let base:U64 := (mul (rem code 100) 4)
+      let count:U64 := (div code 100)
+      var pixel:U64 := 0
+      while (lt pixel count) do
+        var channel:U64 := 0
+        while (lt channel 4) do
+          let component:U64 := (match (at palette (add base channel)) [Some [v] v] [None [] 0])
+          let water:U64 := (if (eq channel 0) 50 (if (eq channel 1) 126 158))
+          let strength:U64 := (sub 40 (div (mul (div pos 48) 30) 31))
+          let faded:U64 := (div (add (mul component strength) (mul water (sub 100 strength))) 100)
+          set colors := (append (take colors) (if (eq channel 3) component faded))
+          set channel := (add channel 1)
+        end
+        set pos := (add pos 1)
+        set pixel := (add pixel 1)
+      end
+      set packed := (div packed 100000)
+    end
+    set idx := (add idx 1)
+  end
+ give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc DustArt in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var colors:List<U64> := (list<U64>)
+  var yy:U64 := 0
+  while (lt yy 24) do
+    var xx:U64 := 0
+    while (lt xx 48) do
+      let dx:U64 := (if (lt xx 24) (sub 24 xx) (sub xx 24))
+      let dy:U64 := (if (lt yy 12) (sub 12 yy) (sub yy 12))
+      let dist:U64 := (add (mul dx dx) (mul 4 (mul dy dy)))
+      let opacity:U64 := (if (lt dist 576) (div (mul (sub 576 dist) 92) 576) 0)
+      set colors := (append (take colors) 194)
+      set colors := (append (take colors) 179)
+      set colors := (append (take colors) 156)
+      set colors := (append (take colors) opacity)
+      set xx := (add xx 1)
+    end
+    set yy := (add yy 1)
+  end
+  give (match (toBytes colors) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc PirateScene in [t:I32 level:I32] read [artCorsair:Bytes artCorsairBack:Bytes artCorsairReflection:Bytes artCorsairBackReflection:Bytes artPalazzo:Bytes artCampanile:Bytes artRaider0:Bytes artRaider1:Bytes artLoot0:Bytes artLoot1:Bytes artBall:Bytes artRubble:Bytes dustArt:Bytes] edit [] fx [console.write] out Unit
+ do
+  run sky:Unit := (G.Rect [0 100 600 170 9553365] [] [])
+  run sea:Unit := (G.Rect [0 270 600 130 3309214] [] [])
+  run quay:Unit := (G.Rect [235 250 365 42 11968906] [] [])
+  run edge:Unit := (G.Rect [235 284 365 8 7564133] [] [])
+  let shipX:I32 := (if (lt t 4000) (div (mul t 80) 4000) (if (lt t 22000) 80 (max 0 (sub 80 (div (mul (sub t 22000) 80) 4000)))))
+  when (lt t 22000) do
+    run reflection:Unit := (D.Sprite [shipX 361 144 39 48 32] [artCorsairReflection] [])
+  end
+  when (and (ge t 22000) (lt t 26000)) do
+    run reflectionBack:Unit := (D.Sprite [shipX 361 144 39 48 32] [artCorsairBackReflection] [])
+  end
+  var wave:I32 := 0
+  while (lt wave (mul level 12)) do
+  run foam:Unit := (G.Rect [(rem (add (mul wave 83) (div t 40)) 580) (add 300 (rem (mul wave 17) 90)) 18 2 7780296] [] [])
+    set wave := (add wave 1)
+  end
+  run pier:Unit := (G.Rect [185 285 110 43 8862780] [] [])
+  run pierEdge:Unit := (G.Rect [185 325 110 5 4925470] [] [])
+  var plank:I32 := 0
+  while (lt plank 11) do
+    run seam:Unit := (D.Line [(add 185 (mul plank 10)) 285 (add 185 (mul plank 10)) 324 6241050] [] [])
+    set plank := (add plank 1)
+  end
+  run postA:Unit := (G.Rect [188 320 6 22 4925470] [] [])
+  run postB:Unit := (G.Rect [280 320 6 22 4925470] [] [])
+  var b:I32 := 0
+  while (lt b 6) do
+  run building:Unit := (D.Sprite [(add 240 (mul b 59)) (sub 250 (add 66 (mul (rem b 3) 8))) 58 (add 66 (mul (rem b 3) 8)) 32 40] [artPalazzo] [])
+    set b := (add b 1)
+  end
+  var k:I32 := 0
+  while (lt k 3) do
+    let tx:I32 := (add 285 (mul k 105))
+    let hit:I32 := (add 6500 (mul k 1800))
+    let height:I32 := (add 88 (mul k 12))
+    when (lt t hit) do
+  run spire:Unit := (D.Sprite [tx (sub 250 height) 38 height 24 48] [artCampanile] [])
+    end
+    when (and (ge t hit) (lt t (add hit 1100))) do
+      let elapsed:I32 := (sub t hit)
+      var piece:I32 := 0
+      while (lt piece 12) do
+        let col:I32 := (rem piece 3)
+        let band:I32 := (div piece 3)
+        let partH:I32 := (div height 4)
+        let fragX:I32 := (add (add tx (mul col 12)) (div (mul (sub (mul col 2) 2) elapsed) 45))
+        let fragY:I32 := (min (sub 252 partH) (add (add (sub 250 height) (mul band partH)) (div (mul elapsed elapsed) (add 7000 (mul band 1300)))))
+        run fragment:Unit := (D.Region [fragX fragY 12 partH (mul col 8) (mul band 12) 8 12 24 48] [artCampanile] [])
+        set piece := (add piece 1)
+      end
+    end
+    when (and (ge t (add hit 1100)) (lt t 30000)) do
+  run debris:Unit := (D.Sprite [tx 230 44 22 24 12] [artRubble] [])
+    end
+    when (and (ge t (sub hit 1200)) (lt t hit)) do
+      let q:I32 := (sub t (sub hit 1200))
+      let bx:I32 := (add 170 (div (mul (sub tx 150) q) 1200))
+      let by:I32 := (sub (sub 322 (div (mul (sub 322 (sub 250 height)) q) 1200)) (div (mul q (sub 1200 q)) 10000))
+  run shot:Unit := (D.Sprite [bx by 9 9 8 8] [artBall] [])
+    end
+    when (and (ge t hit) (lt t (add hit 500))) do
+      run flash:Unit := (D.Circle [(add tx 18) (sub 250 height) (add 4 (div (sub t hit) 35)) 16755200] [] [])
+    end
+    when (ge t 26000) do
+      let buildH:I32 := (max 1 (min height (div (mul height (sub t 26000)) 4000)))
+  run rebuild:Unit := (D.Sprite [tx (sub 250 buildH) 38 buildH 24 48] [artCampanile] [])
+      run braceA:Unit := (D.Line [tx 249 (add tx 38) (sub 250 height) 7951920] [] [])
+      run braceB:Unit := (D.Line [(add tx 38) 249 tx (sub 250 height) 7951920] [] [])
+    end
+    set k := (add k 1)
+  end
+  var dustTower:I32 := 0
+  while (lt dustTower 3) do
+    let dustAge:I32 := (sub t (add 6800 (mul dustTower 1800)))
+    when (and (ge dustAge 0) (lt dustAge 3000)) do
+      var puff:I32 := 0
+      while (lt puff (add 8 level)) do
+        let drift:I32 := (div (mul (sub (mul puff 2) (add 7 level)) dustAge) 350)
+        let ripple:I32 := (rem (add (div dustAge 65) (mul puff 7)) 16)
+        let lift:I32 := (if (lt ripple 8) ripple (sub 16 ripple))
+        let dustW:I32 := (add 24 (div dustAge 85))
+        let dustH:I32 := (max 1 (div (mul (add 12 (div dustAge 130)) (sub 3000 dustAge)) 3000))
+        let dustX:I32 := (max 0 (min (sub 600 dustW) (add (add 285 (mul dustTower 105)) drift)))
+        let dustY:I32 := (sub (sub 253 dustH) (add lift (div dustAge 230)))
+        run haze:Unit := (D.Sprite [dustX dustY dustW dustH 48 24] [dustArt] [])
+        set puff := (add puff 1)
+      end
+    end
+    set dustTower := (add dustTower 1)
+  end
+  when (lt t 22000) do
+  run boat:Unit := (D.Sprite [shipX 268 144 96 48 32] [artCorsair] [])
+  end
+  when (and (ge t 22000) (lt t 26000)) do
+  run boatBack:Unit := (D.Sprite [shipX 268 144 96 48 32] [artCorsairBack] [])
+  end
+  when (and (ge t 11000) (lt t 22000)) do
+    var crew:I32 := 0
+    while (lt crew (add 3 level)) do
+      let localT:I32 := (max 0 (sub (sub t 11000) (mul crew 100)))
+      let walk:I32 := (min 1000 (if (lt localT 4000) (div localT 4) (if (lt localT 6000) 1000 (max 0 (sub 1000 (div (sub localT 6000) 4))))))
+      let px:I32 := (if (lt walk 400) (add 190 (div (mul 65 walk) 400)) (add 255 (div (mul (add 30 (mul crew 12)) (sub walk 400)) 600)))
+      let py:I32 := (if (lt walk 400) 300 (sub 300 (div (mul 60 (sub walk 400)) 600)))
+      when (and (gt walk 0) (or (lt localT 4000) (ge localT 6000))) do
+        let step:Bool := (eq (rem (div localT 130) 2) 0)
+        when (lt localT 4000) do
+          when step do
+  run walkA:Unit := (D.Sprite [px py 18 20 18 20] [artRaider0] [])
+          end
+          when (not step) do
+  run walkB:Unit := (D.Sprite [px py 18 20 18 20] [artRaider1] [])
+          end
+        end
+        when (ge localT 6000) do
+          when step do
+  run lootA:Unit := (D.Sprite [px py 18 20 18 20] [artLoot0] [])
+          end
+          when (not step) do
+  run lootB:Unit := (D.Sprite [px py 18 20 18 20] [artLoot1] [])
+          end
+        end
+      end
+      set crew := (add crew 1)
+    end
+  end
+ give unit
+end
+
+proc DockBox in [x:I32 y:I32 z:I32 w:I32 h:I32 d:I32 tint:I32] read [] edit [] fx [console.write] out Unit
+ do
+  let xx:I32 := (add x w)
+  let yy:I32 := (add y h)
+  let zz:I32 := (add z d)
+  run face0:Unit := (D.Quad3D [x y z x yy z xx yy z xx y z tint] [] [])
+  run face1:Unit := (D.Quad3D [xx y zz xx yy zz x yy zz x y zz tint] [] [])
+  run face2:Unit := (D.Quad3D [x y zz x yy zz x yy z x y z tint] [] [])
+  run face3:Unit := (D.Quad3D [xx y z xx yy z xx yy zz xx y zz tint] [] [])
+  run face4:Unit := (D.Quad3D [x yy z x yy zz xx yy zz xx yy z tint] [] [])
+  run face5:Unit := (D.Quad3D [x y zz x y z xx y z xx y zz tint] [] [])
+ give unit
+end
+
+op GravityCos in [idx:I32] read [] edit [] fx [] out I32
+ give (if (eq idx 0) 1000 (if (eq idx 1) 966 (if (eq idx 2) 866 (if (eq idx 3) 707 (if (eq idx 4) 500 (if (eq idx 5) 259 (if (eq idx 6) 0 (if (eq idx 7) -259 (if (eq idx 8) -500 (if (eq idx 9) -707 (if (eq idx 10) -866 (if (eq idx 11) -966 (if (eq idx 12) -1000 (if (eq idx 13) -966 (if (eq idx 14) -866 (if (eq idx 15) -707 (if (eq idx 16) -500 (if (eq idx 17) -259 (if (eq idx 18) 0 (if (eq idx 19) 259 (if (eq idx 20) 500 (if (eq idx 21) 707 (if (eq idx 22) 866 966)))))))))))))))))))))))
+end
+
+op GravityWave in [angle:I32] read [] edit [] fx [] out I32
+  let idx:I32 := (div (rem angle 2400) 100)
+  let frac:I32 := (rem angle 100)
+  give (div (add (mul (GravityCos idx) (sub 100 frac)) (mul (GravityCos (rem (add idx 1) 24)) frac)) 100)
+end
+
+proc GravityRing in [cx:I32 cy:I32 cz:I32 t:I32 glow:I32] read [] edit [] fx [console.write] out Unit
+ do
+  run hub:Unit := (DockBox [(sub cx 32) (sub cy 32) (sub cz 65) 64 64 130 5267568] [] [])
+  var part:I32 := 0
+  while (lt part 24) do
+    let a:I32 := (add (rem t 2400) (mul part 100))
+    let b:I32 := (add a 100)
+    let ux:I32 := (GravityWave a)
+    let uy:I32 := (GravityWave (add a 1800))
+    let vx:I32 := (GravityWave b)
+    let vy:I32 := (GravityWave (add b 1800))
+    let ax:I32 := (add cx (div (mul ux 180) 1000))
+    let ay:I32 := (add cy (div (mul uy 180) 1000))
+    let bx:I32 := (add cx (div (mul vx 180) 1000))
+    let by:I32 := (add cy (div (mul vy 180) 1000))
+    let ix:I32 := (add cx (div (mul ux 145) 1000))
+    let iy:I32 := (add cy (div (mul uy 145) 1000))
+    let jx:I32 := (add cx (div (mul vx 145) 1000))
+    let jy:I32 := (add cy (div (mul vy 145) 1000))
+    let frontZ:I32 := (sub cz 22)
+    let backZ:I32 := (add cz 22)
+    let tint:I32 := (if (eq (rem part 4) 0) glow 5267568)
+    run frontFace:Unit := (D.Quad3D [ax ay frontZ bx by frontZ jx jy frontZ ix iy frontZ tint] [] [])
+    run backFace:Unit := (D.Quad3D [ix iy backZ jx jy backZ bx by backZ ax ay backZ tint] [] [])
+    run outerFace:Unit := (D.Quad3D [ax ay backZ bx by backZ bx by frontZ ax ay frontZ tint] [] [])
+    run innerFace:Unit := (D.Quad3D [ix iy frontZ jx jy frontZ jx jy backZ ix iy backZ tint] [] [])
+    when (eq (rem part 4) 0) do
+      run spoke:Unit := (D.Quad3D [cx cy frontZ ix iy frontZ ix iy backZ cx cy backZ glow] [] [])
+    end
+    set part := (add part 1)
+  end
+ give unit
+end
+
+proc CapitalShip in [sx:I32 level:I32] read [] edit [] fx [console.write] out Unit
+ do
+  run keel:Unit := (DockBox [sx -240 3400 6200 520 520 4214880] [] [])
+  run nose:Unit := (D.Tri3D [(sub sx 650) -30 3660 sx -240 3400 sx 280 3400 6384768] [] [])
+  run noseTop:Unit := (D.Tri3D [(sub sx 650) -30 3660 sx 280 3400 sx 280 3920 5267568] [] [])
+  run bridge:Unit := (DockBox [(add sx 900) 280 3450 1100 300 380 7372944] [] [])
+  run dorsal:Unit := (DockBox [(add sx 350) 280 3650 5500 95 180 5267568] [] [])
+  var bay:I32 := 0
+  while (lt bay (add 24 level)) do
+    let bx:I32 := (add sx (mul bay 190))
+    run armor:Unit := (DockBox [bx -200 3360 165 430 40 5792112] [] [])
+    run windowStrip:Unit := (DockBox [(add bx 15) 70 3348 120 12 12 8454143] [] [])
+    run rib:Unit := (DockBox [bx -260 3300 25 550 120 3158064] [] [])
+    when (eq (rem bay 3) 0) do
+      run outrigger:Unit := (DockBox [bx -310 2900 95 70 500 4214880] [] [])
+      run pod:Unit := (DockBox [(sub bx 60) -370 2800 220 160 170 6384768] [] [])
+      run podLight:Unit := (DockBox [(add bx 15) -330 2788 60 45 12 65535] [] [])
+    end
+    set bay := (add bay 1)
+  end
+ give unit
+end
+
+proc UpperCapital in [sx:I32 z:I32 y:I32 span:I32 tint:I32 level:I32] read [] edit [] fx [console.write] out Unit
+ do
+  run beam:Unit := (DockBox [sx y z span 95 180 tint] [] [])
+  run lowerRail:Unit := (DockBox [sx (sub y 105) (add z 35) span 24 75 3158064] [] [])
+  var part:I32 := 0
+  while (lt part (add 8 level)) do
+    let bx:I32 := (add sx (div (mul part span) (add 8 level)))
+    let bw:I32 := (div span (add 9 level))
+    run plate:Unit := (DockBox [bx (add y 95) (add z 20) bw 110 140 tint] [] [])
+    run slit:Unit := (DockBox [(add bx 12) (add y 125) (sub z 8) (sub bw 24) 10 8 6324384] [] [])
+    run support:Unit := (DockBox [bx (sub y 105) z 25 200 70 5267568] [] [])
+    when (eq (rem part 3) 0) do
+      run tower:Unit := (DockBox [bx (add y 205) (add z 50) 65 100 90 5267568] [] [])
+    end
+    set part := (add part 1)
+  end
+ give unit
+end
+
+proc DockForeground in [sx:I32 level:I32] read [] edit [] fx [console.write] out Unit
+ do
+  let span:I32 := (mul (add 5 level) 145)
+  run rail:Unit := (DockBox [sx 55 610 span 32 65 5267568] [] [])
+  run topRail:Unit := (DockBox [sx 155 635 span 18 42 7372944] [] [])
+  var k:I32 := 0
+  while (lt k (add 5 level)) do
+    let bx:I32 := (add sx (mul k 145))
+    run brace:Unit := (DockBox [bx -20 625 32 195 55 6384768] [] [])
+    run housing:Unit := (DockBox [(add bx 36) 65 600 65 55 90 4214880] [] [])
+    run trim:Unit := (DockBox [(add bx 42) 75 592 48 9 8 6324384] [] [])
+    set k := (add k 1)
+  end
+ give unit
+end
+
+proc DockScene in [t:I32 level:I32] read [] edit [] fx [console.write] out Unit
+ do
+  let approach:I32 := (min 8000 t)
+  let departure:I32 := (min 8000 (max 0 (sub t 12000)))
+  let offset:I32 := (add (sub 2400 (div (mul approach 2400) 8000)) (div (mul departure 2400) 8000))
+  let station:I32 := (add 180 offset)
+  let thrust:I32 := (if (and (ge t 8000) (lt t 12000)) 20 240)
+  run sky:Unit := (G.Rect [0 100 600 300 263176] [] [])
+  var star:I32 := 0
+  while (lt star 70) do
+    run dot:Unit := (D.HudRect [(rem (mul star 137) 598) (add 102 (rem (mul star 73) 295)) 2 2 8421504] [] [])
+    set star := (add star 1)
+  end
+  run view:Unit := (D.Begin3D [600 400 65 -420 190 -450 250 -100] [] [])
+  run lamp:Unit := (D.PointLight3D [0 0 760 700 65535 thrust] [] [])
+  run fillLamp:Unit := (D.PointLight3D [-180 250 500 1000 16777215 90] [] [])
+  let pulse:I32 := (add 35 (div (sub 1000 (GravityWave (rem t 2400))) 40))
+  let glow:I32 := (add 2097184 (mul pulse 256))
+  let ringX:I32 := (add station 100)
+  run gravityLamp:Unit := (D.PointLight3D [ringX 230 780 650 8454016 pulse] [] [])
+  let midDock:I32 := (add station (mul (mul 4 (add 4 level)) 145))
+  let capitalX:I32 := (add (add 2570 (div (sub midDock station) 8)) (div (mul offset 3080) 2400))
+  let frontX:I32 := (add station 450)
+  run dockShadow:Unit := (D.BeginShadow3D [(add station 1000) 800 4800 350 450] [] [])
+  run frontCaster:Unit := (DockForeground [frontX level] [] [])
+  run dockShadowEnd:Unit := (D.EndShadow3D [] [] [])
+  run frontVisible:Unit := (DockForeground [frontX level] [] [])
+  run capital:Unit := (CapitalShip [capitalX level] [] [])
+  let upperFarX:I32 := (add 3950 (div (mul offset 3600) 2400))
+  let upperMidX:I32 := (add 2950 (div (mul offset 2900) 2400))
+  let upperNearX:I32 := (add 2100 (div (mul offset 2200) 2400))
+  run upperFar:Unit := (UpperCapital [upperFarX 4700 800 7200 3686480 level] [] [])
+  run upperMid:Unit := (UpperCapital [upperMidX 2850 590 4800 5267568 level] [] [])
+  run upperNear:Unit := (UpperCapital [upperNearX 1750 410 2700 6384768 level] [] [])
+  run foregroundPod:Unit := (DockBox [(add capitalX 950) -180 1050 260 65 100 5267568] [] [])
+  run craft:Unit := (Ship [0 0 650] [] [])
+  run cabin:Unit := (DockBox [-28 0 610 56 34 85 10531008] [] [])
+  run engine:Unit := (DockBox [-22 -12 565 44 24 30 5267568] [] [])
+  run exhaust:Unit := (D.Tri3D [-20 -8 565 20 -8 565 0 0 (sub 565 (div thrust 2)) 65535] [] [])
+  run exhaustSide:Unit := (D.Tri3D [0 -12 565 0 12 565 0 0 (sub 565 (div thrust 2)) 3407871] [] [])
+  run docking:Unit := (DockBox [station -42 700 100 84 120 11579568] [] [])
+  run collar:Unit := (DockBox [(sub station 65) -24 730 65 48 60 8421504] [] [])
+  var k:I32 := 0
+  while (lt k (mul 8 (add 4 level))) do
+    let bx:I32 := (add station (mul k 145))
+    run moduleBody:Unit := (DockBox [bx -85 820 130 170 150 10066329] [] [])
+    run spine:Unit := (DockBox [bx -22 790 145 44 45 5267568] [] [])
+    run solar:Unit := (DockBox [bx 100 850 125 8 220 2117792] [] [])
+    run mast:Unit := (DockBox [(add bx 55) 85 890 10 90 10 12632256] [] [])
+    var j:I32 := 0
+    while (lt j 5) do
+      run panel:Unit := (DockBox [(add bx (mul j 25)) 109 860 20 3 195 3432630] [] [])
+      run detail:Unit := (DockBox [(add bx (mul j 25)) -50 812 14 22 8 65535] [] [])
+      set j := (add j 1)
+    end
+    set k := (add k 1)
+  end
+  run ringMount:Unit := (DockBox [(sub ringX 25) 85 780 50 145 70 8421504] [] [])
+  run rotor:Unit := (GravityRing [ringX 230 780 t glow] [] [])
+  let latch:I32 := (min 65 (div (max 0 (sub t 6500)) 20))
+  let arm:I32 := (if (gt t 12000) (max 0 (sub latch (div (sub t 12000) 20))) latch)
+  run clampTop:Unit := (DockBox [(sub station (add 65 arm)) 20 735 (add 1 arm) 9 18 12632256] [] [])
+  run clampBottom:Unit := (DockBox [(sub station (add 65 arm)) -29 735 (add 1 arm) 9 18 12632256] [] [])
+  let status:Text := (if (lt t 8000) "APPROACH" (if (lt t 12000) "DOCKED" "DEPARTURE"))
+  run statusLabel:Unit := (D.Label [12 370 65535] [status] [])
+ give unit
+end
+
+proc Benchmark in [] read [] edit [] fx [console.write] out Result<I32,IoError>
+ do
+  try pixels:Bytes := (TunnelTexture [] [] [])
+  try artCorsair:Bytes := (ArtCorsair [] [] [])
+  try artCorsairBack:Bytes := (ArtCorsairBack [] [] [])
+  try artCorsairReflection:Bytes := (ArtCorsairReflection [] [] [])
+  try artCorsairBackReflection:Bytes := (ArtCorsairBackReflection [] [] [])
+  try artPalazzo:Bytes := (ArtPalazzo [] [] [])
+  try artCampanile:Bytes := (ArtCampanile [] [] [])
+  try artRaider0:Bytes := (ArtRaider0 [] [] [])
+  try artRaider1:Bytes := (ArtRaider1 [] [] [])
+  try artLoot0:Bytes := (ArtLoot0 [] [] [])
+  try artLoot1:Bytes := (ArtLoot1 [] [] [])
+  try artBall:Bytes := (ArtBall [] [] [])
+  try artRubble:Bytes := (ArtRubble [] [] [])
+  try dustArt:Bytes := (DustArt [] [] [])
+  var pirateTime:I32 := 0
+  var dockTime:I32 := 0
+  var mode:I32 := 0
+  var level:I32 := 1
+  var phase:I32 := 0
+  var seed:I32 := 1
+  var elapsed:I32 := 0
+  var frames:I32 := 0
+  var total:I32 := 0
+  var samples:I32 := 0
+  var worst:I32 := 0
+  var fps:I32 := 0
+  var auto:Bool := false
+  var stageTime:I32 := 0
+  var warm:I32 := 0
+  run bound:Bool := (I.Bind [0 0 32] [] [])
+  while true do
+    run ms:I32 := (G.Frame [] [] [])
+    when (eq ms 0) do return (tag Result<I32,IoError> Ok 0) end
+    run quit:Bool := (I.Pressed [27] [] [])
+    when quit do return (tag Result<I32,IoError> Ok 0) end
+    run nextTest:Bool := (I.Pressed [39] [] [])
+    run prev:Bool := (I.Pressed [37] [] [])
+    run up:Bool := (I.Pressed [38] [] [])
+    run down:Bool := (I.Pressed [40] [] [])
+    run reset:Bool := (I.Pressed [82] [] [])
+    run toggle:Bool := (I.Pressed [65] [] [])
+    run full:Bool := (I.Pressed [70] [] [])
+    when full do run changed:Bool := (G.ToggleFullscreen [] [] []) end
+    when toggle do set auto := (not auto) end
+    set stageTime := (add stageTime ms)
+    let advance:Bool := (and auto (ge stageTime (if (eq mode 16) 20000 (if (eq mode 15) 30000 10000))))
+    when (or nextTest advance) do set mode := (rem (add mode 1) 17) end
+    when prev do set mode := (rem (add mode 16) 17) end
+    when up do set level := (min 8 (add level 1)) end
+    when down do set level := (max 1 (sub level 1)) end
+    when (or (or (or nextTest prev) (or up down)) (or reset advance)) do
+      set elapsed := 0
+      set frames := 0
+      set total := 0
+      set samples := 0
+      set worst := 0
+      set fps := 0
+      set pirateTime := 0
+      set dockTime := 0
+      set stageTime := 0
+      set warm := 0
+    end
+    set warm := (min 1000 (add warm ms))
+    when (ge warm 1000) do
+      set elapsed := (add elapsed ms)
+      set frames := (add frames 1)
+      set total := (add total ms)
+      set samples := (add samples 1)
+      set worst := (max worst ms)
+      when (ge elapsed 500) do
+        set fps := (div (mul frames 1000) elapsed)
+        set elapsed := 0
+        set frames := 0
+      end
+    end
+    set phase := (rem (add phase (min ms 50)) 60000)
+    let count:I32 := (mul level 100)
+    run bg:Unit := (G.Rect [0 0 600 400 1054752] [] [])
+    when (or (eq mode 1) (eq mode 13)) do
+      var j:I32 := 0
+      while (lt j (mul count 20)) do
+        set seed := (Work seed)
+        set j := (add j 1)
+      end
+    end
+    when (or (eq mode 2) (eq mode 13)) do
+      var items:List<Particle> := (list<Particle>)
+      var j:I32 := 0
+      while (lt j count) do
+        set items := (append (take items) (make Particle [x := j y := seed]))
+        set j := (add j 1)
+      end
+      let first:Particle := (match (at items 0) [Some [v] v] [None [] (make Particle [x := 0 y := 0])])
+      set seed := (Work (get first y))
+    end
+    when (or (and (ge mode 3) (le mode 6)) (eq mode 13)) do
+      var j:I32 := 0
+      while (lt j count) do
+        let x:I32 := (rem (add (mul j 73) phase) 580)
+        let y:I32 := (add 105 (rem (add (mul j 37) (div phase 2)) 270))
+        let color:I32 := (add 2105376 (rem (mul j 7919) 12000000))
+        when (or (eq mode 3) (or (eq mode 6) (eq mode 13))) do
+          run rect:Unit := (G.Rect [x y 16 16 color] [] [])
+        end
+        when (or (eq mode 4) (or (eq mode 6) (eq mode 13))) do
+          run circle:Unit := (D.Circle [x y 9 color] [] [])
+        end
+        when (or (eq mode 5) (or (eq mode 6) (eq mode 13))) do
+          run line:Unit := (D.Line [x y (rem (add x 91) 600) (add y 20) color] [] [])
+        end
+        set j := (add j 1)
+      end
+    end
+    when (or (and (ge mode 7) (le mode 9)) (eq mode 13)) do
+      run view:Unit := (D.Begin3D [600 400 65 0 80 0 0 -80] [] [])
+      when (ge mode 8) do
+        var k:I32 := 0
+        while (lt k level) do
+          run lamp:Unit := (D.PointLight3D [(sub (mul k 150) 500) 100 (add 400 (rem phase 500)) 500 16763904 125] [] [])
+          set k := (add k 1)
+        end
+      end
+      when (eq mode 9) do
+        run shadow:Unit := (D.BeginShadow3D [0 1200 4000 850 450] [] [])
+        run caster:Unit := (Geometry [(mul level 24) phase] [] [])
+        run finish:Unit := (D.EndShadow3D [] [] [])
+      end
+      run ground:Unit := (D.Quad3D [-1800 -100 100 -1800 -100 4000 1800 -100 4000 1800 -100 100 2634290] [] [])
+      run scene:Unit := (Geometry [(mul level 24) phase] [] [])
+    end
+    when (eq mode 10) do
+      run mx:I32 := (I.MouseX [] [] [])
+      run my:I32 := (I.MouseY [] [] [])
+      run pad:Bool := (I.Connected [0] [] [])
+      run axis:I32 := (I.Axis [0 0] [] [])
+      run wheel:I32 := (I.Wheel [] [] [])
+      run action:Bool := (I.Action [0] [] [])
+      run textCount:I32 := (I.TextCount [] [] [])
+      let msg:Text := "Mouse / controller / SPACE / text"
+      run label:Unit := (D.Label [20 130 16777215] [msg] [])
+      run cursor:Unit := (D.Circle [(max 0 mx) (max 0 my) 12 (if action 16711680 65535)] [] [])
+      run p:Unit := (Number [20 160 (if pad 1 0)] [] [])
+      run a:Unit := (Number [80 160 (add 32768 axis)] [] [])
+      run t:Unit := (Number [180 160 textCount] [] [])
+      when (gt textCount 0) do
+        run cp:I32 := (I.TextAt [0] [] [])
+        when (and (ge cp 33) (or (le cp 126) (and (ge cp 160) (le cp 383)))) do
+          run glyph:Unit := (D.Glyph [250 160 16777215 cp] [] [])
+        end
+      end
+    end
+    when (eq mode 11) do
+      run play:Bool := (I.Started [0] [] [])
+      when play do run tone:Bool := (M.Tone [(add 220 (mul level 110)) 80] [] []) end
+      let msg:Text := "SPACE: play test tone"
+      run label:Unit := (D.Label [20 160 16777215] [msg] [])
+    end
+    when (eq mode 12) do
+      var j:I32 := 0
+      while (lt j 94) do
+        run glyph:Unit := (D.Glyph [(add 20 (mul (rem j 30) 18)) (add 120 (mul (div j 30) 28)) 16777215 (add 33 j)] [] [])
+        set j := (add j 1)
+      end
+      run accent:Unit := (D.Glyph [20 260 65535 337] [] [])
+      run accent2:Unit := (D.Glyph [40 260 65535 369] [] [])
+    end
+    when (eq mode 14) do
+      run flight:Unit := (Tunnel [level phase] [pixels] [])
+    end
+    when (eq mode 15) do
+      run harbor:Unit := (PirateScene [pirateTime level] [artCorsair artCorsairBack artCorsairReflection artCorsairBackReflection artPalazzo artCampanile artRaider0 artRaider1 artLoot0 artLoot1 artBall artRubble dustArt] [])
+      set pirateTime := (rem (add pirateTime (min ms 50)) 30000)
+    end
+    when (eq mode 16) do
+      run dockingScene:Unit := (DockScene [dockTime level] [] [])
+      set dockTime := (rem (add dockTime (min ms 50)) 20000)
+    end
+    run panel:Unit := (D.HudRect [0 0 600 100 1315860] [] [])
+    let title:Text := "SUNLESS ENGINE BENCHMARK 0.5.8"
+    run heading:Unit := (D.Label [12 8 65535] [title] [])
+    let name:Text := (if (eq mode 0) "BASELINE" (if (eq mode 1) "CPU / VM" (if (eq mode 2) "MEMORY" (if (eq mode 3) "RECT" (if (eq mode 4) "CIRCLE" (if (eq mode 5) "LINE" (if (eq mode 6) "2D MIXED" (if (eq mode 7) "3D GEOMETRY" (if (eq mode 8) "3D LIGHTS" (if (eq mode 9) "3D SHADOWS" (if (eq mode 10) "INPUT" (if (eq mode 11) "AUDIO" (if (eq mode 12) "UNICODE" (if (eq mode 13) "COMBINED" (if (eq mode 14) "3D UV TUNNEL" (if (eq mode 15) "2D PIRATE HARBOR" "3D SPACE DOCKING"))))))))))))))))
+    run nameLabel:Unit := (D.Label [12 28 16777215] [name] [])
+    let stats:Text := "FPS           AVG           MS          MAX MS"
+    run statLabel:Unit := (D.Label [12 48 10526880] [stats] [])
+    run f:Unit := (Number [12 62 fps] [] [])
+    run avg:Unit := (Number [126 62 (div (mul samples 1000) (max 1 total))] [] [])
+    run ft:Unit := (Number [240 62 ms] [] [])
+    run mxft:Unit := (Number [340 62 worst] [] [])
+    let lv:Text := "LEVEL"
+    run lvLabel:Unit := (D.Label [470 28 10526880] [lv] [])
+    run lvNum:Unit := (Number [530 28 level] [] [])
+    let help:Text := "ARROWS: TEST/LOAD   A: AUTO   R: RESET   F: FULL   ESC"
+    run keys:Unit := (D.Label [12 83 10526880] [help] [])
+    run bar:Unit := (D.HudRect [0 97 (if auto (max 1 (min 600 (div (mul stageTime 600) (if (eq mode 16) 20000 (if (eq mode 15) 30000 10000))))) 1) 3 65535] [] [])
+  end
+ give (tag Result<I32,IoError> Ok 0)
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+ do
+  run result:Result<I32,IoError> := (Benchmark [] [] [])
+ give (match result [Ok [status] status] [Err [err] -1])
+end

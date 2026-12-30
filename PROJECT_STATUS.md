@@ -1,3 +1,7 @@
+# M16.3 · Math Mage
+
+A Windows-csomag packages/MathMage.sunapp játékát a Telepített játékok felületről lehet telepíteni. A varázskörben négy művelet váltakozik, három választható nehézséggel. A T a stopper, a 30 másodperces cél és az időmérés nélküli mód között vált. A feladat időtúllépés után is megoldható. A save:0 őrzi a szintet, az időmérési módot és a válaszszámlálókat. A Család menüben a kiválasztott profil eredményei PIN-nel olvashatók. [Kezelés, mentés és tesztelés](docs/roadmap/M16.3.md).
+
 # M16.2 · Helyi családi mód
 
 Az F2 → Család felületen bekapcsolható a PIN-nel védett helyi játékkezelés. A jóváhagyás egy profil, egy telepítés és egy pontos kiadás kombinációjára szól. A profilok napi ideje és mentései külön maradnak. A [kezelési útmutató](docs/roadmap/M16.2.md) leírja az időfoglalást, az újraengedélyezést és az alkalmazáson kívüli korlátokat. Az új Windows-tesztek a tényleges leállítást, a párhuzamos indítás tiltását, a sérült állapotot és a leállítás utáni kijelzést is ellenőrzik. A saját fejlesztői eszközök és a rendszeróra felügyelete az operációs rendszer feladata.

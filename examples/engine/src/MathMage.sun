@@ -1,0 +1,110 @@
+module MathMage
+use MageRules as R
+use MageBook as B
+use MageArt as A
+use std.console.gfx as G
+use std.console.input as I
+
+pub proc Problem in [index:I32 level:I32] read [] edit [] fx [] out R.MageProblem
+  do
+    run task:R.MageProblem := (R.Question [index level] [] [])
+  give task
+end
+
+pub proc Key in [old:I32 code:I32] read [] edit [] fx [] out I32
+  do
+    run forward:I32 := (R.Input [old code] [] [])
+  give forward
+end
+
+pub proc Check in [expected:I32 num:I32] read [] edit [] fx [] out I32
+  do
+    run verdict:I32 := (R.Judge [expected num] [] [])
+  give verdict
+end
+
+pub proc Main in [] read [] edit [] fx [console.write fs.read fs.write] out Result<Unit,IoError>
+  do
+    try previous:B.Book := (B.Load [] [] [])
+    var book:B.Book := previous
+    run start:I32 := (R.Total [(B.Wins book)] [] [])
+    var n:I32 := start
+    run initial:R.MageProblem := (Problem [n (get book level)] [] [])
+    var task:R.MageProblem := initial
+    var num:I32 := -1
+    var feedback:I32 := 0
+    var age:I32 := 0
+    var elapsed:I32 := 0
+    while true do
+      run ms:I32 := (G.Frame [] [] [])
+      run quit:Bool := (I.Pressed [27] [] [])
+      when (or (le ms 0) quit) do return (tag Result<Unit,IoError> Ok unit) end
+      let dt:I32 := (min 1000 ms)
+      set age := (rem (add age dt) 600000)
+      var dirty:Bool := false
+      var reset:Bool := false
+      when (ne feedback 1) do
+        run prev:Bool := (I.Pressed [37] [] [])
+        run forward:Bool := (I.Pressed [39] [] [])
+        run toggle:Bool := (I.Pressed [84] [] [])
+        when toggle do
+          set book := (with book [clock := (rem (add 1 (get book clock)) 3)])
+          set elapsed := 0
+          set dirty := true
+        end
+        when (gt (get book clock) 0) do set elapsed := (min 99999000 (add elapsed dt)) end
+        when (or prev forward) do
+          let level:I32 := (add 1 (rem (add (get book level) (if forward 0 1)) 3))
+          set book := (with book [level := level])
+          set dirty := true
+          set reset := true
+        end
+        when (not reset) do
+          run chars:I32 := (I.TextCount [] [] [])
+          var i:I32 := 0
+          while (lt i chars) do
+            run code:I32 := (I.TextAt [i] [] [])
+            when (and (ge code 48) (le code 57)) do
+              run digit:I32 := (Key [num code] [] [])
+              set num := digit
+              set feedback := 0
+            end
+            set i := (add i 1)
+          end
+          run erase:Bool := (I.Pressed [8] [] [])
+          when erase do
+            run shorter:I32 := (Key [num 8] [] [])
+            set num := shorter
+            set feedback := 0
+          end
+          run enter:Bool := (I.Pressed [13] [] [])
+          when (and enter (ge num 0)) do
+            run verdict:I32 := (Check [(get task answer) num] [] [])
+            set feedback := verdict
+            set age := 0
+            run mark:Unit := (B.Mark [(get task mode) (eq verdict 1)] [] [book])
+            set dirty := true
+            when (ne verdict 1) do set num := -1 end
+          end
+        end
+      end
+      when (and (eq feedback 1) (ge age 1250)) do
+        run total:I32 := (R.Total [(B.Wins book)] [] [])
+        set n := total
+        set reset := true
+      end
+      when reset do
+        run fresh:R.MageProblem := (Problem [n (get book level)] [] [])
+        set task := fresh
+        set feedback := 0
+        set elapsed := 0
+        set age := 0
+        set num := -1
+      end
+      when dirty do
+        try saved:Unit := (B.Save [book] [] [])
+      end
+      run frame:Unit := (A.Draw [task (get book level) n num feedback (div age 20) elapsed (get book clock)] [] [])
+    end
+  give (tag Result<Unit,IoError> Ok unit)
+end

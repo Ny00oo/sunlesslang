@@ -1,0 +1,106 @@
+# Title: Easy Benchmark
+# Description: 20 masodperces 60 FPS vegtelenitett fraktal kozelites
+module Game
+use std.console.gfx as G
+use std.console.draw as D
+
+op ScaleBy in [val:I32 step:I32] read [] edit [] fx [] out I32
+  let s1:I32 := (div (mul val (add 1000 (mul 2 step))) 1000)
+  give (div (mul s1 (add 1000 (mul 2 step))) 1000)
+end
+
+op ColorFor in [idx:I32] read [] edit [] fx [] out I32
+  let k:I32 := (rem idx 6)
+  give (if (eq k 0) 2088959
+    (if (eq k 1) 4177919
+    (if (eq k 2) 8355839
+    (if (eq k 3) 12541951
+    (if (eq k 4) 16748799 65535)))))
+end
+
+proc DrawStarRing in [cx:I32 cy:I32 r:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let hw:I32 := (div (mul r 866) 1000)
+    let hh:I32 := (div r 2)
+    let xL:I32 := (sub cx hw)
+    let xR:I32 := (add cx hw)
+    let yT1:I32 := (sub cy r)
+    let yB1:I32 := (add cy hh)
+    let yT2:I32 := (sub cy hh)
+    let yB2:I32 := (add cy r)
+
+    run u1:Unit := (D.Line [cx yT1 xL yB1 rgb] [] [])
+    run u2:Unit := (D.Line [xL yB1 xR yB1 rgb] [] [])
+    run u3:Unit := (D.Line [xR yB1 cx yT1 rgb] [] [])
+
+    run d1:Unit := (D.Line [cx yB2 xL yT2 rgb] [] [])
+    run d2:Unit := (D.Line [xL yT2 xR yT2 rgb] [] [])
+    run d3:Unit := (D.Line [xR yT2 cx yB2 rgb] [] [])
+  give unit
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    var elapsed:I32 := 0
+    var finished:Bool := false
+    var wasR:Bool := false
+    while true do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do return 0 end
+      run esc:Bool := (G.Down [27] [] [])
+      when esc do return 0 end
+      run reset:Bool := (G.Down [82] [] [])
+      when (and reset (not wasR)) do
+        set elapsed := 0
+        set finished := false
+      end
+      set wasR := reset
+
+      let dt:I32 := (min 50 ms)
+      when (not finished) do
+        set elapsed := (add elapsed dt)
+        when (ge elapsed 20000) do
+          set elapsed := 20000
+          set finished := true
+        end
+      end
+
+      # Háttér
+      run bg:Unit := (G.Rect [0 0 600 400 395296] [] [])
+
+      # 800 ms-onként pontosan 2x-es nagyítás (0..207 lépés -> (1.414)^2 = 2.00)
+      let cycleMs:I32 := (rem elapsed 800)
+      let step:I32 := (div (mul cycleMs 207) 800)
+      let cycleCount:I32 := (div elapsed 800)
+
+      # 8 réteg 2x-es léptékkel (mindössze 48 vonal képkockánként)
+      var layer:I32 := 0
+      var baseR:I32 := 6
+      while (lt layer 8) do
+        let r:I32 := (ScaleBy baseR step)
+        let colorIdx:I32 := (add (sub 12 layer) cycleCount)
+        let rgb:I32 := (ColorFor colorIdx)
+        run ring:Unit := (DrawStarRing [300 200 r rgb] [] [])
+        set baseR := (mul baseR 2)
+        set layer := (add layer 1)
+      end
+
+      # Időjelző sáv (20 mp)
+      let remMs:I32 := (sub 20000 elapsed)
+      let barW:I32 := (max 1 (div (mul remMs 560) 20000))
+      run barBg:Unit := (D.HudRect [20 378 560 8 1581104] [] [])
+      when (gt remMs 0) do
+        run barFg:Unit := (D.HudRect [20 378 barW 8 4177919] [] [])
+      end
+
+      let hudTitle:Text := "FRAKTAL ALAGUT ZOOM (60 FPS)  /  20 MP"
+      run lbl1:Unit := (D.Label [20 14 12541951] [hudTitle] [])
+
+      when finished do
+        let endTxt:Text := "VEGE (20 MP)  /  R UJRAINDIT  /  ESC KILEP"
+        run panel:Unit := (D.HudRect [145 176 310 44 1054760] [] [])
+        run lbl2:Unit := (D.Label [162 192 16775899] [endTxt] [])
+      end
+    end
+  give 0
+end

@@ -1,5 +1,11 @@
 ````text
-Sunless M15.5 | Windows | Engine 2D + 3D
+Sunless M16.3 | Windows | Engine 2D + 3D
+
+M16.3 – Oktatójátékhoz nézd meg az examples/engine/src/MathMage.sun belépési pontot. A MageRules generálja a feladatokat, a MageArt rajzol, a MageBook kezeli a save:0 mentést. Teszteld külön a Problem 0 1 és a Check 7 7 hívást. Saját játékhoz adj egyedi alkalmazásazonosítót az examples/engine/math-mage.json mintája alapján, így a mentések elkülönülnek.
+
+M16.2 – Gyermekprofilnál a Család menüben engedélyezd a megfelelő játékverziót. A PIN-kódot csak a szülői felületen kérd. A Math Mage eredményeit profil és művelet szerint ellenőrizd. Az újrapróbálkozás is válasznak számít.
+
+M16.0–M16.1 – A sunlessconsole.exe teljes képernyős indítójából F2-vel nyisd meg a játéktárat. Offline telepítéshez válaszd a packages/MathMage.sunapp csomagot. Önálló forrásokhoz a sunlessapps.exe melletti sunapps/ mappát használd. Az R frissíti a listát, a C ellenőrzi a kijelölt programot, az Enter elindítja. A Benchmark_easy.sun és a Benchmark_heavy.sun 20 másodperces fraktálpróba, a Benchmark_long.sun több jelenetet futtat.
 
 M15.5 – Helyi modellválasztáshoz olvasd el a sunless --ai-guide models útmutatót. A mért fordítási siker mellett nézd meg a sikeres teszteket, a javítási költséget és a betöltött modell memóriaigényét is. A mérés csak a rögzített feladatokra vonatkozik. A játék futtatásához nincs szükség modellre vagy Ollamára.
 

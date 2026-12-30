@@ -1,0 +1,98 @@
+module MageBook
+use std.fs as Fs
+use std.bytes as B
+
+# MM v1, difficulty, stopwatch, eight little-endian 24-bit counters.
+pub record Book [level:I32 clock:I32
+  fire:U64 ice:U64 bolt:U64 leaf:U64
+  fireMiss:U64 iceMiss:U64 boltMiss:U64 leafMiss:U64] end
+
+pub op New in [] read [] edit [] fx [] out Book
+  give (make Book [level := 1 clock := 0
+    fire := 0 ice := 0 bolt := 0 leaf := 0 fireMiss := 0 iceMiss := 0 boltMiss := 0 leafMiss := 0])
+end
+
+pub op Wins in [s:Book] read [] edit [] fx [] out U64
+  give (add (add (get s fire) (get s ice)) (add (get s bolt) (get s leaf)))
+end
+
+op Plus in [n:U64] read [] edit [] fx [] out U64
+  give (if (lt n 16777215) (add n 1) n)
+end
+
+pub proc Mark in [mode:I32 correct:Bool] read [] edit [s:Book] fx [] out Unit
+  do
+    when (and (eq mode 0) correct) do set s := (with s [fire := (Plus (get s fire))]) end
+    when (and (eq mode 1) correct) do set s := (with s [ice := (Plus (get s ice))]) end
+    when (and (eq mode 2) correct) do set s := (with s [bolt := (Plus (get s bolt))]) end
+    when (and (eq mode 3) correct) do set s := (with s [leaf := (Plus (get s leaf))]) end
+    when (and (eq mode 0) (not correct)) do set s := (with s [fireMiss := (Plus (get s fireMiss))]) end
+    when (and (eq mode 1) (not correct)) do set s := (with s [iceMiss := (Plus (get s iceMiss))]) end
+    when (and (eq mode 2) (not correct)) do set s := (with s [boltMiss := (Plus (get s boltMiss))]) end
+    when (and (eq mode 3) (not correct)) do set s := (with s [leafMiss := (Plus (get s leafMiss))]) end
+  give unit
+end
+
+op Byte in [i:U64] read [buf:Bytes] edit [] fx [] out U64
+  give (match (B.At i buf) [Some [v] v] [None [] 0])
+end
+
+op Word in [i:U64] read [buf:Bytes] edit [] fx [] out U64
+  give (add (Byte i buf) (mul 256 (add (Byte (add i 1) buf) (mul 256 (Byte (add i 2) buf)))))
+end
+
+op Decode in [buf:Bytes] read [] edit [] fx [] out Result<Book,IoError>
+  let level:U64 := (Byte 3 buf)
+  let header:Bool := (and (eq (byteLength buf) 29) (eq (Word 0 buf) 85325))
+  let valid:Bool := (and header (and (and (ge level 1) (le level 3)) (le (Byte 4 buf) 2)))
+  let s:Book := (make Book [level := (if (eq level 1) 1 (if (eq level 2) 2 3)) clock := (if (eq (Byte 4 buf) 0) 0 (if (eq (Byte 4 buf) 1) 1 2))
+    fire := (Word 5 buf)
+    ice := (Word 8 buf)
+    bolt := (Word 11 buf)
+    leaf := (Word 14 buf)
+    fireMiss := (Word 17 buf)
+    iceMiss := (Word 20 buf)
+    boltMiss := (Word 23 buf)
+    leafMiss := (Word 26 buf)])
+  give (if valid (tag Result<Book,IoError> Ok s)
+    (tag Result<Book,IoError> Err (make IoError [code := 22])))
+end
+
+pub proc Load in [] read [] edit [] fx [fs.read] out Result<Book,IoError>
+  do
+    run found:Result<Bytes,IoError> := (Fs.ReadAll ["save:0" 30] [] [])
+  give (match (take found)
+    [Ok [buf] (Decode (take buf))]
+    [Err [e] (if (eq (get e code) 2) (tag Result<Book,IoError> Ok (New)) (tag Result<Book,IoError> Err e))])
+end
+
+op Push in [items:List<U64> n:U64] read [] edit [] fx [] out List<U64>
+  give (append (append (append (take items) (rem n 256)) (rem (div n 256) 256)) (div n 65536))
+end
+
+proc Encode in [s:Book] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+    var items:List<U64> := (Push (list<U64>) 85325)
+    let level:U64 := (if (eq (get s level) 1) 1 (if (eq (get s level) 2) 2 3))
+    set items := (append (take items) level)
+    let timer:U64 := (if (eq (get s clock) 0) 0 (if (eq (get s clock) 1) 1 2))
+    set items := (append (take items) timer)
+    set items := (Push (take items) (get s fire))
+    set items := (Push (take items) (get s ice))
+    set items := (Push (take items) (get s bolt))
+    set items := (Push (take items) (get s leaf))
+    set items := (Push (take items) (get s fireMiss))
+    set items := (Push (take items) (get s iceMiss))
+    set items := (Push (take items) (get s boltMiss))
+    set items := (Push (take items) (get s leafMiss))
+  give (match (toBytes items)
+    [Some [buf] (tag Result<Bytes,IoError> Ok (take buf))]
+    [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 34]))])
+end
+
+pub proc Save in [s:Book] read [] edit [] fx [fs.write] out Result<Unit,IoError>
+  do
+    try buf:Bytes := (Encode [s] [] [])
+    run saved:Result<Unit,IoError> := (Fs.WriteAll ["save:0" (take buf)] [] [])
+  give (take saved)
+end

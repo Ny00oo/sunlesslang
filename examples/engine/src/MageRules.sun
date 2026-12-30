@@ -1,0 +1,48 @@
+module MageRules
+
+pub record MageProblem [mode:I32 left:I32 right:I32 answer:I32] end
+
+# Four successive spells form one cycle. Division is always exact.
+pub proc Question in [n:I32 level:I32] read [] edit [] fx [] out MageProblem
+  do
+    let k:I32 := (rem (max 0 n) 60000)
+    let mode:I32 := (rem k 4)
+    let span:I32 := (if (lt mode 2)
+      (if (le level 1) 9 (if (eq level 2) 25 99))
+      (if (le level 1) 5 (if (eq level 2) 10 12)))
+    let shift:I32 := (if (le level 1) 2 (if (eq level 2) 18 174))
+    let z:I32 := (rem (add (mul k 1009) shift) 65521)
+    let a:I32 := (add 1 (rem z span))
+    let b:I32 := (add 1 (rem (add (add 3 (mul k 157)) (div z 13)) span))
+    let x:I32 := (if (eq mode 1) (max a b) (if (eq mode 3) (mul a b) a))
+    let y:I32 := (if (eq mode 1) (min a b) b)
+    let num:I32 := (if (eq mode 0) (add x y) (if (eq mode 1) (sub x y)
+      (if (eq mode 2) (mul x y) (div x y))))
+  give (make MageProblem [mode := mode left := x right := y answer := num])
+end
+
+# -1 means blank. A typed zero is a valid answer.
+pub proc Input in [old:I32 code:I32] read [] edit [] fx [] out I32
+  do
+    when (eq code 8) do return (if (lt old 10) -1 (div old 10)) end
+    when (or (lt code 48) (or (gt code 57) (ge old 100))) do return old end
+  give (add (mul (max old 0) 10) (sub code 48))
+end
+
+pub proc Judge in [answer:I32 num:I32] read [] edit [] fx [] out I32
+  do
+  give (if (lt num 0) 0 (if (eq answer num) 1 (if (lt num answer) 2 3)))
+end
+
+pub proc Total in [wins:U64] read [] edit [] fx [] out I32
+  do
+    var n:U64 := (rem wins 67108864)
+    var result:I32 := 0
+    var weight:I32 := 1
+    while (gt n 0) do
+      when (eq (rem n 2) 1) do set result := (add result weight) end
+      set weight := (mul weight 2)
+      set n := (div n 2)
+    end
+  give result
+end

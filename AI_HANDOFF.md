@@ -1,13 +1,16 @@
 ## Current task
-- M16.2 implemented locally on 34036ea. Uncommitted.
+- M16.3 complete. Math Mage, the updated AI guide and three standalone benchmarks ship together.
 
 ## Changes and validation
-- tools/family.py implements profile, PIN, approval and daily budget rules in the local app store. See docs/roadmap/M16.2.md. Enforce policy at lifecycle and library boundaries, including native source shortcuts. Never pass PINs in CLI arguments or commit local family files. Keep separate profile save identities across updates and require fresh approval of changed installations.
-- Run mingw32-make windows test-console test-family test-library test-lifecycle. The 11 Windows family tests cover actual cutoff, forced exits, concurrent admission, rollback, profile isolation, PIN blocking, revocation, guarded deactivation, GUI stop accounting and native source lockout. No remote CI or physical controller validation.
-- Keep the cumulative README heading "Mi változott M16 -ban?".
+- MathMage, MageRules, MageBook and MageArt in examples/engine/src implement the reference game. Package examples/engine/math-mage.json as packages/MathMage.sunapp. Keep save:0 format in sync with tools/math_mage.py. Parent review checks the PIN and reads only the selected profile without switching players.
+- Run mingw32-make windows test-math-mage. Six Windows tests include live play and restart. Also exercised installation, approval, all four spells and review via the family UI in a temporary store. No remote CI or reference hardware validation.
+- Append future M16 items under "Mi változott M16 -ban?".
 
 ## Next task
-- M16.3 after approval. Consult AGENTS.md for the Math Mage game, adjustable difficulty, optional timing, local progress and parental review.
+- M16.4 after approval. Reference hardware validation.
+
+## M16.2 baseline
+- Preserve the local family policy, profile-specific save scope and exact installation approvals. See docs/roadmap/M16.2.md.
 
 ## M16.1 baseline
 - Preserve offline SUNAPP1 management, F2 and the existing profile-free save format. See docs/roadmap/M16.1.md.

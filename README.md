@@ -4,6 +4,8 @@
 
 ## Mi változott M16 -ban?
 
+- **[M16.3 – Math Mage](docs/roadmap/M16.3.md)** · A Windows-csomagban található `packages/MathMage.sunapp` egy magyar nyelvű számolós játék. Írd be a varázskörben látható feladat eredményét, majd nyomj Entert. A helyes válasz tüzet, jeget, villámot vagy növényeket idéz meg. A bal és jobb nyíl választ nehézséget, a T az időmérést váltja. A játék helyben ment. Családi módban a szülő PIN-nel nézheti meg az eredményeket.
+
 - **[M16.2 – Családi mód](docs/roadmap/M16.2.md)** · A Telepített játékok → Család menüben helyi szülői PIN-t, gyermekprofilokat, játékverziónkénti engedélyeket és napi időkeretet állíthatsz be. A profilok mentései elkülönülnek. A családi mód internet és online fiók nélkül működik. A korlátozások a Sunless játéktárára vonatkoznak.
 
 - **[M16.1 – Offline játéktelepítés és mentések](docs/roadmap/M16.1.md)** · Az F2 vagy a kontroller Start gombja megnyitja a telepített játékokat. A Windows-csomagban a `packages/Lamps.sunapp` fájllal kipróbálható a telepítés. A kezelőben elindíthatod, szüneteltetheted, frissítheted és eltávolíthatod a játékokat. A négy mentési hely külön fájlba menthető és visszaállítható. A kezelőhöz Python 3.9+, Tk és a Windows Python Launcher szükséges.
@@ -64,6 +66,7 @@ Az SLB4 formátum és a Sunless Apps indító jogosultságai változatlanok. Men
 
 Indítsd el a `sunlessapps.exe` fájlt a kicsomagolt mappából. A **Star Catcher** játékban a Space után a nyilakkal kell öt csillagot elkapni. A **Neon Arena** ütőjét a WASD, a nyilak vagy a bal egérgombbal húzás mozgatja.
 
+- A `sunapps/` mappában a `Benchmark_easy.sun` és a `Benchmark_heavy.sun` 20 másodperces fraktálpróbát, a `Benchmark_long.sun` több jelenetből álló tesztsort futtat.
 - Másolj egy önálló, `pub proc Main` belépési ponttal rendelkező `.sun` fájlt a program melletti `sunapps/` mappába. A lista frissítéséhez nyomj **R**-t.
 - Kattintással vagy ↑/↓ nyilakkal választhatsz. A **C** ellenőrzi a forrást futtatás nélkül. Az **Enter**, a dupla kattintás vagy az **1–9** elindítja a játékot. Az **Esc** bezárja az indítót.
 - A fájl elején megadható a `# Title: A játék címe` és a `# Description: Rövid útmutató`. A Windows CLI a kezdő `// Title:` és `// Description:` sorokat is elfogadja. A megjegyzések nem adnak jogosultságot.

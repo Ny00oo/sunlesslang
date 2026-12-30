@@ -1,0 +1,191 @@
+module MageArt
+use std.console.draw as D
+use MageRules as R
+use Effects as E
+use Sigil as S
+use EffectDraw as Fx
+
+op Color in [mode:I32] read [] edit [] fx [] out I32
+  give (if (eq mode 0) 16746060 (if (eq mode 1) 6545919 (if (eq mode 2) 16768088 6474135)))
+end
+
+op Mask in [n:I32] read [] edit [] fx [] out I32
+  give (if (eq n 0) 63 (if (eq n 1) 6 (if (eq n 2) 91 (if (eq n 3) 79
+    (if (eq n 4) 102 (if (eq n 5) 109 (if (eq n 6) 125
+      (if (eq n 7) 7 (if (eq n 8) 127 111)))))))))
+end
+
+# Center a variable width number using seven luminous segments per digit.
+pub proc Number in [cx:I32 y:I32 n:I32 size:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
+  do
+    var digits:I32 := 1
+    var factor:I32 := 1
+    while (and (lt digits 8) (ge (div n factor) 10)) do
+      set digits := (add digits 1)
+      set factor := (mul factor 10)
+    end
+    var x:I32 := (sub cx (div (mul size (sub (mul 7 digits) 2)) 2))
+    while (gt factor 0) do
+      let bits:I32 := (Mask (rem (div n factor) 10))
+      var j:I32 := 0
+      var bit:I32 := 1
+      while (lt j 7) do
+        when (eq (rem (div bits bit) 2) 1) do
+          let horiz:Bool := (eq (rem j 3) 0)
+          let dx:I32 := (if (or (eq j 1) (eq j 2)) 4 0)
+          let dy:I32 := (if (eq j 3) 8 (if (or (eq j 2) (or (eq j 4) (eq j 6))) 4 0))
+          let w:I32 := (if horiz 5 1)
+          let h:I32 := (if horiz 1 5)
+          run seg:Unit := (D.HudRect [(add x (mul dx size)) (add y (mul dy size)) (mul w size) (mul h size) rgb] [] [])
+        end
+        set j := (add j 1)
+        set bit := (mul 2 bit)
+      end
+      set factor := (div factor 10)
+      set x := (add x (mul 7 size))
+    end
+  give unit
+end
+
+proc Sign in [mode:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
+  do
+    when (ne mode 2) do
+      run bar:Unit := (D.HudRect [289 153 23 4 rgb] [] [])
+    end
+    when (eq mode 0) do
+      run plus:Unit := (D.HudRect [298 144 4 23 rgb] [] [])
+    end
+    when (eq mode 2) do
+      var k:I32 := 0
+      while (lt k 4) do
+        run a:Unit := (D.Line [(add 289 k) 146 (add 307 k) 164 rgb] [] [])
+        run b:Unit := (D.Line [(add 289 k) 164 (add 307 k) 146 rgb] [] [])
+        set k := (add k 1)
+      end
+    end
+    when (eq mode 3) do
+      run top:Unit := (D.Circle [300 146 3 rgb] [] [])
+      run base:Unit := (D.Circle [300 164 3 rgb] [] [])
+    end
+  give unit
+end
+
+# Eight moving spokes, with a different silhouette for each school.
+proc Release in [mode:I32 age:I32 rgb:I32] read [] edit [] fx [console.write] out Unit
+  do
+    var i:I32 := 0
+    while (lt i 8) do
+      let angle:I32 := (add (mul i 45) (div age 2))
+      let radius:I32 := (add 104 (min 52 (mul age 2)))
+      let a:E.Point := (E.Polar 300 181 98 angle)
+      let b:E.Point := (E.Polar 300 181 radius (add angle (if (eq mode 2) 10 0)))
+      let x:I32 := (get b x)
+      let y:I32 := (get b y)
+      run ray:Unit := (D.Line [(get a x) (get a y) x y rgb] [] [])
+      when (eq mode 0) do
+        run ember:Unit := (D.Circle [x y 8 rgb] [] [])
+        run core:Unit := (D.Circle [x y 4 16773534] [] [])
+        run flame:Unit := (D.Line [x y (add x 4) (sub y 17) 16762441] [] [])
+      end
+      when (eq mode 1) do
+        var f:I32 := 0
+        while (lt f 6) do
+          let tip:E.Point := (E.Polar x y 12 (add angle (mul 60 f)))
+          run ice:Unit := (D.Line [x y (get tip x) (get tip y) 15794175] [] [])
+          set f := (add f 1)
+        end
+      end
+      when (eq mode 2) do
+        let tip:E.Point := (E.Polar 300 181 (add radius 26) angle)
+        run arc:Unit := (D.Line [x y (get tip x) (get tip y) 16777215] [] [])
+        run flash:Unit := (D.Line [(add x 1) y (add 1 (get tip x)) (get tip y) rgb] [] [])
+      end
+      when (eq mode 3) do
+        run left:Unit := (D.Circle [(sub x 5) (sub y 3) 6 3466608] [] [])
+        run right:Unit := (D.Circle [(add x 4) (sub y 7) 7 rgb] [] [])
+        run stem:Unit := (D.Line [x (add y 5) (add x 6) (sub y 10) 14942105] [] [])
+      end
+      set i := (add i 1)
+    end
+  give unit
+end
+
+pub proc Draw in [q:R.MageProblem level:I32 n:I32 answer:I32 feedback:I32 ticks:I32 elapsed:I32 clock:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let mode:I32 := (get q mode)
+    let rgb:I32 := (Color mode)
+    let cast:Bool := (eq feedback 1)
+    let pale:I32 := 15660031
+    let muted:I32 := 10135500
+    run bg:Unit := (D.HudRect [0 0 600 400 595739] [] [])
+    var i:I32 := 0
+    while (lt i 65) do
+      let x:I32 := (rem (add 11 (mul i 229)) 600)
+      let y:I32 := (add 38 (rem (mul (mul (add i 5) i) 13) 286))
+      run star:Unit := (D.HudRect [x y 2 2 (if (eq (rem i 5) 0) 8411307 3359569)] [] [])
+      set i := (add i 1)
+    end
+    run rim:Unit := (D.Circle [300 181 143 1250871] [] [])
+    run halo:Unit := (D.Circle [300 181 134 (Fx.Tint rgb 68)] [] [])
+    run sky:Unit := (D.Circle [300 181 132 987949] [] [])
+    let age:I32 := (if cast (add 60 (min ticks 80)) (add 48 (rem ticks 12)))
+    let spell:S.Spell := (make S.Spell [x := 300 y := 181 radius := 127 age := age])
+    run glyph:Unit := (Fx.Circle [spell rgb 16770390] [] [])
+    run disk:Unit := (D.Circle [300 181 85 1052958] [] [])
+    when cast do
+      run flare:Unit := (Release [mode ticks rgb] [] [])
+      let burst:E.Burst := (E.New 300 181 (if (eq mode 0) 1 (if (eq mode 3) 2 0)) (add 33 mode) 24 65)
+      let pool:E.Pool := (E.Clear)
+      let sparks:E.Pool := (with pool [a := (with burst [age := ticks])])
+      run dots:Unit := (Fx.Particles [sparks rgb 16773611] [] [])
+    end
+    run lhs:Unit := (Number [253 142 (get q left) 3 pale] [] [])
+    run rhs:Unit := (Number [347 142 (get q right) 3 pale] [] [])
+    run symbol:Unit := (Sign [mode rgb] [] [])
+    run divider:Unit := (D.HudRect [255 184 90 2 rgb] [] [])
+    when (ge answer 0) do
+      run num:Unit := (Number [300 199 answer 3 rgb] [] [])
+    end
+    when (lt answer 0) do
+      run cursor:Unit := (D.HudRect [291 221 18 3 rgb] [] [])
+    end
+    let title:Text := "MATH MAGE"
+    let count:Text := "Varázslatok"
+    run brand:Unit := (D.Label [20 16 16770390] [title] [])
+    run total:Unit := (D.Label [460 65 muted] [count] [])
+    let wins:I32 := (if cast (add n 1) n)
+    run score:Unit := (Number [516 95 wins 2 pale] [] [])
+    set i := 0
+    while (lt i 4) do
+      let y:I32 := (add 90 (mul i 53))
+      let color:I32 := (Color i)
+      let name:Text := (if (eq i 0) "Tűz" (if (eq i 1) "Jég" (if (eq i 2) "Villám" "Természet")))
+      when (eq i mode) do
+        run tile:Unit := (D.HudRect [13 (sub y 9) 133 37 1843273] [] [])
+        run flag:Unit := (D.HudRect [13 (sub y 9) 3 37 color] [] [])
+      end
+      run jewel:Unit := (D.Circle [32 (add y 8) 5 color] [] [])
+      run tagLine:Unit := (D.Label [45 y (if (eq i mode) pale muted)] [name] [])
+      set i := (add i 1)
+    end
+    let difficulty:Text := (if (eq level 1) "Kezdő" (if (eq level 2) "Haladó" "Mester"))
+    let lev:Text := "Nehézség"
+    run levelName:Unit := (D.Label [467 150 muted] [lev] [])
+    run current:Unit := (D.Label [467 175 rgb] [difficulty] [])
+    when (gt clock 0) do
+      let timer:Text := (if (eq clock 1) "Idő (mp)" "Cél (mp)")
+      let seconds:I32 := (div elapsed 1000)
+      let shown:I32 := (if (eq clock 1) seconds (max 0 (sub 30 seconds)))
+      run sec:Unit := (D.Label [467 229 muted] [timer] [])
+      run stopwatch:Unit := (Number [510 256 shown 2 pale] [] [])
+    end
+    let goal:Bool := (and (eq clock 2) (ge elapsed 30000))
+    let msg:Text := (if cast (if (eq mode 0) "Helyes! Fellobban a tűz!"
+      (if (eq mode 1) "Helyes! Jégkristályok!" (if (eq mode 2) "Helyes! Villámcsapás!" "Helyes! Kihajt az erdő!")))
+      (if (eq feedback 2) "Próbálj nagyobb számot!" (if (eq feedback 3) "Próbálj kisebb számot!" (if goal "Folytasd saját tempóban!" "Írd be az eredményt!"))))
+    let help:Text := "Enter: válasz    Bal / jobb: szint    T: óra    Esc: kilépés"
+    run prompt:Unit := (D.Label [177 328 rgb] [msg] [])
+    run rule:Unit := (D.HudRect [20 359 560 1 3359569] [] [])
+    run hint:Unit := (D.Label [38 370 muted] [help] [])
+  give unit
+end
