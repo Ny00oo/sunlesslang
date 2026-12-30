@@ -1,3 +1,11 @@
+# M17.2 · Fizikai és virtuális memória
+
+A [memóriakezelő](docs/roadmap/M17.2.md) QEMU alatt mindkét profilon
+végigfutott. A memóriahiány miatti visszagörgetést, lapvédelmet, őrlapot,
+nullázást és a táblák visszaadását a kernel ellenőrzi. Az 50 000 műveletes
+gazdaoldali teszt és a Linux ASan és UBSan ellenőrzés is átment.
+A kernel egy CPU-n működik, általános megszakításkezelés még nincs.
+
 # M17.1 · Első x86-64 kernelindítás
 
 A [natív UEFI-tesztek](docs/roadmap/M17.1.md) mind a hét esetben a várt eredményt adták. Azonos Windows és Linux build, két RAM-profil, két CPU-konfiguráció, korlátozott újrapróbálkozás és hibás ELF, illetve SUNBOOT bemenetek. A Windows-regresszió 56 csoportja átment. A teszt virtuális gépen futott. Fizikai telepítés és grafikus natív rendszer még nincs.

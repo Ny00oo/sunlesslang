@@ -1,8 +1,10 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.1
+# Sunless · M17.2
 
 ## Mi változott M17 -ben?
+
+**[M17.2 – Fizikai és virtuális memória](docs/roadmap/M17.2.md)** – A kernel már 4 KiB-os lapokat foglal és szabadít fel. Saját laptáblái védik a kódot, az adatokat és a verem határát. A QEMU-próba memóriahiányt idéz elő, ellenőrzi a visszaadott lapok újrafelhasználását és öt valódi lapkivételt vizsgál.
 
 **[M17.1 – Első natív kernelindítás](docs/roadmap/M17.1.md)** – A Sunless UEFI-betöltője QEMU-ban már átadja a vezérlést a saját x86-64 kernelnek. A 8 MiB-os tesztkép mindkét gépprofilon elindult. A kernel soros ellenőrzés után leáll. A játékokhoz továbbra is az M16.7 csomag használható.
 

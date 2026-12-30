@@ -10,7 +10,11 @@ typedef uint8_t Byte;
 enum {
     PAGE = 4096, BASE = 0x2000000, INFO = BASE + 16*PAGE,
     STACK = INFO + 25*PAGE, TOP = STACK + 8*PAGE, TABLES = TOP,
-    COPY = TABLES + 12*PAGE, END = COPY + 25*PAGE, MAX_ROWS = 4096
+    COPY = TABLES + 12*PAGE, STATE = COPY + 25*PAGE,
+    /* The loader uses at most seven table pages. Last four are kernel-owned. */
+    ROOT = TABLES + 8*PAGE, LEAVES = ROOT + 3*PAGE,
+    TRAPS = STATE + 160*PAGE, END = TRAPS + 4*PAGE,
+    WINDOW = BASE + 511*PAGE, MAX_ROWS = 4096
 };
 enum { RESERVED, FREE, CODE, RODATA, DATA, STACK_MEM, INFO_MEM, PAGES, ACPI, DISPLAY };
 #define LIMIT (1ULL << 47)

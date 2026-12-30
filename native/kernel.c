@@ -1,4 +1,5 @@
 #include "check.h"
+#include "memory.h"
 
 __asm__(".section .entry,\"ax\"\n"
         ".global start\nstart:\n"
@@ -57,5 +58,6 @@ __attribute__((noreturn)) void kernel(const Boot *b, U64 sp){
     }
     logline("");
     logline("SUNLESS:KERNEL");
+    memory_test(b);
     stop(1);
 }

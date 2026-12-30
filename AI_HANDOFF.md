@@ -1,4 +1,8 @@
 ## Current task
+- M17.2 local on b00e4f9. See docs/roadmap/M17.2.md. Run make test-native-boot with the M17.1 tools. Seven QEMU attempts passed, including guard, NX, write protection and rollback. Native C tests passed normally and with ASan/UBSan. Windows and Alpine images matched.
+- Next upon request: M17.3 interrupts and timers. Extend the minimal GDT/TSS and vector 14 IST in native/faults.h. Page-table access currently relies on one CPU, masked IRQs and one temporary mapping. Do not enable preemption across window access. No physical media.
+
+## M17.1 history
 - M17.1 implemented locally on 5c44656. See docs/roadmap/M17.1.md. Run make test-native-boot with Zig 0.13, QEMU and OVMF. Seven VM boots, ten contract tests, host C validators under ASan/UBSan, 56 Windows groups passed. Windows and Alpine produced identical images. No physical media.
 - Next upon request: M17.2 physical and virtual memory management. Preserve reserved and omitted ranges, bootstrap tables and transition page until safe handoff. Do not treat initial identity mappings as a general allocator.
 

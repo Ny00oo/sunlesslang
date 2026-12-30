@@ -1,4 +1,4 @@
-"""Build the freestanding M17.1 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M17.2 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -120,6 +120,8 @@ def smoke(image, ram, cpus, variant, report):
             expected.append(b'SUNLESS:EXIT')
         good = variant in ('normal', 'retry')
         expected.append(b'SUNLESS:KERNEL' if good else b'SUNLESS:ERROR')
+        if good:
+            expected.extend([b'SUNLESS:PHYSICAL', b'SUNLESS:GUARD', b'SUNLESS:MEMORY'])
         # isa-debug-exit maps the guest value n to process status (2*n+1).
         status = 3 if good else (7 if variant in ('bad-elf', 'exhaust') else 5)
         if markers != expected or result.returncode != status:
@@ -128,12 +130,20 @@ def smoke(image, ram, cpus, variant, report):
                       markers=[m.decode('ascii') for m in markers],
                       sha256=hashlib.sha256(image.read_bytes()).hexdigest())
         if good:
-            blob = bytes.fromhex(lines[lines.index(markers[-1])-1].decode('ascii'))
+            blob = bytes.fromhex(lines[lines.index(b'SUNLESS:KERNEL')-1].decode('ascii'))
             areas = validate(blob, 0x2010000)
             total = sum(b-a for a,b in areas['free'])
             if not ram*1024**2//2 < total < ram*1024**2:
                 raise ValueError('unexpected memory size')
-            record.update(sunboot_bytes=len(blob), free_pages=total//4096)
+            numbers = lines[lines.index(b'SUNLESS:PHYSICAL')+1].split()
+            pages, runs, largest, holes, ticks = map(int, numbers)
+            lengths = [(end-start)//4096 for start, end in areas['free']]
+            if (pages != total//4096 or runs != len(lengths) or largest != max(lengths)
+                    or holes != sum((length+1)//2 for length in lengths) or ticks <= 0):
+                raise ValueError('kernel counters disagree with SUNBOOT')
+            record.update(sunboot_bytes=len(blob), free_pages=pages, initial_runs=runs,
+                          largest_run_pages=largest, fragmented_runs=holes,
+                          tsc_ticks_per_1024_reservations=ticks)
             print('SUNBOOT', len(blob), 'bytes, free pages:', total//4096)
         print(variant, ram, cpus, 'OK', flush=True)
         return record
@@ -152,7 +162,7 @@ if __name__ == '__main__':
         build(args.out)
     image = args.image or args.out/'sunless.img'
     if not image.is_file() or image.stat().st_size != 8388608:
-        parser.error('expected an 8 MiB M17.1 image')
+        parser.error('expected an 8 MiB M17.2 image')
     digest = hashlib.sha256(image.read_bytes()).hexdigest()
     print('SHA256', digest, flush=True)
     results = []

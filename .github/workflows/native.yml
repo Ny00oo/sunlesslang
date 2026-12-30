@@ -7,6 +7,7 @@ on:
       - 'tools/native_boot.py'
       - 'tools/boot_contract.py'
       - 'tests/native_layout.c'
+      - 'tests/native_memory.c'
       - 'tests/m17_0_boot.py'
       - 'Makefile'
       - '.github/workflows/native.yml'
@@ -43,6 +44,8 @@ jobs:
         run: |
           clang -std=c17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/native_layout.c -o .tmp/check
           UBSAN_OPTIONS=halt_on_error=1 .tmp/check
+          clang -std=c17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/native_memory.c -o .tmp/memory
+          UBSAN_OPTIONS=halt_on_error=1 .tmp/memory
       - name: Build once and verify UEFI handoff on both profiles
         run: |
           export ZIG=$(.tmp/zig/bin/python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).with_name("zig"))')

@@ -44,7 +44,7 @@ static void map_page(U64 addr,U64 bits){
     for(int shift=39;shift>=21;shift-=9){
         U64 *p=&table[(addr>>shift)&511];
         if(!*p){
-            if(next_table>=COPY) fail();
+            if(next_table>=ROOT) fail();
             *p=next_table|3;
             next_table+=PAGE;
         }
