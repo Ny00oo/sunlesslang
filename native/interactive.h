@@ -1,4 +1,5 @@
 #pragma once
+#include "xhci.h"
 #include "controls.h"
 
 /* Palette transforms run only on a selection change. */
@@ -13,7 +14,7 @@ static void colorize(FrameSurface s,int selected){
     }
 }
 
-static void panel(FrameSurface s,const Controls *c,int hover){
+static void panel(FrameSurface s,const Controls *c,int hover,bool usb){
     box(s,0,240,W,60,0x080f21);
     box(s,0,240,W,1,0x36405e);
     for(int i=0;i<3;i++){
@@ -31,11 +32,11 @@ static void panel(FrameSurface s,const Controls *c,int hover){
         title(s,i==0?"DUSK":i==1?"NIGHT":"AURORA",x+22,257,1,8,
               pressed?0x080f21:0xffefd2);
     }
-    title(s,"M17.5",13,282,1,7,0xffdc89);
+    title(s,"M17.6",13,282,1,7,0xffdc89);
     title(s,"TAB  FOCUS",77,282,1,6,0xb6bfe0);
     title(s,"ENTER  SELECT",165,282,1,6,0xb6bfe0);
     title(s,"ESC  RESET",271,282,1,6,0xb6bfe0);
-    title(s,"OK",371,282,1,7,0x70debf);
+    title(s,usb?"USB HID":"OK",usb?344:371,282,1,7,0x70debf);
 }
 
 static void cursor(FrameSurface s,int x,int y){
@@ -64,11 +65,11 @@ static void update_rows(Display d,FrameSurface s,int top,int bottom){
     }
 }
 static void draw_ui(Display d,FrameSurface s,const Devices *dev,const Controls *c,
-                    int old_y,int old_hover,int old_owner,int old_focus,int old_selected){
+                    int old_y,int old_hover,int old_owner,int old_focus,int old_selected,bool usb){
     int hover=hit(dev->x,dev->y);
     bool changed=old_selected!=c->selected;
     if(changed) colorize(s,c->selected);
-    panel(s,c,hover);
+    panel(s,c,hover,usb);
     U32 save[14*10];
     for(int j=0;j<14 && dev->y+j<H;j++) for(int i=0;i<10 && dev->x+i<W;i++)
         save[j*10+i]=s.pixels[(dev->y+j)*W+dev->x+i];
@@ -97,10 +98,26 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s){
     dev.x=200; dev.y=217;
     Controls c={0};
     if(!ps2_start()){logline("SUNLESS:PS2-ERROR");stop(7);}
-    draw_ui(d,s,&dev,&c,0,-1,0,0,-1);
+    Host host={0};
+    bus_start(&host,(const Boot *)COPY);
+    U64 poll=0;
+    if(host.active) out8(0x21,0xf8);
+    draw_ui(d,s,&dev,&c,0,-1,0,0,-1,false);
     logline("SUNLESS:INPUT");
     for(;;){
         irq_save();
+        if(host.active && CLOCK->ticks>=poll){
+            poll=CLOCK->ticks+5;
+            __asm__ volatile("sti":::"memory");
+            bool previous=host.configured;
+            service(&host);
+            if(previous!=host.configured){
+                draw_ui(d,s,&dev,&c,dev.y,-2,c.owner,c.focus,c.selected,host.configured);
+                logline(host.configured?"HID ONLINE":"HID OFFLINE");
+            }
+            irq_save();
+            if(!host.active) out8(0x21,0xf9);
+        }
         InputEvent e=input_next(INPUT_QUEUE,&dev,W,H);
         if(e.kind==NONE){
             __asm__ volatile("sti; hlt":::"memory");
@@ -110,7 +127,7 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s){
         Controls old=c;
         __asm__ volatile("sti":::"memory");
         interact(&c,&dev,e);
-        draw_ui(d,s,&dev,&c,old_y,old_hover,old.owner,old.focus,old.selected);
+        draw_ui(d,s,&dev,&c,old_y,old_hover,old.owner,old.focus,old.selected,host.configured);
         if(old.focus!=c.focus || old.selected!=c.selected || old.owner!=c.owner ||
            old_hover!=hit(dev.x,dev.y)){
             /* Only control state, never raw keystrokes or pointer coordinates. */

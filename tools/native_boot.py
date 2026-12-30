@@ -1,4 +1,4 @@
-"""Build the freestanding M17.5 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M17.6 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -37,6 +37,8 @@ def build(out, variant='normal'):
     kernel_flags = ['-DUNEXPECTED_FAULT'] if variant == 'unhandled' else []
     if variant in ('reference', 'reference-small'):
         kernel_flags.append('-DSTATIC_REFERENCE')
+    if variant == 'bad-usb':
+        kernel_flags.append('-DBAD_USB')
     run(zig, '-cc1', '-triple', 'x86_64-unknown-none-elf', *flags, *kernel_flags,
         SRC/'kernel.c', '-o', out/'kernel.o')
     run(zig, 'ld.lld', '-T', SRC/'kernel.ld', '-z', 'max-page-size=4096',
@@ -140,12 +142,12 @@ def replay(request, wait):
     return count
 
 
-def capture(cmd, folder, interactive):
+def capture(cmd, folder, interactive, variant, cycles):
     """Wait for the guest's completed frame, then read the emulated display."""
     import threading
     import time
     with sp.Popen(cmd + ['-qmp', 'stdio'], cwd=folder, stdin=sp.PIPE, stdout=sp.PIPE) as vm:
-        guard = threading.Timer(60, vm.kill)
+        guard = threading.Timer(60+cycles, vm.kill)
         guard.start()
 
         def request(name, **args):
@@ -156,7 +158,7 @@ def capture(cmd, folder, interactive):
                 if 'error' in msg:
                     raise RuntimeError(msg)
                 if 'return' in msg:
-                    return
+                    return msg['return']
             raise RuntimeError('QMP disconnected')
 
         try:
@@ -170,16 +172,36 @@ def capture(cmd, folder, interactive):
                         data = (folder/'serial.log').read_bytes()
                     except (FileNotFoundError, PermissionError):
                         data = b''
+                    if b'USB ERROR' in data or b'PCI ERROR' in data:
+                        raise RuntimeError(data[-190:])
                     if predicate(data):
                         return
                     time.sleep(.015)
-                raise RuntimeError(('guest did not reach', label))
+                raise RuntimeError(('guest did not reach', label, data[-420:]))
 
             marker = b'SUNLESS:INPUT' if interactive else b'SUNLESS:FRAME'
             wait(lambda data: marker in data.splitlines(), marker)
             request('screendump', filename='frame.ppm')
             if interactive:
                 replay(request, wait)
+                if variant != 'no-usb':
+                    wait(lambda d: b'PCI XHCI' in d, 'controller')
+                    for i in range(cycles):
+                        request('device_add', driver='usb-mouse', id='probe'+str(i), bus='xhci.0', port='1')
+                        mark = b'USB REJECT' if variant == 'bad-usb' and not i else b'USB HID'
+                        wait(lambda d: d.count(mark)==(1 if variant=='bad-usb' else i+1), mark)
+                        if mark == b'USB HID':
+                            wait(lambda d: d.count(b'HID ONLINE')==(1 if variant=='bad-usb' else i+1), 'online')
+                            if i==cycles-1:
+                                request('screendump', filename='usb.ppm')
+                        request('device_del', id='probe'+str(i))
+                        wait(lambda d: d.count(b'USB REMOVED')==i+1, 'disconnect')
+                    wait(lambda d: d.count(b'HID OFFLINE')==(1 if variant=='bad-usb' else cycles), 'offline')
+                    if variant=='normal':
+                        request('device_del', id='xhci')
+                        wait(lambda d: b'PCI REMOVED' in d, 'PCI removal')
+                        if '"xhci"' in json.dumps(request('query-pci')):
+                            raise RuntimeError('controller still present')
             request('quit')
             vm.wait(timeout=5)
             return vm
@@ -234,24 +256,32 @@ def verify_frame(folder, report, lines, mode, interactive):
     states = [r[3:].decode('ascii') for r in lines if r.startswith(b'UI ')]
     if len(states)!=16 or len(set(images))!=5:
         raise ValueError('interaction replay')
-    approved = {800: ['1666482b9102c2e73f496b8092bf5aa44a374384f9dc49ed29d745a4ae08ad79',
-           '5c2eae031a917974fb1b26cc1ad2d9e65b93522cd3b49ec0296aaaa7d4598844',
-           'a6cd913635ca08753eecd64cd3d6bf7ea1cd672dd01bd27fd18d7c627256f227',
-           '480810c5f007a7544ee1032e32116c14c18c5ac992bf8975a513c96cc77ae959',
-           'f8d29c77be6623ad70a32cf5e58cc1b683140beae263ef8aa059d058e75e9b3e'],
-     1024: ['c935478bad0b1d21224b0581a23217e0cfffb0b66a1c3fb97edc3fd50559ef5a',
-            '2c5e543665e6451e8ad02aa611031e2a095d341e37804b0a0a7552451f3af640',
-            '5a1ac9fdadea86a2e314103074f752bebc140c3c86c4e2843bd744917e46d252',
-            '9c612f47806cd3b8d1722a0566595387eff695b8d32c537299f1ac717b4e1937',
-            '410a624edd0bf47dfbf31eba43795efcb46f9d4a830fda5bb3da6b426b294fc2']}
-    if images != approved[w]:
+    approved = {800: ['633d94e9fb5662567238b52a05677c72ebd46343dfbd361d86ba7d50b262e353',
+           '13bd10e2ad263478a8fa5281dbe44c136175f38311d99477cc8478f5657c9176',
+           '4c4780f31b42c5d6d3a3e36185331948321bf67d92b5fa202a69520c81b9ef37',
+           '8738c27c4536a9ad313549da91936bab8205414b621a747290df029886bcb789',
+           'c557a2a296391203e25d94274c1983a14f5e5270311f2cc13cf2304063fe3294',
+           'ca90e81bb8b82cb74a50b9601931ae56e635627de150aa46bd8eab238135d957'],
+     1024: ['adcb953ab8983e23de49da0a99153319b46de1201e16a0fe7d208d6145d92d0f',
+            '953514567b127fc9ca598058867c951fa9d7a55f97872a76f76f9baec7d038d9',
+            '1a042e14a162e79f564428e02f89c8f29a8a9c8070730bb773f90ee247eb49fc',
+            '7f509da255a3e8bfe7af40c0d4de91d452620734375602a64aa94480258a8153',
+            'f5a5b198f6879ce5b946216bea2ea06b0b365629be0ddba34e27060bd2d3ccc9',
+            '8531995ec7393ecdaa8f24a0a10c306e335a7b8dd422031a80295a80cddb2e19']}
+    if (folder/'usb.ppm').exists():
+        raw = (folder/'usb.ppm').read_bytes()
+        if not raw.startswith(header) or len(raw) != len(ppm):
+            raise ValueError('USB display')
+        images.append(save(report.with_name(report.stem+'-usb.png'), raw[len(header):]))
+    expected = approved[w][:5] if b'PCI NO XHCI' in lines else approved[w]
+    if images != expected:
         raise ValueError('interactive frame regression')
-    print(w, h, 'PS/2: 16 transitions, five verified frames')
+    print(w, h, 'PS/2: 16 transitions, verified frames:', len(images))
     record.update(ui_states=states, scene_hashes=images)
     return record
 
 
-def smoke(image, ram, cpus, variant, report, show=False):
+def smoke(image, ram, cpus, variant, report, show=False, cycles=2):
     from boot_contract import validate, validate_video
     qemu = os.environ.get('QEMU', 'qemu-system-x86_64')
     code = Path(os.environ.get('OVMF_CODE', '/usr/share/OVMF/OVMF_CODE_4M.fd')).resolve()
@@ -274,7 +304,12 @@ def smoke(image, ram, cpus, variant, report, show=False):
                '-drive', 'if=virtio,format=raw,readonly=on,file=disk.img']
         if Path(qemu).is_absolute() and (Path(qemu).parent/'share').is_dir():
             cmd += ['-L', str(Path(qemu).parent/'share')]
+        if variant != 'no-usb':
+            cmd += ['-global', 'ICH9-LPC.acpi-pci-hotplug-with-bridge-support=off',
+                    '-device','pcie-root-port,id=rp,chassis=1,slot=1',
+                    '-device', 'qemu-xhci,id=xhci,bus=rp,p2=4,p3=4']
         if show:
+            cmd += ['-device', 'usb-mouse,bus=xhci.0,port=1']
             index = cmd.index('-display')
             del cmd[index:index+2]
             sp.run(cmd, cwd=folder, check=True)
@@ -282,9 +317,9 @@ def smoke(image, ram, cpus, variant, report, show=False):
         try:
             if variant == 'headless':
                 cmd += ['-vga', 'none']
-            interactive = variant in ('normal', 'retry', 'small')
+            interactive = variant in ('normal', 'retry', 'small', 'bad-usb', 'no-usb')
             graphics = interactive or variant in ('reference', 'reference-small')
-            result = capture(cmd, folder, interactive) if graphics else sp.run(cmd, cwd=folder, timeout=60)
+            result = capture(cmd, folder, interactive, variant, cycles) if graphics else sp.run(cmd, cwd=folder, timeout=60)
         finally:
             if (folder/'serial.log').exists():
                 shutil.copyfile(folder/'serial.log', report)
@@ -319,6 +354,23 @@ def smoke(image, ram, cpus, variant, report, show=False):
         record = dict(case=variant, memory_mib=ram, cpus=cpus, exit_status=result.returncode,
                       markers=[m.decode('ascii') for m in markers],
                       sha256=hashlib.sha256(image.read_bytes()).hexdigest())
+        if interactive:
+            count = int(lines[lines.index(b'PCI COUNT')+1])
+            events = [l.decode() for l in lines if l.startswith((b'PCI ', b'USB ', b'HID '))]
+            expected_bus = ['PCI COUNT', 'PCI NO XHCI' if variant=='no-usb' else 'PCI XHCI']
+            if variant!='no-usb':
+                for i in range(cycles):
+                    if variant=='bad-usb' and not i:
+                        expected_bus += ['USB REJECT', 'USB REMOVED']
+                    else:
+                        expected_bus += ['USB HID', 'HID ONLINE', 'USB REMOVED', 'HID OFFLINE']
+                if variant=='normal':
+                    expected_bus += ['PCI EJECT', 'PCI REMOVED']
+            identities = [list(map(int, lines[i+1].split())) for i,l in enumerate(lines) if l==b'USB HID']
+            if (not 0<count<=64 or events!=expected_bus or
+                    any(dev!=[0x627,1,2] for dev in identities)):
+                raise ValueError((events, identities))
+            record.update(pci_functions=count, bus_events=events, usb_vid_pid_protocol=identities)
         if entered:
             blob = bytes.fromhex(lines[lines.index(b'SUNLESS:KERNEL')-1].decode('ascii'))
             if variant == 'headless':
@@ -359,7 +411,11 @@ if __name__ == '__main__':
     parser.add_argument('--test', action='store_true')
     parser.add_argument('--image', type=Path, help='test an existing VM image without compiling')
     parser.add_argument('--show', action='store_true', help='leave the VM window open until closed')
+    parser.add_argument('--usb-cycles', type=int, default=2,
+                        help='USB hotplug cycles per normal automated boot (2-100)')
     args = parser.parse_args()
+    if not 2 <= args.usb_cycles <= 100:
+        parser.error('expected 2-100 USB cycles')
     if args.show and args.test:
         parser.error('--show is for interactive viewing only')
     if args.image and args.test:
@@ -369,7 +425,7 @@ if __name__ == '__main__':
         build(args.out)
     image = args.image or args.out/'sunless.img'
     if not image.is_file() or image.stat().st_size != 8388608:
-        parser.error('expected an 8 MiB M17.5 image')
+        parser.error('expected an 8 MiB M17.6 image')
     digest = hashlib.sha256(image.read_bytes()).hexdigest()
     print('SHA256', digest, flush=True)
     if args.show:
@@ -378,11 +434,11 @@ if __name__ == '__main__':
     results = []
     if args.test or args.image:
         for ram, cpus in ((1024, 1), (2048, 2)):
-            results.append(smoke(image, ram, cpus, 'normal', args.out/f'boot-{ram}.log'))
+            results.append(smoke(image, ram, cpus, 'normal', args.out/f'boot-{ram}.log', cycles=args.usb_cycles))
             if hashlib.sha256(image.read_bytes()).hexdigest() != digest:
                 raise RuntimeError('image changed')
     if args.test:
-        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust', 'unhandled', 'small', 'bad-stride', 'headless', 'reference', 'reference-small'):
+        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust', 'unhandled', 'small', 'bad-stride', 'headless', 'reference', 'reference-small', 'bad-usb', 'no-usb'):
             build(args.out/variant, variant)
             results.append(smoke(args.out/variant/'sunless.img', 1024, 1, variant,
                                  args.out/f'{variant}.log'))

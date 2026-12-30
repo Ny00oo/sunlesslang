@@ -1,8 +1,13 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.5
+# Sunless · M17.6
 
 ## Mi változott M17 -ben?
+
+**[M17.6 · PCI és USB](docs/roadmap/M17.6.md)**
+A kernel bejárja a PCI-buszokat, és a QEMU xHCI vezérlőjén keresztül felismeri
+a virtuális USB-egeret. A jobb alsó sarokban az USB HID felirat mutatja,
+hogy a konfigurálás sikerült. A bemutató PS/2 vezérlése USB nélkül is működik.
 
 **[M17.5 · Natív billentyűzet és egér](docs/roadmap/M17.5.md)**
 A QEMU-ban futó kernelben már billentyűzettel és egérrel is válthatsz

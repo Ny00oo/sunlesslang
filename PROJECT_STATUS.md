@@ -1,3 +1,10 @@
+# M17.6 · PCI és USB
+
+A [natív eszközkezelés](docs/roadmap/M17.6.md) 15 QEMU-indításon ment át.
+A két normál profil külön terhelési próbáján 90–90 alkalommal csatlakozott
+és vált le a virtuális egér. A PCIe-vezérlő eltávolítását is ellenőriztük.
+A következő ütemtervi pont az M17.7 háttértár és fájlrendszer.
+
 # M17.5 · Natív bevitel
 
 A [PS/2 bemutató](docs/roadmap/M17.5.md) megszakításokkal kezeli a billentyűzetet

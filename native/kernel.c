@@ -3,6 +3,13 @@
 #include "time_test.h"
 #include "video.h"
 
+/* Freestanding aggregate initialization may lower to a runtime call. */
+void *memset(void *dst,int value,size_t count){
+    volatile Byte *out=dst;
+    while(count--) *out++=(Byte)value;
+    return dst;
+}
+
 __asm__(".section .entry,\"ax\"\n"
         ".global start\nstart:\n"
         "mov %rsp,%rsi\n"

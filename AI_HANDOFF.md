@@ -1,4 +1,9 @@
 ## Current task
+- M17.6 on 5e59b89. See docs/roadmap/M17.6.md. Run make test-native-boot (15 cases) and tools/native_boot.py --image .tmp/native/sunless.img --usb-cycles 90 with Python 3.
+- QEMU q35 only. One xHCI slot and EP0, no HID report consumption. PS/2 remains the input path. Keep DMA pages reserved, even on failure. No physical media.
+- Next upon request is M17.7 storage and filesystem.
+
+## M17.5 history
 - M17.5 on f24ace7. See docs/roadmap/M17.5.md. Run make test-native-boot for host input tests and 13 QEMU cases. The interactive PS/2 loop retains its surface. STATIC_REFERENCE preserves M17.4 captures.
 - Next upon request is M17.6 PCI/USB discovery, removal and invalid descriptor handling. QEMU only.
 
