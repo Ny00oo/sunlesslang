@@ -1,3 +1,10 @@
+# M17.11 · Natív hangkezelés
+
+A [PC-hangszóró](docs/roadmap/M17.11.md) egycsatornás, legfeljebb
+500 ms-os jelzéseket támogat. Az SFX1 dekódolása Ring 3 folyamatban
+történik. A 44 QEMU-indításból nyolc a hangkimenetet, a megszakítást,
+a sérült rekordokat és a néma működést ellenőrzi.
+
 # M17.10 · Natív Sunless VM
 
 A [natív VM](docs/roadmap/M17.10.md) az asztali VM-mel egyező eredményt

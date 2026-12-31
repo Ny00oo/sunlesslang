@@ -1,4 +1,4 @@
-"""Build the freestanding M17.10 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M17.11 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -333,18 +333,18 @@ def verify_frame(folder, report, lines, mode, interactive):
     states = [r[3:].decode('ascii') for r in lines if r.startswith(b'UI ')]
     if len(states)!=16 or len(set(images))!=5:
         raise ValueError('interaction replay')
-    approved = {800: ['57249b5b11650603e9961b8d89f37b52e37a9ed2adf192e2c6f5b59f07c258ab',
-           'b520e85ec3eba5cd9f0226d6761115512cf366eadb1d14d750a55625c22e3569',
-           'e28b3b8d4b02c673d6e6801957b77b1301ef596b0da40861dd3bd2c4acc6808f',
-           '4dec053ecb4efef1197af9c21db0d917ad7a39a92385ee107c69883a652f5724',
-           '36da2b403610195a19f856ea9238e7597d9e55ad804aa17ad96f6b8715745e36',
-           '9d0dd234f01924c7ca3b4bec8de2d9efdd9ed81a8af79d0718094021b0ddbb7b'],
-     1024: ['3e1ff561e79d7e3a95583ec784eec44a350bade0ff3cb9f33dfc956404a5decd',
-            '06e45dcda22cf2a413379bac1dc037e3268937c53b4cac739d4f11d7c8645cb7',
-            '6569f21f7df9e79bac856ce722d6e64e3a3d2b7ac7b5b80d61e39b5b0ccac0df',
-            'a876f1e64a90512a36b1fdb48cd568c368a67a7d4f49adebae374d56b8349480',
-            '0a32785e2fc31e35d134f66b5f5b62480bc8be649ca21ff3be2e4b3ef4f8b13b',
-            '3578beaefab25f58098d48a656bc3746c14ef8a17e9a3624d029d4646f75f4f8']}
+    approved = {800: ['f6940a407910c0c08ba25d616a8884970750b453c4647a3b6bed67559d51afe3',
+           '8647500d45d58eefc7b919e206aeaa3fff89a9ccce4fbd4b841b6c79bab4f0b4',
+           '9e7f9246993fc66be8fc8fac20509ce4f0993ed22891bbe8370c78adcd50e152',
+           '6a286bbd542753d422479fd71e4977e86fb7f074fb58b5ca8c7efc7c311fa927',
+           '13805ed4f9bc02420368794f9292ba4a08b0abda02a5cdca20d3e463196a3c14',
+           'c02d80f6e92020ad0145e32dfa60aa7636690df355a5ab2dfb3c87d6f92e1197'],
+     1024: ['268734d59eb554b5b4e7901f95e57d6b80c14e05a55d610b75a74419a863487f',
+            '205e2d89b3c0c899372e77f318841e87770999c02a8f4cc5da8519feed839ae5',
+            'bf51e6bb5b469ae6f3f0cb954f2ec5735e036217128781a1b4af43af88f2e6fa',
+            'bbd162c7088d0597af5d118b3c175d3f959c37fd0081bdfa8cbfbba59b9deef9',
+            '8bf242d59a8f8713e9afa73fcc7641e38edea1e8178c685ac7839703aff185aa',
+            'e9bca5cf778b2bcdc856d8bfa28cfc64bd58aa0179dff0c97ea764f102ca5229']}
     if (folder/'usb.ppm').exists():
         raw = (folder/'usb.ppm').read_bytes()
         if not raw.startswith(header) or len(raw) != len(ppm):
@@ -376,6 +376,53 @@ def create_disk(path):
             disk.write(header+struct.pack('<I', checksum))
 
 
+def sound_cases(image, out):
+    cue = b'SFX1'+struct.pack('<HH',800,25)
+    for name, blob, ticks in (
+        ('tone',cue,25), ('cancel',cue,5), ('silent',None,0),
+        ('truncated',cue[:7],0), ('bad-magic',b'!'+cue[1:],0),
+        ('too-long',cue[:6]+b'\xff\xff',0), ('bad-frequency',cue[:4]+bytes(4),0),
+        ('oversize',cue+bytes(4096),0)):
+        case = 'audio-'+name
+        path = out/(case+'.log')
+        lines = smoke(image,1024,1,case,path,sound=blob,cancel=int(name=='cancel'))
+        record = dict(case=case,ticks=ticks)
+        if blob is not None:
+            status, value, pages = map(int,lines[lines.index(b'SFX RESULT')+1].split())
+            if (status,value,pages) != ((0,1639200,0) if ticks else (1,0,0)):
+                raise ValueError((case,lines))
+            record.update(status=status,pages_after=pages)
+        if ticks:
+            if lines[-2]!=b'SFX STOP' or int(lines[-1])!=ticks:
+                raise ValueError(lines)
+            record.update(measure_sound(path.with_suffix('.wav'),ticks))
+        elif lines[-1]!=b'SFX SILENT':
+            raise ValueError(lines)
+        print(case,record,flush=True)
+        yield record
+
+
+def measure_sound(path,ticks):
+    # QEMU debug-exit can leave both RIFF sizes unset. Preserve all PCM bytes.
+    data = bytearray(path.read_bytes())
+    if (data[:4]!=b'RIFF' or data[8:16]!=b'WAVEfmt ' or data[36:40]!=b'data'
+            or struct.unpack_from('<HHIIHH',data,20)!=(1,2,44100,176400,4,16)
+            or len(data)%4):
+        raise ValueError('unexpected QEMU WAV format')
+    struct.pack_into('<I',data,4,len(data)-8)
+    struct.pack_into('<I',data,40,len(data)-44)
+    samples = [x for x,y in struct.iter_unpack('<hh',data[44:])]
+    ms = len(samples)*1000/44100
+    if abs(ms-ticks*10)>max(25,ticks*3):
+        raise ValueError(('tone duration',ms))
+    crossings = sum(a<0<=b for a,b in zip(samples,samples[1:]))
+    hz = crossings*1000/ms
+    if not 740<hz<860:
+        raise ValueError(('tone frequency',hz))
+    path.write_bytes(data)
+    return dict(measured_ms=round(ms,2),measured_hz=round(hz,2))
+
+
 def vm_report(lines,external):
     source,status,raw,steps,slices,pages=map(int,lines[lines.index(b'SUNLESS:VM')+1].split())
     value=raw if raw<2**31 else raw-2**32
@@ -386,7 +433,7 @@ def vm_report(lines,external):
     return dict(status=status,result=value,steps=steps,slices=slices,pages_after=pages)
 
 
-def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None, module=None):
+def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None, module=None, sound=None, cancel=None, driver="sdl"):
     from boot_contract import validate, validate_video
     qemu = os.environ.get('QEMU', 'qemu-system-x86_64')
     code = Path(os.environ.get('OVMF_CODE', '/usr/share/OVMF/OVMF_CODE_4M.fd')).resolve()
@@ -425,6 +472,26 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None,
                 raise ValueError('unrecognized save image')
         cmd += ['-drive', 'if=none,id=save,format=raw,file='+os.path.relpath(storage,folder).replace(',', ',,'),
                 '-device', 'virtio-blk-pci,drive=save,addr=09.0,disable-modern=on']
+        if sound is not None:
+            (folder/'input.sfx').write_bytes(sound)
+            backend = 'wav,id=out,path=signal.wav' if cancel is not None else driver+',id=out'
+            cmd += ['-audiodev',backend,'-machine','pcspk-audiodev=out',
+                    '-fw_cfg','name=opt/sunless/sfx,file=input.sfx']
+        if cancel is not None:
+            (folder/'check').write_bytes(bytes([cancel]))
+            cmd += ['-fw_cfg','name=opt/sunless/chk,file=check']
+            vm = sp.run(cmd,cwd=folder,timeout=30)
+            log = (folder/'serial.log').read_bytes()
+            report.write_bytes(log)
+            if vm.returncode!=3:
+                raise RuntimeError((vm.returncode,log[-200:]))
+            if sound is not None:
+                wave = folder/'signal.wav'
+                if b'SFX STOP' in log:
+                    shutil.copyfile(wave,report.with_suffix('.wav'))
+                elif wave.exists() and wave.stat().st_size>44:
+                    raise ValueError('unexpected sound')
+            return log.splitlines()[-4:]
         if module is not None:
             (folder/'input.slb').write_bytes(module)
             cmd += ['-fw_cfg','name=opt/sunless/slb,file=input.slb']
@@ -583,11 +650,22 @@ if __name__ == '__main__':
     parser.add_argument('--test', action='store_true')
     parser.add_argument('--hal-check', action='store_true', help='run an existing HAL conformance image')
     parser.add_argument('--image', type=Path, help='test an existing VM image without compiling')
+    parser.add_argument('--sound-check',action='store_true',help='verify speaker output using WAV capture')
+    parser.add_argument('--sound',nargs=2,type=int,metavar=('HZ','MS'),help='enable short tones with --show')
+    parser.add_argument('--audio-driver',choices=('sdl','pa','alsa','dsound','coreaudio','pipewire'),default='sdl')
     parser.add_argument('--module', type=Path, help='execute a pure SLB4 Main in QEMU')
     parser.add_argument('--show', action='store_true', help='leave the VM window open until closed')
     parser.add_argument('--usb-cycles', type=int, default=2,
                         help='USB hotplug cycles per normal automated boot (2-100)')
     args = parser.parse_args()
+    if args.sound_check and (args.test or args.module or args.show or args.hal_check):
+        parser.error('--sound-check runs independently')
+    cue = None
+    if args.sound:
+        hz, ms = args.sound
+        if not args.show or not 120<=hz<=3000 or not 20<=ms<=500 or ms%10:
+            parser.error('--sound needs --show, 120-3000 Hz and 20-500 ms in 10 ms steps')
+        cue = b'SFX1'+struct.pack('<HH',hz,ms//10)
     if args.module and (args.show or args.test or args.hal_check):
         parser.error('--module requires a normal image and exclusive execution')
     if not 2 <= args.usb_cycles <= 100:
@@ -603,7 +681,7 @@ if __name__ == '__main__':
         build(args.out)
     image = args.image or args.out/'sunless.img'
     if not image.is_file() or image.stat().st_size != 8388608:
-        parser.error('expected an 8 MiB M17.10 image')
+        parser.error('expected an 8 MiB M17.11 image')
     digest = hashlib.sha256(image.read_bytes()).hexdigest()
     print('SHA256', digest, flush=True)
     if args.module:
@@ -623,10 +701,12 @@ if __name__ == '__main__':
         storage = args.out/'saves.raw'
         if not storage.exists():
             create_disk(storage)
-        smoke(image, 1024, 1, 'normal', None, show=True, storage=storage)
+        smoke(image, 1024, 1, 'normal', None, show=True, storage=storage, sound=cue, driver=args.audio_driver)
         raise SystemExit(0)
     results = []
-    if args.hal_check:
+    if args.sound_check:
+        results.extend(sound_cases(image,args.out))
+    elif args.hal_check:
         results.append(smoke(image,1024,1,'hal-test',args.out/'hal-test.log'))
     elif args.test or args.image:
         for ram, cpus in ((1024, 1), (2048, 2)):
@@ -663,10 +743,11 @@ if __name__ == '__main__':
                         f.seek(2*512)
                         if f.read(1)!=bytes([2]):
                             raise RuntimeError('missing interrupted payload')
-                if case=='reopen' and r['rgb_sha256']!='b7ed0e12bbb2357ef1a8af6a1c371a6a36f069ac593454fea055dcc5d73ff0e4':
+                if case=='reopen' and r['rgb_sha256']!='974d03963bfbfcf7a9d0f4a94ab845efea07ca1086f6fad68d13379f0811b785':
                     raise RuntimeError('stale selection')
                 print(case,r['events'],flush=True)
                 results.append(r)
+        results.extend(sound_cases(image,args.out))
         from native_vm_cases import cases
         for name, blob, status, value, steps in cases():
             r = smoke(image,1024,1,name,args.out/f'{name}.log',module=blob)

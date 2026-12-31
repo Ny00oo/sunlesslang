@@ -1,8 +1,13 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.10
+# Sunless · M17.11
 
 ## Mi változott M17 -ben?
+
+**M17.11** – A [natív hangkezelés](docs/roadmap/M17.11.md) rövid
+jelzőhangokat ad a QEMU PC-hangszóróján. A `--show --sound 800 100`
+induláskor és témaváltáskor jelez, az Esc megszakítja a hangot.
+Az alapértelmezett indítás néma.
 
 **M17.10** – A [natív Sunless VM](docs/roadmap/M17.10.md) elkülönített
 folyamatban futtatja a tiszta SLB4 programok első részhalmazát.

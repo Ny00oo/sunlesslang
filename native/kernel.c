@@ -71,5 +71,28 @@ __attribute__((noreturn)) void kernel(const Boot *b, U64 sp){
     memory_test(b);
     time_test();
     process_test();
-    video_test(b,launch_vm());
+    U32 cue=launch_guest(true);
+    Byte mode=0;
+    unsigned length=0;
+    bool test=vm_external(&mode,&length,"opt/sunless/chk",1) && length==1;
+    if(cue && speaker_start(cue)){
+        U64 start=CLOCK->ticks;
+        out8(0x21,0xfe);
+        while(CLOCK->sound_end){
+            __asm__ volatile("sti; hlt; cli":::"memory");
+            if(test && mode && CLOCK->ticks-start>=5) speaker_stop();
+        }
+        task_check(!(in8(0x61)&3));
+        logline("SFX STOP");
+        number(CLOCK->ticks-start);logline("");
+        if(test){
+            task_check(speaker_start(cue));
+            speaker_stop();
+            task_check(!CLOCK->sound_end && !(in8(0x61)&3));
+            while(CLOCK->ticks-start<70) __asm__ volatile("sti; hlt; cli":::"memory");
+        }else CLOCK->cue=cue;
+        out8(0x21,255);
+    }else logline("SFX SILENT");
+    if(test) stop(1);
+    video_test(b,launch_guest(false));
 }

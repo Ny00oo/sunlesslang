@@ -1,4 +1,9 @@
 ## Current task
+- M17.11 on 683b7d6. See docs/roadmap/M17.11.md. Run make test-native-boot (44 boots). Use --image sunless.img --sound-check for the eight isolated speaker tests.
+- Keep the single optional QEMU PIT2 channel bounded, SFX1 decoding in Ring 3 and IRQ0 expiry independent of input. No PCM mixer or new SLB4 opcode.
+- Next upon request is M17.12 live boot and installation on a disposable virtual disk only.
+
+## M17.10 history
 - M17.10 on 0c7dd8b. See docs/roadmap/M17.10.md. Run make test-native-boot (36 boots) and tests/m17_10_vm.py with the hosted compiler, VM and report paths.
 - Keep SLB4 parsing in Ring 3, the input page read-only and the pure subset bounded. Preserve SaveFS and the HAL checks. The demo displays the actual embedded result.
 - Next upon request is M17.11 bounded audio with silent fallback.

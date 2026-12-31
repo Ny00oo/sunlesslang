@@ -10,6 +10,7 @@ on:
       - 'runtime/vm.h'
       - 'examples/native/**'
       - 'tests/native_vm.c'
+      - 'tests/native_audio.c'
       - 'tools/boot_contract.py'
       - 'tests/native_layout.c'
       - 'tests/native_memory.c'
@@ -64,7 +65,7 @@ jobs:
           .tmp/zig/bin/python -m pip install ziglang==0.13.0
       - name: Check C validators under sanitizers
         run: |
-          for test in layout memory timers input bus savefs scheduler vm framebuffer; do
+          for test in layout memory timers input bus savefs scheduler vm audio framebuffer; do
             clang -std=c17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie "tests/native_$test.c" -o ".tmp/$test"
             UBSAN_OPTIONS=halt_on_error=1 ".tmp/$test"
           done

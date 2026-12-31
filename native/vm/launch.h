@@ -10,22 +10,21 @@ static unsigned fw_read(unsigned count){
     while(count--) v=(v<<8)|in8(0x511);
     return v;
 }
-static bool vm_external(Byte *dst,unsigned *size){
+static bool vm_external(Byte *dst,unsigned *size,const char name[16],unsigned capacity){
     fw_select(0x19);
     unsigned count=fw_read(4);
     if(count>256) return false;
     for(unsigned i=0;i<count;i++){
         unsigned length=fw_read(4),key=fw_read(2);
         fw_read(2);
-        const char name[]="opt/sunless/slb";
         bool match=true;
         for(unsigned j=0;j<56;j++){
             Byte c=in8(0x511);
-            if(j<sizeof name && c!=(Byte)name[j]) match=false;
+            if(j<16 && c!=(Byte)name[j]) match=false;
         }
         if(!match) continue;
         *size=length;
-        if(length<=PAGE){
+        if(length<=capacity){
             fw_select(key);
             for(unsigned j=0;j<length;j++) dst[j]=in8(0x511);
         }
@@ -33,15 +32,18 @@ static bool vm_external(Byte *dst,unsigned *size){
     }
     return false;
 }
-static U32 launch_vm(void){
+static U32 launch_guest(bool audio){
+    unsigned size=0;
+    Byte cue[8]={0};
+    if(audio && !vm_external(cue,&size,"opt/sunless/sfx",sizeof cue)) return 0;
     Scheduler *s=RUN;
     task_check(!s->pages);
     spawn(0,vm_code,vm_code+sizeof vm_code,64);
     U64 a=arena(0);
     U64 *pt=(U64 *)(a+3*PAGE);
     Byte *input=(Byte *)(a+10*PAGE);
-    unsigned size=0;
-    bool external=vm_external(input,&size);
+    bool external=audio || vm_external(input,&size,"opt/sunless/slb",PAGE);
+    if(audio) for(unsigned j=0;j<sizeof cue;j++) input[j]=cue[j];
     if(!external){
         size=sizeof example_slb;
         for(unsigned i=0;i<size;i++) input[i]=example_slb[i];
@@ -49,6 +51,7 @@ static U32 launch_vm(void){
     for(unsigned j=0;j<8;j++) pt[8+j]=(a+(10+j)*PAGE)|NOEXEC|(j?7:5);
     Task *t=s->tasks;
     t->cpu.di=size;
+    t->cpu.si=audio;
     out8(0x21,0xfe);
     while(t->state!=DEAD){
         int next=pick(s,CLOCK->ticks);
@@ -63,6 +66,11 @@ static U32 launch_vm(void){
     reap(0);
     for(unsigned j=0;j<TASK_PAGES*PAGE/8;j++) task_check(!((volatile U64 *)a)[j]);
     task_check(!s->pages && !t->rights && t->state==UNUSED);
+    if(audio){
+        logline("SFX RESULT");
+        number(status);number(result);number(s->pages);logline("");
+        return status?0:result;
+    }
     logline("SUNLESS:VM");
     number(external); number(status);number(result);number(steps);number(slices);number(s->pages);
     logline("");

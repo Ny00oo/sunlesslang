@@ -10,7 +10,8 @@ typedef struct {
 typedef struct {
     U64 ticks, ns, remainder, serial;
     Alarm alarms[ALARMS];
-    U64 save_until;
+    U64 save_until,sound_end;
+    U32 cue;
 } Clock;
 _Static_assert(sizeof(Clock)<=PAGE,"timer storage");
 

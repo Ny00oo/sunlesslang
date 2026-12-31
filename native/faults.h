@@ -62,6 +62,7 @@ static inline Byte in8(uint16_t port){
     __asm__ volatile("inb %1,%0":"=a"(v):"Nd"(port));
     return v;
 }
+#include "speaker.h"
 #include "ps2.h"
 
 static void pic_start(void){
@@ -92,6 +93,7 @@ void interrupt_dispatch(InterruptFrame *frame){
         if(phantom(v)) return;
         if(v==32){
             clock_irq(CLOCK);
+            if(CLOCK->sound_end && CLOCK->ticks>=CLOCK->sound_end) speaker_stop();
             IRQ_STATE->delivered++;
         }else if(v==33 || v==44){
             ps2_irq();
