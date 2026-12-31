@@ -1,8 +1,13 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.7
+# Sunless · M17.8
 
 ## Mi változott M17 -ben?
+
+**[M17.8 · Feladatütemezés és folyamatelkülönítés](docs/roadmap/M17.8.md)**
+A kernel külön címtérben futtatja a próbafolyamatokat. Az időzítő megszakítja
+a végtelen ciklust, egy tiltott memóriaeléréskor pedig csak a hibázó feladat
+áll le. A folyamatok ellenőrzött üzenetsorokon kommunikálnak.
 
 **[M17.7 · Natív háttértár és mentési fájlrendszer](docs/roadmap/M17.7.md)**
 A QEMU-bemutató külön VirtIO-lemezen megőrzi a választott látványt.

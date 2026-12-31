@@ -1,3 +1,10 @@
+# M17.8 · Feladatütemezés és folyamatelkülönítés
+
+Az [egyetlen CPU-t használó ütemező](docs/roadmap/M17.8.md) három rögzített
+folyamathelyet kezel. A QEMU-próbákban az x86-64 processzor jogosultsági
+szintjei és a külön laptáblák védik a kernelt és a többi feladatot.
+A következő ütemtervi pont az M17.9 natív hardverabsztrakció és C futtatási támogatás.
+
 # M17.7 · Natív háttértár
 
 A [mentési fájlrendszer](docs/roadmap/M17.7.md) két generációt tart fenn.

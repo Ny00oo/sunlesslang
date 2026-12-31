@@ -33,7 +33,7 @@ static void panel(FrameSurface s,const Controls *c,int hover,bool usb){
         title(s,i==0?"DUSK":i==1?"NIGHT":"AURORA",x+22,257,1,8,
               pressed?0x080f21:0xffefd2);
     }
-    title(s,"M17.7",6,282,1,6,0xffdc89);
+    title(s,"M17.8",6,282,1,6,0xffdc89);
     title(s,c->storage<0?"ERROR":c->storage?"SAVED":"READY",40,282,1,6,
           c->storage<0?0xff8069:0x70debf);
     title(s,"TAB  FOCUS",77,282,1,6,0xb6bfe0);
@@ -128,6 +128,11 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s){
     U64 poll=0;
     if(host.active) out8(0x21,0xf8);
     draw_ui(d,s,&dev,&c,0,-1,0,0,-1,false);
+#ifdef LIVE_TASK
+    LAUNCH(0,spinner,64);
+    out8(0x21,0xf8);
+    logline("TASK BUSY");
+#endif
     logline("SUNLESS:INPUT");
     for(;;){
         irq_save();
@@ -141,10 +146,23 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s){
                 logline(host.configured?"HID ONLINE":"HID OFFLINE");
             }
             irq_save();
-            if(!host.active) out8(0x21,0xf9);
+            if(!host.active && !RUN->pages) out8(0x21,0xf9);
         }
+#ifdef LIVE_TASK
+        bool busy=RUN->pages!=0;
+        unsigned slices=RUN->tasks[0].slices;
+#endif
+        bool dispatched=service_tasks();
+#ifdef LIVE_TASK
+        if(busy && !RUN->pages){
+            task_check(slices==64);
+            logline("TASK REAPED");
+            if(!host.active && !RUN->pages) out8(0x21,0xf9);
+        }
+#endif
         InputEvent e=input_next(INPUT_QUEUE,&dev,W,H);
         if(e.kind==NONE){
+            if(dispatched) continue;
             __asm__ volatile("sti; hlt":::"memory");
             continue;
         }

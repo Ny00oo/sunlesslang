@@ -1,4 +1,4 @@
-"""Build the freestanding M17.7 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M17.8 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -38,6 +38,8 @@ def build(out, variant='normal'):
     kernel_flags = ['-DUNEXPECTED_FAULT'] if variant == 'unhandled' else []
     if variant in ('reference', 'reference-small'):
         kernel_flags.append('-DSTATIC_REFERENCE')
+    if variant == 'task-live':
+        kernel_flags.append('-DLIVE_TASK')
     if variant == 'save-test':
         kernel_flags.append('-DTEST_SAVE')
     if variant == 'interrupted':
@@ -209,6 +211,8 @@ def capture(cmd, folder, interactive, variant, cycles):
                     wait(lambda d: b'SAVE COMMITTED' in d, 'save')
             elif interactive:
                 replay(request, wait)
+                if variant=='task-live':
+                    wait(lambda d: b'TASK REAPED' in d, 'user task cleanup')
                 if variant != 'no-usb':
                     wait(lambda d: b'PCI XHCI' in d, 'controller')
                     for i in range(cycles):
@@ -284,18 +288,18 @@ def verify_frame(folder, report, lines, mode, interactive):
     states = [r[3:].decode('ascii') for r in lines if r.startswith(b'UI ')]
     if len(states)!=16 or len(set(images))!=5:
         raise ValueError('interaction replay')
-    approved = {800: ['17d83393a08356735c2e125bd3014701a8e0b54e5e90fc322f16c804a69bcba1',
-           'b7282d31abd11fa212108d7e832cef54e1102502ed84f29fd22930ed4051c023',
-           'ecf50b28decdb802686b99ffa45eece222ac134499a15224fdc0b8257468dab2',
-           'd0aabe46ddf9834b0e5c7621eac9b5559e7350b7a204d8451e88d774625dfbde',
-           'd552b6ad48b0c4c805da8da433489dc9e906a27176890fc4643baae2c35d0f0f',
-           '2b4d5ce6716a93fb50054cdd843148586b3410c69eef0cd142e4b8977036a469'],
-     1024: ['4ebc8411c11729b0aa601321f7bc264e20bd5b04d428b789b2bcfb23fc62f15d',
-            '07b0e69a1d1d202993d3de0ec6adb2fa9c9191dfb092655cb72708e2e21c8e3b',
-            '03a8097f4af08aa821a6a67c7ada245bf0e8113456d85e3afe50f3eb3dd9ff29',
-            '3a553a8016d3733d0d1cd7fc90880bb0803851a498d1e04d7b558bd0e555ac6e',
-            '0a54479d97df3d6ae64c70a9a81e88e1c5aaf017f01d94e7f788964be1d182de',
-            'fd99c5f334341766db65e207eb52e4f547883ed0efd216cea6f28cab0a07c397']}
+    approved = {800: ['2741c4399b64503dd231e46eb0c8b5e2b3ee45b965dac6e542b482c86a65eb9c',
+           'e1404e26cc7c39f3033e8a88883a8fd6e80af4983c993f3b285290b4da3791c9',
+           'f65488da2b9fddd8b0741f0dc4e07ac72a2d22669f679e2affc33a2bbdf7a428',
+           '205890d9fea77c6dfa01c56f585f3cf0f90a9667e9434b60ee2489c014ae0bc1',
+           'ca7939a30f0c65f3479a33ea24ac787ed16f80221ad6f05ce705762f4af0b054',
+           'e7edcaeb45b88d7033eaef3e016de3d0c75ae4a276566819a094be2e8da01008'],
+     1024: ['f3e8cc6a1ca7ff39743eae39bf8773123464cc4a25598d18b8e88e84c44a2b18',
+            'a0a37d10c2244af153ce84162d70ef45224e6d1d2580c706e7d52553fb9b4aaf',
+            '28c3b5150fe81b37e2c1e56ce170d8da480e5be2d6d64cd3d85e714ef3f6119d',
+            '3e5b70e29a1122a69481d9fda21476d195c024f71d7faf23b2de47577b642e06',
+            '0112682d175f535c9e2cbd66ba8ec60862f630d8f5964c25bc5ece0c19acfc55',
+            '866576ff45e92dce81d8f22270c90467295c6609c9c25057b39f7ecf205a1eff']}
     if (folder/'usb.ppm').exists():
         raw = (folder/'usb.ppm').read_bytes()
         if not raw.startswith(header) or len(raw) != len(ppm):
@@ -375,7 +379,7 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None)
         try:
             if variant == 'headless':
                 cmd += ['-vga', 'none']
-            interactive = variant in ('normal', 'retry', 'small', 'bad-usb', 'no-usb', 'save-test')
+            interactive = variant in ('normal', 'retry', 'small', 'bad-usb', 'no-usb', 'save-test', 'task-live')
             graphics = interactive or variant in ('reference', 'reference-small')
             if variant in RECOVERY:
                 vm = capture(cmd,folder,True,variant,cycles)
@@ -407,6 +411,7 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None)
                              b'SUNLESS:EXCEPTIONS'])
             expected.extend([b'SUNLESS:IRQ0', b'SUNLESS:TIMER'] if good else [b'SUNLESS:FAULT'])
         if good:
+            expected.extend([b'SUNLESS:TASKS',b'SUNLESS:ISOLATED'])
             expected.append(b'SUNLESS:FRAME' if graphics else b'SUNLESS:HEADLESS')
         if interactive:
             expected.append(b'SUNLESS:INPUT')
@@ -423,6 +428,10 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None)
         record = dict(case=variant, memory_mib=ram, cpus=cpus, exit_status=result.returncode,
                       markers=[m.decode('ascii') for m in markers],
                       sha256=hashlib.sha256(image.read_bytes()).hexdigest())
+        if variant=='task-live':
+            if not lines.index(b'TASK BUSY') < lines.index(b'UI 1000') < lines.index(b'TASK REAPED'):
+                raise RuntimeError('UI response outside load window')
+            record['ui_during_preemption']=True
         if interactive:
             saves = [l.decode() for l in lines if l.startswith(b'SAVE ')]
             if saves != ['SAVE EMPTY']+['SAVE COMMITTED']*3:
@@ -476,6 +485,22 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None)
             if (ticks < 12 or ns != ticks*11932*10**9//1193182 or
                     not 1 <= wakes <= 10 or periodic != ticks//2):
                 raise ValueError('inconsistent clock, wakeup or expiration count')
+            begin = lines.index(b'SUNLESS:TASKS')+1
+            cases = lines[begin:lines.index(b'SUNLESS:ISOLATED')]
+            expected_faults = [(32,0),(14,5),(14,7),(14,21),(14,6),(14,4),(13,0),(14,21),(7,0)]
+            if len(cases)!=len(expected_faults):
+                raise ValueError('missing task case')
+            trials = []
+            for line, fault in zip(cases,expected_faults):
+                v,err,preempt,delay,elapsed,done,pages = map(int,line.split())
+                if ((v,err)!=fault or pages or done!=(7 if v==32 else 3) or
+                        (v==32 and preempt!=4) or not 0<=delay<=elapsed<120):
+                    raise ValueError(('scheduler',line))
+                trials.append(dict(vector=v,error=err,preemptions=preempt,max_ready_ticks=delay,
+                                   elapsed_ticks=elapsed,completed_mask=done,pages_after=pages))
+            record['tasks']=trials
+            print('Ring 3 isolation:',len(trials),'trials, max ready ticks:',
+                  max(trial['max_ready_ticks'] for trial in trials))
             record.update(irq0=ticks, monotonic_ns=ns, wakeups=wakes, periodic=periodic)
             print('IRQ0', ticks, 'monotonic ns', ns, 'wakeups', wakes)
         print(variant, ram, cpus, 'OK', flush=True)
@@ -502,7 +527,7 @@ if __name__ == '__main__':
         build(args.out)
     image = args.image or args.out/'sunless.img'
     if not image.is_file() or image.stat().st_size != 8388608:
-        parser.error('expected an 8 MiB M17.7 image')
+        parser.error('expected an 8 MiB M17.8 image')
     digest = hashlib.sha256(image.read_bytes()).hexdigest()
     print('SHA256', digest, flush=True)
     if args.show:
@@ -518,7 +543,7 @@ if __name__ == '__main__':
             if hashlib.sha256(image.read_bytes()).hexdigest() != digest:
                 raise RuntimeError('image changed')
     if args.test:
-        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust', 'unhandled', 'small', 'bad-stride', 'headless', 'reference', 'reference-small', 'bad-usb', 'no-usb', 'save-test'):
+        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust', 'unhandled', 'small', 'bad-stride', 'headless', 'reference', 'reference-small', 'bad-usb', 'no-usb', 'save-test', 'task-live'):
             build(args.out/variant, variant)
             results.append(smoke(args.out/variant/'sunless.img', 1024, 1, variant,
                                  args.out/f'{variant}.log'))
@@ -547,7 +572,7 @@ if __name__ == '__main__':
                         f.seek(2*512)
                         if f.read(1)!=bytes([2]):
                             raise RuntimeError('missing interrupted payload')
-                if case=='reopen' and r['rgb_sha256']!='1e0d92166b90ee0c04676f1a331960a13ee686d9dbb4afeee354a036451b3ea1':
+                if case=='reopen' and r['rgb_sha256']!='7167ce44519687bc5f9ab0f8b8b467f27e23a1dd5ce7a258e7f6ce74d645fe18':
                     raise RuntimeError('stale selection')
                 print(case,r['events'],flush=True)
                 results.append(r)

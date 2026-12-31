@@ -1,4 +1,9 @@
 ## Current task
+- M17.8 on be39817. See docs/roadmap/M17.8.md. Run make test-native-boot (22 cases). The integer-only probes run at CPL3 on the bootstrap CPU. No external binaries or native SLB4 execution yet.
+- Keep the dedicated task pool, IRQ frame offsets and PIT preemption tests in sync. The QEMU task-live variant checks PS/2 focus change before budget expiry. SaveFS and xHCI remain supervisor-owned.
+- Next upon request is M17.9 native HAL backend and C runtime services. No physical media.
+
+## M17.7 history
 - M17.7 on 868b400. See docs/roadmap/M17.7.md. Run make test-native-boot (21 boots). tests/native_savefs.c covers T05/T06 with a RAM disk.
 - QEMU only. Read-only boot image, dedicated transitional virtio-blk at 00:09.0. Preserve .tmp/native/saves.raw for --show. Avoid physical devices. Keep storage DMA separate from xHCI.
 - Trusted kernel selects profile/app. No user-process isolation yet. Next upon request is M17.8 scheduling and hardware-backed isolation.

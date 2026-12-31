@@ -36,7 +36,7 @@ __asm__(
 "probe_divide:\n"
 "lea 5f(%rip),%rax\nmov %rax,16(%rsi)\nxor %edx,%edx\ndiv %rdx\n5: ret\n"
 /* Fixed 16-byte stubs. Supply a synthetic zero only for vectors which
-   do not already carry a CPU error code. All gates are supervisor-only. */
+   do not already carry a CPU error code. Only the ABI gate permits user entry. */
 ".balign 16\nvector_table:\n.set vec,0\n.rept 256\n"
 ".if vec!=8 && (vec<10 || vec>14) && vec!=17 && vec!=21 && vec!=29 && vec!=30\n"
 "pushq $0\n.endif\n"
@@ -45,10 +45,17 @@ __asm__(
 "irq_common:\n"
 "cld\npush %rax\npush %rbx\npush %rcx\npush %rdx\npush %rsi\npush %rdi\npush %rbp\n"
 "push %r8\npush %r9\npush %r10\npush %r11\npush %r12\npush %r13\npush %r14\npush %r15\n"
+"testb $3,144(%rsp)\njnz user_trap\n"
 "lea 120(%rsp),%rdi\ncall interrupt_dispatch\n"
+"restore_regs:\n"
 "pop %r15\npop %r14\npop %r13\npop %r12\npop %r11\npop %r10\npop %r9\npop %r8\n"
 "pop %rbp\npop %rdi\npop %rsi\npop %rdx\npop %rcx\npop %rbx\npop %rax\n"
-"add $16,%rsp\niretq\n");
+"add $16,%rsp\niretq\n"
+/* Return to the suspended scheduler, never to a faulting user stack. */
+"user_trap:\nmov %rsp,%rdi\ncall suspend_user\nmov %rax,%rsp\n"
+"pop %r15\npop %r14\npop %r13\npop %r12\npop %rbp\npop %rbx\nret\n"
+"enter_user:\npush %rbx\npush %rbp\npush %r12\npush %r13\npush %r14\npush %r15\n"
+"mov %rsp,(%rdx)\nmov %rsi,%cr3\nmov %rdi,%rsp\njmp restore_regs\n");
 
 static inline Byte in8(uint16_t port){
     Byte v;
@@ -124,6 +131,8 @@ static void install_interrupts(void){
     gdt[2]=0x00cf92000000ffffULL;
     gdt[3]=103|((tss&0xffffff)<<16)|(0x89ULL<<40)|((tss>>24&255)<<56);
     gdt[4]=tss>>32;
+    gdt[5]=0x00cff2000000ffffULL;
+    gdt[6]=0x00affa000000ffffULL;
     /* Independent 8 KiB IST stacks for #PF, #DF and NMI. */
     for(unsigned i=0;i<3;i++) *(volatile U32 *)(tss+36+8*i)=END-2*i*PAGE;
     *(volatile uint16_t *)(tss+102)=104;
@@ -131,11 +140,11 @@ static void install_interrupts(void){
         U64 handler=(U64)vector_table+16*v;
         U64 ist=v==14?1:v==8?2:v==2?3:0;
         volatile U64 *gate=(volatile U64 *)(IDT+16ULL*v);
-        gate[0]=(handler&65535)|(8ULL<<16)|(ist<<32)|(0x8eULL<<40)|
+        gate[0]=(handler&65535)|(8ULL<<16)|(ist<<32)|((v==128?0xeeULL:0x8eULL)<<40)|
                 ((handler&0xffff0000)<<32);
         gate[1]=handler>>32;
     }
-    DescriptorPtr gd={39,TRAPS},id={4095,IDT};
+    DescriptorPtr gd={55,TRAPS},id={4095,IDT};
     __asm__ volatile(
         "lgdt %0\npushq $8\nlea 1f(%%rip),%%rax\npush %%rax\nlretq\n"
         "1: mov $16,%%eax\nmov %%ax,%%ss\nmov %%ax,%%ds\nmov %%ax,%%es\n"

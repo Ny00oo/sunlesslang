@@ -1,6 +1,7 @@
 #include "check.h"
 #include "memory.h"
 #include "time_test.h"
+#include "process.h"
 #include "video.h"
 
 /* Freestanding aggregate initialization may lower to a runtime call. */
@@ -69,5 +70,6 @@ __attribute__((noreturn)) void kernel(const Boot *b, U64 sp){
     logline("SUNLESS:KERNEL");
     memory_test(b);
     time_test();
+    process_test();
     video_test(b);
 }
