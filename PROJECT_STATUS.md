@@ -1,3 +1,10 @@
+# M18.0 · Natív Desktop ablakkezelés
+
+A [Desktop](docs/roadmap/M18.0.md) külön képen indul. A Ring 3
+ablakkezelő fókuszt, takarási sorrendet, méretet és egérműveleteket kezel.
+A négy grafikai minta közös képpufferre kerül. A teljes tesztsor 62
+QEMU-indítást tartalmaz. Az M18.1 célja a kompozitor.
+
 # M17.13 RC · Natív Console
 
 Az [offline Console](docs/roadmap/M17.13.md) külön képként készül.

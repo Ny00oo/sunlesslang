@@ -83,7 +83,9 @@ static void landscape(FrameSurface s,Display d){
         }
         dot(s,x,y,i%3?0xb7a6da:0xfff3cd);
     }
+#ifndef DESKTOP_WM
     title(s,"SUNLESS",95,29,4,32,0xffefd2);
+#endif
     static const Byte ridge[3][21]={
         {128,146,131,150,137,119,135,150,142,156,162,149,152,134,144,122,138,130,148,133,126},
         {130,120,138,147,157,150,162,174,162,172,181,170,155,161,142,147,152,141,121,135,112},

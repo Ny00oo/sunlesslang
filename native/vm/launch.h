@@ -32,6 +32,15 @@ static bool vm_external(Byte *dst,unsigned *size,const char name[16],unsigned ca
     }
     return false;
 }
+static void run_user(Scheduler *s,Task *t){
+    out8(0x21,0xfe);
+    while(t->state!=DEAD){
+        int next=pick(s,CLOCK->ticks);
+        if(next==0) dispatch_task(0);
+        else if(t->state!=DEAD) __asm__ volatile("sti; hlt; cli":::"memory");
+    }
+    out8(0x21,255);
+}
 static U32 run_task(bool audio,const Byte *plan,U32 game){
     unsigned size=0;
     Byte cue[8]={0};
@@ -56,13 +65,7 @@ static U32 run_task(bool audio,const Byte *plan,U32 game){
     Task *t=s->tasks;
     t->cpu.di=size;
     t->cpu.si=game?game:(plan?2:audio);
-    out8(0x21,0xfe);
-    while(t->state!=DEAD){
-        int next=pick(s,CLOCK->ticks);
-        if(next==0) dispatch_task(0);
-        else if(t->state!=DEAD) __asm__ volatile("sti; hlt; cli":::"memory");
-    }
-    out8(0x21,255);
+    run_user(s,t);
     bool exited=t->cpu.vector==128 && t->cpu.ax==ABI && t->cpu.bx==EXIT_TASK;
     U32 status=exited?(U32)t->cpu.dx:10;
     U32 result=exited?(U32)t->cpu.cx:0, steps=exited?(U32)t->cpu.si:0;

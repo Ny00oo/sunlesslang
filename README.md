@@ -1,6 +1,16 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.13 RC
+# Sunless · M18.0
+
+## Mik változtak M18 -ban?
+
+### M18.0 – [Natív Desktop és ablakkezelés](docs/roadmap/M18.0.md)
+
+- Egyszerre négy mintaablakot nyithatsz meg az asztalon. Az Orbit, a Ridge, a Swatch és a Pulse az ablakok átfedését és a fókuszváltást mutatja be.
+- Egérrel vagy billentyűzettel mozgathatod, átméretezheted, kis vagy teljes méretre állíthatod és bezárhatod az ablakokat.
+- Az alsó sávban válthatsz az ablakok között, és visszahozhatod a kis méretre állított ablakokat. Az Esc visszavonja a folyamatban lévő húzást.
+
+A Desktop indításához Python 3, QEMU és OVMF szükséges. A `python3 Sunless-M18.0.pyz` parancs megnyitja az asztalt, a `python3 Sunless-M18.0.pyz --check` pedig lefuttatja az automatikus ablakkezelési próbát.
 
 ## Mi változott M17 -ben?
 

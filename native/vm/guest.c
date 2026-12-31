@@ -1,4 +1,7 @@
 #include "slb.h"
+#ifdef DESKTOP_WM
+#include "../wm.h"
+#endif
 #include "../audio.h"
 #include "../install.h"
 #include "../scheduler.h"
@@ -8,6 +11,14 @@ __asm__(".section .entry,\"ax\"\n.global vm_start\nvm_start:\n"
         "call run_guest\nud2\n.previous");
 
 __attribute__((noreturn)) void run_guest(unsigned n,unsigned mode){
+#ifdef DESKTOP_WM
+    if(mode==3){
+        WMRequest *q=(WMRequest *)USER_DATA;
+        wm_step(q);
+        __asm__ volatile("int $128; ud2"::"a"(ABI),"b"(EXIT_TASK),"d"(0):"memory");
+        __builtin_unreachable();
+    }
+#endif
 #ifdef CONSOLE_RC
     if(mode==255) __asm__ volatile("ud2"); /* disposable recovery probe */
     if(mode>=4 && mode<=11){

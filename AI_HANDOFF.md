@@ -1,4 +1,9 @@
 ## Current task
+- M18.0 on 62eb326. See docs/roadmap/M18.0.md. Build with make native-desktop. Run make test-native-desktop and make test-native-boot (62 QEMU boots).
+- Preserve checked Ring 3 window transitions and the separate Desktop, Console and Live images. Demo panes share a single framebuffer. No arbitrary client applications yet.
+- Next upon request is M18.1 compositor. Physical M17.13 Console validation on J4025 / UHD 600 is still pending.
+
+## M17.13 RC history
 - M17.13 RC on 7019baa. See docs/roadmap/M17.13.md. Build with make native-console and test with make test-native-boot (59 boots). The pyz runs a disposable suite by default, --play uses persistent profiles.
 - The system owns approval and pre-charges a full round in both SaveFS slots. Only Square executes in the isolated VM. The trusted UI still runs in the kernel.
 - Pending acceptance on physical J4025 / UHD 600. A QEMU report on that host is useful but cannot certify physical boot. Do not equate M16.4 data with M17.13. No physical writes.

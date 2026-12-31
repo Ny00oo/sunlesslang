@@ -1,6 +1,8 @@
 #pragma once
 #include "xhci.h"
+#ifndef DESKTOP_WM
 #include "disk.h"
+#endif
 #include "controls.h"
 #include "hal.h"
 #ifdef TEST_HAL
@@ -22,8 +24,23 @@ static void native_diagnostic(void *ctx,unsigned code){
 }
 
 
+#ifndef CONSOLE_RC
+static void cursor(FrameSurface s,int x,int y){
+    static const char shape[][11]={
+        "#","##","#.#","#..#","#...#","#....#","#.....#","#......#",
+        "#.......#","#....#####","#..#.#","#.# #.#","##  #.#","     #"
+    };
+    for(int j=0;j<14;j++) for(int i=0;shape[j][i];i++){
+        char c=shape[j][i];
+        if(c!=' ') dot(s,x+i,y+j,c=='#'?0x06091b:0xffffff);
+    }
+}
+
+#endif
 #ifdef CONSOLE_RC
 #include "console.h"
+#elif defined(DESKTOP_WM)
+#include "desktop.h"
 #else
 /* Palette transforms run only on a selection change. */
 static void colorize(FrameSurface s,int selected){
@@ -69,17 +86,6 @@ static void panel(FrameSurface s,const Controls *c,int hover,bool usb){
     title(s,"ENTER  SELECT",165,282,1,6,0xb6bfe0);
     title(s,"ESC  RESET",271,282,1,6,0xb6bfe0);
     title(s,usb?"USB HID":"OK",usb?344:371,282,1,7,0x70debf);
-}
-
-static void cursor(FrameSurface s,int x,int y){
-    static const char shape[][11]={
-        "#","##","#.#","#..#","#...#","#....#","#.....#","#......#",
-        "#.......#","#....#####","#..#.#","#.# #.#","##  #.#","     #"
-    };
-    for(int j=0;j<14;j++) for(int i=0;shape[j][i];i++){
-        char c=shape[j][i];
-        if(c!=' ') dot(s,x+i,y+j,c=='#'?0x06091b:0xffffff);
-    }
 }
 
 static void draw_ui(Hal *hal,const Devices *dev,const Controls *c,

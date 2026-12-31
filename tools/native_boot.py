@@ -1,4 +1,4 @@
-"""Build the freestanding M17.13 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M18.0 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -61,6 +61,8 @@ def build(out, variant='normal'):
              '-disable-red-zone', '-target-feature', '-sse', '-target-feature', '-mmx',
              '-std=c17', '-Wall', '-Wextra', '-Werror']
     kernel_flags = ['-DUNEXPECTED_FAULT'] if variant == 'unhandled' else []
+    if variant in ('desktop','desktop-small'):
+        flags.append('-DDESKTOP_WM')
     if variant == 'console':
         flags.append('-DCONSOLE_RC')
     if variant in ('reference', 'reference-small'):
@@ -103,7 +105,7 @@ def build(out, variant='normal'):
     (out/'kernel.inc').write_text('_Alignas(8) static const Byte kernel_image[] = {' +
                                   ','.join(map(str, elf)) + '};\n', encoding='ascii')
     define = {'bad-version': ['-DBAD_VERSION'], 'bad-range': ['-DBAD_RANGE'],
-              'small': ['-DSMALL_MODE'], 'reference-small': ['-DSMALL_MODE'], 'bad-stride': ['-DBAD_STRIDE'],
+              'desktop-small': ['-DSMALL_MODE'], 'small': ['-DSMALL_MODE'], 'reference-small': ['-DSMALL_MODE'], 'bad-stride': ['-DBAD_STRIDE'],
               'retry': ['-DSTALE_KEYS=2'], 'exhaust': ['-DSTALE_KEYS=3']}.get(variant, [])
     run(zig, '-cc1', '-triple', 'x86_64-pc-windows-msvc', *flags, '-Os', '-I', out,
         *define, SRC/'loader.c', '-o', out/'loader.obj')
@@ -524,7 +526,7 @@ def install_run(cmd,folder,case,report):
 
 
 def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None, module=None, sound=None, cancel=None, driver="sdl",
-          live=False, install=None, console=None):
+          live=False, install=None, console=None, desktop=None):
     from boot_contract import validate, validate_video
     qemu = os.environ.get('QEMU', 'qemu-system-x86_64')
     code = Path(os.environ.get('OVMF_CODE', '/usr/share/OVMF/OVMF_CODE_4M.fd')).resolve()
@@ -559,6 +561,8 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None,
             cmd += ['-global', 'ICH9-LPC.acpi-pci-hotplug-with-bridge-support=off',
                     '-device','pcie-root-port,id=rp,chassis=1,slot=1',
                     '-device', 'qemu-xhci,id=xhci,bus=rp,p2=4,p3=4']
+        if desktop is not None:
+            return desktop(cmd,folder)
         if storage is None:
             storage = folder/'saves.raw'
             create_disk(storage)
@@ -873,6 +877,11 @@ if __name__ == '__main__':
         from native_console import console_cases
         build(args.out/'console','console')
         results.extend(console_cases(args.out/'console/sunless.img',args.out))
+        from native_desktop import desktop_check
+        for variant in ('desktop','desktop-small'):
+            build(args.out/variant,variant)
+            results.append(desktop_check(args.out/variant/'sunless.img',args.out,variant))
+        results.append(desktop_check(args.out/'desktop/sunless.img',args.out,'desktop-usb'))
         from native_vm_cases import cases
         for name, blob, status, value, steps in cases():
             r = smoke(image,1024,1,name,args.out/f'{name}.log',module=blob)
