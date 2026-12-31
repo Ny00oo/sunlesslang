@@ -1,8 +1,14 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.12
+# Sunless · M17.13 RC
 
 ## Mi változott M17 -ben?
+
+**M17.13 RC** – A [natív Console](docs/roadmap/M17.13.md) két offline
+profilt, szülői PIN-jóváhagyást, időkeretet és a Square Quest játékot
+tartalmazza. A QEMU-próba a `python3 Sunless-M17.13.pyz` paranccsal
+indul, játékhoz add hozzá a `--play` kapcsolót. A fizikai J4025 és
+UHD 600 ellenőrzés még nyitott.
 
 **M17.12** – A [Live rendszer és virtuális telepítő](docs/roadmap/M17.12.md)
 írásvédett USB-képről indul. A `--live` ideiglenes mentéseket használ,

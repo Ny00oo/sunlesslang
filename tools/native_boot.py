@@ -1,4 +1,4 @@
-"""Build the freestanding M17.12 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M17.13 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -61,6 +61,8 @@ def build(out, variant='normal'):
              '-disable-red-zone', '-target-feature', '-sse', '-target-feature', '-mmx',
              '-std=c17', '-Wall', '-Wextra', '-Werror']
     kernel_flags = ['-DUNEXPECTED_FAULT'] if variant == 'unhandled' else []
+    if variant == 'console':
+        flags.append('-DCONSOLE_RC')
     if variant in ('reference', 'reference-small'):
         kernel_flags.append('-DSTATIC_REFERENCE')
     if variant == 'hal-test':
@@ -220,8 +222,8 @@ def capture(cmd, folder, interactive, variant, cycles):
             if 'QMP' not in json.loads(vm.stdout.readline()):
                 raise RuntimeError('QMP unavailable')
             request('qmp_capabilities')
-            def wait(predicate, label):
-                deadline = time.monotonic()+10
+            def wait(predicate, label, timeout=10):
+                deadline = time.monotonic()+timeout
                 data = b''
                 while vm.poll() is None and time.monotonic()<deadline:
                     try:
@@ -235,6 +237,11 @@ def capture(cmd, folder, interactive, variant, cycles):
                     time.sleep(.015)
                 raise RuntimeError(('guest did not reach', label, data[-420:]))
 
+            if callable(variant):
+                variant(request,wait,folder)
+                request('quit')
+                vm.wait(timeout=5)
+                return vm
             marker = b'SUNLESS:INPUT' if interactive else b'SUNLESS:FRAME'
             wait(lambda data: marker in data.splitlines(), marker)
             request('screendump', filename='frame.ppm')
@@ -517,7 +524,7 @@ def install_run(cmd,folder,case,report):
 
 
 def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None, module=None, sound=None, cancel=None, driver="sdl",
-          live=False, install=None):
+          live=False, install=None, console=None):
     from boot_contract import validate, validate_video
     qemu = os.environ.get('QEMU', 'qemu-system-x86_64')
     code = Path(os.environ.get('OVMF_CODE', '/usr/share/OVMF/OVMF_CODE_4M.fd')).resolve()
@@ -562,6 +569,8 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None,
                 raise ValueError('unrecognized save image')
         cmd += ['-drive', 'if=none,id=save,format=raw,file='+os.path.relpath(storage,folder).replace(',', ',,'),
                 '-device', 'virtio-blk-pci,drive=save,addr=09.0,disable-modern=on']
+        if console is not None:
+            return console(cmd,folder)
         if sound is not None:
             (folder/'input.sfx').write_bytes(sound)
             backend = 'wav,id=out,path=signal.wav' if cancel is not None else driver+',id=out'
@@ -780,7 +789,7 @@ if __name__ == '__main__':
         build(args.out)
     image = args.image or args.out/'sunless.img'
     if not image.is_file() or image.stat().st_size != 8388608:
-        parser.error('expected an 8 MiB M17.12 image')
+        parser.error('expected an 8 MiB Sunless image')
     digest = hashlib.sha256(image.read_bytes()).hexdigest()
     print('SHA256', digest, flush=True)
     if args.install:
@@ -861,6 +870,9 @@ if __name__ == '__main__':
                 results.append(r)
         results.extend(sound_cases(image,args.out))
         results.extend(install_cases(image,args.out))
+        from native_console import console_cases
+        build(args.out/'console','console')
+        results.extend(console_cases(args.out/'console/sunless.img',args.out))
         from native_vm_cases import cases
         for name, blob, status, value, steps in cases():
             r = smoke(image,1024,1,name,args.out/f'{name}.log',module=blob)

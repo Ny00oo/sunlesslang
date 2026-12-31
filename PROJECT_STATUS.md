@@ -1,3 +1,12 @@
+# M17.13 RC · Natív Console
+
+Az [offline Console](docs/roadmap/M17.13.md) külön képként készül.
+Az ellenőrzés hét Console-esetet és az előző 52 QEMU-indítást tartalmazza.
+Az Alpine Linux és Windows alatt fordított Console-kép egyezik.
+A J4025 és UHD 600 fizikai gép nincs ellenőrizve. A virtuális lemez,
+a PIN-átadás és a bemenet QEMU-környezetet igényel. A referenciahardveres
+elfogadásig a mérföldkő nyitott.
+
 # M17.12 · Live rendszer és virtuális telepítés
 
 A [telepítő](docs/roadmap/M17.12.md) csak eldobható QEMU-lemezre ír.

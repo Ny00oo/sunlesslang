@@ -22,6 +22,9 @@ static void native_diagnostic(void *ctx,unsigned code){
 }
 
 
+#ifdef CONSOLE_RC
+#include "console.h"
+#else
 /* Palette transforms run only on a selection change. */
 static void colorize(FrameSurface s,int selected){
     landscape(s,(Display){.width=1024});
@@ -226,3 +229,4 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 v
         }
     }
 }
+#endif

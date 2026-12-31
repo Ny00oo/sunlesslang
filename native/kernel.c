@@ -10,7 +10,7 @@ const char *watch_poll(void){
     return CLOCK->save_until>monotonic_ns()?NULL:"SL-R007";
 }
 #include "video.h"
-#ifndef STATIC_REFERENCE
+#if !defined(STATIC_REFERENCE) && !defined(CONSOLE_RC)
 #include "installer.h"
 #endif
 
@@ -74,7 +74,7 @@ __attribute__((noreturn)) void kernel(const Boot *b, U64 sp){
     memory_test(b);
     time_test();
     process_test();
-#ifndef STATIC_REFERENCE
+#if !defined(STATIC_REFERENCE) && !defined(CONSOLE_RC)
     install_if_requested();
 #endif
     U32 cue=launch_guest(true,NULL);

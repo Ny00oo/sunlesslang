@@ -173,12 +173,21 @@ static bool verify_function(Machine *m,const Fn *f){
     return true;
 }
 
-static unsigned execute_module(Machine *m,const uint8_t *bytes,unsigned size){
+static unsigned execute_entry(Machine *m,const uint8_t *bytes,unsigned size,unsigned square){
     for(unsigned j=0;j<sizeof *m;j++) ((volatile uint8_t *)m)[j]=0;
     unsigned status=decode(m,bytes,size);
     if(status) return status;
     for(unsigned i=0;i<m->nf;i++) if(!verify_function(m,m->fn+i)) return VM_FLOW;
     unsigned depth=0;
+    /* The Console can call only the verified pure Square(I32) entry. */
+    if(square){
+        const Fn *f=m->fn;
+        if(square<2 || square>9 || f->len!=6 ||
+           !same(bytes+f->name,(const uint8_t *)"Square",6) ||
+           f->params!=1 || f->types[0]!=I32_T || f->out!=I32_T) return VM_POLICY;
+        m->entry=0;
+        m->frames[0].local[0]=(int32_t)square;
+    }
     m->frames[0].fn=m->entry;
     m->frames[0].pc=m->fn[m->entry].start;
     while(m->steps<N_STEPS){
@@ -238,4 +247,7 @@ static unsigned execute_module(Machine *m,const uint8_t *bytes,unsigned size){
         }
     }
     return VM_STEPS;
+}
+static inline unsigned execute_module(Machine *m,const uint8_t *bytes,unsigned size){
+    return execute_entry(m,bytes,size,0);
 }
