@@ -11,28 +11,36 @@ from native_boot import build, capture, save_rgb, smoke
 
 APPROVED = {
     800: {
-        'home': '38737bdc4c05e0798f91890b7fc3f3caabd5c79752e3f58331da720306af1677',
-        'cursor-return': '38737bdc4c05e0798f91890b7fc3f3caabd5c79752e3f58331da720306af1677',
-        'fade80': '5593eda25c0c77cd7012833edb81e797628035b161934df85530c6a46c92bdb8',
-        'fade60': '0c03c8968c6479dc78f7c13f6bb2cd7df6a2eb2303ae8afd3cb182e0cb6ec05c',
-        'opaque': '38737bdc4c05e0798f91890b7fc3f3caabd5c79752e3f58331da720306af1677',
-        'max': 'c2f8893cb486c668222d6bd2983da132a3e5bd85b95a632fc1c8c6da4a38c755',
-        'resize': '578377f5ac6ceb503059ceee57e52bf7c0e5b46501c17fbd205cbaebf87d68a8',
-        'four': '71291b1983818401406f6a7171d31b64fd44030704b223a4271ab35a63255040',
-        'overlap': '64582f31b3dc5ddda9745f9463c4ed9a8473995351297b5f2b2ff1425895e520',
-        'empty': '6f61b7a0d8989070933ea2f153f3b7c5211ba92b0498f1c2f1fe0803ec7e9fdc',
+        'home': 'bc286dcb3b04d5c614ab25f82a99b46c67ec64077972f36283059b86ad29bc37',
+        'cursor-return': 'bc286dcb3b04d5c614ab25f82a99b46c67ec64077972f36283059b86ad29bc37',
+        'fade80': '2e03c4f97654f6d58992dec3fc976ec647537804e95188af1804ed69167cd447',
+        'fade60': '0b8bdfb7c38edd61293915cd58cc7b74a16419471071a4a96a76b1fb78b834aa',
+        'opaque': 'bc286dcb3b04d5c614ab25f82a99b46c67ec64077972f36283059b86ad29bc37',
+        'max': '692a25b5d8a745d657f4c2e58d671ebe7663b142e28d04365862cff53e3d27d0',
+        'resize': '128cf66280fedd7fcaf3938188ee441f7db0b6bc3e0f9a5d60a6e78977db8b64',
+        'four': 'a8f2ee46f22c456b9f42031747ea94fd5d3c8ce4998170059266867abda48c00',
+        'overlap': '8d5b5b1a4b7922ae9adb35ecc0b8100075f6508ca6f603e43119db6b30db7e36',
+        'empty': '29a6b2b2a6a141b7edf1180e1c6a64aa1d316542c945006ce65b328e045c2108',
+        'launcher': '9946ba1654605beb1422d091831a8f05d11b2a5d90b0cc431a92b3f17dcc011a',
+        'desktop': 'caddfcd19ffc05c9ecd32524c4e452fe2200b1d89b9b7980743b52791fde0428',
+        'restored': 'a8f2ee46f22c456b9f42031747ea94fd5d3c8ce4998170059266867abda48c00',
+        'select': '5be1d4ff032a38736075bbbe3675f48c7f1a6a6eeb199e9c7a9da56a06f300be',
     },
     1024: {
-        'home': '4849157ea7a7d94c9f64e1ad5223e79e29f4a961151fc17e0f978e612a3324ea',
-        'cursor-return': '4849157ea7a7d94c9f64e1ad5223e79e29f4a961151fc17e0f978e612a3324ea',
-        'fade80': '95ff9158e41efca2154c7db1a5011039552432d116460fad579619ac571b0d48',
-        'fade60': '05262ffc6fb9a9297185f46ad5d6aac2088600dfa353e5be732a5c0d849937f9',
-        'opaque': '4849157ea7a7d94c9f64e1ad5223e79e29f4a961151fc17e0f978e612a3324ea',
-        'max': '164ea871e35e8949e15d36e66fee75a908a5752f352e390c9c736cebabc37dbf',
-        'resize': '055f529f7f9f48d35b3beca54aeb108b14775cf2480188ff254529ebdb46b7f3',
-        'four': '31e3254d3d86dc068b0f4a3689237a5076ebcc08352fb80b5af2b340ff58a657',
-        'overlap': 'cdb2073130902dd8740e9436b4716406e4a414eb6542c65b5326f254aee7522a',
-        'empty': 'a041e4c0f9d48dd0d8ede0443ddb9961a406df8fdec02a53d0b613f5a5f808e4',
+        'home': '75f2d2ba00111a05133eaf95f8f76c223996c937abcf15d74e281eecae3b720d',
+        'cursor-return': '75f2d2ba00111a05133eaf95f8f76c223996c937abcf15d74e281eecae3b720d',
+        'fade80': '4fc150d44ee65e6545c5ff0085e4553eb1841ff7f37ed2df35b972af3a5a1b74',
+        'fade60': 'fe95ddb1e48d977a663818cd69b439f12cebfd875770df062401d75132be28a4',
+        'opaque': '75f2d2ba00111a05133eaf95f8f76c223996c937abcf15d74e281eecae3b720d',
+        'max': '051e77d91f24d982536d92e5545b71023614bb1c03ec73de58b7858024b3fc01',
+        'resize': 'fe0fa27282e347eb9d68f8f244a992192417311d75388a23f1fe1f0371c8bf8b',
+        'four': '432060f2752f633632d62dc1a31ada2162fa50d3ec1976740760fe9a6e963ae8',
+        'overlap': 'd92aa326bb81590e8990dbb922c731eeb10311821e3070607969999982511fda',
+        'empty': '7033f1f3a974e3044152143e869f46a7b304b986472adb332af4072e4ba9b093',
+        'launcher': 'da2b77e2a1372e92bd2a4c31381ce7241ccfbf35bddb298f8000bc9dd7d68a3f',
+        'desktop': 'da994103e3afeff68dd9d2dcae11ceab699524badf8390ce5745271e89215830',
+        'restored': '432060f2752f633632d62dc1a31ada2162fa50d3ec1976740760fe9a6e963ae8',
+        'select': '7b55d6b263cf38976166ccbba8638f048b9f61d118772cf545fe5cfe2e4d2e13',
     },
 }
 
@@ -136,6 +144,19 @@ def desktop_check(image, out, case='desktop'):
         key('f2')
         state(4,4,0,185,37,177,128,0)
         frame('four')
+        key('f1')
+        state(4,4,0,185,37,177,128,0)
+        frame('launcher')
+        key('esc')
+        state(4,4,0,185,37,177,128,0)
+        key('f7')
+        state(4,0,0)
+        frame('desktop')
+        key('f7')
+        state(4,4,0,185,37,177,128,0)
+        frame('restored')
+        if record['frames']['four']!=record['frames']['restored']:
+            raise ValueError('desktop restore changed windows')
         key('f6')
         state(4,4,0,185,37,177,128,0)
         key('f6')
@@ -148,6 +169,15 @@ def desktop_check(image, out, case='desktop'):
             key('f5')
             state(*expected)
         frame('empty')
+        key('f1')
+        state(0,0,0)
+        key('up')
+        state(0,0,0)
+        frame('select')
+        key('ret')
+        state(1,4,0,185,37,177,128,0)
+        key('f5')
+        state(0,0,0)
         key('f2')
         state(1,1,0,*orbit)
 
@@ -209,7 +239,7 @@ def main():
     if args.build:
         build(args.out,'desktop')
         args.image=args.out/'sunless.img'
-        bundle(args.image,args.out/'Sunless-M18.2.pyz')
+        bundle(args.image,args.out/'Sunless-M18.3.pyz')
         if not args.check:
             return
     if not args.image.is_file() or args.image.stat().st_size!=8388608:

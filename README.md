@@ -1,15 +1,20 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M18.2
+# Sunless · M18.3
 
 ## Mik változtak M18 -ban?
+
+### M18.3 – [Asztali rendszerfelület](docs/roadmap/M18.3.md)
+
+- Az F1 alkalmazásmenüből és a tálcáról közvetlenül elindíthatod az Orbit, Ridge, Swatch és Pulse alkalmazást. A már futó példányt előtérbe hozhatod vagy folytathatod.
+- Az F7 megmutatja az asztalt, majd visszaállítja a korábban látható ablakokat. A felső sáv a megnyitott alkalmazások számát jelzi.
+
+A Desktop indításához Python 3, QEMU és OVMF szükséges. A `python3 Sunless-M18.3.pyz` az asztalt indítja, a `python3 Sunless-M18.3.pyz --check` az automatikus próbát futtatja.
 
 ### M18.2 – [Elkülönített alkalmazások](docs/roadmap/M18.2.md)
 
 - Az Orbit, a Ridge, a Swatch és a Pulse külön folyamatban fut, saját memóriával és rajzfelülettel. Egy virtuális processzor osztja meg közöttük az időt.
 - A kis méretű ablak szünetel, visszaállításkor folytatódik. Ha egy alkalmazás hibázik vagy beragad, a többi tovább működik. F2-vel új példányt indíthatsz.
-
-A Desktop indításához Python 3, QEMU és OVMF szükséges. A `python3 Sunless-M18.2.pyz` az asztalt indítja, a `python3 Sunless-M18.2.pyz --check` az automatikus próbát futtatja.
 
 ### M18.1 – [Grafikus kompozitor](docs/roadmap/M18.1.md)
 

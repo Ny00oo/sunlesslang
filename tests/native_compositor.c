@@ -39,6 +39,10 @@ static void compare(WMRequest *q){
         cache_window(ref.surfaces[id],p,id,id==wm_active(w));
         overlay(ref.surfaces[id],PITCH,r.x-6,r.y-4,r.w+12,r.h+12,255-51*p->fade,WM_TOP,WM_BOTTOM);
     }
+    if(w->menu){
+        launcher(ref.menu,w);
+        overlay(ref.menu,MENU_W,MENU_X,MENU_Y,MENU_W,MENU_H,255,0,CY);
+    }
     cursor(base,q->x,q->y);
     assert(!memcmp(full,back,sizeof back));
     U32 hash;
@@ -70,7 +74,7 @@ int main(void){
     assert(!dirty.row[0]);
     physical[0]=42;
     assert(!compose(full,back,&l,1,dirty,true,screen,physical,&stats) && physical[0]==42);
-    assert(!compose(full,back,&l,6,dirty,true,screen,physical,&stats));
+    assert(!compose(full,back,&l,MAX_LAYERS+1,dirty,true,screen,physical,&stats));
     l.capacity=1;l.stride=INT32_MAX;
     assert(!layer_valid(l));
     for(unsigned format=0;format<2;format++){
@@ -90,8 +94,8 @@ int main(void){
             else if(i%7==0) wm_adjust(&w->panes[id],w->panes[id].rect,
                                      (int)(sample()%400)-200,(int)(sample()%300)-150,i%2);
             else{
-                static const int keys[]={60,KEY_TAB,61,62,63,64,64,KEY_ENTER,KEY_LEFT,KEY_RIGHT};
-                q.event=(InputEvent){.kind=DOWN,.key=keys[sample()%10]};
+                static const int keys[]={59,65,0xd0,KEY_ESC,60,KEY_TAB,61,62,63,64,64,KEY_ENTER,KEY_LEFT,KEY_RIGHT};
+                q.event=(InputEvent){.kind=DOWN,.key=keys[sample()%14]};
                 q.shift=sample()%2;
                 wm_step(&q);
             }

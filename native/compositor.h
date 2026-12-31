@@ -4,7 +4,7 @@
 /* Opaque XRGB backdrop and output. Layer pixels are straight ARGB8888.
    The supervisor owns all backing stores; no client addresses cross the ABI. */
 enum { CX=400, CY=300, TILE=16, COLS=(CX+TILE-1)/TILE, ROWS=(CY+TILE-1)/TILE,
-       MAX_LAYERS=5 };
+       MAX_LAYERS=6 };
 _Static_assert(COLS<32,"tile row bitmap");
 typedef struct {
     const U32 *pixels;

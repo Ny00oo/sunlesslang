@@ -21,7 +21,35 @@ static U32 random_word(void){
     n=1664525u*n+1013904223u;
     return n;
 }
+static void shell_test(void){
+    WMRequest q={0};
+    Workspace *w=&q.state;
+    click(&q,8,290);
+    assert(w->menu);
+    click(&q,45,MENU_Y+ROW_Y+3*ROW_H+5);
+    assert(!w->menu && wm_active(w)==3 && w->count==1);
+    key(&q,KEY_ENTER);
+    key(&q,59);key(&q,0xc8);key(&q,KEY_ENTER);
+    assert(w->count==1 && w->panes[3].changes==1);
+    key(&q,59);
+    click(&q,240,92);
+    assert(!w->menu && w->panes[3].changes==1);
+    click(&q,62,282);
+    assert(wm_active(w)==0);
+    key(&q,61);
+    click(&q,340,9);
+    assert(w->restore==8 && wm_active(w)<0);
+    key(&q,65);
+    assert(!w->restore && wm_active(w)==3 && w->panes[0].hidden);
+    key(&q,59);key(&q,KEY_ESC);
+    assert(!w->menu);
+    w->selection=WM_CAP;
+    assert(!wm_valid(w));
+    w->selection=0;w->restore=8;
+    assert(!wm_valid(w));
+}
 int main(void){
+    shell_test();
     WMRequest q={0};
     Workspace *w=&q.state;
     assert(wm_active(w)==-1 && wm_valid(w));
@@ -63,6 +91,8 @@ int main(void){
     click(&q,370,120);
     assert(wm_active(w)==-1);
     click(&q,8,290);
+    assert(w->menu);
+    key(&q,KEY_ENTER);
     assert(wm_active(w)==0 && !w->panes[0].changes);
     Workspace bad=*w;
     bad.order[0]=-1;
@@ -73,10 +103,10 @@ int main(void){
     assert(!wm_valid(&bad));
     w->panes[3].generation=0;
     for(unsigned i=0;i<100000;i++){
-        static const int actions[]={60,61,62,63,KEY_ESC,KEY_LEFT,KEY_RIGHT,KEY_TAB,KEY_ENTER};
+        static const int actions[]={59,65,0xc8,0xd0,60,61,62,63,KEY_ESC,KEY_LEFT,KEY_RIGHT,KEY_TAB,KEY_ENTER};
         U32 r=random_word();
         q.alt=(r>>10)&1;q.shift=(r>>11)&1;
-        if(r&1) key(&q,actions[(r>>4)%9]);
+        if(r&1) key(&q,actions[(r>>4)%13]);
         else mouse(&q,(r>>6)%400,(r>>13)%300,(r>>1)&1,(r>>2)&1);
         assert(wm_valid(w));
     }

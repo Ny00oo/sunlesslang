@@ -37,33 +37,17 @@ static void pane_draw(FrameSurface s,const Pane *p,int id,bool active){
     if(!p->full) for(int j=0;j<3;j++)
         box(s,right-4-j*3,bottom-4,2,2,accent);
 }
-static void bars(FrameSurface s,const Workspace *w){
-    int active=wm_active(w);
-    box(s,0,0,W,WM_TOP,0x090f21);
-    title(s,"SUNLESS   M18.1",7,6,1,6,0xffdda3);
-    title(s,"TAB FOCUS  F2 NEW  F3 MIN  F4 MAX  F5 X  F6 FADE",112,6,1,6,0xc2cbe6);
-    box(s,0,WM_BOTTOM,W,H-WM_BOTTOM,0x090f21);
-    title(s,"NEW",10,283,1,7,0x8febd7);
-    for(int i=0;i<WM_CAP;i++){
-        const Pane *p=w->panes+i;
-        int x=40+90*i;
-        if(!p->opened) continue;
-        box(s,x,276,87,20,i==active?0x344263:0x1b2440);
-        box(s,x+7,283,6,p->hidden?2:6,wm_tint[i]);
-        title(s,wm_names[i],x+20,283,1,7,0xf5ebdf);
-        if(active==i) box(s,x,294,87,2,wm_tint[i]);
-    }
-}
+#include "shell.h"
 
 // Guard space around each pane holds a soft shadow. No pixels are shared with guests.
 enum { PITCH=CX+12, SURFACE_WORDS=PITCH*(WM_BOTTOM-WM_TOP+12) };
 typedef struct {
-    U32 background[CX*CY],surfaces[WM_CAP][SURFACE_WORDS],pointer[140];
+    U32 background[CX*CY],surfaces[WM_CAP][SURFACE_WORDS],pointer[140],menu[MENU_W*MENU_H];
     Workspace old;
     int x,y;
     bool ready;
 } DeskMemory;
-_Static_assert(CX==(int)W && CY==(int)H && WM_CAP+1==MAX_LAYERS,"desktop layer layout");
+_Static_assert(CX==(int)W && CY==(int)H && WM_CAP+2==MAX_LAYERS,"desktop layer layout");
 _Static_assert(sizeof(DeskMemory)<3*1024*1024,"compositor quota");
 
 static void cache_window(U32 *pixels,const Pane *p,int id,bool active){
@@ -114,7 +98,7 @@ static bool desktop_paint(DeskMemory *m,const Workspace *w,int x,int y,U32 *back
     const Workspace *old=&m->old;
     int active=wm_active(w),previous=wm_active(old);
     Damage d={0};
-    bool controls=first || active!=previous || old->count!=w->count;
+    bool controls=w->menu!=old->menu || w->restore!=old->restore || first || active!=previous || old->count!=w->count;
     int rank[WM_CAP]={0};
     for(int j=0;j<old->count;j++) rank[old->order[j]]=j+1;
     for(int j=0;j<w->count;j++) rank[w->order[j]]-=j+1;
@@ -133,6 +117,7 @@ static bool desktop_paint(DeskMemory *m,const Workspace *w,int x,int y,U32 *back
     }
     if(controls){
         bars(bg,w);
+        damage(&d,0,0,CX,WM_TOP);
         damage(&d,0,WM_BOTTOM,CX,CY-WM_BOTTOM);
     }
     if(!first && (x!=m->x || y!=m->y)){
@@ -145,6 +130,11 @@ static bool desktop_paint(DeskMemory *m,const Workspace *w,int x,int y,U32 *back
         int id=w->order[j];
         if(visible(w->panes+id)) layers[n++]=window_layer(m,w->panes+id,id);
     }
+    if(w->menu!=old->menu || (w->menu && (controls || w->selection!=old->selection))){
+        damage(&d,MENU_X,MENU_Y,MENU_W,MENU_H);
+        if(w->menu) launcher(m->menu,w);
+    }
+    if(w->menu) layers[n++]=(Layer){m->menu,MENU_W*MENU_H,MENU_X,MENU_Y,MENU_W,MENU_H,MENU_W,255};
     layers[n++]=(Layer){m->pointer,140,x,y,10,14,10,255};
     if(!compose(m->background,back,layers,n,d,first,display,out,stats)) return false;
     m->old=*w;m->x=x;m->y=y;m->ready=true;

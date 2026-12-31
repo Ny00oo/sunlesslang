@@ -1,4 +1,9 @@
 ## Current task
+- M18.3 on 4f038ec. See docs/roadmap/M18.3.md. Run make test-native-desktop test-native-compositor and make test-native-boot.
+- Preserve modal launcher input, pinned app identities, F7 visibility and the six-layer compositor limit.
+- Next upon request is M18.4 file manager. Physical M17.13 Console validation is still pending.
+
+## M18.2 history
 - M18.2 on ad7026b. See docs/roadmap/M18.2.md. Run make test-native-apps and make test-native-boot.
 - Desktop slots 1-4 are persistent private clients. Preserve slot 0 for WM, bounded rounds, per-generation checks and supervisor-owned composition.
 - Next upon request is M18.3 desktop shell. Physical M17.13 Console validation is still pending.
