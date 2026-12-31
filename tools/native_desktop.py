@@ -162,6 +162,11 @@ def desktop_check(image, out, case='desktop'):
 
     smoke(image,2048,1,case,None,desktop=test)
     lines=(out/f'{case}.log').read_bytes().splitlines()
+    faults=[list(map(int,lines[i+1].split())) for i,line in enumerate(lines) if line==b'APP FAULT']
+    if (lines.count(b'SUNLESS:APPS-ISOLATED')!=1 or lines.count(b'APP STOP')!=2 or
+            len(faults)!=2 or faults[0][:3]!=[2,14,5] or faults[1]!=[3,32,0,0]):
+        raise ValueError(('application isolation',faults))
+    record['app_faults']=faults
     samples=[list(map(int,lines[i+1].split())) for i,line in enumerate(lines) if line==b'COMPOSE']
     if (len(samples)!=record['events'] or samples[0]!=[475,475,width*height] or
             not 0<samples[1][2]<width*height//20 or not any(row==[0,0,0] for row in samples)):
@@ -204,7 +209,7 @@ def main():
     if args.build:
         build(args.out,'desktop')
         args.image=args.out/'sunless.img'
-        bundle(args.image,args.out/'Sunless-M18.1.pyz')
+        bundle(args.image,args.out/'Sunless-M18.2.pyz')
         if not args.check:
             return
     if not args.image.is_file() or args.image.stat().st_size!=8388608:

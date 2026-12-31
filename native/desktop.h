@@ -15,12 +15,12 @@ static bool desktop_event(Workspace *w,InputEvent e,const Devices *dev){
             !t->cpu.dx && wm_valid(&q->state);
     if(ok) *w=q->state;
     reap(0);
-    task_check(!RUN->pages);
     out8(0x21,0xf8);
     irq_restore(flags);
     return ok;
 }
 
+#include "app_host.h"
 #include "desktop_layers.h"
 
 #define DESK_MEMORY ((DeskMemory *)(HEAP+0x100000))
@@ -49,6 +49,7 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 r
     Hal h;
     Workspace w={0};
     wm_open(&w);wm_open(&w);
+    app_probe();
     if(!ps2_start()) stop(7);
     Host host={0};
     bus_start(&host,(const Boot *)COPY);
@@ -57,10 +58,17 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 r
     h.devices.x=148;h.devices.y=188;
     out8(0x21,0xf8);
     __asm__ volatile("sti":::"memory");
+    AppState apps[WM_CAP]={0};
+    app_round(apps,&w);
     desktop_draw(&h,&w);
+    U64 next=CLOCK->ticks+10;
     U64 poll=0;
     for(;;){
         irq_save();
+        if(CLOCK->ticks>=next){
+            next=CLOCK->ticks+10;
+            if(!app_round(apps,&w)) desktop_draw(&h,&w);
+        }
         if(host.active && CLOCK->ticks>=poll){
             poll=CLOCK->ticks+5;
             __asm__ volatile("sti":::"memory");
@@ -79,6 +87,7 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 r
             wm_cancel(&w);
             logline("DESKTOP REJECT");
         }
+        app_round(apps,&w);
         desktop_draw(&h,&w);
     }
 }

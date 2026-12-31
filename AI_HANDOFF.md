@@ -1,4 +1,9 @@
 ## Current task
+- M18.2 on ad7026b. See docs/roadmap/M18.2.md. Run make test-native-apps and make test-native-boot.
+- Desktop slots 1-4 are persistent private clients. Preserve slot 0 for WM, bounded rounds, per-generation checks and supervisor-owned composition.
+- Next upon request is M18.3 desktop shell. Physical M17.13 Console validation is still pending.
+
+## M18.1 history
 - M18.1 on 9784771. See docs/roadmap/M18.1.md. Run make native-desktop, make test-native-compositor and make test-native-boot (62 QEMU boots).
 - Keep the compositor buffers supervisor-owned. Preserve straight ARGB blending, bounds checks, cursor damage and full-render equivalence. The four demo layers are not independent applications.
 - Next upon request is M18.2 concurrent isolated applications. Physical M17.13 Console validation on J4025 / UHD 600 is still pending.

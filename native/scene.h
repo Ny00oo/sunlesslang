@@ -10,18 +10,7 @@ static void box(FrameSurface s,int x,int y,int w,int h,U32 color){
     for(int j=0;j<h;j++) for(int i=0;i<w;i++) dot(s,x+i,y+j,color);
 }
 
-static U32 noise(U32 i){
-    i^=i>>16; i*=0x7feb352du; i^=i>>15; i*=0x846ca68bu;
-    return i^(i>>16);
-}
-static U32 blend(U32 a,U32 b,int n,int scale){
-    U32 c=0;
-    for(int shift=0;shift<=16;shift+=8){
-        int l=(a>>shift)&255,r=(b>>shift)&255;
-        c|=(U32)((l*(scale-n)+r*n)/scale)<<shift;
-    }
-    return c;
-}
+#include "colors.h"
 
 /* Five columns, low bit at the top. */
 static void title(FrameSurface s,const char *text,int x,int y,int scale,int step,U32 c){

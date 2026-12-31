@@ -1,6 +1,18 @@
 #include "slb.h"
 #ifdef DESKTOP_WM
-#include "../wm.h"
+#include "../apps.h"
+#include "../app_pixels.h"
+
+__attribute__((noreturn)) static void app_loop(void){
+    AppFrame *f=(AppFrame *)USER_DATA;
+    U64 sequence=0;
+    for(;;){
+        if(f->render) app_pixels((U32 *)USER_WORK,f->width,f->width,f->height,f->id,f->change);
+        f->sequence=++sequence;
+        U64 result=ABI;
+        __asm__ volatile("int $128":"+a"(result):"b"(YIELD_TASK),"D"(f->handle):"memory");
+    }
+}
 #endif
 #include "../audio.h"
 #include "../install.h"
@@ -12,6 +24,7 @@ __asm__(".section .entry,\"ax\"\n.global vm_start\nvm_start:\n"
 
 __attribute__((noreturn)) void run_guest(unsigned n,unsigned mode){
 #ifdef DESKTOP_WM
+    if(mode==4) app_loop();
     if(mode==3){
         WMRequest *q=(WMRequest *)USER_DATA;
         wm_step(q);

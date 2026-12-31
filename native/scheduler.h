@@ -2,7 +2,7 @@
 #include "boot.h"
 
 /* Fixed supervisor-owned slots on one CPU. One mailbox endpoint per task. */
-enum { TASKS=3, TASK_PAGES=20, MESSAGE_MAX=64, DEPTH=4, ABI=1 };
+enum { TASKS=TASK_SLOTS, TASK_PAGES=20, MESSAGE_MAX=64, DEPTH=4, ABI=1 };
 #define USER_CODE (1ULL<<39)
 #define USER_DATA (USER_CODE+4*PAGE)
 #define USER_WORK (USER_CODE+8*PAGE)
