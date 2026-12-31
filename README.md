@@ -1,15 +1,20 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M18.4
+# Sunless · M18.5
 
 ## Mik változtak M18 -ban?
+
+### M18.5 – [Rendszerbeállítások](docs/roadmap/M18.5.md)
+
+- Az F9 vagy a felső SETTINGS gomb nyitja meg a beállításokat. Megváltoztathatod a hátteret, az egérmutató méretét és színét, az ablakárnyékokat, a billentyűzetes mozgatás és átméretezés lépésközét, valamint az induló alkalmazások számát.
+- Az Enter ment, az Esc visszavon, az R előhívja az alapértékeket. A beállítások újraindítás után is megmaradnak, és nem foglalnak helyet a saját fájllistádban.
+
+A Desktop indításához Python 3, QEMU és OVMF szükséges. A `python3 Sunless-M18.5.pyz` az asztalt indítja, a `python3 Sunless-M18.5.pyz --check` az automatikus próbát futtatja.
 
 ### M18.4 – [Natív fájlkezelő](docs/roadmap/M18.4.md)
 
 - Az F8 vagy a felső FILES gomb nyitja meg a saját fájllistát. Rövid szövegeket írhatsz és szerkeszthetsz, a fájlokat másolhatod, átnevezheted és megerősítéssel törölheted.
 - A mentések újraindítás után is megmaradnak a saját könyvtáradban lévő `.sunless/desktop-v1.raw` virtuális lemezen. A lista 8 fájlt és 8 MiB adatot kezel.
-
-A Desktop indításához Python 3, QEMU és OVMF szükséges. A `python3 Sunless-M18.4.pyz` az asztalt indítja, a `python3 Sunless-M18.4.pyz --check` az automatikus próbát futtatja.
 
 ### M18.3 – [Asztali rendszerfelület](docs/roadmap/M18.3.md)
 

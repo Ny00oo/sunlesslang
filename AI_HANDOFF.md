@@ -1,4 +1,9 @@
 ## Current task
+- M18.5 on aa5321b. See docs/roadmap/M18.5.md. Run make test-native-savefs test-native-desktop test-native-compositor and make test-native-boot.
+- Desktop F9 owns SaveFS 0/1, separate from 0/0 documents. Keep invalid or unknown preferences read-only and preserve Esc rollback.
+- Next upon request is M18.6 application center. Physical M17.13 Console validation is still pending.
+
+## M18.4 history
 - M18.4 on 3bbed3a. See docs/roadmap/M18.4.md. Run make test-native-savefs and make test-native-boot.
 - Desktop F8 uses a dedicated persistent SaveFS disk. Preserve the 0/0 scope, transient check disks and 80 KiB Desktop-only kernel slot.
 - Next upon request is M18.5 system settings. Physical M17.13 Console validation is still pending.

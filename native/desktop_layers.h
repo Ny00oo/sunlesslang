@@ -39,13 +39,15 @@ static void pane_draw(FrameSurface s,const Pane *p,int id,bool active){
 }
 #include "shell.h"
 #include "file_panel.h"
+#include "settings_panel.h"
 
 // Guard space around each pane holds a soft shadow. No pixels are shared with guests.
 enum { PITCH=CX+12, SURFACE_WORDS=PITCH*(WM_BOTTOM-WM_TOP+12) };
 typedef struct {
-    U32 background[CX*CY],surfaces[WM_CAP][SURFACE_WORDS],pointer[140],menu[MENU_W*MENU_H];
+    U32 background[CX*CY],surfaces[WM_CAP][SURFACE_WORDS],pointer[560],menu[MENU_W*MENU_H];
     U32 panel[FM_W*FM_H];
     Files files;
+    Settings settings;
     Workspace old;
     int x,y;
     bool ready;
@@ -88,15 +90,32 @@ static void dirty_pane(Damage *d,Bounds r){
 static bool desktop_paint(DeskMemory *m,const Workspace *w,int x,int y,U32 *back,
                           Display display,volatile U32 *out,PaintStats *stats){
     if(!wm_valid(w) || (unsigned)x>=CX || (unsigned)y>=CY || !display_valid(display)) return false;
-    bool first=!m->ready;
+    Settings *prefs=&m->settings;
+    if(!prefs_valid(prefs->current) || (prefs->open && (w->menu || m->files.mode))) return false;
+    const Byte *v=prefs->current.v;
+    int scale=1+v[POINTER_SIZE];
+    bool first=!m->ready || prefs->redraw;
+    prefs->redraw=false;
     FrameSurface bg={m->background,CX,CY,CX};
     if(first){
         m->old=(Workspace){0};
-        landscape(bg,display);
-        FrameSurface arrow={m->pointer,10,14,10};
-        box(arrow,0,0,10,14,0);
-        cursor(arrow,0,0);
-        for(unsigned i=0;i<140;i++) if(m->pointer[i]) m->pointer[i]|=0xff000000u;
+        if(v[WALL]==2) box(bg,0,0,CX,CY,0x111931);
+        else{
+            landscape(bg,display);
+            if(v[WALL]==1) for(unsigned i=0;i<CX*CY;i++){
+                U32 c=m->background[i];
+                unsigned luma=(3*((c>>16)&255)+6*((c>>8)&255)+(c&255))/10;
+                m->background[i]=blend(0x05132f,0x82eed3,luma,255);
+            }
+        }
+        U32 glyph[140]={0};
+        cursor((FrameSurface){glyph,10,14,10},0,0);
+        FrameSurface arrow={m->pointer,10*scale,14*scale,10*scale};
+        for(int i=0;i<140;i++){
+            U32 c=glyph[i];
+            if(c==0xffffff && v[POINTER_COLOR]) c=v[POINTER_COLOR]==1?0x82eed3:0xffcf99;
+            box(arrow,(i%10)*scale,(i/10)*scale,scale,scale,c?c|0xff000000u:0);
+        }
     }
     const Workspace *old=&m->old;
     int active=wm_active(w),previous=wm_active(old);
@@ -116,7 +135,11 @@ static bool desktop_paint(DeskMemory *m,const Workspace *w,int x,int y,U32 *back
             if(visible(q)) dirty_pane(&d,b);
             if(visible(p)) dirty_pane(&d,a);
         }
-        if(draw) cache_window(m->surfaces[i],p,i,active==i);
+        if(draw){
+            cache_window(m->surfaces[i],p,i,active==i);
+            if(v[NO_SHADOW]) for(int j=0;j<a.h+12;j++) for(int k=0;k<a.w+12;k++)
+                if(j<4 || j>=a.h+4 || k<6 || k>=a.w+6) m->surfaces[i][j*PITCH+k]=0;
+        }
     }
     if(controls){
         bars(bg,w);
@@ -124,8 +147,8 @@ static bool desktop_paint(DeskMemory *m,const Workspace *w,int x,int y,U32 *back
         damage(&d,0,WM_BOTTOM,CX,CY-WM_BOTTOM);
     }
     if(!first && (x!=m->x || y!=m->y)){
-        damage(&d,m->x,m->y,10,14);
-        damage(&d,x,y,10,14);
+        damage(&d,m->x,m->y,10*scale,14*scale);
+        damage(&d,x,y,10*scale,14*scale);
     }
     Layer layers[MAX_LAYERS];
     unsigned n=0;
@@ -147,7 +170,13 @@ static bool desktop_paint(DeskMemory *m,const Workspace *w,int x,int y,U32 *back
         if(w->menu) return false;
         layers[n++]=(Layer){m->panel,FM_W*FM_H,FM_X,FM_Y,FM_W,FM_H,FM_W,255};
     }
-    layers[n++]=(Layer){m->pointer,140,x,y,10,14,10,255};
+    if(prefs->dirty || (first && prefs->open)){
+        damage(&d,PREF_X,PREF_Y,PREF_W,PREF_H);
+        if(prefs->open) settings_panel(m->panel,prefs);
+        prefs->dirty=false;
+    }
+    if(prefs->open) layers[n++]=(Layer){m->panel,PREF_W*PREF_H,PREF_X,PREF_Y,PREF_W,PREF_H,PREF_W,255};
+    layers[n++]=(Layer){m->pointer,560,x,y,10*scale,14*scale,10*scale,255};
     if(!compose(m->background,back,layers,n,d,first,display,out,stats)) return false;
     m->old=*w;m->x=x;m->y=y;m->ready=true;
     return true;

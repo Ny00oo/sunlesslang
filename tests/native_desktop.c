@@ -48,8 +48,23 @@ static void shell_test(void){
     w->selection=0;w->restore=8;
     assert(!wm_valid(w));
 }
+static void arrow_settings(void){
+    WMRequest q={0};
+    assert(wm_open(&q.state)==0);
+    Pane *p=q.state.panes;
+    q.step=1;
+    key(&q,KEY_RIGHT);
+    assert(p->rect.x==22);
+    q.step=2;q.shift=1;
+    key(&q,0xd0);
+    assert(p->rect.h==153);
+    q.step=99;q.shift=0;
+    key(&q,KEY_LEFT);
+    assert(p->rect.x==14);
+}
 int main(void){
     shell_test();
+    arrow_settings();
     WMRequest q={0};
     Workspace *w=&q.state;
     assert(wm_active(w)==-1 && wm_valid(w));

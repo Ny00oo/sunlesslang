@@ -102,5 +102,18 @@ int main(void){
             compare(&q);
         }
     }
+    Workspace empty={0};
+    PaintStats paint;
+    cache.settings=(Settings){.open=true,.dirty=true,.redraw=true};
+    cache.settings.current.v[WALL]=2;
+    cache.settings.current.v[POINTER_SIZE]=1;
+    cache.settings.current.v[POINTER_COLOR]=2;
+    assert(desktop_paint(&cache,&empty,399,299,back,screen,physical,&paint));
+    assert(back[299*CX+399]==0x06091b);
+    assert(desktop_paint(&cache,&empty,10,60,back,screen,physical,&paint));
+    assert(back[299*CX+399]==0x090f21 && back[64*CX+12]==0xffcf99);
+    assert(back[60*CX+50]==0x111931);
+    cache.settings.current.v[WALL]=255;
+    assert(!desktop_paint(&cache,&empty,10,60,back,screen,physical,&paint));
     printf("402 full comparisons OK, %zu cache bytes, RGB/BGR, clipping and padding OK\n",sizeof cache);
 }

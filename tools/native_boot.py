@@ -1,4 +1,4 @@
-"""Build the freestanding M18.4 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M18.5 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json

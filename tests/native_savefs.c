@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../native/files.h"
+#include "../native/settings.h"
 
 typedef struct {
     Byte *bytes;
@@ -140,8 +141,63 @@ static void files_test(void){
 #undef CLICK
 #undef KEY
 }
+static void settings_test(void){
+    RamDisk ram={.bytes=calloc(VOLUME,SECTOR)};
+    assert(ram.bytes);
+    format(&ram);
+    Store user={block,&ram,0,0},s={block,&ram,0,1};
+    Settings p;
+    settings_load(&p,s);
+    assert(!p.error && !p.invalid && prefs_valid(p.current) && !ram.step);
+    assert(settings_save(&p,user)==DENIED && !ram.step);
+    assert(!change_file(user,0,0,"DESKTOP.CFG",(Byte *)"ABC",3,CREATE_ONLY));
+    for(unsigned i=0;i<PREF_COUNT;i++){
+        p.open=true;
+        settings_event(&p,s,(InputEvent){.kind=POINTER,.pressed=1},
+                       PREF_X+230,PREF_Y+PREF_TOP+i*PREF_ROW+4);
+        assert(p.row==i && p.current.v[i]==1);
+    }
+    settings_event(&p,s,(InputEvent){.kind=POINTER,.pressed=1},PREF_X+220,PREF_Y+195);
+    assert(!p.open && !p.error);
+    settings_load(&p,s);
+    for(unsigned i=0;i<PREF_COUNT;i++) assert(p.current.v[i]==1);
+    verify(user,"DESKTOP.CFG",(Byte *)"ABC",3);
+    p.open=true;
+    settings_event(&p,s,(InputEvent){.kind=DOWN,.key=19},0,0);
+    assert(!p.current.v[WALL]);
+    settings_event(&p,s,(InputEvent){.kind=DOWN,.key=KEY_ESC},0,0);
+    assert(!p.open && p.current.v[WALL]==1);
+    p.open=true;
+    p.current.v[WALL]=2;
+    ram.fail=ram.step+1;
+    settings_event(&p,s,(InputEvent){.kind=DOWN,.key=KEY_ENTER},0,0);
+    assert(p.error==MEDIA && p.open && p.saved.v[WALL]==1);
+    settings_load(&p,s);
+    assert(!p.error && p.current.v[WALL]==1);
+    ram.fail=0;
+    for(unsigned i=0;i<PREF_COUNT;i++){
+        p.current.v[i]=pref_choices(i);
+        assert(settings_save(&p,s)==DENIED);
+        p.current=p.saved;
+    }
+    Byte raw[11]={'S','D','P',1,3};
+    for(unsigned i=0;i<=sizeof raw;i++){
+        assert(!change_file(s,0,1,"DESKTOP.CFG",raw,i,REPLACE_FILE));
+        settings_load(&p,s);
+        assert(p.invalid && settings_save(&p,s)==DENIED);
+        verify(s,"DESKTOP.CFG",raw,i);
+    }
+    raw[3]=2;raw[4]=0;
+    assert(!change_file(s,0,1,"DESKTOP.CFG",raw,10,REPLACE_FILE));
+    settings_load(&p,s);
+    assert(p.invalid && settings_save(&p,s)==DENIED);
+    settings_load(&p,(Store){0});
+    assert(p.error==MEDIA && prefs_valid(p.current));
+    free(ram.bytes);
+}
 int main(void){
     files_test();
+    settings_test();
     RamDisk ram={.bytes=calloc(VOLUME,SECTOR)};
     assert(ram.bytes);
     format(&ram);

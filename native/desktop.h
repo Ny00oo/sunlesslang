@@ -3,12 +3,12 @@
 
 _Static_assert(W==WM_WIDTH && H==300,"desktop dimensions");
 /* One isolated transition. Only checked data is copied back from Ring 3. */
-static bool desktop_event(Workspace *w,InputEvent e,const Devices *dev){
+static bool desktop_event(Workspace *w,InputEvent e,const Devices *dev,int step){
     U64 flags=irq_save();
     spawn(0,vm_code,vm_code+sizeof vm_code,32);
     Task *t=RUN->tasks;
     WMRequest *q=(WMRequest *)(arena(0)+8*PAGE);
-    *q=(WMRequest){*w,e,dev->x,dev->y,dev->held[42]||dev->held[54],dev->held[56]||dev->held[184]};
+    *q=(WMRequest){*w,e,dev->x,dev->y,dev->held[42]||dev->held[54],dev->held[56]||dev->held[184],step};
     t->cpu.si=3;
     run_user(RUN,t);
     bool ok=t->cpu.vector==128 && t->cpu.ax==ABI && t->cpu.bx==EXIT_TASK &&
@@ -33,6 +33,13 @@ static void desktop_draw(Hal *h,const Workspace *w){
         logline("FILES");
         number(f->mode);number(f->dir.count);number(f->row);number(f->dir.bytes);
         number(f->len);number(f->error);number(f->dir.generation);logline("");
+    }
+    Settings *p=&DESK_MEMORY->settings;
+    if(p->open){
+        logline("SETTINGS");
+        number(p->row);
+        for(unsigned i=0;i<PREF_COUNT;i++) number(p->current.v[i]);
+        number(p->error);number(p->invalid);logline("");
     }
     logline("COMPOSE");
     number(stats.tiles);number(stats.changed);number(stats.writes);logline("");
@@ -59,7 +66,12 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 r
     *files=(Files){0};
     Hal h;
     Workspace w={0};
-    wm_open(&w);wm_open(&w);
+    Store config=store;
+    config.app=1;
+    Settings *prefs=&DESK_MEMORY->settings;
+    settings_load(prefs,config);
+    unsigned start=prefs->current.v[STARTUP];
+    for(unsigned i=0;i<(start==1?0u:start==2?WM_CAP:2u);i++) wm_open(&w);
     app_probe();
     if(!ps2_start()) stop(7);
     Host host={0};
@@ -94,14 +106,22 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 r
         }
         __asm__ volatile("sti":::"memory");
         if(e.kind==UP) continue;
-        if(files->mode){
+        if(prefs->open){
+            settings_event(prefs,config,e,h.devices.x,h.devices.y);
+        }else if(files->mode){
             file_event(files,store,e,h.devices.x,h.devices.y);
+        }else if(!w.grab && ((e.kind==DOWN && e.key==67) ||
+                 (e.kind==POINTER && (e.pressed&1) && h.devices.y<WM_TOP &&
+                  h.devices.x>=101 && h.devices.x<176))){
+            w.menu=0;
+            prefs->open=prefs->dirty=true;
+            prefs->row=0;
         }else if(!w.grab && ((e.kind==DOWN && e.key==66) ||
                  (e.kind==POINTER && (e.pressed&1) && h.devices.y<WM_TOP &&
                   h.devices.x>=179 && h.devices.x<244))){
             w.menu=0;
             file_refresh(files,store);
-        }else if(!desktop_event(&w,e,&h.devices)){
+        }else if(!desktop_event(&w,e,&h.devices,prefs->current.v[KEY_STEP])){
             wm_cancel(&w);
             logline("DESKTOP REJECT");
         }

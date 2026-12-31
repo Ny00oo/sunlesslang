@@ -18,7 +18,7 @@ typedef struct {
 typedef struct {
     Workspace state;
     InputEvent event;
-    int x,y,shift,alt;
+    int x,y,shift,alt,step;
 } WMRequest;
 _Static_assert(sizeof(WMRequest)<=PAGE,"workspace ABI");
 
@@ -200,8 +200,9 @@ static inline void wm_step(WMRequest *q){
         else if(e.key==64 && id>=0) w->panes[id].fade=(w->panes[id].fade+1)%3;
         else if(e.key==KEY_ENTER || e.key==KEY_SPACE) wm_action(w,WM_BODY);
         else if(id>=0){
-            int dx=e.key==KEY_LEFT?-8:e.key==KEY_RIGHT?8:0;
-            int dy=e.key==0xc8?-8:e.key==0xd0?8:0;
+            int step=q->step==1?4:q->step==2?16:8;
+            int dx=e.key==KEY_LEFT?-step:e.key==KEY_RIGHT?step:0;
+            int dy=e.key==0xc8?-step:e.key==0xd0?step:0;
             wm_adjust(&w->panes[id],w->panes[id].rect,dx,dy,q->shift);
         }
     }

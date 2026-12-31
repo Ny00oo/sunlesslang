@@ -12,42 +12,54 @@ from native_boot import build, capture, save_rgb, smoke, create_disk, SLOT
 
 APPROVED = {
     800: {
-        'home': '30fa7b5b0b342144f6bd71232ce616ddc20435db8b0f10055bea33b14cf064b9',
-        'cursor-return': '30fa7b5b0b342144f6bd71232ce616ddc20435db8b0f10055bea33b14cf064b9',
-        'fade80': 'bc7d8457bd6ba1f5b38ec3352e2c9c7bd8b2937e34c6d66df55f0c710987f4a8',
-        'fade60': 'f2cd7398bdccc70248da8299880c7c51dfb8805dd06cbcf1065e95bac225d105',
-        'opaque': '30fa7b5b0b342144f6bd71232ce616ddc20435db8b0f10055bea33b14cf064b9',
-        'max': 'efffb5b494880d3ba9dcba56d1291cd335ff8800fc53f66a9e13c29a127fcb49',
-        'resize': '10d38248a95a45454620e4d4c03fbc51bc0d6d87fa48fc915fddbd85ca6cbd06',
-        'four': 'e1777e6cba06a3129e5be63ebf17261a88be609e9c660e06b7a7832ed3c770c1',
-        'overlap': 'e1f3e81915151351d210a70f56de06d3b1087743c93c4d65ea82bd586f2c081a',
-        'empty': '41b81d315ea88eed7bc3e21779990d5325d3cc1056877743b5f6d58f9c5c6507',
-        'launcher': '2d74b7e069432256cbbadc2d721147f9f9ace92821cb6b16a83577201f850076',
-        'desktop': 'de2ffe270e2d640a73deddb96c12a84c77c844ebbea4ce006a7b5f8bfa009e51',
-        'restored': 'e1777e6cba06a3129e5be63ebf17261a88be609e9c660e06b7a7832ed3c770c1',
-        'select': '4a3463032ca7063101253addbf13d6b13a94d3c540e586007e26fe4a03603c42',
-        'files': 'd443d7c80f8551275a16f2b28ffe44137e57454856c6eaa5c133e7d8866b1824',
-        'editor': '758909e92505c0ae60698c349333d28407816d93f390b944969f372231ea1489',
-        'delete': '3bf2db72115f715303b3a9bd110179a0b3b7e858507d497205baebbf91c6ab29',
+        'home': '39d2f500a89979a06a1b4342c923a542abdae5004ae876baa671435b3677cadd',
+        'cursor-return': '39d2f500a89979a06a1b4342c923a542abdae5004ae876baa671435b3677cadd',
+        'fade80': 'c8ec7bb37961af4e34381b1b67fe6129c50789cac9c53518edf40140b7547b49',
+        'fade60': 'cf2ab6b1bd3cb385adfc8f59b31a57d5969cb72fee7905ed74778f638771fc22',
+        'opaque': '39d2f500a89979a06a1b4342c923a542abdae5004ae876baa671435b3677cadd',
+        'max': 'bc2c7cbafed493beb70ca71b9443080c48d1c2b2236b6ab0ca6cfdb9a30f0e9f',
+        'resize': '5838e597c6102eb9d52979923594a07754d337bf5b5111bef66b6abf383ca9df',
+        'four': '17a9e171e63efde005272a85c499a0839c8d22ce0102cbaf470afd7a25a39b01',
+        'overlap': 'e0f77cc044a370a75ef5b62ef1cbf9f2a872ee12f68ed4a9983ae2f769308b1c',
+        'empty': '75423c7b0c37aed314565571026f74ddae5932ca0871265a8fc7a6f2234047b9',
+        'launcher': '052451bf82101ee7f20f4cb1423cad09be800b0780a7f1b9cdfddeb8d8778645',
+        'desktop': 'ea3d5ade9b9ecef3f966a4d226e86c11929e0478103db58436b1f23a8ac804e5',
+        'restored': '17a9e171e63efde005272a85c499a0839c8d22ce0102cbaf470afd7a25a39b01',
+        'select': '46fc367b99a1c66ccfa93dcbede4492368b54b19db6b98063c5fddd6e140f2be',
+        'files': '1ded4925a44f162370e452739febb8b56a9717f792a51f983afdaa954171d622',
+        'editor': 'c17857bb729afac5b237cebb4e34a0ab9b2776b524dcc8cedef07d67b1611ac4',
+        'delete': '30661f52e61bbeae0f2fe2653248b8ef3f150866d4d032f11a165eb5bcb89b59',
+        'before-settings': '26af9cd07f31cadb1f863f73bb0f449180797a462ef020565b205986cba2b155',
+        'settings': '9b013fa9c53776e8d9193fbd2aad51472be1c4f7a581f677392e919ac9282c36',
+        'preview': 'ce44cb5f7907af7d18b2d3f3ac3f163eea874b60f3386b929fbafa43ba27c4e9',
+        'cancelled': '26af9cd07f31cadb1f863f73bb0f449180797a462ef020565b205986cba2b155',
+        'applied': '1a93af6ffbcf46b5b831fa6349a9a9a813da51a554ccc5f667b9fa2041f9ce7c',
+        'kept': '1a93af6ffbcf46b5b831fa6349a9a9a813da51a554ccc5f667b9fa2041f9ce7c',
     },
     1024: {
-        'home': 'd3c0dba33ff14aff6066adc3f3a8598992d7b9d70f894de4e863a1174bdaf3a7',
-        'cursor-return': 'd3c0dba33ff14aff6066adc3f3a8598992d7b9d70f894de4e863a1174bdaf3a7',
-        'fade80': 'ae579d370edf76c2d7ad5c724040aad5a8451752434918254656f453de4bf951',
-        'fade60': '9f594bb5a102905ced57fe9c3b021951e00b4055f5ac9aa38b58260103cc048e',
-        'opaque': 'd3c0dba33ff14aff6066adc3f3a8598992d7b9d70f894de4e863a1174bdaf3a7',
-        'max': '71d3f52cdbea5592740f17d6a284fa48ca74fd6d941ca8f3fd5c5c69a254864e',
-        'resize': 'aa0b7e3c49b9b985f1271dbf36eb34fa517c6b546116826c5e4cc767ca00aa79',
-        'four': '430d983c6f3792fd1894a85cbb0e2133ed858b7fb5140191d4533ef8af3031bc',
-        'overlap': 'e3d20ef2add7075a3fa284f231a268abede9cc17245e1e0dc809b17ff7b82c76',
-        'empty': '6070572a20ec27c03d401a267f694bd9cd9c37447a43d7264e199d252c7e8da3',
-        'launcher': '7f96c788fa8622f938be6f03eba56ec814941c1fdd85e2d96ba1831b36ad5ed3',
-        'desktop': '17a8b0f8faf3c3a4788227dcfdfc5cedbe05e3eaa18f403f806d15f45fe587b6',
-        'restored': '430d983c6f3792fd1894a85cbb0e2133ed858b7fb5140191d4533ef8af3031bc',
-        'select': '2a1fd006ff44d6860ebb233b7a2cd7e7dba8d271996740e82479e3fd0151ba4e',
-        'files': 'dc82278fd8256c25dcbd5ea4f1bbad9b417c30e93b53c82b68ca5564af68e195',
-        'editor': 'b1ccb4e2f1af47cbcd5310b7bfb363d3b69074a1d18cf778ccd2965b6b2c74b3',
-        'delete': '11d8fcb37d722e982d63b267ae3456ab1f036dd6d610fa9db05eafe96f57bc5d',
+        'home': '3790b6dfc7b1d1eda95f69c4481a1d060a155d720ecdba207d92c3247e960087',
+        'cursor-return': '3790b6dfc7b1d1eda95f69c4481a1d060a155d720ecdba207d92c3247e960087',
+        'fade80': '159b95f95cab1203bbc56f190107c2aca4b88ebefc65e8f02021ec9d91d7cf29',
+        'fade60': '218b318cd188358e031ae7ac4b2ae6568b336d0d522db0232be1eacb9dbc3248',
+        'opaque': '3790b6dfc7b1d1eda95f69c4481a1d060a155d720ecdba207d92c3247e960087',
+        'max': '4900967e72e8732afb921ca800b54729bd064ad6ad63254230d79390e5a56dc5',
+        'resize': 'dfcda4e59b2158f222639b4f0c7defd2ca3b86c729d88543cf0a0de876ed1f19',
+        'four': '7790aaecd1f5c247f23c156777b18f0b8f06a4c7082d2874454aa607c213311a',
+        'overlap': 'e5d9101cfb43ee25ef57a5b39f86714d3595b432ebeeeba90b6504eb61bdc83b',
+        'empty': 'c0e0da0f0db9582e08e4436ac4bd2a7ed6dcb5449d188829bf57efa6f512b28c',
+        'launcher': 'b5e5342bbd5d50ede344bd5709bf3303f7d2e1f202e5b806807ca4af7c4119bf',
+        'desktop': 'ca2d34608982a026b7160c6219827e0176a897eea55fa11cf43dd4d9ec6d7dfc',
+        'restored': '7790aaecd1f5c247f23c156777b18f0b8f06a4c7082d2874454aa607c213311a',
+        'select': '71fd470d50ffffe67e2c17d0b8fcc2ad6fd0a4dcbc280e7ce9b91bec38fef0eb',
+        'files': 'c1747279763ba0f963ad40a773d629d7ff7d43d531da1c58a9aa9a9ddc216371',
+        'editor': 'ae78fba490743c5ed89a8a5185f44ce1afac0bd41404ae45853f2d975afee31c',
+        'delete': '3f936da4ae36568fe05f614573f95f2dccae9c1df819c41994a5d736f9bb680a',
+        'before-settings': '74cef3a7147a6b2b2899ef61adc8032bc36a676f22ab7666fe86bf2d67348c09',
+        'settings': 'cd37add47d25088d9f49c6fc61eeaf2db2c0aff5d012eb15a64284d22ed35b05',
+        'preview': '7c36f0eca4cd6ee33215847228ad98f65933b3507ba8de5f5f5501f06a19327f',
+        'cancelled': '74cef3a7147a6b2b2899ef61adc8032bc36a676f22ab7666fe86bf2d67348c09',
+        'applied': '998fa378756568b766ce4cdbc95a9062c7ec2046dfb4e791889fa766bf78f826',
+        'kept': '998fa378756568b766ce4cdbc95a9062c7ec2046dfb4e791889fa766bf78f826',
     },
 }
 
@@ -214,6 +226,30 @@ def desktop_check(image, out, case='desktop'):
         key('esc')
         state(1,1,0,*orbit)
 
+        def settings(keys):
+            for code in keys.split():
+                key(code)
+                state(1,1,0,*orbit)
+        frame('before-settings')
+        settings('f9')
+        frame('settings')
+        settings('right down right down right down right down right down right')
+        frame('preview')
+        settings('esc')
+        frame('cancelled')
+        if record['frames']['cancelled']!=record['frames']['before-settings']:
+            raise ValueError('cancel did not restore desktop')
+        settings('f9 right down right down right down right down right down right ret')
+        frame('applied')
+        key('right')
+        state(1,1,0,22,39,185,137,0)
+        key('left')
+        state(1,1,0,*orbit)
+        settings('f9 r esc')
+        frame('kept')
+        if record['frames']['kept']!=record['frames']['applied']:
+            raise ValueError('cancelled defaults changed preferences')
+
     def test(cmd,folder):
         if case=='desktop-usb':
             cmd+=['-device','usb-mouse,bus=xhci.0,port=1']
@@ -225,7 +261,17 @@ def desktop_check(image, out, case='desktop'):
 
     def restart(cmd,folder):
         def read_back(request,wait,folder):
-            wait(lambda data:b'DESKTOP' in data,'boot')
+            def restored(data):
+                return b'DESKTOP\n0 0 0 \n' in data.replace(b'\r',b'')
+            wait(restored,'empty desktop on restart')
+            for code,marker in [('f9',b'SETTINGS\n0 1 1 1 1 1 1 0 0 '),('esc',None)]:
+                for down in (True,False):
+                    request('input-send-event',events=[dict(type='key',data=dict(
+                        down=down,key=dict(type='qcode',data=code)))])
+                if marker:
+                    wait(lambda data:marker in data.replace(b'\r',b''),'saved preferences')
+                else:
+                    wait(lambda data:data.count(b'DESKTOP')>=3,'settings closed')
             for code,mode in [('f8',1),('ret',6)]:
                 for down in (True,False):
                     request('input-send-event',events=[dict(type='key',data=dict(
@@ -252,7 +298,7 @@ def desktop_check(image, out, case='desktop'):
             smoke(image,2048,1,case,None,storage=disk,desktop=restart)
             if disk_digest()!=before:
                 raise ValueError('read changed storage')
-            record['reopened']=True
+            record['reopened']=record['settings_restored']=True
     lines=(out/f'{case}.log').read_bytes().splitlines()
     faults=[list(map(int,lines[i+1].split())) for i,line in enumerate(lines) if line==b'APP FAULT']
     if (lines.count(b'SUNLESS:APPS-ISOLATED')!=1 or lines.count(b'APP STOP')!=2 or
@@ -301,7 +347,7 @@ def main():
     if args.build:
         build(args.out,'desktop')
         args.image=args.out/'sunless.img'
-        bundle(args.image,args.out/'Sunless-M18.4.pyz')
+        bundle(args.image,args.out/'Sunless-M18.5.pyz')
         if not args.check:
             return
     if not args.image.is_file() or args.image.stat().st_size!=8388608:
