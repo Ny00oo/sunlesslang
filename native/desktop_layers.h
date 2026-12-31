@@ -38,11 +38,14 @@ static void pane_draw(FrameSurface s,const Pane *p,int id,bool active){
         box(s,right-4-j*3,bottom-4,2,2,accent);
 }
 #include "shell.h"
+#include "file_panel.h"
 
 // Guard space around each pane holds a soft shadow. No pixels are shared with guests.
 enum { PITCH=CX+12, SURFACE_WORDS=PITCH*(WM_BOTTOM-WM_TOP+12) };
 typedef struct {
     U32 background[CX*CY],surfaces[WM_CAP][SURFACE_WORDS],pointer[140],menu[MENU_W*MENU_H];
+    U32 panel[FM_W*FM_H];
+    Files files;
     Workspace old;
     int x,y;
     bool ready;
@@ -135,6 +138,15 @@ static bool desktop_paint(DeskMemory *m,const Workspace *w,int x,int y,U32 *back
         if(w->menu) launcher(m->menu,w);
     }
     if(w->menu) layers[n++]=(Layer){m->menu,MENU_W*MENU_H,MENU_X,MENU_Y,MENU_W,MENU_H,MENU_W,255};
+    if(m->files.dirty){
+        damage(&d,FM_X,FM_Y,FM_W,FM_H);
+        if(m->files.mode) file_panel(m->panel,&m->files);
+        m->files.dirty=false;
+    }
+    if(m->files.mode){
+        if(w->menu) return false;
+        layers[n++]=(Layer){m->panel,FM_W*FM_H,FM_X,FM_Y,FM_W,FM_H,FM_W,255};
+    }
     layers[n++]=(Layer){m->pointer,140,x,y,10,14,10,255};
     if(!compose(m->background,back,layers,n,d,first,display,out,stats)) return false;
     m->old=*w;m->x=x;m->y=y;m->ready=true;

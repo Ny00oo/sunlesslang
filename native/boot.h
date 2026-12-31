@@ -9,11 +9,13 @@ typedef uint32_t U32;
 typedef uint8_t Byte;
 #ifdef DESKTOP_WM
 #define TASK_SLOTS 5
+#define KERNEL_PAGES 20
 #else
 #define TASK_SLOTS 3
+#define KERNEL_PAGES 16
 #endif
 enum {
-    PAGE = 4096, BASE = 0x2000000, INFO = BASE + 16*PAGE,
+    PAGE = 4096, BASE = 0x2000000, INFO = BASE + KERNEL_PAGES*PAGE,
     STACK = INFO + 25*PAGE, TOP = STACK + 8*PAGE, TABLES = TOP,
     COPY = TABLES + 12*PAGE, STATE = COPY + 25*PAGE,
     /* The loader uses at most seven table pages. Last four are kernel-owned. */

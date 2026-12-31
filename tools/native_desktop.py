@@ -4,43 +4,50 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess as sp
+import tempfile
 import zipfile
 
-from native_boot import build, capture, save_rgb, smoke
+from native_boot import build, capture, save_rgb, smoke, create_disk, SLOT
 
 
 APPROVED = {
     800: {
-        'home': 'bc286dcb3b04d5c614ab25f82a99b46c67ec64077972f36283059b86ad29bc37',
-        'cursor-return': 'bc286dcb3b04d5c614ab25f82a99b46c67ec64077972f36283059b86ad29bc37',
-        'fade80': '2e03c4f97654f6d58992dec3fc976ec647537804e95188af1804ed69167cd447',
-        'fade60': '0b8bdfb7c38edd61293915cd58cc7b74a16419471071a4a96a76b1fb78b834aa',
-        'opaque': 'bc286dcb3b04d5c614ab25f82a99b46c67ec64077972f36283059b86ad29bc37',
-        'max': '692a25b5d8a745d657f4c2e58d671ebe7663b142e28d04365862cff53e3d27d0',
-        'resize': '128cf66280fedd7fcaf3938188ee441f7db0b6bc3e0f9a5d60a6e78977db8b64',
-        'four': 'a8f2ee46f22c456b9f42031747ea94fd5d3c8ce4998170059266867abda48c00',
-        'overlap': '8d5b5b1a4b7922ae9adb35ecc0b8100075f6508ca6f603e43119db6b30db7e36',
-        'empty': '29a6b2b2a6a141b7edf1180e1c6a64aa1d316542c945006ce65b328e045c2108',
-        'launcher': '9946ba1654605beb1422d091831a8f05d11b2a5d90b0cc431a92b3f17dcc011a',
-        'desktop': 'caddfcd19ffc05c9ecd32524c4e452fe2200b1d89b9b7980743b52791fde0428',
-        'restored': 'a8f2ee46f22c456b9f42031747ea94fd5d3c8ce4998170059266867abda48c00',
-        'select': '5be1d4ff032a38736075bbbe3675f48c7f1a6a6eeb199e9c7a9da56a06f300be',
+        'home': '30fa7b5b0b342144f6bd71232ce616ddc20435db8b0f10055bea33b14cf064b9',
+        'cursor-return': '30fa7b5b0b342144f6bd71232ce616ddc20435db8b0f10055bea33b14cf064b9',
+        'fade80': 'bc7d8457bd6ba1f5b38ec3352e2c9c7bd8b2937e34c6d66df55f0c710987f4a8',
+        'fade60': 'f2cd7398bdccc70248da8299880c7c51dfb8805dd06cbcf1065e95bac225d105',
+        'opaque': '30fa7b5b0b342144f6bd71232ce616ddc20435db8b0f10055bea33b14cf064b9',
+        'max': 'efffb5b494880d3ba9dcba56d1291cd335ff8800fc53f66a9e13c29a127fcb49',
+        'resize': '10d38248a95a45454620e4d4c03fbc51bc0d6d87fa48fc915fddbd85ca6cbd06',
+        'four': 'e1777e6cba06a3129e5be63ebf17261a88be609e9c660e06b7a7832ed3c770c1',
+        'overlap': 'e1f3e81915151351d210a70f56de06d3b1087743c93c4d65ea82bd586f2c081a',
+        'empty': '41b81d315ea88eed7bc3e21779990d5325d3cc1056877743b5f6d58f9c5c6507',
+        'launcher': '2d74b7e069432256cbbadc2d721147f9f9ace92821cb6b16a83577201f850076',
+        'desktop': 'de2ffe270e2d640a73deddb96c12a84c77c844ebbea4ce006a7b5f8bfa009e51',
+        'restored': 'e1777e6cba06a3129e5be63ebf17261a88be609e9c660e06b7a7832ed3c770c1',
+        'select': '4a3463032ca7063101253addbf13d6b13a94d3c540e586007e26fe4a03603c42',
+        'files': 'd443d7c80f8551275a16f2b28ffe44137e57454856c6eaa5c133e7d8866b1824',
+        'editor': '758909e92505c0ae60698c349333d28407816d93f390b944969f372231ea1489',
+        'delete': '3bf2db72115f715303b3a9bd110179a0b3b7e858507d497205baebbf91c6ab29',
     },
     1024: {
-        'home': '75f2d2ba00111a05133eaf95f8f76c223996c937abcf15d74e281eecae3b720d',
-        'cursor-return': '75f2d2ba00111a05133eaf95f8f76c223996c937abcf15d74e281eecae3b720d',
-        'fade80': '4fc150d44ee65e6545c5ff0085e4553eb1841ff7f37ed2df35b972af3a5a1b74',
-        'fade60': 'fe95ddb1e48d977a663818cd69b439f12cebfd875770df062401d75132be28a4',
-        'opaque': '75f2d2ba00111a05133eaf95f8f76c223996c937abcf15d74e281eecae3b720d',
-        'max': '051e77d91f24d982536d92e5545b71023614bb1c03ec73de58b7858024b3fc01',
-        'resize': 'fe0fa27282e347eb9d68f8f244a992192417311d75388a23f1fe1f0371c8bf8b',
-        'four': '432060f2752f633632d62dc1a31ada2162fa50d3ec1976740760fe9a6e963ae8',
-        'overlap': 'd92aa326bb81590e8990dbb922c731eeb10311821e3070607969999982511fda',
-        'empty': '7033f1f3a974e3044152143e869f46a7b304b986472adb332af4072e4ba9b093',
-        'launcher': 'da2b77e2a1372e92bd2a4c31381ce7241ccfbf35bddb298f8000bc9dd7d68a3f',
-        'desktop': 'da994103e3afeff68dd9d2dcae11ceab699524badf8390ce5745271e89215830',
-        'restored': '432060f2752f633632d62dc1a31ada2162fa50d3ec1976740760fe9a6e963ae8',
-        'select': '7b55d6b263cf38976166ccbba8638f048b9f61d118772cf545fe5cfe2e4d2e13',
+        'home': 'd3c0dba33ff14aff6066adc3f3a8598992d7b9d70f894de4e863a1174bdaf3a7',
+        'cursor-return': 'd3c0dba33ff14aff6066adc3f3a8598992d7b9d70f894de4e863a1174bdaf3a7',
+        'fade80': 'ae579d370edf76c2d7ad5c724040aad5a8451752434918254656f453de4bf951',
+        'fade60': '9f594bb5a102905ced57fe9c3b021951e00b4055f5ac9aa38b58260103cc048e',
+        'opaque': 'd3c0dba33ff14aff6066adc3f3a8598992d7b9d70f894de4e863a1174bdaf3a7',
+        'max': '71d3f52cdbea5592740f17d6a284fa48ca74fd6d941ca8f3fd5c5c69a254864e',
+        'resize': 'aa0b7e3c49b9b985f1271dbf36eb34fa517c6b546116826c5e4cc767ca00aa79',
+        'four': '430d983c6f3792fd1894a85cbb0e2133ed858b7fb5140191d4533ef8af3031bc',
+        'overlap': 'e3d20ef2add7075a3fa284f231a268abede9cc17245e1e0dc809b17ff7b82c76',
+        'empty': '6070572a20ec27c03d401a267f694bd9cd9c37447a43d7264e199d252c7e8da3',
+        'launcher': '7f96c788fa8622f938be6f03eba56ec814941c1fdd85e2d96ba1831b36ad5ed3',
+        'desktop': '17a8b0f8faf3c3a4788227dcfdfc5cedbe05e3eaa18f403f806d15f45fe587b6',
+        'restored': '430d983c6f3792fd1894a85cbb0e2133ed858b7fb5140191d4533ef8af3031bc',
+        'select': '2a1fd006ff44d6860ebb233b7a2cd7e7dba8d271996740e82479e3fd0151ba4e',
+        'files': 'dc82278fd8256c25dcbd5ea4f1bbad9b417c30e93b53c82b68ca5564af68e195',
+        'editor': 'b1ccb4e2f1af47cbcd5310b7bfb363d3b69074a1d18cf778ccd2965b6b2c74b3',
+        'delete': '11d8fcb37d722e982d63b267ae3456ab1f036dd6d610fa9db05eafe96f57bc5d',
     },
 }
 
@@ -181,6 +188,32 @@ def desktop_check(image, out, case='desktop'):
         key('f2')
         state(1,1,0,*orbit)
 
+        def files(keys,mode,count,row,size,error=0):
+            for code in keys.split():
+                key(code)
+                state(1,1,0,*orbit)
+            lines=(folder/'serial.log').read_bytes().splitlines()
+            last=lines[::-1].index(b'FILES')
+            values=list(map(int,lines[-last].split()))
+            if values[:4]!=[mode,count,row,size] or values[5]!=error:
+                raise ValueError((keys,values))
+        files('f8',1,0,0,0)
+        files('n n o t e dot t x t ret',7,0,0,0)
+        files('s u n l e s s spc 1 8 dot 4 ret',1,1,0,12)
+        files('c c o p y ret',1,2,1,24)
+        files('r n o t e dot t x t ret',3,2,1,24,2)
+        files('esc r d r a f t ret',1,2,1,24)
+        frame('files')
+        files('ret',6,2,1,24)
+        frame('editor')
+        files('x ret',1,2,1,25)
+        files('d',5,2,1,25)
+        frame('delete')
+        files('esc',1,2,1,25)
+        files('d ret',1,1,0,12)
+        key('esc')
+        state(1,1,0,*orbit)
+
     def test(cmd,folder):
         if case=='desktop-usb':
             cmd+=['-device','usb-mouse,bus=xhci.0,port=1']
@@ -190,7 +223,36 @@ def desktop_check(image, out, case='desktop'):
         finally:
             (out/f'{case}.log').write_bytes((folder/'serial.log').read_bytes())
 
-    smoke(image,2048,1,case,None,desktop=test)
+    def restart(cmd,folder):
+        def read_back(request,wait,folder):
+            wait(lambda data:b'DESKTOP' in data,'boot')
+            for code,mode in [('f8',1),('ret',6)]:
+                for down in (True,False):
+                    request('input-send-event',events=[dict(type='key',data=dict(
+                        down=down,key=dict(type='qcode',data=code)))])
+                wait(lambda data:f'FILES\n{mode} 1 0 12 '.encode() in data.replace(b'\r',b''),'reopen')
+        if capture(cmd,folder,True,read_back,10).returncode:
+            raise RuntimeError('desktop disk restart')
+    with tempfile.TemporaryDirectory() as td:
+        disk=Path(td)/'test.raw'
+        create_disk(disk)
+        smoke(image,2048,1,case,None,storage=disk,desktop=test)
+        if case=='desktop':
+            with disk.open('rb') as raw:
+                raw.seek((2+SLOT)*512)  # generation six, slot B
+                if raw.read(12)!=b'SUNLESS 18.4':
+                    raise ValueError('wrong saved bytes')
+            def disk_digest():
+                digest=hashlib.sha256()
+                with disk.open('rb') as raw:
+                    for part in iter(lambda:raw.read(1024*1024),b''):
+                        digest.update(part)
+                return digest.digest()
+            before=disk_digest()
+            smoke(image,2048,1,case,None,storage=disk,desktop=restart)
+            if disk_digest()!=before:
+                raise ValueError('read changed storage')
+            record['reopened']=True
     lines=(out/f'{case}.log').read_bytes().splitlines()
     faults=[list(map(int,lines[i+1].split())) for i,line in enumerate(lines) if line==b'APP FAULT']
     if (lines.count(b'SUNLESS:APPS-ISOLATED')!=1 or lines.count(b'APP STOP')!=2 or
@@ -239,7 +301,7 @@ def main():
     if args.build:
         build(args.out,'desktop')
         args.image=args.out/'sunless.img'
-        bundle(args.image,args.out/'Sunless-M18.3.pyz')
+        bundle(args.image,args.out/'Sunless-M18.4.pyz')
         if not args.check:
             return
     if not args.image.is_file() or args.image.stat().st_size!=8388608:
@@ -254,7 +316,11 @@ def main():
         del cmd[i:i+2]
         cmd.extend(['-device','usb-mouse,bus=xhci.0,port=1'])
         sp.run(cmd,cwd=folder,check=True)
-    smoke(args.image,2048,1,'desktop',None,desktop=show)
+    storage=Path.home()/'.sunless'/'desktop-v1.raw'
+    storage.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    if not storage.exists():
+        create_disk(storage)
+    smoke(args.image,2048,1,'desktop',None,storage=storage,desktop=show)
 
 
 if __name__=='__main__':

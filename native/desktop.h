@@ -28,6 +28,12 @@ static void desktop_draw(Hal *h,const Workspace *w){
     PaintStats stats={0};
     require_memory(desktop_paint(DESK_MEMORY,w,h->devices.x,h->devices.y,h->surface.pixels,
                                  h->display,h->output,&stats));
+    Files *f=&DESK_MEMORY->files;
+    if(f->mode){
+        logline("FILES");
+        number(f->mode);number(f->dir.count);number(f->row);number(f->dir.bytes);
+        number(f->len);number(f->error);number(f->dir.generation);logline("");
+    }
     logline("COMPOSE");
     number(stats.tiles);number(stats.changed);number(stats.writes);logline("");
     __asm__ volatile("sfence":::"memory");
@@ -46,6 +52,11 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 r
     for(unsigned i=0;i<sizeof(DeskMemory);i+=PAGE)
         require_memory(page_create((Frames *)STATE,(U64)DESK_MEMORY+i,true)!=0);
     DESK_MEMORY->ready=false;
+    Disk disk={0};
+    Store store={0};
+    if(disk_start(&disk)) store=(Store){transfer,&disk,0,0};
+    Files *files=&DESK_MEMORY->files;
+    *files=(Files){0};
     Hal h;
     Workspace w={0};
     wm_open(&w);wm_open(&w);
@@ -83,7 +94,14 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 r
         }
         __asm__ volatile("sti":::"memory");
         if(e.kind==UP) continue;
-        if(!desktop_event(&w,e,&h.devices)){
+        if(files->mode){
+            file_event(files,store,e,h.devices.x,h.devices.y);
+        }else if(!w.grab && ((e.kind==DOWN && e.key==66) ||
+                 (e.kind==POINTER && (e.pressed&1) && h.devices.y<WM_TOP &&
+                  h.devices.x>=179 && h.devices.x<244))){
+            w.menu=0;
+            file_refresh(files,store);
+        }else if(!desktop_event(&w,e,&h.devices)){
             wm_cancel(&w);
             logline("DESKTOP REJECT");
         }

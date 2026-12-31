@@ -105,8 +105,8 @@ static inline Result load_file(Store s,unsigned profile,unsigned app,const char 
     }
     return MISSING;
 }
-static inline Result change_file(Store s,unsigned profile,unsigned app,const char *name,
-                                 const Byte *data,U32 size,Change op){
+static inline Result file_transaction(Store s,unsigned profile,unsigned app,const char *name,
+                                 const Byte *data,U32 size,Change op,const char *destination){
     if(size>QUOTA) return FULL;
     if(!filename(name) || (size && !data) || (unsigned)op>REMOVE_FILE ||
        (op==REMOVE_FILE && size)) return DENIED;
@@ -117,7 +117,23 @@ static inline Result change_file(Store s,unsigned profile,unsigned app,const cha
     U32 offset=0,skip=0,index=0;
     while(index<d.count && !same_name(d.files[index].name,name))
         offset+=d.files[index++].size;
-    if(index<d.count){
+    U32 copy_from=0;
+    if(destination){
+        if(op==REMOVE_FILE || size || !filename(destination)) return DENIED;
+        if(index==d.count) return MISSING;
+        for(unsigned i=0;i<d.count;i++)
+            if(same_name(d.files[i].name,destination)) return EXISTS;
+        /* Rename leaves payload offsets unchanged. Copy streams the source
+           extent into the appended entry without an unbounded allocation. */
+        if(op==CREATE_ONLY){
+            if(d.count==FILE_LIMIT) return FULL;
+            copy_from=offset;
+            size=d.files[index].size;
+            offset=d.bytes;
+            index=d.count++;
+        }
+        name=destination;
+    }else if(index<d.count){
         if(op==CREATE_ONLY) return EXISTS;
         skip=d.files[index].size;
     }else{
@@ -137,7 +153,7 @@ static inline Result change_file(Store s,unsigned profile,unsigned app,const cha
         unsigned j=0;
         while(name[j]){d.files[index].name[j]=name[j];j++;}
         while(j<32) d.files[index].name[j++]=0;
-        d.files[index].size=size;
+        if(!destination || op==CREATE_ONLY) d.files[index].size=size;
     }
     U32 target=base==1+d.scope*2*SLOT?base+SLOT:base-SLOT;
     Byte in[SECTOR],out[SECTOR];
@@ -148,8 +164,11 @@ static inline Result change_file(Store s,unsigned profile,unsigned app,const cha
         for(unsigned j=0;j<SECTOR;j++){
             U32 at=pos+j;
             if(j>=n){out[j]=0;continue;}
-            if(at>=offset && at<offset+size){out[j]=data[at-offset];continue;}
             U32 src=at<offset?at:at-size+skip;
+            if(at>=offset && at<offset+size){
+                if(!destination){out[j]=data[at-offset];continue;}
+                src=copy_from+at-offset;
+            }
             U32 sector=base+1+src/SECTOR;
             if(cached!=sector){
                 if(!s.io(s.ctx,READ_BLOCK,sector,in)) return MEDIA;
@@ -168,4 +187,17 @@ static inline Result change_file(Store s,unsigned profile,unsigned app,const cha
 #endif
     if(!s.io(s.ctx,WRITE_BLOCK,target,(Byte *)&d) || !s.io(s.ctx,SYNC_BLOCK,0,NULL)) return MEDIA;
     return FS_OK;
+}
+
+static inline Result change_file(Store s,unsigned profile,unsigned app,const char *name,
+                                 const Byte *data,U32 size,Change op){
+    return file_transaction(s,profile,app,name,data,size,op,NULL);
+}
+static inline Result rename_file(Store s,unsigned profile,unsigned app,const char *name,const char *to){
+    if(!to) return DENIED;
+    return file_transaction(s,profile,app,name,NULL,0,REPLACE_FILE,to);
+}
+static inline Result copy_file(Store s,unsigned profile,unsigned app,const char *name,const char *to){
+    if(!to) return DENIED;
+    return file_transaction(s,profile,app,name,NULL,0,CREATE_ONLY,to);
 }

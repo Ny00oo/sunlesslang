@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../native/savefs.h"
+#include "../native/files.h"
 
 typedef struct {
     Byte *bytes;
@@ -83,7 +83,65 @@ static void interruptions(void){
     assert(load_file(s,0,0,"b",a,1,&n)==MEDIA);
     free(ram.bytes);
 }
+static void files_test(void){
+    RamDisk ram={.bytes=calloc(VOLUME,SECTOR)};
+    assert(ram.bytes);
+    format(&ram);
+    Store s={block,&ram,0,0};
+    Files f={0};
+    file_refresh(&f,s);
+#define KEY(k) file_event(&f,s,(InputEvent){.kind=DOWN,.key=(k)},0,0)
+#define CLICK(x,y) file_event(&f,s,(InputEvent){.kind=POINTER,.pressed=1},FM_X+(x),FM_Y+(y))
+    CLICK(20,195);
+    KEY(52);KEY(KEY_ENTER);
+    assert(f.error==DENIED && !ram.step);
+    KEY(14);KEY(30);KEY(KEY_ENTER);
+    for(int i=0;i<300;i++) KEY(30);
+    assert(f.len==FM_TEXT);
+    KEY(KEY_LEFT);KEY(14);KEY(48);
+    CLICK(250,198);
+    assert(f.dir.count==1 && f.dir.bytes==FM_TEXT);
+    KEY(KEY_ENTER);
+    assert(f.text[FM_TEXT-2]=='B' && f.text[FM_TEXT-1]=='A');
+    KEY(KEY_ESC);
+    CLICK(310,195);
+    assert(f.mode==FM_DELETE);
+    KEY(KEY_ESC);
+    assert(f.dir.count==1);
+    Byte buf[1033];
+    for(unsigned i=0;i<sizeof buf;i++) buf[i]=(Byte)i;
+    assert(!change_file(s,0,0,"B",buf,sizeof buf,CREATE_ONLY));
+    assert(!change_file(s,0,0,"C",buf,93,CREATE_ONLY));
+    assert(copy_file(s,1,0,"A","D")==DENIED);
+    assert(rename_file(s,0,0,"A","../D")==DENIED);
+    assert(copy_file(s,0,0,"B","C")==EXISTS);
+    assert(rename_file(s,0,0,"B","C")==EXISTS);
+    assert(!copy_file(s,0,0,"B","D"));
+    verify(s,"D",buf,sizeof buf);
+    for(unsigned step=1;step<=7;step++){
+        ram.step=0;ram.fail=step;ram.tear=17;
+        assert(rename_file(s,0,0,"B","E")==MEDIA);
+        verify(s,"B",buf,sizeof buf);
+        verify(s,"C",buf,93);
+        verify(s,"D",buf,sizeof buf);
+    }
+    /* At the final flush a complete, readable new generation may already exist. */
+    ram.step=0;ram.fail=8;
+    assert(rename_file(s,0,0,"B","E")==MEDIA);
+    ram.fail=0;
+    verify(s,"E",buf,sizeof buf);
+    verify(s,"D",buf,sizeof buf);
+    file_refresh(&f,s);
+    CLICK(20,53);KEY(KEY_ENTER);
+    assert(f.error==FULL && f.mode==FM_LIST);
+    file_refresh(&f,(Store){0});
+    assert(f.error==MEDIA && !f.dir.count);
+    free(ram.bytes);
+#undef CLICK
+#undef KEY
+}
 int main(void){
+    files_test();
     RamDisk ram={.bytes=calloc(VOLUME,SECTOR)};
     assert(ram.bytes);
     format(&ram);

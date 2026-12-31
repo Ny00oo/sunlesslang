@@ -28,6 +28,8 @@ static void title(FrameSurface s,const char *text,int x,int y,int scale,int step
     };
     for(;*text;text++,x+=step){
         int k=*text;
+        if(k=='-'){ box(s,x,y+3,5,1,c);continue; }
+        if(k=='_'){ box(s,x,y+6,5,1,c);continue; }
         if(k=='.'){ dot(s,x+2,y+6,c); continue; }
         if(k==' ') continue;
         int idx=k>='A'?k-'A':26+k-'0';

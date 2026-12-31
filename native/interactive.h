@@ -1,8 +1,6 @@
 #pragma once
 #include "xhci.h"
-#ifndef DESKTOP_WM
 #include "disk.h"
-#endif
 #include "controls.h"
 #include "hal.h"
 #ifdef TEST_HAL

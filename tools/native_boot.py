@@ -1,4 +1,4 @@
-"""Build the freestanding M18.3 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M18.4 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -96,7 +96,8 @@ def build(out, variant='normal'):
         run(zig, '-cc1', '-triple', 'x86_64-unknown-none-elf', *flags, *kernel_flags,
             '-Oz', '-I', SRC/'libc', '-I', out, src, '-o', obj)
         objects.append(obj)
-    run(zig, 'ld.lld', '-T', SRC/'kernel.ld', '-z', 'max-page-size=4096',
+    desktop_link = ['--defsym=desktop_build=1'] if '-DDESKTOP_WM' in flags else []
+    run(zig, 'ld.lld', *desktop_link, '-T', SRC/'kernel.ld', '-z', 'max-page-size=4096',
         *objects, '-o', out/'kernel.elf')
     elf = bytearray((out/'kernel.elf').read_bytes())
     audit_kernel(elf)
@@ -561,8 +562,6 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None,
             cmd += ['-global', 'ICH9-LPC.acpi-pci-hotplug-with-bridge-support=off',
                     '-device','pcie-root-port,id=rp,chassis=1,slot=1',
                     '-device', 'qemu-xhci,id=xhci,bus=rp,p2=4,p3=4']
-        if desktop is not None:
-            return desktop(cmd,folder)
         if storage is None:
             storage = folder/'saves.raw'
             create_disk(storage)
@@ -573,6 +572,8 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None,
                 raise ValueError('unrecognized save image')
         cmd += ['-drive', 'if=none,id=save,format=raw,file='+os.path.relpath(storage,folder).replace(',', ',,'),
                 '-device', 'virtio-blk-pci,drive=save,addr=09.0,disable-modern=on']
+        if desktop is not None:
+            return desktop(cmd,folder)
         if console is not None:
             return console(cmd,folder)
         if sound is not None:

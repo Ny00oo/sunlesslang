@@ -1,4 +1,9 @@
 ## Current task
+- M18.4 on 3bbed3a. See docs/roadmap/M18.4.md. Run make test-native-savefs and make test-native-boot.
+- Desktop F8 uses a dedicated persistent SaveFS disk. Preserve the 0/0 scope, transient check disks and 80 KiB Desktop-only kernel slot.
+- Next upon request is M18.5 system settings. Physical M17.13 Console validation is still pending.
+
+## M18.3 history
 - M18.3 on 4f038ec. See docs/roadmap/M18.3.md. Run make test-native-desktop test-native-compositor and make test-native-boot.
 - Preserve modal launcher input, pinned app identities, F7 visibility and the six-layer compositor limit.
 - Next upon request is M18.4 file manager. Physical M17.13 Console validation is still pending.
