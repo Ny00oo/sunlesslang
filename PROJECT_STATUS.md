@@ -1,3 +1,11 @@
+# M17.9 · Natív HAL
+
+A [hardverabsztrakciós réteg](docs/roadmap/M17.9.md) a meglévő FrameHost,
+FrameSource és WindowHost felülethez csatlakozik. A közös próbák a SaveFS
+és a motor Save v1 formátumának együttműködését is ellenőrzik. A natív
+tesztsor 23 QEMU-indítást és a statikus kernel függőségvizsgálatát tartalmazza.
+Az M17.10 célja az első natív SLB4 minta végrehajtása.
+
 # M17.8 · Feladatütemezés és folyamatelkülönítés
 
 Az [egyetlen CPU-t használó ütemező](docs/roadmap/M17.8.md) három rögzített

@@ -1,4 +1,9 @@
 ## Current task
+- M17.9 on ea4cde2. See docs/roadmap/M17.9.md. Run make test-native-boot (23 QEMU boots, hosted HAL contract and final ELF checks). The kernel links runtime/frame.c, window.c and save.c directly. Hal is supervisor-owned. No external program loader yet.
+- Keep the existing .tmp/native/saves.raw and sky record compatible. Use the hal-test image only with disposable storage. Keep the 64 KiB load slot and integer-only ABI in mind.
+- Next upon request is M17.10, a verified SLB4 sample on the native VM, invalid module rejection and cleanup. No physical media.
+
+## M17.8 history
 - M17.8 on be39817. See docs/roadmap/M17.8.md. Run make test-native-boot (22 cases). The integer-only probes run at CPL3 on the bootstrap CPU. No external binaries or native SLB4 execution yet.
 - Keep the dedicated task pool, IRQ frame offsets and PIT preemption tests in sync. The QEMU task-live variant checks PS/2 focus change before budget expiry. SaveFS and xHCI remain supervisor-owned.
 - Next upon request is M17.9 native HAL backend and C runtime services. No physical media.

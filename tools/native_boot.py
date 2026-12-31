@@ -1,4 +1,4 @@
-"""Build the freestanding M17.8 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M17.9 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -19,6 +19,31 @@ def run(*args):
     sp.run(args, check=True, timeout=60)
 
 
+def audit_kernel(elf):
+    """Check the final linked ELF64 before injecting negative test fixtures."""
+    ph, sh = struct.unpack_from('<QQ', elf, 32)
+    phsize, phnum, shsize, shnum = struct.unpack_from('<HHHH', elf, 54)
+    if phsize!=56 or shsize!=64 or not shnum or phnum!=2:
+        raise ValueError('kernel table layout')
+    for i in range(phnum):
+        if struct.unpack_from('<I',elf,ph+i*phsize)[0]!=1:
+            raise ValueError('expected only static load segments')
+    found = False
+    for i in range(shnum):
+        _,kind,_,_,offset,size,_,_,_,step = struct.unpack_from('<IIQQQQIIQQ',elf,sh+i*shsize)
+        if kind in (4,6,9,11):
+            raise ValueError('dynamic dependency or unresolved relocations')
+        if kind==2:
+            if step!=24 or size<step or size%step or offset+size>len(elf):
+                raise ValueError('kernel symbol table')
+            found = True
+            for pos in range(offset+step,offset+size,step):
+                if not struct.unpack_from('<H',elf,pos+6)[0]:
+                    raise ValueError('undefined kernel symbol')
+    if not found:
+        raise ValueError('missing kernel symbols')
+
+
 def build(out, variant='normal'):
     zig = shutil.which(os.environ.get('ZIG', 'zig'))
     if not zig and 'ZIG' not in os.environ:
@@ -34,10 +59,12 @@ def build(out, variant='normal'):
     out.mkdir(parents=True, exist_ok=True)
     flags = ['-emit-obj', '-ffreestanding', '-internal-isystem', include,
              '-disable-red-zone', '-target-feature', '-sse', '-target-feature', '-mmx',
-             '-Os', '-std=c17', '-Wall', '-Wextra', '-Werror']
+             '-std=c17', '-Wall', '-Wextra', '-Werror']
     kernel_flags = ['-DUNEXPECTED_FAULT'] if variant == 'unhandled' else []
     if variant in ('reference', 'reference-small'):
         kernel_flags.append('-DSTATIC_REFERENCE')
+    if variant == 'hal-test':
+        kernel_flags.append('-DTEST_HAL')
     if variant == 'task-live':
         kernel_flags.append('-DLIVE_TASK')
     if variant == 'save-test':
@@ -46,11 +73,16 @@ def build(out, variant='normal'):
         kernel_flags.append('-DINTERRUPT_SAVE')
     if variant == 'bad-usb':
         kernel_flags.append('-DBAD_USB')
-    run(zig, '-cc1', '-triple', 'x86_64-unknown-none-elf', *flags, *kernel_flags,
-        SRC/'kernel.c', '-o', out/'kernel.o')
+    objects = []
+    for src in (SRC/'kernel.c', SRC/'libc/string.c', ROOT/'runtime/frame.c', ROOT/'runtime/window.c', ROOT/'runtime/save.c'):
+        obj = out/(src.stem+'.o')
+        run(zig, '-cc1', '-triple', 'x86_64-unknown-none-elf', *flags, *kernel_flags,
+            '-Oz', '-I', SRC/'libc', src, '-o', obj)
+        objects.append(obj)
     run(zig, 'ld.lld', '-T', SRC/'kernel.ld', '-z', 'max-page-size=4096',
-        out/'kernel.o', '-o', out/'kernel.elf')
+        *objects, '-o', out/'kernel.elf')
     elf = bytearray((out/'kernel.elf').read_bytes())
+    audit_kernel(elf)
     if variant == 'bad-elf':
         elf[68] = 7  # writable + executable
     (out/'kernel.inc').write_text('_Alignas(8) static const Byte kernel_image[] = {' +
@@ -58,7 +90,7 @@ def build(out, variant='normal'):
     define = {'bad-version': ['-DBAD_VERSION'], 'bad-range': ['-DBAD_RANGE'],
               'small': ['-DSMALL_MODE'], 'reference-small': ['-DSMALL_MODE'], 'bad-stride': ['-DBAD_STRIDE'],
               'retry': ['-DSTALE_KEYS=2'], 'exhaust': ['-DSTALE_KEYS=3']}.get(variant, [])
-    run(zig, '-cc1', '-triple', 'x86_64-pc-windows-msvc', *flags, '-I', out,
+    run(zig, '-cc1', '-triple', 'x86_64-pc-windows-msvc', *flags, '-Os', '-I', out,
         *define, SRC/'loader.c', '-o', out/'loader.obj')
     run(zig, 'lld-link', '/subsystem:efi_application', '/entry:efi_main', '/nodefaultlib',
         '/timestamp:0', '/base:0x10000000', '/out:' + str(out/'BOOTX64.EFI'), out/'loader.obj')
@@ -288,18 +320,18 @@ def verify_frame(folder, report, lines, mode, interactive):
     states = [r[3:].decode('ascii') for r in lines if r.startswith(b'UI ')]
     if len(states)!=16 or len(set(images))!=5:
         raise ValueError('interaction replay')
-    approved = {800: ['2741c4399b64503dd231e46eb0c8b5e2b3ee45b965dac6e542b482c86a65eb9c',
-           'e1404e26cc7c39f3033e8a88883a8fd6e80af4983c993f3b285290b4da3791c9',
-           'f65488da2b9fddd8b0741f0dc4e07ac72a2d22669f679e2affc33a2bbdf7a428',
-           '205890d9fea77c6dfa01c56f585f3cf0f90a9667e9434b60ee2489c014ae0bc1',
-           'ca7939a30f0c65f3479a33ea24ac787ed16f80221ad6f05ce705762f4af0b054',
-           'e7edcaeb45b88d7033eaef3e016de3d0c75ae4a276566819a094be2e8da01008'],
-     1024: ['f3e8cc6a1ca7ff39743eae39bf8773123464cc4a25598d18b8e88e84c44a2b18',
-            'a0a37d10c2244af153ce84162d70ef45224e6d1d2580c706e7d52553fb9b4aaf',
-            '28c3b5150fe81b37e2c1e56ce170d8da480e5be2d6d64cd3d85e714ef3f6119d',
-            '3e5b70e29a1122a69481d9fda21476d195c024f71d7faf23b2de47577b642e06',
-            '0112682d175f535c9e2cbd66ba8ec60862f630d8f5964c25bc5ece0c19acfc55',
-            '866576ff45e92dce81d8f22270c90467295c6609c9c25057b39f7ecf205a1eff']}
+    approved = {800: ['0a76c3b2cc8eaa308e612642cc6827a98ff5e0d4b752a9fa19987a299f358bde',
+           '8510d91ce29a2f750bcf45b361e9ba2ee09a52a3302b6e6a01ddb2fcc857c073',
+           'b0cfc142240db684577fa06c52d644e849e0c003858b7e96691f6e4222b084ef',
+           'b81c4e1025fdbb3661cba131262cc654d73278c807f508a491ca58d1cc6ddc69',
+           '54c8c41ab2a394cec05fee8fb12cc3a110299821b75653c66c3ada978f800bc3',
+           '139592c06c04015a637ed89c172b651dc8c7a70c75fdbf8b9fb1a6bab36a4c8a'],
+     1024: ['efac17eeff5205e50700523cc1554148b9225bafbf3cfbb843d384c90ba72776',
+            '0c8ea7fda145cf5ff96cd9dd38b5dac3cb0a7e10bb959b492a249dcdb6f43d23',
+            '8496efebf0e638179611c0df163bee8a7608e5e816cf104a255815ccdd5aa1bd',
+            'ad8f5e8187f8447513ed80c4399e01439b9511a0c484f7913b89dc23d69ae85b',
+            'bfce04907f6e90ce679c54593c06e24d43f866b6b28772d4de76bd6bb0788e34',
+            '21ded4a4a022a5d9adc1f2cb1ad1821c8ab328861a71c9944f86f34615911350']}
     if (folder/'usb.ppm').exists():
         raw = (folder/'usb.ppm').read_bytes()
         if not raw.startswith(header) or len(raw) != len(ppm):
@@ -379,7 +411,7 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None)
         try:
             if variant == 'headless':
                 cmd += ['-vga', 'none']
-            interactive = variant in ('normal', 'retry', 'small', 'bad-usb', 'no-usb', 'save-test', 'task-live')
+            interactive = variant in ('normal', 'retry', 'small', 'bad-usb', 'no-usb', 'save-test', 'task-live', 'hal-test')
             graphics = interactive or variant in ('reference', 'reference-small')
             if variant in RECOVERY:
                 vm = capture(cmd,folder,True,variant,cycles)
@@ -428,6 +460,10 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None)
         record = dict(case=variant, memory_mib=ram, cpus=cpus, exit_status=result.returncode,
                       markers=[m.decode('ascii') for m in markers],
                       sha256=hashlib.sha256(image.read_bytes()).hexdigest())
+        if variant=='hal-test':
+            if b'179 HAL' not in lines or b'HAL VERIFIED' not in lines:
+                raise RuntimeError('missing HAL conformance')
+            record['hal_verified']=True
         if variant=='task-live':
             if not lines.index(b'TASK BUSY') < lines.index(b'UI 1000') < lines.index(b'TASK REAPED'):
                 raise RuntimeError('UI response outside load window')
@@ -511,6 +547,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, default=ROOT/'.tmp/native')
     parser.add_argument('--test', action='store_true')
+    parser.add_argument('--hal-check', action='store_true', help='run an existing HAL conformance image')
     parser.add_argument('--image', type=Path, help='test an existing VM image without compiling')
     parser.add_argument('--show', action='store_true', help='leave the VM window open until closed')
     parser.add_argument('--usb-cycles', type=int, default=2,
@@ -518,6 +555,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if not 2 <= args.usb_cycles <= 100:
         parser.error('expected 2-100 USB cycles')
+    if args.hal_check and (not args.image or args.show or args.test):
+        parser.error('--hal-check requires --image with the conformance build')
     if args.show and args.test:
         parser.error('--show is for interactive viewing only')
     if args.image and args.test:
@@ -527,7 +566,7 @@ if __name__ == '__main__':
         build(args.out)
     image = args.image or args.out/'sunless.img'
     if not image.is_file() or image.stat().st_size != 8388608:
-        parser.error('expected an 8 MiB M17.8 image')
+        parser.error('expected an 8 MiB M17.9 image')
     digest = hashlib.sha256(image.read_bytes()).hexdigest()
     print('SHA256', digest, flush=True)
     if args.show:
@@ -537,13 +576,15 @@ if __name__ == '__main__':
         smoke(image, 1024, 1, 'normal', None, show=True, storage=storage)
         raise SystemExit(0)
     results = []
-    if args.test or args.image:
+    if args.hal_check:
+        results.append(smoke(image,1024,1,'hal-test',args.out/'hal-test.log'))
+    elif args.test or args.image:
         for ram, cpus in ((1024, 1), (2048, 2)):
             results.append(smoke(image, ram, cpus, 'normal', args.out/f'boot-{ram}.log', cycles=args.usb_cycles))
             if hashlib.sha256(image.read_bytes()).hexdigest() != digest:
                 raise RuntimeError('image changed')
     if args.test:
-        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust', 'unhandled', 'small', 'bad-stride', 'headless', 'reference', 'reference-small', 'bad-usb', 'no-usb', 'save-test', 'task-live'):
+        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust', 'unhandled', 'small', 'bad-stride', 'headless', 'reference', 'reference-small', 'bad-usb', 'no-usb', 'save-test', 'task-live', 'hal-test'):
             build(args.out/variant, variant)
             results.append(smoke(args.out/variant/'sunless.img', 1024, 1, variant,
                                  args.out/f'{variant}.log'))
@@ -572,7 +613,7 @@ if __name__ == '__main__':
                         f.seek(2*512)
                         if f.read(1)!=bytes([2]):
                             raise RuntimeError('missing interrupted payload')
-                if case=='reopen' and r['rgb_sha256']!='7167ce44519687bc5f9ab0f8b8b467f27e23a1dd5ce7a258e7f6ce74d645fe18':
+                if case=='reopen' and r['rgb_sha256']!='d16e7a36dff7777add45b12951702aa6e0af5234b8ee19b4b236cb862ccb949c':
                     raise RuntimeError('stale selection')
                 print(case,r['events'],flush=True)
                 results.append(r)

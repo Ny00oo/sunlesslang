@@ -37,7 +37,7 @@ static void format(RamDisk *ram){
 static void verify(Store s,const char *name,const Byte *wanted,unsigned n){
     Byte out[2048];
     U32 got;
-    assert(load_file(s,s.profile,s.app,name,out,sizeof out,&got)==SAVE_OK);
+    assert(load_file(s,s.profile,s.app,name,out,sizeof out,&got)==FS_OK);
     assert(got==n && !memcmp(out,wanted,n));
 }
 static void interruptions(void){

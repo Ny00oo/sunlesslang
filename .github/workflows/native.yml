@@ -13,6 +13,15 @@ on:
       - 'tests/native_bus.c'
       - 'tests/native_savefs.c'
       - 'tests/native_scheduler.c'
+      - 'tests/native_hal.c'
+      - 'tests/m17_9_link.py'
+      - 'runtime/frame.c'
+      - 'runtime/window.c'
+      - 'runtime/window.h'
+      - 'runtime/input.h'
+      - 'runtime/save.c'
+      - 'runtime/storage/save.h'
+      - 'runtime/watchdog.h'
       - 'tests/native_framebuffer.c'
       - 'tests/m17_4_display.py'
       - 'runtime/frame.h'
@@ -54,6 +63,8 @@ jobs:
             clang -std=c17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie "tests/native_$test.c" -o ".tmp/$test"
             UBSAN_OPTIONS=halt_on_error=1 ".tmp/$test"
           done
+          clang -std=c17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/native_hal.c runtime/frame.c runtime/window.c runtime/save.c -o .tmp/hal
+          UBSAN_OPTIONS=halt_on_error=1 .tmp/hal
       - name: Build once and verify UEFI handoff on both profiles
         run: |
           export ZIG=$(.tmp/zig/bin/python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).with_name("zig"))')

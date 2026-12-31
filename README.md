@@ -1,8 +1,13 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.8
+# Sunless · M17.9
 
 ## Mi változott M17 -ben?
+
+**[M17.9 · Natív HAL és C alapszolgáltatások](docs/roadmap/M17.9.md)**
+A natív rendszer már a motor közös képkocka-, ablak- és mentési kódját
+használja. A megjelenítés, az időzítés, a bevitel és a mentés ugyanazon
+az ellenőrzésen megy át a gazdarendszeren és a QEMU-ban futó kernelben.
 
 **[M17.8 · Feladatütemezés és folyamatelkülönítés](docs/roadmap/M17.8.md)**
 A kernel külön címtérben futtatja a próbafolyamatokat. Az időzítő megszakítja

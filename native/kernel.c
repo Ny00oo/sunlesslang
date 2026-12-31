@@ -2,14 +2,13 @@
 #include "memory.h"
 #include "time_test.h"
 #include "process.h"
-#include "video.h"
+#include "../runtime/watchdog.h"
 
-/* Freestanding aggregate initialization may lower to a runtime call. */
-void *memset(void *dst,int value,size_t count){
-    volatile Byte *out=dst;
-    while(count--) *out++=(Byte)value;
-    return dst;
+/* Single active codec operation on the bootstrap CPU. Fail closed without a lease. */
+const char *watch_poll(void){
+    return CLOCK->save_until>monotonic_ns()?NULL:"SL-R007";
 }
+#include "video.h"
 
 __asm__(".section .entry,\"ax\"\n"
         ".global start\nstart:\n"

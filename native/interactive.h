@@ -2,6 +2,25 @@
 #include "xhci.h"
 #include "disk.h"
 #include "controls.h"
+#include "hal.h"
+#ifdef TEST_HAL
+#include "hal_contract.h"
+#endif
+
+static U64 native_time(void *ctx){
+    (void)ctx;
+    return monotonic_ns();
+}
+static bool native_wait(void *ctx,U64 deadline){
+    (void)ctx;
+    return wait_until_ns(deadline);
+}
+static void native_diagnostic(void *ctx,unsigned code){
+    (void)ctx;
+    number(code);
+    logline("HAL");
+}
+
 
 /* Palette transforms run only on a selection change. */
 static void colorize(FrameSurface s,int selected){
@@ -33,7 +52,7 @@ static void panel(FrameSurface s,const Controls *c,int hover,bool usb){
         title(s,i==0?"DUSK":i==1?"NIGHT":"AURORA",x+22,257,1,8,
               pressed?0x080f21:0xffefd2);
     }
-    title(s,"M17.8",6,282,1,6,0xffdc89);
+    title(s,"M17.9",6,282,1,6,0xffdc89);
     title(s,c->storage<0?"ERROR":c->storage?"SAVED":"READY",40,282,1,6,
           c->storage<0?0xff8069:0x70debf);
     title(s,"TAB  FOCUS",77,282,1,6,0xb6bfe0);
@@ -53,22 +72,12 @@ static void cursor(FrameSurface s,int x,int y){
     }
 }
 
-/* Update only affected logical rows. Keep cursor pixels off the scene. */
-static void update_rows(Display d,FrameSurface s,int top,int bottom){
-    volatile U32 *out=(volatile U32 *)SCANOUT;
-    int first=(top*(int)d.height+H-1)/H;
-    int end=(bottom*(int)d.height+H-1)/H;
-    if(end>(int)d.height) end=(int)d.height;
-    for(int y=first;y<end;y++){
-        const U32 *row=s.pixels+(y*H/d.height)*W;
-        for(U32 x=0;x<d.width;x++){
-            U32 v=row[x*W/d.width];
-            out[y*d.stride+x]=d.format?v:((v&255)<<16)|(v&0xff00)|(v>>16);
-        }
-    }
-}
-static void draw_ui(Display d,FrameSurface s,const Devices *dev,const Controls *c,
+static void draw_ui(Hal *hal,const Devices *dev,const Controls *c,
                     int old_y,int old_hover,int old_owner,int old_focus,int old_selected,bool usb){
+    Display d=hal->display;
+    FrameSurface s;
+    FrameSource source=hal_source(hal);
+    require_memory(source.acquire(source.context,&s));
     int hover=hit(dev->x,dev->y);
     bool changed=old_selected!=c->selected;
     if(changed) colorize(s,c->selected);
@@ -78,17 +87,18 @@ static void draw_ui(Display d,FrameSurface s,const Devices *dev,const Controls *
         save[j*10+i]=s.pixels[(dev->y+j)*W+dev->x+i];
     cursor(s,dev->x,dev->y);
     if(old_selected<0){
-        U32 hash=0;
-        require_memory(present(d,(volatile U32 *)SCANOUT,(FrameView){s.pixels,W,H,W},&hash));
+        FrameHost driver=hal_host(hal);
+        require_memory(driver.present(driver.context,(FrameView){s.pixels,W,H,W}));
+        U32 hash=hal->digest;
         number(d.width); number(d.height); number(d.stride); number(d.format); number(hash);
         logline("");
         logline("SUNLESS:FRAME");
-    }else if(changed) update_rows(d,s,0,H);
+    }else if(changed) hal_rows(hal,0,H);
     else{
         if(old_hover!=hover || old_owner!=c->owner || old_focus!=c->focus)
-            update_rows(d,s,240,H);
-        if(old_y!=dev->y) update_rows(d,s,old_y,old_y+14);
-        update_rows(d,s,dev->y,dev->y+14);
+            hal_rows(hal,240,H);
+        if(old_y!=dev->y) hal_rows(hal,old_y,old_y+14);
+        hal_rows(hal,dev->y,dev->y+14);
     }
     for(int j=0;j<14 && dev->y+j<H;j++) for(int i=0;i<10 && dev->x+i<W;i++)
         s.pixels[(dev->y+j)*W+dev->x+i]=save[j*10+i];
@@ -96,25 +106,36 @@ static void draw_ui(Display d,FrameSurface s,const Devices *dev,const Controls *
 }
 
 __attribute__((noreturn)) static void interactive(Display d,FrameSurface s){
-    Devices dev;
-    devices_reset(&dev);
-    dev.x=200; dev.y=217;
+    Hal hal;
+    HalServices svc={NULL,native_time,native_wait,native_diagnostic,&CLOCK->save_until};
     Controls c={0};
     if(!ps2_start()){logline("SUNLESS:PS2-ERROR");stop(7);}
     Host host={0};
     bus_start(&host,(const Boot *)COPY);
     Disk disk={0};
-    Store saves={transfer,&disk,0,0};
+    require_memory(hal_init(&hal,svc,d,(volatile U32 *)SCANOUT,s,INPUT_QUEUE,
+                            (Store){transfer,&disk,0,0}));
+    Devices *dev=&hal.devices;
+    dev->x=200; dev->y=217;
     bool exists=false;
     if(disk_start(&disk)){
 #ifdef TEST_SAVE
         verify_storage(&disk);
 #endif
+#ifdef TEST_HAL
+        out8(0x21,0xf8);
+        __asm__ volatile("sti":::"memory");
+        unsigned failure=hal_contract(svc,(Store){transfer,&disk,1,1});
+        irq_save();
+        out8(0x21,0xf9);
+        if(failure){number(failure);logline("HAL FAILED");stop(9);}
+        logline("HAL VERIFIED");
+#endif
         Byte value=0;
         U32 length=0;
-        Result result=load_file(saves,0,0,"sky",&value,1,&length);
+        Result result=hal_read(&hal,"sky",&value,1,&length);
         if(result==MISSING) logline("SAVE EMPTY");
-        else if(result==SAVE_OK && length==1 && value<3){
+        else if(result==FS_OK && length==1 && value<3){
             c.focus=c.selected=value;
             exists=true;
             logline("SAVE RESTORED");
@@ -126,8 +147,8 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s){
     }else logline("SAVE OFFLINE");
     c.storage=disk.online?(int)exists:-1;
     U64 poll=0;
-    if(host.active) out8(0x21,0xf8);
-    draw_ui(d,s,&dev,&c,0,-1,0,0,-1,false);
+    out8(0x21,0xf8); /* The HAL clock must run with or without USB. */
+    draw_ui(&hal,dev,&c,0,-1,0,0,-1,false);
 #ifdef LIVE_TASK
     LAUNCH(0,spinner,64);
     out8(0x21,0xf8);
@@ -142,11 +163,10 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s){
             bool previous=host.configured;
             service(&host);
             if(previous!=host.configured){
-                draw_ui(d,s,&dev,&c,dev.y,-2,c.owner,c.focus,c.selected,host.configured);
+                draw_ui(&hal,dev,&c,dev->y,-2,c.owner,c.focus,c.selected,host.configured);
                 logline(host.configured?"HID ONLINE":"HID OFFLINE");
             }
             irq_save();
-            if(!host.active && !RUN->pages) out8(0x21,0xf9);
         }
 #ifdef LIVE_TASK
         bool busy=RUN->pages!=0;
@@ -157,22 +177,22 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s){
         if(busy && !RUN->pages){
             task_check(slices==64);
             logline("TASK REAPED");
-            if(!host.active && !RUN->pages) out8(0x21,0xf9);
         }
 #endif
-        InputEvent e=input_next(INPUT_QUEUE,&dev,W,H);
+        require_memory(hal_pump(&hal));
+        InputEvent e=hal.event;
         if(e.kind==NONE){
             if(dispatched) continue;
             __asm__ volatile("sti; hlt":::"memory");
             continue;
         }
-        int old_y=dev.y-e.dy,old_hover=hit(dev.x-e.dx,old_y);
+        int old_y=dev->y-e.dy,old_hover=hit(dev->x-e.dx,old_y);
         Controls old=c;
         __asm__ volatile("sti":::"memory");
-        interact(&c,&dev,e);
+        interact(&c,dev,e);
         if(disk.online && old.selected!=c.selected){
             Byte value=c.selected;
-            if(change_file(saves,0,0,"sky",&value,1,exists?REPLACE_FILE:CREATE_ONLY)==SAVE_OK){
+            if(hal_write(&hal,"sky",&value,1,exists?REPLACE_FILE:CREATE_ONLY)==FS_OK){
                 exists=true;
                 c.storage=1;
                 logline("SAVE COMMITTED");
@@ -182,13 +202,13 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s){
                 logline("SAVE ERROR");
             }
         }
-        draw_ui(d,s,&dev,&c,old_y,old_hover,old.owner,old.focus,old.selected,host.configured);
+        draw_ui(&hal,dev,&c,old_y,old_hover,old.owner,old.focus,old.selected,host.configured);
         if(old.focus!=c.focus || old.selected!=c.selected || old.owner!=c.owner ||
-           old_hover!=hit(dev.x,dev.y)){
+           old_hover!=hit(dev->x,dev->y)){
             /* Only control state, never raw keystrokes or pointer coordinates. */
             putch('U'); putch('I'); putch(' ');
             putch('0'+c.focus); putch('0'+c.selected);
-            putch(c.owner?'1':'0'); putch('0'+hit(dev.x,dev.y)+1);
+            putch(c.owner?'1':'0'); putch('0'+hit(dev->x,dev->y)+1);
             logline("");
         }
     }

@@ -18,7 +18,7 @@ typedef struct {
     U32 check;
 } Directory;
 _Static_assert(sizeof(Directory)==SECTOR && offsetof(Directory,check)==508,"save layout");
-typedef enum { SAVE_OK, MISSING, EXISTS, DENIED, FULL, MEDIA, DAMAGED } Result;
+typedef enum { FS_OK, MISSING, EXISTS, DENIED, FULL, MEDIA, DAMAGED } Result;
 typedef enum { CREATE_ONLY, REPLACE_FILE, REMOVE_FILE } Change;
 
 static inline U32 fingerprint(U32 hash,const Byte *p,unsigned n){
@@ -64,7 +64,7 @@ static inline Result validate_slot(Store s,unsigned scope,U32 base,Directory *d)
         if(!s.io(s.ctx,READ_BLOCK,base+1+pos/SECTOR,buf)) return MEDIA;
         hash=fingerprint(hash,buf,minimum(SECTOR,d->bytes-pos));
     }
-    return hash==d->check?SAVE_OK:DAMAGED;
+    return hash==d->check?FS_OK:DAMAGED;
 }
 static inline Result mount_store(Store s,unsigned profile,unsigned app,Directory *d,U32 *base){
     if(profile>1 || app>1 || profile!=s.profile || app!=s.app) return DENIED;
@@ -80,7 +80,7 @@ static inline Result mount_store(Store s,unsigned profile,unsigned app,Directory
         for(unsigned i=0;i<SECTOR;i++) ((Byte *)d)[i]=((Byte *)&other)[i];
         *base+=SLOT;
     }
-    return SAVE_OK;
+    return FS_OK;
 }
 static inline Result load_file(Store s,unsigned profile,unsigned app,const char *name,
                                Byte *dst,U32 capacity,U32 *length){
@@ -101,7 +101,7 @@ static inline Result load_file(Store s,unsigned profile,unsigned app,const char 
             offset+=n; j+=n;
         }
         *length=size;
-        return SAVE_OK;
+        return FS_OK;
     }
     return MISSING;
 }
@@ -167,5 +167,5 @@ static inline Result change_file(Store s,unsigned profile,unsigned app,const cha
     for(;;) __asm__ volatile("cli; hlt");
 #endif
     if(!s.io(s.ctx,WRITE_BLOCK,target,(Byte *)&d) || !s.io(s.ctx,SYNC_BLOCK,0,NULL)) return MEDIA;
-    return SAVE_OK;
+    return FS_OK;
 }
