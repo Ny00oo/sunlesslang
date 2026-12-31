@@ -6,7 +6,8 @@
 #ifndef STATIC_REFERENCE
 #include "interactive.h"
 #endif
-__attribute__((noreturn)) static void video_test(const Boot *b){
+__attribute__((noreturn)) static void video_test(const Boot *b,U32 vm_result){
+    (void)vm_result;
     if(b->version==1){
         logline("SUNLESS:HEADLESS");
         stop(1);
@@ -35,7 +36,7 @@ __attribute__((noreturn)) static void video_test(const Boot *b){
     for(unsigned i=0;i<count;i++) require_memory(page_create(f,HEAP+i*PAGE,true)!=0);
     FrameSurface s={(U32 *)HEAP,W,H,W};
 #ifndef STATIC_REFERENCE
-    interactive(d,s);
+    interactive(d,s,vm_result);
 #else
     landscape(s,d);
     U32 hash=0;

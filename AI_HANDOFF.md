@@ -1,4 +1,9 @@
 ## Current task
+- M17.10 on 0c7dd8b. See docs/roadmap/M17.10.md. Run make test-native-boot (36 boots) and tests/m17_10_vm.py with the hosted compiler, VM and report paths.
+- Keep SLB4 parsing in Ring 3, the input page read-only and the pure subset bounded. Preserve SaveFS and the HAL checks. The demo displays the actual embedded result.
+- Next upon request is M17.11 bounded audio with silent fallback.
+
+## M17.9 history
 - M17.9 on ea4cde2. See docs/roadmap/M17.9.md. Run make test-native-boot (23 QEMU boots, hosted HAL contract and final ELF checks). The kernel links runtime/frame.c, window.c and save.c directly. Hal is supervisor-owned. No external program loader yet.
 - Keep the existing .tmp/native/saves.raw and sky record compatible. Use the hal-test image only with disposable storage. Keep the 64 KiB load slot and integer-only ABI in mind.
 - Next upon request is M17.10, a verified SLB4 sample on the native VM, invalid module rejection and cleanup. No physical media.

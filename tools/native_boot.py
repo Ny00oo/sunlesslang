@@ -1,4 +1,4 @@
-"""Build the freestanding M17.9 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M17.10 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -73,11 +73,24 @@ def build(out, variant='normal'):
         kernel_flags.append('-DINTERRUPT_SAVE')
     if variant == 'bad-usb':
         kernel_flags.append('-DBAD_USB')
+    # A separate static user image, without access to any kernel symbol.
+    for src, name in ((SRC/'vm/guest.c','user'),(SRC/'libc/string.c','user-string')):
+        run(zig, '-cc1', '-triple', 'x86_64-unknown-none-elf', *flags, '-Oz',
+            '-mrelocation-model', 'pic', '-I', SRC/'libc', src, '-o', out/(name+'.o'))
+    run(zig, 'ld.lld', '--oformat=binary', '-T', SRC/'vm/user.ld', out/'user.o',
+        out/'user-string.o', '-o', out/'vm.bin')
+    fixture = bytes.fromhex((ROOT/'examples/native/Native.slb.hex').read_text('ascii'))
+    if len(fixture)>4096:
+        raise ValueError('oversized fixture')
+    (out/'vm_image.inc').write_text(''.join(
+        'static const Byte '+name+'[]={'+','.join(map(str, blob))+'};\n'
+        for name,blob in [('vm_code',(out/'vm.bin').read_bytes()),('example_slb',fixture)]),
+        encoding='ascii')
     objects = []
     for src in (SRC/'kernel.c', SRC/'libc/string.c', ROOT/'runtime/frame.c', ROOT/'runtime/window.c', ROOT/'runtime/save.c'):
         obj = out/(src.stem+'.o')
         run(zig, '-cc1', '-triple', 'x86_64-unknown-none-elf', *flags, *kernel_flags,
-            '-Oz', '-I', SRC/'libc', src, '-o', obj)
+            '-Oz', '-I', SRC/'libc', '-I', out, src, '-o', obj)
         objects.append(obj)
     run(zig, 'ld.lld', '-T', SRC/'kernel.ld', '-z', 'max-page-size=4096',
         *objects, '-o', out/'kernel.elf')
@@ -320,18 +333,18 @@ def verify_frame(folder, report, lines, mode, interactive):
     states = [r[3:].decode('ascii') for r in lines if r.startswith(b'UI ')]
     if len(states)!=16 or len(set(images))!=5:
         raise ValueError('interaction replay')
-    approved = {800: ['0a76c3b2cc8eaa308e612642cc6827a98ff5e0d4b752a9fa19987a299f358bde',
-           '8510d91ce29a2f750bcf45b361e9ba2ee09a52a3302b6e6a01ddb2fcc857c073',
-           'b0cfc142240db684577fa06c52d644e849e0c003858b7e96691f6e4222b084ef',
-           'b81c4e1025fdbb3661cba131262cc654d73278c807f508a491ca58d1cc6ddc69',
-           '54c8c41ab2a394cec05fee8fb12cc3a110299821b75653c66c3ada978f800bc3',
-           '139592c06c04015a637ed89c172b651dc8c7a70c75fdbf8b9fb1a6bab36a4c8a'],
-     1024: ['efac17eeff5205e50700523cc1554148b9225bafbf3cfbb843d384c90ba72776',
-            '0c8ea7fda145cf5ff96cd9dd38b5dac3cb0a7e10bb959b492a249dcdb6f43d23',
-            '8496efebf0e638179611c0df163bee8a7608e5e816cf104a255815ccdd5aa1bd',
-            'ad8f5e8187f8447513ed80c4399e01439b9511a0c484f7913b89dc23d69ae85b',
-            'bfce04907f6e90ce679c54593c06e24d43f866b6b28772d4de76bd6bb0788e34',
-            '21ded4a4a022a5d9adc1f2cb1ad1821c8ab328861a71c9944f86f34615911350']}
+    approved = {800: ['57249b5b11650603e9961b8d89f37b52e37a9ed2adf192e2c6f5b59f07c258ab',
+           'b520e85ec3eba5cd9f0226d6761115512cf366eadb1d14d750a55625c22e3569',
+           'e28b3b8d4b02c673d6e6801957b77b1301ef596b0da40861dd3bd2c4acc6808f',
+           '4dec053ecb4efef1197af9c21db0d917ad7a39a92385ee107c69883a652f5724',
+           '36da2b403610195a19f856ea9238e7597d9e55ad804aa17ad96f6b8715745e36',
+           '9d0dd234f01924c7ca3b4bec8de2d9efdd9ed81a8af79d0718094021b0ddbb7b'],
+     1024: ['3e1ff561e79d7e3a95583ec784eec44a350bade0ff3cb9f33dfc956404a5decd',
+            '06e45dcda22cf2a413379bac1dc037e3268937c53b4cac739d4f11d7c8645cb7',
+            '6569f21f7df9e79bac856ce722d6e64e3a3d2b7ac7b5b80d61e39b5b0ccac0df',
+            'a876f1e64a90512a36b1fdb48cd568c368a67a7d4f49adebae374d56b8349480',
+            '0a32785e2fc31e35d134f66b5f5b62480bc8be649ca21ff3be2e4b3ef4f8b13b',
+            '3578beaefab25f58098d48a656bc3746c14ef8a17e9a3624d029d4646f75f4f8']}
     if (folder/'usb.ppm').exists():
         raw = (folder/'usb.ppm').read_bytes()
         if not raw.startswith(header) or len(raw) != len(ppm):
@@ -363,7 +376,17 @@ def create_disk(path):
             disk.write(header+struct.pack('<I', checksum))
 
 
-def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None):
+def vm_report(lines,external):
+    source,status,raw,steps,slices,pages=map(int,lines[lines.index(b'SUNLESS:VM')+1].split())
+    value=raw if raw<2**31 else raw-2**32
+    if not 0<=status<=10 or source!=int(external) or pages or not 1<=slices<=64 or not 0<=steps<=100000:
+        raise ValueError('VM transport or cleanup failure')
+    if not external and (status or value!=385 or steps!=195):
+        raise ValueError('VM reference mismatch')
+    return dict(status=status,result=value,steps=steps,slices=slices,pages_after=pages)
+
+
+def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None, module=None):
     from boot_contract import validate, validate_video
     qemu = os.environ.get('QEMU', 'qemu-system-x86_64')
     code = Path(os.environ.get('OVMF_CODE', '/usr/share/OVMF/OVMF_CODE_4M.fd')).resolve()
@@ -402,6 +425,16 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None)
                 raise ValueError('unrecognized save image')
         cmd += ['-drive', 'if=none,id=save,format=raw,file='+os.path.relpath(storage,folder).replace(',', ',,'),
                 '-device', 'virtio-blk-pci,drive=save,addr=09.0,disable-modern=on']
+        if module is not None:
+            (folder/'input.slb').write_bytes(module)
+            cmd += ['-fw_cfg','name=opt/sunless/slb,file=input.slb']
+            vm=sp.run(cmd,cwd=folder,timeout=30)
+            log=(folder/'serial.log').read_bytes()
+            report.write_bytes(log)
+            if vm.returncode!=3:
+                raise RuntimeError(('VM exit',vm.returncode,log[-200:]))
+            return dict(case=variant,vm=vm_report(log.splitlines(),True),
+                        module_sha256=hashlib.sha256(module).hexdigest())
         if show:
             cmd += ['-device', 'usb-mouse,bus=xhci.0,port=1']
             index = cmd.index('-display')
@@ -443,7 +476,7 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None)
                              b'SUNLESS:EXCEPTIONS'])
             expected.extend([b'SUNLESS:IRQ0', b'SUNLESS:TIMER'] if good else [b'SUNLESS:FAULT'])
         if good:
-            expected.extend([b'SUNLESS:TASKS',b'SUNLESS:ISOLATED'])
+            expected.extend([b'SUNLESS:TASKS',b'SUNLESS:ISOLATED',b'SUNLESS:VM'])
             expected.append(b'SUNLESS:FRAME' if graphics else b'SUNLESS:HEADLESS')
         if interactive:
             expected.append(b'SUNLESS:INPUT')
@@ -521,6 +554,7 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None)
             if (ticks < 12 or ns != ticks*11932*10**9//1193182 or
                     not 1 <= wakes <= 10 or periodic != ticks//2):
                 raise ValueError('inconsistent clock, wakeup or expiration count')
+            record.update(vm=vm_report(lines, False))
             begin = lines.index(b'SUNLESS:TASKS')+1
             cases = lines[begin:lines.index(b'SUNLESS:ISOLATED')]
             expected_faults = [(32,0),(14,5),(14,7),(14,21),(14,6),(14,4),(13,0),(14,21),(7,0)]
@@ -549,10 +583,13 @@ if __name__ == '__main__':
     parser.add_argument('--test', action='store_true')
     parser.add_argument('--hal-check', action='store_true', help='run an existing HAL conformance image')
     parser.add_argument('--image', type=Path, help='test an existing VM image without compiling')
+    parser.add_argument('--module', type=Path, help='execute a pure SLB4 Main in QEMU')
     parser.add_argument('--show', action='store_true', help='leave the VM window open until closed')
     parser.add_argument('--usb-cycles', type=int, default=2,
                         help='USB hotplug cycles per normal automated boot (2-100)')
     args = parser.parse_args()
+    if args.module and (args.show or args.test or args.hal_check):
+        parser.error('--module requires a normal image and exclusive execution')
     if not 2 <= args.usb_cycles <= 100:
         parser.error('expected 2-100 USB cycles')
     if args.hal_check and (not args.image or args.show or args.test):
@@ -566,9 +603,22 @@ if __name__ == '__main__':
         build(args.out)
     image = args.image or args.out/'sunless.img'
     if not image.is_file() or image.stat().st_size != 8388608:
-        parser.error('expected an 8 MiB M17.9 image')
+        parser.error('expected an 8 MiB M17.10 image')
     digest = hashlib.sha256(image.read_bytes()).hexdigest()
     print('SHA256', digest, flush=True)
+    if args.module:
+        with args.module.open('rb') as src:
+            blob = src.read(4097)
+        if not 1 <= len(blob) <= 4096:
+            parser.error('expected 1-4096 bytes of SLB4')
+        record = smoke(image,1024,1,'vm',args.out/'vm.log',module=blob)
+        status = record['vm']['status']
+        record['reason'] = ('ok','format','hash','policy','flow','steps','depth',
+                            'overflow','zero','resource','fault')[status]
+        details = json.dumps(record, indent=2)
+        (args.out/'vm.json').write_text(details + '\n', encoding='ascii')
+        print(details)
+        raise SystemExit(int(status != 0))
     if args.show:
         storage = args.out/'saves.raw'
         if not storage.exists():
@@ -613,9 +663,17 @@ if __name__ == '__main__':
                         f.seek(2*512)
                         if f.read(1)!=bytes([2]):
                             raise RuntimeError('missing interrupted payload')
-                if case=='reopen' and r['rgb_sha256']!='d16e7a36dff7777add45b12951702aa6e0af5234b8ee19b4b236cb862ccb949c':
+                if case=='reopen' and r['rgb_sha256']!='b7ed0e12bbb2357ef1a8af6a1c371a6a36f069ac593454fea055dcc5d73ff0e4':
                     raise RuntimeError('stale selection')
                 print(case,r['events'],flush=True)
                 results.append(r)
+        from native_vm_cases import cases
+        for name, blob, status, value, steps in cases():
+            r = smoke(image,1024,1,name,args.out/f'{name}.log',module=blob)
+            vm = r['vm']
+            if (vm['status'] != status or vm['result'] != value or
+                    (steps is not None and vm['steps'] != steps)):
+                raise ValueError(r)
+            results.append(r)
     if results:
         (args.out/'report.json').write_text(json.dumps(results, indent=2) + '\n', encoding='ascii')

@@ -52,8 +52,15 @@ static void panel(FrameSurface s,const Controls *c,int hover,bool usb){
         title(s,i==0?"DUSK":i==1?"NIGHT":"AURORA",x+22,257,1,8,
               pressed?0x080f21:0xffefd2);
     }
-    title(s,"M17.9",6,282,1,6,0xffdc89);
-    title(s,c->storage<0?"ERROR":c->storage?"SAVED":"READY",40,282,1,6,
+    char value[11];
+    unsigned pos=10;
+    value[pos]=0;
+    U32 result=c->vm_result;
+    do{value[--pos]=(char)('0'+result%10); result/=10;}while(result);
+    title(s,"VM",23,250,1,7,0xb6bfe0);
+    if(pos>=3) title(s,value+pos,30-3*(10-pos),262,1,6,0x70debf);
+    title(s,"M17.10",2,282,1,6,0xffdc89);
+    title(s,c->storage<0?"ERROR":c->storage?"SAVED":"READY",42,282,1,6,
           c->storage<0?0xff8069:0x70debf);
     title(s,"TAB  FOCUS",77,282,1,6,0xb6bfe0);
     title(s,"ENTER  SELECT",165,282,1,6,0xb6bfe0);
@@ -105,10 +112,10 @@ static void draw_ui(Hal *hal,const Devices *dev,const Controls *c,
     __asm__ volatile("sfence":::"memory");
 }
 
-__attribute__((noreturn)) static void interactive(Display d,FrameSurface s){
+__attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 vm_result){
     Hal hal;
     HalServices svc={NULL,native_time,native_wait,native_diagnostic,&CLOCK->save_until};
-    Controls c={0};
+    Controls c={.vm_result=vm_result};
     if(!ps2_start()){logline("SUNLESS:PS2-ERROR");stop(7);}
     Host host={0};
     bus_start(&host,(const Boot *)COPY);

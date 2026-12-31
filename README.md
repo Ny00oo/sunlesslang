@@ -1,8 +1,13 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.9
+# Sunless · M17.10
 
 ## Mi változott M17 -ben?
+
+**M17.10** – A [natív Sunless VM](docs/roadmap/M17.10.md) elkülönített
+folyamatban futtatja a tiszta SLB4 programok első részhalmazát.
+A bemutató kiírja a négyzetösszeget, a saját modulokat a
+`--module` kapcsolóval lehet kipróbálni QEMU-ban.
 
 **[M17.9 · Natív HAL és C alapszolgáltatások](docs/roadmap/M17.9.md)**
 A natív rendszer már a motor közös képkocka-, ablak- és mentési kódját

@@ -2,6 +2,7 @@
 #include "memory.h"
 #include "time_test.h"
 #include "process.h"
+#include "vm/launch.h"
 #include "../runtime/watchdog.h"
 
 /* Single active codec operation on the bootstrap CPU. Fail closed without a lease. */
@@ -70,5 +71,5 @@ __attribute__((noreturn)) void kernel(const Boot *b, U64 sp){
     memory_test(b);
     time_test();
     process_test();
-    video_test(b);
+    video_test(b,launch_vm());
 }

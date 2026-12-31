@@ -1,0 +1,16 @@
+module Native
+
+op Square in [x:I32] read [] edit [] fx [] out I32
+  give (mul x x)
+end
+
+pub proc Main in [] read [] edit [] fx [] out I32
+  do
+    var i:I32 := 1
+    var total:I32 := 0
+    while (le i 10) do
+      set total := (add total (Square i))
+      set i := (add i 1)
+    end
+  give (if (gt total 100) total 0)
+end

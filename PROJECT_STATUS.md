@@ -1,3 +1,10 @@
+# M17.10 · Natív Sunless VM
+
+A [natív VM](docs/roadmap/M17.10.md) az asztali VM-mel egyező eredményt
+ad a két ellenőrzött mintára. A 36 QEMU-próba a hibás modulokra, futási
+korlátokra és lapok felszabadítására is kiterjed. Az első profil tiszta
+skaláris műveleteket támogat. Következő tervezett lépés az M17.11 hangkezelés.
+
 # M17.9 · Natív HAL
 
 A [hardverabsztrakciós réteg](docs/roadmap/M17.9.md) a meglévő FrameHost,

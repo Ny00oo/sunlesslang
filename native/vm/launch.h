@@ -1,0 +1,72 @@
+#pragma once
+#include "vm_image.inc"
+
+/* QEMU fw_cfg transport. The supervisor only handles bounded opaque bytes. */
+static void fw_select(unsigned key){
+    __asm__ volatile("outw %w0,%w1"::"a"(key),"d"(0x510):"memory");
+}
+static unsigned fw_read(unsigned count){
+    unsigned v=0;
+    while(count--) v=(v<<8)|in8(0x511);
+    return v;
+}
+static bool vm_external(Byte *dst,unsigned *size){
+    fw_select(0x19);
+    unsigned count=fw_read(4);
+    if(count>256) return false;
+    for(unsigned i=0;i<count;i++){
+        unsigned length=fw_read(4),key=fw_read(2);
+        fw_read(2);
+        const char name[]="opt/sunless/slb";
+        bool match=true;
+        for(unsigned j=0;j<56;j++){
+            Byte c=in8(0x511);
+            if(j<sizeof name && c!=(Byte)name[j]) match=false;
+        }
+        if(!match) continue;
+        *size=length;
+        if(length<=PAGE){
+            fw_select(key);
+            for(unsigned j=0;j<length;j++) dst[j]=in8(0x511);
+        }
+        return true;
+    }
+    return false;
+}
+static U32 launch_vm(void){
+    Scheduler *s=RUN;
+    task_check(!s->pages);
+    spawn(0,vm_code,vm_code+sizeof vm_code,64);
+    U64 a=arena(0);
+    U64 *pt=(U64 *)(a+3*PAGE);
+    Byte *input=(Byte *)(a+10*PAGE);
+    unsigned size=0;
+    bool external=vm_external(input,&size);
+    if(!external){
+        size=sizeof example_slb;
+        for(unsigned i=0;i<size;i++) input[i]=example_slb[i];
+    }
+    for(unsigned j=0;j<8;j++) pt[8+j]=(a+(10+j)*PAGE)|NOEXEC|(j?7:5);
+    Task *t=s->tasks;
+    t->cpu.di=size;
+    out8(0x21,0xfe);
+    while(t->state!=DEAD){
+        int next=pick(s,CLOCK->ticks);
+        if(next==0) dispatch_task(0);
+        else if(t->state!=DEAD) __asm__ volatile("sti; hlt; cli":::"memory");
+    }
+    out8(0x21,255);
+    bool exited=t->cpu.vector==128 && t->cpu.ax==ABI && t->cpu.bx==EXIT_TASK;
+    U32 status=exited?(U32)t->cpu.dx:10;
+    U32 result=exited?(U32)t->cpu.cx:0, steps=exited?(U32)t->cpu.si:0;
+    unsigned slices=t->slices;
+    reap(0);
+    for(unsigned j=0;j<TASK_PAGES*PAGE/8;j++) task_check(!((volatile U64 *)a)[j]);
+    task_check(!s->pages && !t->rights && t->state==UNUSED);
+    logline("SUNLESS:VM");
+    number(external); number(status);number(result);number(steps);number(slices);number(s->pages);
+    logline("");
+    if(external) stop(1);
+    task_check(exited && status==0);
+    return result;
+}

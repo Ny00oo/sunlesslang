@@ -3,12 +3,7 @@
 #include "sun.h"
 #include <stdint.h>
 enum { CODEMAX=65536, STACK=1024, FRAMES=128, STEPS=1000000 };
-typedef enum {
-    ICON, BCON, UCON, LOAD, STORE, ADD, SUB, MUL, DIV, REM, NEG, MIN, MAX,
-    EQ, NE, LT, LE, GT, GE, NOT, JZ, JMP, CALL, RET, VALUE, MOVE, CLEAR, ISTAG, UNPACK, TRYOK, TRYERR, WRITE_TEXT, READ_ALL,
-    BYTE_AT, BYTE_SLICE, BYTE_U16LE, BYTE_U16BE, BYTE_U32LE, BYTE_U32BE, BYTE_U64LE, BYTE_U64BE,
-    VIEW_OPEN, VIEW_SUB, VIEW_AT, VIEW_U32LE, VIEW_U32BE, READ_RANGE, FILE_OPEN, FILE_SIZE, FILE_READ_AT, WRITE_ALL, OPCODES
-} Opcode;
+#include "opcode.h"
 typedef struct { int32_t code,arg,line,col; } Ins;
 typedef struct {
     unsigned fx;

@@ -3,6 +3,7 @@
 
 typedef struct {
     int storage;
+    U32 vm_result;
     int focus,selected,owner; /* positive physical key or -1 for mouse capture */
 } Controls;
 static inline int hit(int x,int y){

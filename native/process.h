@@ -33,18 +33,18 @@ static void scrub(unsigned i){
 }
 static void spawn(unsigned i,const Byte *start,const Byte *end,unsigned budget){
     U64 n=(U64)end-(U64)start;
-    task_check(n && n<=PAGE && reserve_task(RUN,i,CLOCK->ticks,budget,100));
+    task_check(n && n<=4*PAGE && reserve_task(RUN,i,CLOCK->ticks,budget,100));
     scrub(i);
     U64 a=arena(i);
     U64 *table=(U64 *)a;
-    /* Copy only supervisor entries. The user subtree has three leaves. */
+    /* Copy only supervisor entries. The code, data and stack use separate leaves. */
     for(unsigned j=0;j<512;j++) table[j]=((volatile U64 *)ROOT)[j]&~4ULL;
     table[1]=(a+PAGE)|7;
     table[512]=(a+2*PAGE)|7;
     table[1024]=(a+3*PAGE)|7;
-    table[1536]=(a+4*PAGE)|5;
-    table[1537]=(a+5*PAGE)|7|NOEXEC;
-    table[1539]=(a+6*PAGE)|7|NOEXEC;
+    for(unsigned j=0;j*PAGE<n;j++) table[1536+j]=(a+(4+j)*PAGE)|5;
+    table[1540]=(a+8*PAGE)|7|NOEXEC;
+    table[1542]=(a+9*PAGE)|7|NOEXEC;
     for(unsigned j=0;j<n;j++) ((Byte *)(a+4*PAGE))[j]=start[j];
     Context *r=&RUN->tasks[i].cpu;
     r->ip=USER_CODE; r->sp=USER_TOP; r->cs=51; r->ss=43; r->flags=0x202;
@@ -68,7 +68,7 @@ static void dispatch_task(unsigned i){
     enter_user(r,arena(i),&RUN->kernel_sp);
     *(volatile U32 *)(TRAPS+132)=0;
     U64 now=CLOCK->ticks;
-    if((r->ip<USER_CODE || r->ip>=USER_CODE+PAGE || r->sp<USER_TOP-PAGE || r->sp>USER_TOP) && r->vector>=32){
+    if((r->ip<USER_CODE || r->ip>=USER_CODE+4*PAGE || r->sp<USER_TOP-PAGE || r->sp>USER_TOP) && r->vector>=32){
         t->state=DEAD;
         return;
     }
@@ -88,7 +88,7 @@ static void dispatch_task(unsigned i){
                 }
                 break;
             case SEND: case RECEIVE: case REPLY: case COLLECT:
-                ok=message(RUN,i,(Byte *)(arena(i)+5*PAGE),now);
+                ok=message(RUN,i,(Byte *)(arena(i)+8*PAGE),now);
                 break;
             }
         }
@@ -126,7 +126,7 @@ FINISH "9: ud2\nclient_end:\n"
 "test %rax,%rax\njnz 9f\nmov $5,%edx\n" CALL(3) FINISH "9: ud2\nserver_end:\n"
 "witness:\nmov $2,%edx\n" CALL(3) "cmpb $0,(%rsi)\njne 9f\n" FINISH "9: ud2\nwitness_end:\n"
 "bad_kernel:\nmov (%r8),%rax\nud2\nbad_kernel_end:\n"
-"bad_code:\nmovb $0,-4096(%rsi)\nud2\nbad_code_end:\n"
+"bad_code:\nmovb $0,-16384(%rsi)\nud2\nbad_code_end:\n"
 "bad_data:\njmp *%rsi\nbad_data_end:\n"
 "bad_guard:\nmovb $1,4096(%rsi)\nud2\nbad_guard_end:\n"
 "bad_io:\ncli\nud2\nbad_io_end:\n"
@@ -179,7 +179,7 @@ static void process_test(void){
     run_trial(32,0);
 #define FAULT_CASE(name,v,e) do { \
     s->cursor=1; LAUNCH(0,name,16); LAUNCH(1,witness,16); \
-    s->tasks[0].cpu.r8=arena(1)+5*PAGE; run_trial(v,e); \
+    s->tasks[0].cpu.r8=arena(1)+8*PAGE; run_trial(v,e); \
 } while(0)
     FAULT_CASE(bad_kernel,14,5);
     FAULT_CASE(bad_code,14,7);
