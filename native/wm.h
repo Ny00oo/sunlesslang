@@ -7,7 +7,7 @@ enum { WM_IDLE, WM_MOVE, WM_SIZE, WM_MIN, WM_MAX, WM_CLOSE, WM_BODY };
 typedef struct { int x,y,w,h; } Bounds;
 typedef struct {
     Bounds rect;
-    U32 generation,opened,hidden,full,changes;
+    U32 generation,opened,hidden,full,changes,fade;
 } Pane;
 typedef struct {
     Pane panes[WM_CAP];
@@ -43,7 +43,7 @@ static inline bool wm_valid(const Workspace *w){
     }
     for(unsigned i=0;i<WM_CAP;i++){
         const Pane *p=w->panes+i;
-        if(p->opened!=((seen>>i)&1) || p->full>1 || p->hidden>1) return false;
+        if(p->opened!=((seen>>i)&1) || p->full>1 || p->hidden>1 || p->fade>2) return false;
         if(p->opened && (!p->generation || !wm_bounds(p->rect))) return false;
     }
     return !w->grab || (wm_active(w)>=0 && wm_bounds(w->original) &&
@@ -140,6 +140,7 @@ static inline void wm_step(WMRequest *q){
         else if(e.key==61) wm_action(w,WM_MIN);
         else if(e.key==62) wm_action(w,q->alt?WM_CLOSE:WM_MAX);
         else if(e.key==63) wm_action(w,WM_CLOSE);
+        else if(e.key==64 && id>=0) w->panes[id].fade=(w->panes[id].fade+1)%3;
         else if(e.key==KEY_ENTER || e.key==KEY_SPACE) wm_action(w,WM_BODY);
         else if(id>=0){
             int dx=e.key==KEY_LEFT?-8:e.key==KEY_RIGHT?8:0;

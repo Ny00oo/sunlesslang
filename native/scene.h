@@ -128,3 +128,14 @@ static void landscape(FrameSurface s,Display d){
     title(s,d.width==800?"800 X 600":"1024 X 768",277,284,1,7,0xd7d6e8);
     title(s,"OK",371,284,1,7,0x70debf);
 }
+
+static inline void cursor(FrameSurface s,int x,int y){
+    static const char shape[][11]={
+        "#","##","#.#","#..#","#...#","#....#","#.....#","#......#",
+        "#.......#","#....#####","#..#.#","#.# #.#","##  #.#","     #"
+    };
+    for(int j=0;j<14;j++) for(int i=0;shape[j][i];i++){
+        char c=shape[j][i];
+        if(c!=' ') dot(s,x+i,y+j,c=='#'?0x06091b:0xffffff);
+    }
+}

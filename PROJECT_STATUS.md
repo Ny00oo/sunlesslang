@@ -1,3 +1,11 @@
+# M18.1 · Grafikus kompozitor
+
+A [Desktop kompozitora](docs/roadmap/M18.1.md) külön képfelületeket,
+átlátszóságot, részleges frissítést és takarásvizsgálatot használ.
+A teljes képes összehasonlítás 402 képet, az emulált Desktop-próba
+gépenként tíz képet ellenőriz. Az M18.2 célja a párhuzamos,
+elkülönített alkalmazások futtatása.
+
 # M18.0 · Natív Desktop ablakkezelés
 
 A [Desktop](docs/roadmap/M18.0.md) külön képen indul. A Ring 3

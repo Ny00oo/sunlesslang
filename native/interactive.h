@@ -24,19 +24,6 @@ static void native_diagnostic(void *ctx,unsigned code){
 }
 
 
-#ifndef CONSOLE_RC
-static void cursor(FrameSurface s,int x,int y){
-    static const char shape[][11]={
-        "#","##","#.#","#..#","#...#","#....#","#.....#","#......#",
-        "#.......#","#....#####","#..#.#","#.# #.#","##  #.#","     #"
-    };
-    for(int j=0;j<14;j++) for(int i=0;shape[j][i];i++){
-        char c=shape[j][i];
-        if(c!=' ') dot(s,x+i,y+j,c=='#'?0x06091b:0xffffff);
-    }
-}
-
-#endif
 #ifdef CONSOLE_RC
 #include "console.h"
 #elif defined(DESKTOP_WM)

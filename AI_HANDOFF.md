@@ -1,4 +1,9 @@
 ## Current task
+- M18.1 on 9784771. See docs/roadmap/M18.1.md. Run make native-desktop, make test-native-compositor and make test-native-boot (62 QEMU boots).
+- Keep the compositor buffers supervisor-owned. Preserve straight ARGB blending, bounds checks, cursor damage and full-render equivalence. The four demo layers are not independent applications.
+- Next upon request is M18.2 concurrent isolated applications. Physical M17.13 Console validation on J4025 / UHD 600 is still pending.
+
+## M18.0 history
 - M18.0 on 62eb326. See docs/roadmap/M18.0.md. Build with make native-desktop. Run make test-native-desktop and make test-native-boot (62 QEMU boots).
 - Preserve checked Ring 3 window transitions and the separate Desktop, Console and Live images. Demo panes share a single framebuffer. No arbitrary client applications yet.
 - Next upon request is M18.1 compositor. Physical M17.13 Console validation on J4025 / UHD 600 is still pending.
