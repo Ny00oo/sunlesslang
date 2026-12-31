@@ -1,8 +1,13 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.11
+# Sunless · M17.12
 
 ## Mi változott M17 -ben?
+
+**M17.12** – A [Live rendszer és virtuális telepítő](docs/roadmap/M17.12.md)
+írásvédett USB-képről indul. A `--live` ideiglenes mentéseket használ,
+a `--install` új virtuális rendszerlemezt készít, majd az USB nélkül
+ellenőrzi az önálló indítást. Meglévő rendszerképet nem ír felül.
 
 **M17.11** – A [natív hangkezelés](docs/roadmap/M17.11.md) rövid
 jelzőhangokat ad a QEMU PC-hangszóróján. A `--show --sound 800 100`

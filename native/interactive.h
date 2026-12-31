@@ -59,7 +59,7 @@ static void panel(FrameSurface s,const Controls *c,int hover,bool usb){
     do{value[--pos]=(char)('0'+result%10); result/=10;}while(result);
     title(s,"VM",23,250,1,7,0xb6bfe0);
     if(pos>=3) title(s,value+pos,30-3*(10-pos),262,1,6,0x70debf);
-    title(s,"M17.11",2,282,1,6,0xffdc89);
+    title(s,"M17.12",2,282,1,6,0xffdc89);
     title(s,c->storage<0?"ERROR":c->storage?"SAVED":"READY",42,282,1,6,
           c->storage<0?0xff8069:0x70debf);
     title(s,"TAB  FOCUS",77,282,1,6,0xb6bfe0);

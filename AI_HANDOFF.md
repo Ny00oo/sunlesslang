@@ -1,4 +1,9 @@
 ## Current task
+- M17.12 on c9f707e. See docs/roadmap/M17.12.md. Run make test-native-boot (52 boots) or --image sunless.img --install-check for eight isolated VM boots.
+- Only private disposable targets. Keep the USB source read-only and SaveFS detached during installation. Verify the payload before writing sector zero. No physical device access.
+- Next upon request is M17.13 offline Console release candidate on reference hardware.
+
+## M17.11 history
 - M17.11 on 683b7d6. See docs/roadmap/M17.11.md. Run make test-native-boot (44 boots). Use --image sunless.img --sound-check for the eight isolated speaker tests.
 - Keep the single optional QEMU PIT2 channel bounded, SFX1 decoding in Ring 3 and IRQ0 expiry independent of input. No PCM mixer or new SLB4 opcode.
 - Next upon request is M17.12 live boot and installation on a disposable virtual disk only.

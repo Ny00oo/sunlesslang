@@ -1,4 +1,4 @@
-"""Build the freestanding M17.11 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M17.12 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -333,18 +333,18 @@ def verify_frame(folder, report, lines, mode, interactive):
     states = [r[3:].decode('ascii') for r in lines if r.startswith(b'UI ')]
     if len(states)!=16 or len(set(images))!=5:
         raise ValueError('interaction replay')
-    approved = {800: ['f6940a407910c0c08ba25d616a8884970750b453c4647a3b6bed67559d51afe3',
-           '8647500d45d58eefc7b919e206aeaa3fff89a9ccce4fbd4b841b6c79bab4f0b4',
-           '9e7f9246993fc66be8fc8fac20509ce4f0993ed22891bbe8370c78adcd50e152',
-           '6a286bbd542753d422479fd71e4977e86fb7f074fb58b5ca8c7efc7c311fa927',
-           '13805ed4f9bc02420368794f9292ba4a08b0abda02a5cdca20d3e463196a3c14',
-           'c02d80f6e92020ad0145e32dfa60aa7636690df355a5ab2dfb3c87d6f92e1197'],
-     1024: ['268734d59eb554b5b4e7901f95e57d6b80c14e05a55d610b75a74419a863487f',
-            '205e2d89b3c0c899372e77f318841e87770999c02a8f4cc5da8519feed839ae5',
-            'bf51e6bb5b469ae6f3f0cb954f2ec5735e036217128781a1b4af43af88f2e6fa',
-            'bbd162c7088d0597af5d118b3c175d3f959c37fd0081bdfa8cbfbba59b9deef9',
-            '8bf242d59a8f8713e9afa73fcc7641e38edea1e8178c685ac7839703aff185aa',
-            'e9bca5cf778b2bcdc856d8bfa28cfc64bd58aa0179dff0c97ea764f102ca5229']}
+    approved = {800: ['efafe567f9f7f738f143acfe3622b739dd0c548ae2bd387b14700a2fa721ff7d',
+           'ba18e702b45c51042d5faa676de2f7e04ce4c1fd9417dd4a00271e00f3a94efc',
+           'c378af8c7eaa380a639df230e3211cd8f4affcb88074f406147a939f477564f4',
+           'b445c11f262c54bcce1ccb81dbd0f5a355572f3506b2c3354f0cfa9d5aa33784',
+           'b99fb95c6f331d03bdae19730aca42963dbb7ccea548d23b581e617726bf5aff',
+           '965e837cb324616d4bae7678c81688e9076315544b879c7d27cf11473053c52b'],
+     1024: ['080530e3130629d7ded367fa1cdf91fba3febea7a496478d76d393351bdeff1d',
+            '20b7c9364cf02c7f29436fe93f43653bda85738d241928a411696d4842990bd7',
+            '48d7b7d92a3ae8a6275f59eb6e01456fd60d885b56421383aa193ae566d1cfea',
+            'e77b67bbe0cfc9a08031411d9bffdef524f975484bc02c6f0edd0bf90dd7e0b4',
+            'd4e583a5f636486063025111290fc009cf3c79cda3fc9058e9a70a64e74d0af4',
+            '17350accd27dfab2624df754f93d8229e434950561f23391fb23600c0cb545a2']}
     if (folder/'usb.ppm').exists():
         raw = (folder/'usb.ppm').read_bytes()
         if not raw.startswith(header) or len(raw) != len(ppm):
@@ -433,7 +433,91 @@ def vm_report(lines,external):
     return dict(status=status,result=value,steps=steps,slices=slices,pages_after=pages)
 
 
-def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None, module=None, sound=None, cancel=None, driver="sdl"):
+INSTALL_TAG = b'SUNLESS-EMPTY-1'
+IMAGE_BYTES = 8388608
+
+
+def install_system(image,out,publish=False):
+    """Cold boot only the guest-written bytes, with fresh OVMF variables."""
+    dest = out/'installed.img'
+    if publish and (dest.exists() or dest.is_symlink()):
+        raise FileExistsError(dest)
+    payload = smoke(image,1024,1,'install',out/'install.log',install='install')
+    digest = hashlib.sha256(payload).hexdigest()
+    if digest!=hashlib.sha256(image.read_bytes()).hexdigest():
+        raise ValueError('Live source changed')
+    with tempfile.TemporaryDirectory(dir=out) as temp:
+        candidate = Path(temp)/'system.img'
+        candidate.write_bytes(payload)
+        boot = smoke(candidate,1024,1,'normal',out/'installed.log')
+        boot.update(case='installed',live_attached=False,fresh_firmware=True)
+        if boot['sha256']!=digest:
+            raise ValueError('installed system changed')
+        if publish:
+            # Exclusive publication on the same filesystem, never replace a file.
+            if os.name=='nt':
+                os.rename(candidate,dest)  # Windows refuses an existing destination.
+            else:
+                os.link(candidate,dest)
+            print('Installed and booted',dest,flush=True)
+    return [dict(case='install',sha256=digest,verified_bytes=len(payload),reset=True),boot]
+
+
+def install_cases(image,out):
+    live = smoke(image,1024,1,'normal',out/'live.log',live=True)
+    live.update(case='live',medium='usb',readonly=True)
+    yield live
+    for case in ('label','size','occupied','readonly','interrupt'):
+        smoke(image,1024,1,case,out/f'install-{case}.log',install=case)
+        yield dict(case='install-'+case,bootable=False,unchanged=case!='interrupt')
+    result = install_system(image,out)
+    if result[1]['rgb_sha256']!=live['rgb_sha256']:
+        raise ValueError('Live and installed screens differ')
+    yield from result
+
+
+def install_run(cmd,folder,case,report):
+    # All writable drives are fresh files inside the private temporary directory.
+    target = folder/'target.img'
+    blank = bytearray(IMAGE_BYTES)
+    blank[:len(INSTALL_TAG)] = INSTALL_TAG
+    if case=='label':
+        blank[0] ^= 1
+    if case=='occupied':
+        blank[-1] = 1
+    if case=='size':
+        del blank[-512:]
+    target.write_bytes(blank)
+    mode = 2 if case=='interrupt' else 1
+    (folder/'mode').write_bytes(bytes([mode]))
+    cmd += ['-fw_cfg','name=opt/sunless/ins,file=mode',
+            '-drive','if=none,id=mirror,readonly=on,format=raw,file=disk.img',
+            '-device','virtio-blk-pci,drive=mirror,addr=08.0,disable-modern=on',
+            '-drive','if=none,id=target,format=raw,file=target.img',
+            '-device','virtio-blk-pci,drive=target,addr=0a.0,disable-modern=on']
+    if case=='readonly':
+        cmd[-3] += ',readonly=on'
+    vm = sp.run(cmd,cwd=folder,timeout=90)
+    log = (folder/'serial.log').read_bytes()
+    report.write_bytes(log)
+    actual = target.read_bytes()
+    if case=='install':
+        if (vm.returncode!=0 or b'INSTALL VERIFIED' not in log.splitlines()
+                or actual!=(folder/'disk.img').read_bytes()):
+            raise RuntimeError((case,vm.returncode,log[-200:]))
+        return actual
+    if vm.returncode!=19:
+        raise RuntimeError((case,vm.returncode,log[-160:]))
+    if case=='interrupt':
+        if b'INSTALL INTERRUPTED' not in log or actual[:512]!=blank[:512] or actual==blank:
+            raise RuntimeError('invalid interruption state')
+    elif b'INSTALL REFUSED' not in log or actual!=blank:
+        raise RuntimeError('installation target changed')
+    return None
+
+
+def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None, module=None, sound=None, cancel=None, driver="sdl",
+          live=False, install=None):
     from boot_contract import validate, validate_video
     qemu = os.environ.get('QEMU', 'qemu-system-x86_64')
     code = Path(os.environ.get('OVMF_CODE', '/usr/share/OVMF/OVMF_CODE_4M.fd')).resolve()
@@ -458,6 +542,12 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None,
                '-drive', 'if=virtio,format=raw,readonly=on,file=disk.img']
         if Path(qemu).is_absolute() and (Path(qemu).parent/'share').is_dir():
             cmd += ['-L', str(Path(qemu).parent/'share')]
+        if live or install is not None:
+            cmd[cmd.index('if=virtio,format=raw,readonly=on,file=disk.img')] = 'if=none,id=live,format=raw,readonly=on,file=disk.img'
+            cmd += ['-boot','strict=on','-device','usb-ehci,id=media,addr=07.0',
+                    '-device','usb-storage,bus=media.0,drive=live,bootindex=1']
+        if install is not None:
+            return install_run(cmd,folder,install,report)
         if variant != 'no-usb':
             cmd += ['-global', 'ICH9-LPC.acpi-pci-hotplug-with-bridge-support=off',
                     '-device','pcie-root-port,id=rp,chassis=1,slot=1',
@@ -653,11 +743,20 @@ if __name__ == '__main__':
     parser.add_argument('--sound-check',action='store_true',help='verify speaker output using WAV capture')
     parser.add_argument('--sound',nargs=2,type=int,metavar=('HZ','MS'),help='enable short tones with --show')
     parser.add_argument('--audio-driver',choices=('sdl','pa','alsa','dsound','coreaudio','pipewire'),default='sdl')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--live',action='store_true',help='boot read-only USB with disposable saves')
+    modes.add_argument('--install',action='store_true',help='install to a new installed.img and cold boot it')
+    modes.add_argument('--install-check',action='store_true',help='exercise disposable installation cases')
     parser.add_argument('--module', type=Path, help='execute a pure SLB4 Main in QEMU')
     parser.add_argument('--show', action='store_true', help='leave the VM window open until closed')
     parser.add_argument('--usb-cycles', type=int, default=2,
                         help='USB hotplug cycles per normal automated boot (2-100)')
     args = parser.parse_args()
+    if args.live or args.install or args.install_check:
+        if args.module or args.test or args.hal_check or args.sound_check or (args.show and args.install_check):
+            parser.error('choose one boot mode')
+        if args.live:
+            args.show = True
     if args.sound_check and (args.test or args.module or args.show or args.hal_check):
         parser.error('--sound-check runs independently')
     cue = None
@@ -681,9 +780,18 @@ if __name__ == '__main__':
         build(args.out)
     image = args.image or args.out/'sunless.img'
     if not image.is_file() or image.stat().st_size != 8388608:
-        parser.error('expected an 8 MiB M17.11 image')
+        parser.error('expected an 8 MiB M17.12 image')
     digest = hashlib.sha256(image.read_bytes()).hexdigest()
     print('SHA256', digest, flush=True)
+    if args.install:
+        dest = args.out/'installed.img'
+        if dest.exists() or dest.is_symlink():
+            parser.error('installed.img exists, choose a fresh --out directory')
+        records = install_system(image,args.out,publish=True)
+        (args.out/'install.json').write_text(json.dumps(records,indent=2)+'\n',encoding='ascii')
+        if not args.show:
+            raise SystemExit(0)
+        image = dest
     if args.module:
         with args.module.open('rb') as src:
             blob = src.read(4097)
@@ -699,12 +807,16 @@ if __name__ == '__main__':
         raise SystemExit(int(status != 0))
     if args.show:
         storage = args.out/'saves.raw'
-        if not storage.exists():
+        if args.live:
+            storage = None
+        elif not storage.exists():
             create_disk(storage)
-        smoke(image, 1024, 1, 'normal', None, show=True, storage=storage, sound=cue, driver=args.audio_driver)
+        smoke(image, 1024, 1, 'normal', None, show=True, storage=storage, sound=cue, driver=args.audio_driver, live=args.live)
         raise SystemExit(0)
     results = []
-    if args.sound_check:
+    if args.install_check:
+        results.extend(install_cases(image,args.out))
+    elif args.sound_check:
         results.extend(sound_cases(image,args.out))
     elif args.hal_check:
         results.append(smoke(image,1024,1,'hal-test',args.out/'hal-test.log'))
@@ -743,11 +855,12 @@ if __name__ == '__main__':
                         f.seek(2*512)
                         if f.read(1)!=bytes([2]):
                             raise RuntimeError('missing interrupted payload')
-                if case=='reopen' and r['rgb_sha256']!='974d03963bfbfcf7a9d0f4a94ab845efea07ca1086f6fad68d13379f0811b785':
+                if case=='reopen' and r['rgb_sha256']!='a7ece17c448c050d3d2ca359225b5d3532e6caf73840ed52624ebec3a0a756d9':
                     raise RuntimeError('stale selection')
                 print(case,r['events'],flush=True)
                 results.append(r)
         results.extend(sound_cases(image,args.out))
+        results.extend(install_cases(image,args.out))
         from native_vm_cases import cases
         for name, blob, status, value, steps in cases():
             r = smoke(image,1024,1,name,args.out/f'{name}.log',module=blob)

@@ -10,6 +10,9 @@ const char *watch_poll(void){
     return CLOCK->save_until>monotonic_ns()?NULL:"SL-R007";
 }
 #include "video.h"
+#ifndef STATIC_REFERENCE
+#include "installer.h"
+#endif
 
 __asm__(".section .entry,\"ax\"\n"
         ".global start\nstart:\n"
@@ -71,7 +74,10 @@ __attribute__((noreturn)) void kernel(const Boot *b, U64 sp){
     memory_test(b);
     time_test();
     process_test();
-    U32 cue=launch_guest(true);
+#ifndef STATIC_REFERENCE
+    install_if_requested();
+#endif
+    U32 cue=launch_guest(true,NULL);
     Byte mode=0;
     unsigned length=0;
     bool test=vm_external(&mode,&length,"opt/sunless/chk",1) && length==1;
@@ -94,5 +100,5 @@ __attribute__((noreturn)) void kernel(const Boot *b, U64 sp){
         out8(0x21,255);
     }else logline("SFX SILENT");
     if(test) stop(1);
-    video_test(b,launch_guest(false));
+    video_test(b,launch_guest(false,NULL));
 }

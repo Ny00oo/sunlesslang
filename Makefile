@@ -12,7 +12,7 @@ all: sunless-vm
 reference: sunless
 sunless-linux: $(SRC) $(wildcard runtime/*.h compiler/*.h runtime/storage/*)
 	$(CC) $(FLAGS) $(CFLAGS) -DSUNLESS_X11 $(SRC) -o $@ -lX11 -lcrypto -lm
-.PHONY: native-image test-native-layout test-native-memory test-native-timers test-native-input test-native-bus test-native-savefs test-native-scheduler test-native-vm test-native-audio test-native-hal test-native-framebuffer test-native-boot
+.PHONY: native-image test-native-layout test-native-memory test-native-timers test-native-input test-native-bus test-native-savefs test-native-scheduler test-native-vm test-native-audio test-native-install test-native-hal test-native-framebuffer test-native-boot
 NATIVE_PY = $(if $(filter Windows_NT,$(OS)),python,python3)
 native-image:
 	$(NATIVE_PY) -B tools/native_boot.py
@@ -62,6 +62,11 @@ test-native-audio:
 	$(if $(filter Windows_NT,$(OS)),$(WINCC),$(CC)) $(FLAGS) -O2 tests/native_audio.c -o .tmp/native-audio.exe
 	./.tmp/native-audio.exe
 
+test-native-install:
+	$(NATIVE_PY) -c "from pathlib import Path; Path('.tmp').mkdir(exist_ok=True)"
+	$(if $(filter Windows_NT,$(OS)),$(WINCC),$(CC)) $(FLAGS) -O2 tests/native_install.c -o .tmp/native-install.exe
+	./.tmp/native-install.exe
+
 test-native-hal:
 	$(NATIVE_PY) -c "from pathlib import Path; Path('.tmp').mkdir(exist_ok=True)"
 	$(if $(filter Windows_NT,$(OS)),$(WINCC),$(CC)) $(FLAGS) -O2 tests/native_hal.c runtime/frame.c runtime/window.c runtime/save.c -o .tmp/native-hal.exe
@@ -73,7 +78,7 @@ test-native-framebuffer:
 	./.tmp/native-framebuffer.exe
 	$(NATIVE_PY) -B tests/m17_4_display.py
 
-test-native-boot: test-native-contract test-native-layout test-native-memory test-native-timers test-native-input test-native-bus test-native-savefs test-native-scheduler test-native-vm test-native-audio test-native-hal test-native-framebuffer
+test-native-boot: test-native-contract test-native-layout test-native-memory test-native-timers test-native-input test-native-bus test-native-savefs test-native-scheduler test-native-vm test-native-audio test-native-install test-native-hal test-native-framebuffer
 	$(NATIVE_PY) -B tools/native_boot.py --test
 	$(NATIVE_PY) -B tests/m17_9_link.py
 
@@ -109,7 +114,7 @@ sunless: $(SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h tools/proj
 	mkdir -p .tmp
 	$(CC) $(FLAGS) $(CFLAGS) $(LEXREF) -o $@ -lcrypto
 .PHONY: test-base test-emit sanitize-base sanitize-emit sanitize-bootstrap
-test: test-native-contract test-native-memory test-native-timers test-native-input test-native-bus test-native-savefs test-native-scheduler test-native-vm test-native-audio test-native-hal test-native-framebuffer test-slm test-unlimited test-hardware test-models test-gamegen test-pipeline test-templates test-guides test-catalog test-interchange test-lifecycle test-sunapp test-widgets test-voxels test-navigation test-effects test-animation test-physics3d test-collision test-scenes test-loop test-visual test-resources test-benchmark test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
+test: test-native-contract test-native-memory test-native-timers test-native-input test-native-bus test-native-savefs test-native-scheduler test-native-vm test-native-audio test-native-install test-native-hal test-native-framebuffer test-slm test-unlimited test-hardware test-models test-gamegen test-pipeline test-templates test-guides test-catalog test-interchange test-lifecycle test-sunapp test-widgets test-voxels test-navigation test-effects test-animation test-physics3d test-collision test-scenes test-loop test-visual test-resources test-benchmark test-api test-storage test-save test-frame test-base test-emit bootstrap test-host test-m112
 .PHONY: test-host sanitize-host
 test-host: sunless-vm
 	python3 tests/m7_host.py

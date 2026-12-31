@@ -1,3 +1,10 @@
+# M17.12 · Live rendszer és virtuális telepítés
+
+A [telepítő](docs/roadmap/M17.12.md) csak eldobható QEMU-lemezre ír.
+A 52 indításból nyolc a Live USB-t, a célvédelmet, a megszakítást,
+a telepítést és a független indítást ellenőrzi. Fizikai telepítést
+ez a mérföldkő nem támogat.
+
 # M17.11 · Natív hangkezelés
 
 A [PC-hangszóró](docs/roadmap/M17.11.md) egycsatornás, legfeljebb

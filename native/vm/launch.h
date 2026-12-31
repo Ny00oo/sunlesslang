@@ -32,7 +32,7 @@ static bool vm_external(Byte *dst,unsigned *size,const char name[16],unsigned ca
     }
     return false;
 }
-static U32 launch_guest(bool audio){
+static U32 launch_guest(bool audio,const Byte *plan){
     unsigned size=0;
     Byte cue[8]={0};
     if(audio && !vm_external(cue,&size,"opt/sunless/sfx",sizeof cue)) return 0;
@@ -42,7 +42,11 @@ static U32 launch_guest(bool audio){
     U64 a=arena(0);
     U64 *pt=(U64 *)(a+3*PAGE);
     Byte *input=(Byte *)(a+10*PAGE);
-    bool external=audio || vm_external(input,&size,"opt/sunless/slb",PAGE);
+    bool external=plan || audio || vm_external(input,&size,"opt/sunless/slb",PAGE);
+    if(plan){
+        size=1024;
+        for(unsigned j=0;j<size;j++) input[j]=plan[j];
+    }
     if(audio) for(unsigned j=0;j<sizeof cue;j++) input[j]=cue[j];
     if(!external){
         size=sizeof example_slb;
@@ -51,7 +55,7 @@ static U32 launch_guest(bool audio){
     for(unsigned j=0;j<8;j++) pt[8+j]=(a+(10+j)*PAGE)|NOEXEC|(j?7:5);
     Task *t=s->tasks;
     t->cpu.di=size;
-    t->cpu.si=audio;
+    t->cpu.si=plan?2:audio;
     out8(0x21,0xfe);
     while(t->state!=DEAD){
         int next=pick(s,CLOCK->ticks);
@@ -66,6 +70,7 @@ static U32 launch_guest(bool audio){
     reap(0);
     for(unsigned j=0;j<TASK_PAGES*PAGE/8;j++) task_check(!((volatile U64 *)a)[j]);
     task_check(!s->pages && !t->rights && t->state==UNUSED);
+    if(plan) return status?0:result;
     if(audio){
         logline("SFX RESULT");
         number(status);number(result);number(s->pages);logline("");
