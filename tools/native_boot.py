@@ -1,4 +1,4 @@
-"""Build the freestanding M17.6 VM fixture with Zig 0.13's Clang and LLD."""
+"""Build the freestanding M17.7 VM fixture with Zig 0.13's Clang and LLD."""
 import argparse
 import importlib.util
 import json
@@ -9,6 +9,7 @@ import hashlib
 import struct
 import subprocess as sp
 import tempfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'native'
@@ -37,6 +38,10 @@ def build(out, variant='normal'):
     kernel_flags = ['-DUNEXPECTED_FAULT'] if variant == 'unhandled' else []
     if variant in ('reference', 'reference-small'):
         kernel_flags.append('-DSTATIC_REFERENCE')
+    if variant == 'save-test':
+        kernel_flags.append('-DTEST_SAVE')
+    if variant == 'interrupted':
+        kernel_flags.append('-DINTERRUPT_SAVE')
     if variant == 'bad-usb':
         kernel_flags.append('-DBAD_USB')
     run(zig, '-cc1', '-triple', 'x86_64-unknown-none-elf', *flags, *kernel_flags,
@@ -142,6 +147,9 @@ def replay(request, wait):
     return count
 
 
+RECOVERY = {'seed': None, 'interrupted': 1, 'recover': 1, 'reopen': 2, 'corrupt': -1}
+
+
 def capture(cmd, folder, interactive, variant, cycles):
     """Wait for the guest's completed frame, then read the emulated display."""
     import threading
@@ -167,6 +175,7 @@ def capture(cmd, folder, interactive, variant, cycles):
             request('qmp_capabilities')
             def wait(predicate, label):
                 deadline = time.monotonic()+10
+                data = b''
                 while vm.poll() is None and time.monotonic()<deadline:
                     try:
                         data = (folder/'serial.log').read_bytes()
@@ -182,7 +191,23 @@ def capture(cmd, folder, interactive, variant, cycles):
             marker = b'SUNLESS:INPUT' if interactive else b'SUNLESS:FRAME'
             wait(lambda data: marker in data.splitlines(), marker)
             request('screendump', filename='frame.ppm')
-            if interactive:
+            if variant in RECOVERY:
+                current = RECOVERY[variant]
+                marker = (b'SAVE EMPTY' if current is None else b'SAVE DAMAGED' if current==-1
+                          else b'SAVE RESTORED\r\n%d ' % current)
+                wait(lambda d: marker in d, marker)
+                if variant in ('seed','interrupted','recover'):
+                    for code in ('tab','ret'):
+                        for down in (True,False):
+                            event = dict(type='key', data=dict(down=down,key=dict(type='qcode',data=code)))
+                            request('input-send-event', events=[event])
+                    if variant=='interrupted':
+                        wait(lambda d: b'SAVE INTERRUPTED' in d, 'flush before publication')
+                        vm.kill()
+                        vm.wait(timeout=5)
+                        return vm
+                    wait(lambda d: b'SAVE COMMITTED' in d, 'save')
+            elif interactive:
                 replay(request, wait)
                 if variant != 'no-usb':
                     wait(lambda d: b'PCI XHCI' in d, 'controller')
@@ -212,8 +237,18 @@ def capture(cmd, folder, interactive, variant, cycles):
                 vm.wait()
 
 
+def chunk(tag, payload):
+    return struct.pack('>I', len(payload))+tag+payload+struct.pack('>I', zlib.crc32(tag+payload))
+
+def save_rgb(name, rgb, w, h):
+    rows = b''.join(b'\0'+rgb[i:i+w*3] for i in range(0, len(rgb), w*3))
+    png = (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) +
+           chunk(b'IDAT', zlib.compress(rows, 9))+chunk(b'IEND', b''))
+    name.write_bytes(png)
+    return hashlib.sha256(rgb).hexdigest()
+
+
 def verify_frame(folder, report, lines, mode, interactive):
-    import zlib
     w, h, stride, fmt, expected = map(int, lines[lines.index(b'SUNLESS:FRAME')-1].split())
     if (w, h, stride, fmt) != mode:
         raise ValueError('frame mode')
@@ -228,18 +263,11 @@ def verify_frame(folder, report, lines, mode, interactive):
     if digest != expected:
         raise ValueError(('frame mismatch', digest, expected))
 
-    def chunk(tag, payload):
-        return struct.pack('>I', len(payload))+tag+payload+struct.pack('>I', zlib.crc32(tag+payload))
-
     # Known RGB captures are independent of the guest's rolling digest.
     golden = {(1024, 768): '5991a254678882fab0a5a5a7d1df4cef7682be922737dca72fcc37160b6108b2',
               (800, 600): '49d1b68937425f81fb9bbf7077e09057ee511f3f8c693ee905931809b11405ed'}
     def save(name, rgb):
-        rows = b''.join(b'\0'+rgb[i:i+w*3] for i in range(0, len(rgb), w*3))
-        png = (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) +
-               chunk(b'IDAT', zlib.compress(rows, 9))+chunk(b'IEND', b''))
-        name.write_bytes(png)
-        return hashlib.sha256(rgb).hexdigest()
+        return save_rgb(name, rgb, w, h)
 
     first = save(report.with_suffix('.png'), pixels)
     record = dict(width=w, height=h, stride=stride, format=fmt, rgb_sha256=first)
@@ -256,18 +284,18 @@ def verify_frame(folder, report, lines, mode, interactive):
     states = [r[3:].decode('ascii') for r in lines if r.startswith(b'UI ')]
     if len(states)!=16 or len(set(images))!=5:
         raise ValueError('interaction replay')
-    approved = {800: ['633d94e9fb5662567238b52a05677c72ebd46343dfbd361d86ba7d50b262e353',
-           '13bd10e2ad263478a8fa5281dbe44c136175f38311d99477cc8478f5657c9176',
-           '4c4780f31b42c5d6d3a3e36185331948321bf67d92b5fa202a69520c81b9ef37',
-           '8738c27c4536a9ad313549da91936bab8205414b621a747290df029886bcb789',
-           'c557a2a296391203e25d94274c1983a14f5e5270311f2cc13cf2304063fe3294',
-           'ca90e81bb8b82cb74a50b9601931ae56e635627de150aa46bd8eab238135d957'],
-     1024: ['adcb953ab8983e23de49da0a99153319b46de1201e16a0fe7d208d6145d92d0f',
-            '953514567b127fc9ca598058867c951fa9d7a55f97872a76f76f9baec7d038d9',
-            '1a042e14a162e79f564428e02f89c8f29a8a9c8070730bb773f90ee247eb49fc',
-            '7f509da255a3e8bfe7af40c0d4de91d452620734375602a64aa94480258a8153',
-            'f5a5b198f6879ce5b946216bea2ea06b0b365629be0ddba34e27060bd2d3ccc9',
-            '8531995ec7393ecdaa8f24a0a10c306e335a7b8dd422031a80295a80cddb2e19']}
+    approved = {800: ['17d83393a08356735c2e125bd3014701a8e0b54e5e90fc322f16c804a69bcba1',
+           'b7282d31abd11fa212108d7e832cef54e1102502ed84f29fd22930ed4051c023',
+           'ecf50b28decdb802686b99ffa45eece222ac134499a15224fdc0b8257468dab2',
+           'd0aabe46ddf9834b0e5c7621eac9b5559e7350b7a204d8451e88d774625dfbde',
+           'd552b6ad48b0c4c805da8da433489dc9e906a27176890fc4643baae2c35d0f0f',
+           '2b4d5ce6716a93fb50054cdd843148586b3410c69eef0cd142e4b8977036a469'],
+     1024: ['4ebc8411c11729b0aa601321f7bc264e20bd5b04d428b789b2bcfb23fc62f15d',
+            '07b0e69a1d1d202993d3de0ec6adb2fa9c9191dfb092655cb72708e2e21c8e3b',
+            '03a8097f4af08aa821a6a67c7ada245bf0e8113456d85e3afe50f3eb3dd9ff29',
+            '3a553a8016d3733d0d1cd7fc90880bb0803851a498d1e04d7b558bd0e555ac6e',
+            '0a54479d97df3d6ae64c70a9a81e88e1c5aaf017f01d94e7f788964be1d182de',
+            'fd99c5f334341766db65e207eb52e4f547883ed0efd216cea6f28cab0a07c397']}
     if (folder/'usb.ppm').exists():
         raw = (folder/'usb.ppm').read_bytes()
         if not raw.startswith(header) or len(raw) != len(ppm):
@@ -281,7 +309,25 @@ def verify_frame(folder, report, lines, mode, interactive):
     return record
 
 
-def smoke(image, ram, cpus, variant, report, show=False, cycles=2):
+SLOT = 1+8*1024*1024//512
+DISK_BYTES = (1+8*SLOT)*512
+LABEL = b'SUNLESS-SAVE-V1'+bytes(1)
+
+
+def create_disk(path):
+    with path.open('xb') as disk:
+        disk.truncate(DISK_BYTES)
+        disk.write(LABEL)
+        for scope in range(4):
+            header = struct.pack('<IIQ', 0x31465353, scope, 1)+bytes(492)
+            checksum = 2166136261
+            for b in header:
+                checksum = ((checksum ^ b)*16777619) & 0xffffffff
+            disk.seek((1+scope*2*SLOT)*512)
+            disk.write(header+struct.pack('<I', checksum))
+
+
+def smoke(image, ram, cpus, variant, report, show=False, cycles=2, storage=None):
     from boot_contract import validate, validate_video
     qemu = os.environ.get('QEMU', 'qemu-system-x86_64')
     code = Path(os.environ.get('OVMF_CODE', '/usr/share/OVMF/OVMF_CODE_4M.fd')).resolve()
@@ -290,7 +336,9 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2):
         raise SystemExit('Set QEMU to qemu-system-x86_64')
     if not all(p.is_file() for p in (code, template, image)):
         raise SystemExit('Check OVMF_CODE, OVMF_VARS and the image path')
-    with tempfile.TemporaryDirectory() as temp:
+    # Keep QEMU drive names relative even under Windows paths with accents.
+    parent = storage.parent if storage is not None else None
+    with tempfile.TemporaryDirectory(dir=parent) as temp:
         folder = Path(temp)
         shutil.copyfile(template, folder/'vars.fd')
         shutil.copyfile(code, folder/'code.fd')
@@ -308,6 +356,16 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2):
             cmd += ['-global', 'ICH9-LPC.acpi-pci-hotplug-with-bridge-support=off',
                     '-device','pcie-root-port,id=rp,chassis=1,slot=1',
                     '-device', 'qemu-xhci,id=xhci,bus=rp,p2=4,p3=4']
+        if storage is None:
+            storage = folder/'saves.raw'
+            create_disk(storage)
+        if storage.is_symlink() or not storage.is_file() or storage.stat().st_size != DISK_BYTES:
+            raise ValueError('invalid save image')
+        with storage.open('rb') as f:
+            if f.read(16)!=LABEL:
+                raise ValueError('unrecognized save image')
+        cmd += ['-drive', 'if=none,id=save,format=raw,file='+os.path.relpath(storage,folder).replace(',', ',,'),
+                '-device', 'virtio-blk-pci,drive=save,addr=09.0,disable-modern=on']
         if show:
             cmd += ['-device', 'usb-mouse,bus=xhci.0,port=1']
             index = cmd.index('-display')
@@ -317,8 +375,19 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2):
         try:
             if variant == 'headless':
                 cmd += ['-vga', 'none']
-            interactive = variant in ('normal', 'retry', 'small', 'bad-usb', 'no-usb')
+            interactive = variant in ('normal', 'retry', 'small', 'bad-usb', 'no-usb', 'save-test')
             graphics = interactive or variant in ('reference', 'reference-small')
+            if variant in RECOVERY:
+                vm = capture(cmd,folder,True,variant,cycles)
+                if (vm.returncode!=0)!=(variant=='interrupted'):
+                    raise RuntimeError('unexpected recovery exit')
+                raw = (folder/'frame.ppm').read_bytes().split(b'\n',3)[3]
+                if len(raw)!=1024*768*3:
+                    raise RuntimeError('invalid recovery frame')
+                return dict(case=variant, restored=RECOVERY[variant],
+                            rgb_sha256=save_rgb(report.with_suffix('.png'),raw,1024,768),
+                            events=[l.decode() for l in (folder/'serial.log').read_bytes().splitlines()
+                                    if l.startswith(b'SAVE ')])
             result = capture(cmd, folder, interactive, variant, cycles) if graphics else sp.run(cmd, cwd=folder, timeout=60)
         finally:
             if (folder/'serial.log').exists():
@@ -355,6 +424,14 @@ def smoke(image, ram, cpus, variant, report, show=False, cycles=2):
                       markers=[m.decode('ascii') for m in markers],
                       sha256=hashlib.sha256(image.read_bytes()).hexdigest())
         if interactive:
+            saves = [l.decode() for l in lines if l.startswith(b'SAVE ')]
+            if saves != ['SAVE EMPTY']+['SAVE COMMITTED']*3:
+                raise ValueError(saves)
+            if variant=='save-test':
+                if b'STORE VERIFIED' not in lines:
+                    raise RuntimeError('storage checks not executed')
+                record['quota_and_isolation'] = True
+            record.update(storage=saves)
             count = int(lines[lines.index(b'PCI COUNT')+1])
             events = [l.decode() for l in lines if l.startswith((b'PCI ', b'USB ', b'HID '))]
             expected_bus = ['PCI COUNT', 'PCI NO XHCI' if variant=='no-usb' else 'PCI XHCI']
@@ -425,11 +502,14 @@ if __name__ == '__main__':
         build(args.out)
     image = args.image or args.out/'sunless.img'
     if not image.is_file() or image.stat().st_size != 8388608:
-        parser.error('expected an 8 MiB M17.6 image')
+        parser.error('expected an 8 MiB M17.7 image')
     digest = hashlib.sha256(image.read_bytes()).hexdigest()
     print('SHA256', digest, flush=True)
     if args.show:
-        smoke(image, 1024, 1, 'normal', None, show=True)
+        storage = args.out/'saves.raw'
+        if not storage.exists():
+            create_disk(storage)
+        smoke(image, 1024, 1, 'normal', None, show=True, storage=storage)
         raise SystemExit(0)
     results = []
     if args.test or args.image:
@@ -438,11 +518,38 @@ if __name__ == '__main__':
             if hashlib.sha256(image.read_bytes()).hexdigest() != digest:
                 raise RuntimeError('image changed')
     if args.test:
-        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust', 'unhandled', 'small', 'bad-stride', 'headless', 'reference', 'reference-small', 'bad-usb', 'no-usb'):
+        for variant in ('bad-version', 'bad-elf', 'bad-range', 'retry', 'exhaust', 'unhandled', 'small', 'bad-stride', 'headless', 'reference', 'reference-small', 'bad-usb', 'no-usb', 'save-test'):
             build(args.out/variant, variant)
             results.append(smoke(args.out/variant/'sunless.img', 1024, 1, variant,
                                  args.out/f'{variant}.log'))
         if results[0]['stride'] == next(r['stride'] for r in results if r['case']=='small'):
             raise ValueError('expected two distinct strides')
+        build(args.out/'interrupted','interrupted')
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)/'próba, mentés'/'recovery.raw'
+            path.parent.mkdir()
+            create_disk(path)
+            for case in RECOVERY:
+                if case=='corrupt':
+                    with path.open('r+b') as f:
+                        for sector in (1,1+SLOT):
+                            f.seek(512*sector)
+                            f.write(bytes(512))
+                    before = hashlib.sha256(path.read_bytes()).digest()
+                boot = args.out/'interrupted/sunless.img' if case=='interrupted' else image
+                r = smoke(boot,1024,1,case,args.out/f'{case}.log',storage=path)
+                if case=='corrupt' and hashlib.sha256(path.read_bytes()).digest()!=before:
+                    raise RuntimeError('damaged disk modified')
+                if case in ('recover','interrupted') and r['rgb_sha256']!=results[0]['scene_hashes'][2]:
+                    raise RuntimeError('recovered pixels differ')
+                if case=='interrupted':
+                    with path.open('rb') as f:
+                        f.seek(2*512)
+                        if f.read(1)!=bytes([2]):
+                            raise RuntimeError('missing interrupted payload')
+                if case=='reopen' and r['rgb_sha256']!='1e0d92166b90ee0c04676f1a331960a13ee686d9dbb4afeee354a036451b3ea1':
+                    raise RuntimeError('stale selection')
+                print(case,r['events'],flush=True)
+                results.append(r)
     if results:
         (args.out/'report.json').write_text(json.dumps(results, indent=2) + '\n', encoding='ascii')

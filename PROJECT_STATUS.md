@@ -1,3 +1,10 @@
+# M17.7 · Natív háttértár
+
+A [mentési fájlrendszer](docs/roadmap/M17.7.md) két generációt tart fenn.
+A 21 QEMU-indítás és a memórialemez 3591 megszakítási próbája sikerült.
+A Windows és Alpine Linux fordítás azonos kernelt és indítóképet adott.
+A következő ütemtervi pont az M17.8 ütemezés és hardveres elkülönítés.
+
 # M17.6 · PCI és USB
 
 A [natív eszközkezelés](docs/roadmap/M17.6.md) 15 QEMU-indításon ment át.

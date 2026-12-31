@@ -1,8 +1,13 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M17.6
+# Sunless · M17.7
 
 ## Mi változott M17 -ben?
+
+**[M17.7 · Natív háttértár és mentési fájlrendszer](docs/roadmap/M17.7.md)**
+A QEMU-bemutató külön VirtIO-lemezen megőrzi a választott látványt.
+Újraindításkor a kernel a két mentés közül a legfrissebb ép példányt
+tölti be. A profilok és alkalmazások külön tárhelyet kapnak.
 
 **[M17.6 · PCI és USB](docs/roadmap/M17.6.md)**
 A kernel bejárja a PCI-buszokat, és a QEMU xHCI vezérlőjén keresztül felismeri

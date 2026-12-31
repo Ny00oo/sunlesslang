@@ -169,7 +169,7 @@ static bool start_host(Host *h,const Boot *boot){
     if(!wait_reg(op+1,1,1)) return false;
     op[0]=2;
     if(!wait_reg(op,2,0) || !wait_reg(op+1,2048,0) || !(op[2]&1)) return false;
-    for(U64 a=DMA;a<TRAPS;a+=PAGE) clear_dma(a);
+    for(U64 a=DMA;a<DISK_BASE;a+=PAGE) clear_dma(a);
     h->commands=h->events=(Ring){0,1};
     ((volatile U64 *)ERST)[0]=EVT;
     ((volatile U64 *)ERST)[1]=256;

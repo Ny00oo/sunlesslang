@@ -1,5 +1,6 @@
 #pragma once
 #include "xhci.h"
+#include "disk.h"
 #include "controls.h"
 
 /* Palette transforms run only on a selection change. */
@@ -32,7 +33,9 @@ static void panel(FrameSurface s,const Controls *c,int hover,bool usb){
         title(s,i==0?"DUSK":i==1?"NIGHT":"AURORA",x+22,257,1,8,
               pressed?0x080f21:0xffefd2);
     }
-    title(s,"M17.6",13,282,1,7,0xffdc89);
+    title(s,"M17.7",6,282,1,6,0xffdc89);
+    title(s,c->storage<0?"ERROR":c->storage?"SAVED":"READY",40,282,1,6,
+          c->storage<0?0xff8069:0x70debf);
     title(s,"TAB  FOCUS",77,282,1,6,0xb6bfe0);
     title(s,"ENTER  SELECT",165,282,1,6,0xb6bfe0);
     title(s,"ESC  RESET",271,282,1,6,0xb6bfe0);
@@ -100,6 +103,28 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s){
     if(!ps2_start()){logline("SUNLESS:PS2-ERROR");stop(7);}
     Host host={0};
     bus_start(&host,(const Boot *)COPY);
+    Disk disk={0};
+    Store saves={transfer,&disk,0,0};
+    bool exists=false;
+    if(disk_start(&disk)){
+#ifdef TEST_SAVE
+        verify_storage(&disk);
+#endif
+        Byte value=0;
+        U32 length=0;
+        Result result=load_file(saves,0,0,"sky",&value,1,&length);
+        if(result==MISSING) logline("SAVE EMPTY");
+        else if(result==SAVE_OK && length==1 && value<3){
+            c.focus=c.selected=value;
+            exists=true;
+            logline("SAVE RESTORED");
+            number(value);logline("");
+        }else{
+            disk_stop(&disk);
+            logline("SAVE DAMAGED");
+        }
+    }else logline("SAVE OFFLINE");
+    c.storage=disk.online?(int)exists:-1;
     U64 poll=0;
     if(host.active) out8(0x21,0xf8);
     draw_ui(d,s,&dev,&c,0,-1,0,0,-1,false);
@@ -127,6 +152,18 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s){
         Controls old=c;
         __asm__ volatile("sti":::"memory");
         interact(&c,&dev,e);
+        if(disk.online && old.selected!=c.selected){
+            Byte value=c.selected;
+            if(change_file(saves,0,0,"sky",&value,1,exists?REPLACE_FILE:CREATE_ONLY)==SAVE_OK){
+                exists=true;
+                c.storage=1;
+                logline("SAVE COMMITTED");
+            }else{
+                disk_stop(&disk);
+                c.storage=-1;
+                logline("SAVE ERROR");
+            }
+        }
         draw_ui(d,s,&dev,&c,old_y,old_hover,old.owner,old.focus,old.selected,host.configured);
         if(old.focus!=c.focus || old.selected!=c.selected || old.owner!=c.owner ||
            old_hover!=hit(dev.x,dev.y)){

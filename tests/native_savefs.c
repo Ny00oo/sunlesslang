@@ -1,0 +1,123 @@
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "../native/savefs.h"
+
+typedef struct {
+    Byte *bytes;
+    unsigned step,fail,tear;
+    bool unreadable;
+} RamDisk;
+
+static bool block(void *ctx,unsigned op,U32 sector,Byte *buf){
+    RamDisk *ram=ctx;
+    assert(sector<VOLUME);
+    Byte *p=ram->bytes+sector*SECTOR;
+    if(op==READ_BLOCK){
+        if(ram->unreadable) return false;
+        memcpy(buf,p,SECTOR);
+        return true;
+    }
+    assert(op==SYNC_BLOCK || (op==WRITE_BLOCK && sector));
+    if(++ram->step==ram->fail){
+        if(op==WRITE_BLOCK) memcpy(p,buf,ram->tear);
+        return false;
+    }
+    if(op==WRITE_BLOCK) memcpy(p,buf,SECTOR);
+    return true;
+}
+static void format(RamDisk *ram){
+    for(unsigned i=0;i<4;i++){
+        Directory d={.magic=SAVE_MAGIC,.scope=i,.generation=1};
+        d.check=fingerprint(2166136261u,(Byte *)&d,508);
+        memcpy(ram->bytes+(1+2*i*SLOT)*SECTOR,&d,SECTOR);
+    }
+}
+static void verify(Store s,const char *name,const Byte *wanted,unsigned n){
+    Byte out[2048];
+    U32 got;
+    assert(load_file(s,s.profile,s.app,name,out,sizeof out,&got)==SAVE_OK);
+    assert(got==n && !memcmp(out,wanted,n));
+}
+static void interruptions(void){
+    RamDisk ram={.bytes=calloc(VOLUME,SECTOR)};
+    assert(ram.bytes);
+    format(&ram);
+    Store s={block,&ram,0,0};
+    Byte a[530],b[1033],c[711];
+    memset(a,17,sizeof a); memset(b,31,sizeof b); memset(c,71,sizeof c);
+    assert(!change_file(s,0,0,"a",a,sizeof a,CREATE_ONLY));
+    assert(!change_file(s,0,0,"b",b,sizeof b,CREATE_ONLY));
+    Byte saved[5*SECTOR];
+    Byte *target=ram.bytes+(1+SLOT)*SECTOR;
+    memcpy(saved,target,sizeof saved);
+    /* Four payload sectors, flush, directory, flush. Model every torn prefix. */
+    for(unsigned step=1;step<=7;step++){
+        for(unsigned n=0;n<=SECTOR;n++){
+            memcpy(target,saved,sizeof saved);
+            ram.step=0; ram.fail=step; ram.tear=n;
+            assert(change_file(s,0,0,"a",c,sizeof c,REPLACE_FILE)==MEDIA);
+            Byte got[2048];
+            U32 len;
+            assert(!load_file(s,0,0,"a",got,sizeof got,&len));
+            bool old=len==sizeof a && !memcmp(got,a,len);
+            bool updated=len==sizeof c && !memcmp(got,c,len);
+            assert(old || updated);
+            if(step<6) assert(old);
+            if(step==7) assert(updated);
+            verify(s,"b",b,sizeof b);
+        }
+    }
+    ram.fail=0;
+    assert(!change_file(s,0,0,"a",NULL,0,REMOVE_FILE));
+    verify(s,"b",b,sizeof b);
+    U32 n;
+    assert(load_file(s,0,0,"a",a,sizeof a,&n)==MISSING);
+    /* Latest payload lost. Fall back, then reject two broken copies. */
+    ram.bytes[2*SECTOR]^=1;
+    verify(s,"a",c,sizeof c);
+    target[SECTOR]^=1;
+    assert(change_file(s,0,0,"b",a,1,REPLACE_FILE)==DAMAGED);
+    ram.unreadable=true;
+    assert(load_file(s,0,0,"b",a,1,&n)==MEDIA);
+    free(ram.bytes);
+}
+int main(void){
+    RamDisk ram={.bytes=calloc(VOLUME,SECTOR)};
+    assert(ram.bytes);
+    format(&ram);
+    Store s={block,&ram,0,0},other={block,&ram,1,0},app={block,&ram,0,1};
+    Byte *data=malloc(QUOTA);
+    assert(data);
+    memset(data,35,QUOTA);
+    assert(!change_file(s,0,0,"level.dat",data,9,CREATE_ONLY));
+    unsigned before=ram.step;
+    const char *invalid[]={"","..","/a","../a","a/b","C:\\bad","a\\..","01234567890123456789012345678901"};
+    for(unsigned i=0;i<sizeof invalid/sizeof *invalid;i++)
+        assert(change_file(s,0,0,invalid[i],data,9,CREATE_ONLY)==DENIED);
+    assert(change_file(s,1,0,"level.dat",data,1,CREATE_ONLY)==DENIED);
+    assert(change_file(s,0,1,"level.dat",data,1,CREATE_ONLY)==DENIED);
+    assert(change_file(s,0,0,"level.dat",data,1,CREATE_ONLY)==EXISTS);
+    assert(change_file(s,0,0,"b",data,QUOTA+1,CREATE_ONLY)==FULL);
+    assert(change_file(s,0,0,"b",data,QUOTA-8,CREATE_ONLY)==FULL);
+    assert(ram.step==before);
+    verify(s,"level.dat",data,9);
+    U32 len;
+    assert(load_file(other,1,0,"level.dat",data,9,&len)==MISSING);
+    assert(load_file(app,0,1,"level.dat",data,9,&len)==MISSING);
+    assert(load_file(s,0,1,"level.dat",data,9,&len)==DENIED);
+    assert(!change_file(other,1,0,"level.dat",data,2,CREATE_ONLY));
+    assert(!change_file(app,0,1,"level.dat",data,3,CREATE_ONLY));
+    assert(!change_file(s,0,0,"b",data,QUOTA-9,CREATE_ONLY));
+    assert(change_file(s,0,0,"level.dat",data,10,REPLACE_FILE)==FULL);
+    verify(other,"level.dat",data,2); verify(app,"level.dat",data,3);
+    assert(!change_file(s,0,0,"b",NULL,0,REMOVE_FILE));
+    assert(!change_file(s,0,0,"level.dat",data,QUOTA,REPLACE_FILE));
+    memset(data,0,QUOTA);
+    assert(!load_file(s,0,0,"level.dat",data,QUOTA,&len) && len==QUOTA);
+    for(unsigned i=0;i<QUOTA;i++) assert(data[i]==35);
+    free(data);free(ram.bytes);
+    interruptions();
+    puts("SaveFS isolation, quota, 3591 interruption cases and recovery OK");
+}

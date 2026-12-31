@@ -2,6 +2,7 @@
 #include "input.h"
 
 typedef struct {
+    int storage;
     int focus,selected,owner; /* positive physical key or -1 for mouse capture */
 } Controls;
 static inline int hit(int x,int y){

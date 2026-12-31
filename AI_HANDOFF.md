@@ -1,4 +1,9 @@
 ## Current task
+- M17.7 on 868b400. See docs/roadmap/M17.7.md. Run make test-native-boot (21 boots). tests/native_savefs.c covers T05/T06 with a RAM disk.
+- QEMU only. Read-only boot image, dedicated transitional virtio-blk at 00:09.0. Preserve .tmp/native/saves.raw for --show. Avoid physical devices. Keep storage DMA separate from xHCI.
+- Trusted kernel selects profile/app. No user-process isolation yet. Next upon request is M17.8 scheduling and hardware-backed isolation.
+
+## M17.6 history
 - M17.6 on 5e59b89. See docs/roadmap/M17.6.md. Run make test-native-boot (15 cases) and tools/native_boot.py --image .tmp/native/sunless.img --usb-cycles 90 with Python 3.
 - QEMU q35 only. One xHCI slot and EP0, no HID report consumption. PS/2 remains the input path. Keep DMA pages reserved, even on failure. No physical media.
 - Next upon request is M17.7 storage and filesystem.
