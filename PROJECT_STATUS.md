@@ -1,3 +1,8 @@
+# M19.1 · Sunless Engine
+
+Elérhető a [CPU-felismerés és szálkeret](docs/roadmap/M19.1.md)
+Windows és Linux alatt. A számítási munkaszálak az M19.2 részei.
+
 # M18.9 · Sunless Desktop RC1
 
 A [kiadásjelölt](docs/roadmap/M18.9.md) két UEFI-képet és offline

@@ -1,6 +1,14 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M18.9 RC1
+# Sunless Engine · M19.1
+
+## Mik változtak M19 -ben?
+
+### M19.1 – [CPU-felismerés és szálkeret](docs/roadmap/M19.1.md)
+
+- A --cpu-info megmutatja a folyamathoz elérhető magokat, logikai processzorokat és a kiválasztott keretet.
+- A --threads auto, --threads N és --single-thread kapcsolóval választhatsz futtatási módot. A VM végrehajtása az M19.1-ben még egyszálú.
+- A sunapps/CpuDemo.sun ugyanazt a számítást ellenőrzi minden beállítással. A Desktop fejlesztése az M18.9 RC1 állapotában szünetel.
 
 ## Mik változtak M18 -ban?
 

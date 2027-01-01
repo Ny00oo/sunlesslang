@@ -462,3 +462,10 @@ test-math-mage: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunle
 test-desktop-rc: native-desktop
 	$(NATIVE_PY) -B tests/desktop_rc.py
 	$(NATIVE_PY) -B .tmp/desktop/Sunless-M18.9-RC1.pyz --check-rc
+
+.PHONY: test-cpu
+test-cpu: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless sunless-vm)
+	$(NATIVE_PY) -c "from pathlib import Path; Path('.tmp').mkdir(exist_ok=True)"
+	$(if $(filter Windows_NT,$(OS)),$(WINCC),$(CC)) $(FLAGS) runtime/cpu.c tests/cpu_plan.c -o .tmp/cpu-plan.exe
+	./.tmp/cpu-plan.exe
+	$(NATIVE_PY) -B tests/m19_1_cpu.py

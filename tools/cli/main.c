@@ -1,4 +1,5 @@
 #include "api.h"
+#include "cpu.h"
 #include "storage/store.h"
 #include <errno.h>
 #if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK)
@@ -35,6 +36,9 @@ static void print_usage(FILE *out){
           "sunless [--root DIR] check|check2|check3|check4 [--json] FILE | graph FILE | check --ast FILE\n"
           "sunless run FILE ENTRY [ARGS...] | build FILE NEW.slb | build-map FILE NEW.slb | verify FILE.slb | describe FILE NAME | exec FILE.slb ENTRY [ARGS...]\n",out);
 #endif
+    fputs("--threads auto|N  Engine thread budget including main (1..256, capped by affinity).\n"
+          "--single-thread   Same as --threads 1. No workers in M19.1.\n"
+          "--cpu-info        Print CPU topology and selected thread budget as JSON.\n",out);
     fputs("--renderer software|opengl|auto  Graphics backend for run/exec (default software).\n",out);
     fputs("--vm-unlimited  Trusted run/exec: unlimited steps, expandable heap and call stack.\n"
           "--heap-mib N (1..32)  Guest object heap ceiling in MiB.\n"
@@ -109,6 +113,7 @@ static int task_guide(const char *topic){
 }
 
 static int dispatch(int argc,char **argv){
+    int original_argc=argc,thread_args=0;
     if(argc>=2&&!strcmp(argv[1],"--ai-guide")){
         if(argc==3) return task_guide(argv[2]);
         if(argc!=2) return usage();
@@ -138,15 +143,25 @@ static int dispatch(int argc,char **argv){
     }
 #endif
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 + M15.1 + M15.2 + M15.3 + M15.4 + M15.5 + M16.0 + M16.1 + M16.2 + M16.3 + M16.4 + M16.5 + M16.6 + M16.7 / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 + M15.1 + M15.2 + M15.3 + M15.4 + M15.5 + M16.0 + M16.1 + M16.2 + M16.3 + M16.4 + M16.5 + M16.6 + M16.7 + M19.1 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     const char *save_root=NULL,*save_app=NULL;
     const char *renderer=NULL;
+    unsigned requested=0;
+    bool threads_set=false;
     bool api_required=false,managed=false,unlimited=false;
     bool budget=false,compiler_budget=false,frames_set=false,time_set=false,heap_set=false;
     while(argc>=2){
         const char *opt=argv[1];
+        if(!strcmp(opt,"--threads")||!strcmp(opt,"--single-thread")){
+            if(threads_set) return usage();
+            threads_set=true;
+            int consumed=!strcmp(opt,"--threads")?2:1;
+            if(argc<consumed+2||!cpu_parse(consumed==2?argv[2]:"1",&requested)) return usage();
+            thread_args=consumed;argc-=consumed;argv+=consumed;
+            continue;
+        }
         if(!strcmp(opt,"--renderer")){
             if(renderer||argc<4) return usage();
             renderer=argv[2];
@@ -242,6 +257,19 @@ static int dispatch(int argc,char **argv){
         }
         argc-=2;argv+=2;
     }
+    if(argc==2&&!strcmp(argv[1],"--cpu-info")){
+        if(original_argc!=2+thread_args) return usage();
+        cpu_configure(cpu_plan(cpu_detect(),requested));
+        const CpuPlan *p=cpu_current();
+        printf("{\"physical_cores\":%u,\"logical_threads\":%u,\"mode\":\"%s\","
+               "\"requested\":%u,\"threads\":%u,\"single_thread\":%s,\"workers\":0}\n",
+               p->available.physical,p->available.logical,requested?"manual":"auto",requested,p->threads,
+               p->threads==1?"true":"false");
+        return 0;
+    }
+    bool running=argc>=2&&(!strcmp(argv[1],"run")||!strcmp(argv[1],"exec"));
+    if(threads_set&&(!running||managed||compiler_budget)) return usage();
+    if(running) cpu_configure(cpu_plan(cpu_detect(),managed?1:requested));
     if(renderer){
         if(managed||compiler_budget||argc<3||(strcmp(argv[1],"run")&&strcmp(argv[1],"exec")))
             return usage();
@@ -397,7 +425,7 @@ int main(int argc,char **argv){
     // Keep the original argv even though dispatch consumes leading options.
     int i=1;
     while(i<argc&&!strncmp(argv[i],"--",2)&&strcmp(argv[i],"--version")&&strcmp(argv[i],"--ai-guide"))
-        i+=(!strcmp(argv[i],"--compiler-budget")||!strcmp(argv[i],"--vm-unlimited"))?1:2;
+        i+=(!strcmp(argv[i],"--compiler-budget")||!strcmp(argv[i],"--vm-unlimited")||!strcmp(argv[i],"--single-thread"))?1:2;
     const char *cmd=i<argc?argv[i]:NULL;
     const char *path=i+1<argc&&strcmp(cmd,"--ai-guide")?argv[i+1]:NULL;
     if(path&&!strncmp(path,"--",2)) path=i+2<argc?argv[i+2]:NULL;

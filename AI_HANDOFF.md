@@ -1,4 +1,14 @@
 ## Current task
+- M19.1 verified locally on eac889c. Engine development resumed. Desktop paused at M18.9 RC1.
+
+## Changes
+- runtime/cpu.c and cpu.h select an affinity-aware budget before run/exec. See docs/roadmap/M19.1.md. No worker pool or guest ABI change.
+
+## Validation
+- Windows and Linux CLI/VM tests (tests/m19_1_cpu.py) and C policy tests passed. Windows 14 cores / 20 logical, Linux QEMU 2 / 4.
+- Next upon request M19.2 native thread pool. Use cpu_current() before starting workers. Include the main thread in the budget. Preserve serial fallback.
+
+## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.
 - Verified in packaged QEMU with --check-rc (three profiles, 153 events and 38 frames each). Five package tests passed. Physical J4025/UHD 600 validation remains open.
 

@@ -1,0 +1,12 @@
+module CpuDemo
+
+pub proc Main in [] read [] edit [] fx [] out I32
+  do
+    var i:I32 := 1
+    var sum:I32 := 0
+    while (le i 100) do
+      set sum := (add sum i)
+      set i := (add i 1)
+    end
+  give (if (eq sum 5050) 0 1)
+end
