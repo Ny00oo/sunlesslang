@@ -1,7 +1,9 @@
 ````text
-Sunless M19.14 | API 1.11.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M19.15 | API 1.11.0 | Windows + Linux x64 | Engine 2D + 3D
 
 JÁTÉKKÓD ÉS PÁRHUZAMOSSÁG
+
+M19.15 – A SUNLESS_PROFILE=json-v3 környezeti változóval a VM a hibakimenetre írja a szálak CPU-idejét, feladat- és várakozási időket, gyorsítótár-, betöltési és rajzolási adatokat. Összesítés: python -B tools/engine_profile.py meres.json. A Frame hívás ideje nem teljes képkockaidő. Lásd docs/roadmap/M19.15.md és examples/ProfilerDemo.sun.
 
 M19.14 – use std.console.motion as M, fx [console.write], --allow console.write. (M.Step [steps] [tracks bursts] []) két List<I32> bemenettel. Animációs hetesek (időtartam, mód, fázis, szünet, képszám, kezdőérték, végérték), effekt hetesek (x, y, mód, mag, darabszám, élet, kor). (M.Track [i field] [] []) mezői 0–4 fázis, időpont, képindex, lineáris érték, határátlépések. (M.Burst [i field] [] []) kor, élő darabszám, lejárat. (M.Spark [i j field] [] []) x, y, tx, ty, sugár, fényerő. A gazda írja vissza a fázist és kort a következő lépéshez. (M.Clear [] [] []) felszabadít. Lásd examples/ParallelMotion.sun.
 

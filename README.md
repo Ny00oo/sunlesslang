@@ -1,8 +1,12 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.14
+# Sunless Engine · M19.15
 
 ## Mik változtak M19 -ben?
+
+### M19.15 – [Szál- és erőforrás-profilozó](docs/roadmap/M19.15.md)
+
+- A `SUNLESS_PROFILE=json-v3` beállítással mérhető a szálankénti CPU-terhelés, a feladatok sorban állása és végrehajtása, a szinkronizáció, a rajzolás, a memória és a gyorsítótár használata. A [grafikus példa](examples/ProfilerDemo.sun) eredményét a [jelentésolvasó](tools/engine_profile.py) összesíti.
 
 ### M19.14 – [Párhuzamos animációk és részecskeeffektek](docs/roadmap/M19.14.md)
 

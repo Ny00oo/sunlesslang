@@ -22,6 +22,7 @@ static Resource *evict(void){
         if(r->idle&&(!old||r->idle<old->idle)) old=r;
     }
     if(old){
+        pf_add(PF_EVICT,1);
         stream.cached-=(int)old->bytes;
         discard(old);
     }
@@ -125,6 +126,7 @@ static bool dispatch_load(Load *l,bool full,uint64_t deadline){
         l->shape.owned=malloc(l->bytes);
         if(!l->shape.owned){vm_unreserve(l->bytes);return false;}
         used+=(int)l->bytes;
+        pf_memory(used,stream.cached);
     }
     l->full=full;
     l->deadline=deadline;
@@ -171,10 +173,12 @@ static void unref(Resource *r){
         if(stream.memory&&r->owned){
             r->idle=++stream.clock;
             stream.cached+=(int)r->bytes;
+            pf_memory(used,stream.cached);
         }else discard(r);
         return;
     }
     Load *l=pending(r);
+    pf_add(PF_DROP,1);
     if(l->started) background_finish(&l->work,true);
     if(l->shape.owned){
         free(l->shape.owned);
@@ -208,6 +212,8 @@ static int publish(Resource *r){
     *r=l->shape;
     r->refs=refs;
     r->handle=(int)++serial;
+    pf_add(PF_PUBLISH,1);
+    pf_add(PF_BYTES,l->bytes);
     if(r->model) models[l->model_index].handle=r->handle;
     l->slot=NULL;
     active++;
@@ -240,6 +246,7 @@ static bool start_load(Resource *slot,Resource item,int model,size_t n){
     l->model_index=model;
     l->bytes=n;
     l->shape.bytes=n;
+    l->work.kind=PF_LOAD;
     l->work.prepare=prepare_load;
     l->offset=0;
     l->face=0;
@@ -288,10 +295,12 @@ static int acquire(Resource item,bool async,int model){
         match=r;
         break;
     }
+    pf_add(match?PF_HIT:PF_MISS,1);
     if(match){
         if(match->refs==INT_MAX) return 0;
         if(match->idle){
             if(serial>=INT32_MAX) return 0;
+            pf_add(PF_REUSE,1);
             match->idle=0;
             stream.cached-=(int)match->bytes;
             match->handle=(int)++serial;
@@ -312,11 +321,13 @@ static int acquire(Resource item,bool async,int model){
             if(item.model) models[model].handle=item.handle;
             *match=item;
             used+=(int)n;
+            pf_memory(used,stream.cached);
             active++;
         }
     }
     match->refs++;
     if(!async){match->claimed++;return match->handle;}
+    pf_add(PF_REQUEST,1);
     requests[q].priority=-1;
     requests[q].slot=match;
     return requests[q].id=(int)++serial;

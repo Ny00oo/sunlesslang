@@ -530,3 +530,7 @@ test-parallel-navigation: test-parallel-physics
 test-parallel-motion: test-parallel-navigation
 	$(NATIVE_PY) -B tests/m19_14_motion.py
 	./$(if $(filter Windows_NT,$(OS)),vm-slices.exe,vm-slices) --motion
+
+.PHONY: test-engine-profiler
+test-engine-profiler: test-parallel-motion
+	$(NATIVE_PY) -B tests/m19_15_profiler.py

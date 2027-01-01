@@ -1,14 +1,14 @@
 ## Current task
-- M19.14 parallel animation and particles on 476017c. Desktop remains paused at M18.9 RC1.
+- M19.15 thread and resource profiler on 7ac553a. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- runtime/motion.c and std.console.motion (API 1.11.0). Keep workers isolated from VM objects and publish ordered results only after join. See docs/roadmap/M19.14.md and examples/ParallelMotion.sun.
+- SUNLESS_PROFILE=json-v3, runtime/profiler.c, spec/profile/v3.schema.json, tools/engine_profile.py and examples/ProfilerDemo.sun. One writer per VM lane. Read counters only after join. Preserve v1/v2 output and API 1.11.0.
 
 ## Validation
-- Windows test-parallel-motion, six visual profiles, Animation/Effects and related regressions, API checks and byte-identical self-host passed. The previous intermittent M19.2 process handle discrepancy did not recur in this run. Linux QEMU test-parallel-motion passed. Windows low native budget trapped with SL-R009, live_bytes=0. Physical J4025 performance remains unmeasured.
+- Windows and Linux QEMU test-engine-profiler passed (Linux skips Windows-only graphics). Windows six visual profiles unchanged, self-host byte-identical. Windows 240-frame demo validated against schema. Windows thread CPU time may round to zero for short intervals.
 
 ## Next task
-- Await owner direction. Reproduce with make test-parallel-motion.
+- M19.16 multithreading benchmarks on request. Measure cold start, loading, p95 frame time, peak memory and scaling. Physical J4025 / UHD 600 measurements remain open.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

@@ -85,5 +85,6 @@ static bool define_model(const char *name,const char *source){
     models[model_count].data=data;
     models[model_count++].faces=faces;
     used+=faces*40;
+    pf_memory(used,stream.cached);
     return true;
 }

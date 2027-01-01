@@ -216,6 +216,7 @@ typedef struct {
     Context items[BATCH_MAX];
     int status[BATCH_MAX];
     unsigned count,next,running;
+    uint64_t queued;
     size_t bytes;
     int id;
 } Ticket;
@@ -228,6 +229,8 @@ static struct {
     void *canvas;
     SyncAtomic next_tile;
     unsigned tiles,drawing;
+    PfKind kind;
+    uint64_t queued;
     bool prefer_load;
     Ticket *tickets[BATCH_MAX];
     bool registered[OPS],open,stopping;
@@ -235,6 +238,16 @@ static struct {
     int sequence;
 } parallel;
 
+static void lock_parallel(void){
+    uint64_t start=pf_now();
+    enter(&parallel.gate);
+    if(pf_enabled) pf_wait(PF_GATE,start);
+}
+static void wait_parallel(PfWait reason){
+    uint64_t start=pf_now();
+    sleep_until_ready(&parallel.gate);
+    if(pf_enabled) pf_wait(reason,start);
+}
 static int outcome(const char *error){
     if(!error) return 1;
     if(!strcmp(error,"steps")) return -3;
@@ -251,8 +264,10 @@ static void run_next(Ticket *t){
     unsigned i=t->next++;
     t->running++;
     leave(&parallel.gate);
+    uint64_t start=pf_now();
     const char *error=interpret(t->image,&t->items[i]);
-    enter(&parallel.gate);
+    if(pf_enabled) pf_task(PF_JOB,t->queued,start);
+    lock_parallel();
     if(!sync_load(&t->image->cancelled)) t->status[i]=outcome(error);
     t->running--;
     notify(&parallel.gate);
@@ -264,30 +279,38 @@ static void prepare_next(void){
     parallel.first=w->next;
     if(!parallel.first) parallel.last=NULL;
     leave(&parallel.gate);
+    uint64_t start=pf_now();
     bool ok=!sync_load(&w->cancel)&&w->prepare(w);
-    enter(&parallel.gate);
+    if(pf_enabled) pf_task(w->kind,w->queued,start);
+    lock_parallel();
     sync_store(&w->state,ok?BG_READY:BG_FAILED);
     notify(&parallel.gate);
 }
 
 // The owner publishes one bounded wave at a time under the existing gate.
 // Only the counter is shared while rendering. No gate acquisition per pixel.
+static void tile(RasterWork work,void *ctx,unsigned index,PfKind kind,uint64_t queued){
+    uint64_t start=pf_now();
+    work(ctx,index);
+    if(pf_enabled) pf_task(kind,queued,start);
+}
 static void draw_wave(bool owner){
     parallel.drawing++;
     leave(&parallel.gate);
-    if(owner) parallel.draw(parallel.canvas,0);
+    if(owner) tile(parallel.draw,parallel.canvas,0,parallel.kind,parallel.queued);
     for(;;){
         unsigned index=sync_add(&parallel.next_tile,1);
         if(index>=parallel.tiles) break;
-        parallel.draw(parallel.canvas,index);
+        tile(parallel.draw,parallel.canvas,index,parallel.kind,parallel.queued);
     }
-    enter(&parallel.gate);
+    lock_parallel();
     if(!--parallel.drawing) notify(&parallel.gate);
 }
 
 static void serve(void *unused,unsigned lane,unsigned count){
-    (void)unused;(void)lane;(void)count;
-    enter(&parallel.gate);
+    (void)unused;(void)count;
+    pf_lane_begin(lane);
+    lock_parallel();
     while(!parallel.stopping){
         if(parallel.draw&&sync_load(&parallel.next_tile)<parallel.tiles){
             draw_wave(false);
@@ -305,9 +328,10 @@ static void serve(void *unused,unsigned lane,unsigned count){
             parallel.prefer_load=true;
             run_next(oldest);
         }
-        else sleep_until_ready(&parallel.gate);
+        else wait_parallel(PF_IDLE);
     }
     leave(&parallel.gate);
+    pf_lane_end();
 }
 
 static bool open_parallel(void){
@@ -321,19 +345,25 @@ static bool open_parallel(void){
 }
 
 void vm_tiles(RasterWork work,void *ctx,unsigned count){
+    vm_tiles_kind(work,ctx,count,PF_RENDER);
+}
+void vm_tiles_kind(RasterWork work,void *ctx,unsigned count,PfKind kind){
     if(!count) return;
     if(count==1||cpu_current()->threads<2||!open_parallel()||!parallel.pool){
-        for(unsigned i=0;i<count;i++) work(ctx,i);
+        uint64_t queued=pf_now();
+        for(unsigned i=0;i<count;i++) tile(work,ctx,i,kind,queued);
         return;
     }
-    enter(&parallel.gate);
+    lock_parallel();
     parallel.draw=work;
     parallel.canvas=ctx;
     parallel.tiles=count;
+    parallel.kind=kind;
+    parallel.queued=pf_now();
     atomic_init(&parallel.next_tile,1);
     notify(&parallel.gate);
     draw_wave(true);
-    while(parallel.drawing) sleep_until_ready(&parallel.gate);
+    while(parallel.drawing) wait_parallel(PF_JOIN);
     parallel.draw=NULL;
     parallel.canvas=NULL;
     leave(&parallel.gate);
@@ -344,7 +374,8 @@ bool background_start(Background *w){
     atomic_init(&w->state,BG_PENDING);
     atomic_init(&w->cancel,0);
     w->next=NULL;
-    enter(&parallel.gate);
+    lock_parallel();
+    w->queued=pf_now();
     if(parallel.last) parallel.last->next=w;
     else parallel.first=w;
     parallel.last=w;
@@ -356,8 +387,8 @@ bool background_start(Background *w){
 
 void background_finish(Background *w,bool cancel){
     if(cancel) sync_store(&w->cancel,1);
-    enter(&parallel.gate);
-    while(sync_load(&w->state)==BG_PENDING) sleep_until_ready(&parallel.gate);
+    lock_parallel();
+    while(sync_load(&w->state)==BG_PENDING) wait_parallel(PF_BACKGROUND);
     leave(&parallel.gate);
 }
 
@@ -372,7 +403,7 @@ static void retire(unsigned slot){
     Ticket *t=parallel.tickets[slot];
     cancel_ticket(t);
     parallel.tickets[slot]=NULL;
-    while(t->running) sleep_until_ready(&parallel.gate);
+    while(t->running) wait_parallel(PF_AWAIT);
     parallel.contexts-=t->count;
     vm_unreserve(t->bytes);
     free(t->image);
@@ -382,7 +413,7 @@ static void retire(unsigned slot){
 
 void parallel_close(void){
     if(!parallel.open) return;
-    enter(&parallel.gate);
+    lock_parallel();
     parallel.stopping=true;
     for(unsigned i=0;i<BATCH_MAX;i++)
         if(parallel.tickets[i]) cancel_ticket(parallel.tickets[i]);
@@ -391,7 +422,7 @@ void parallel_close(void){
     if(parallel.pool){
         if(!pool_join(parallel.pool)||!pool_stop(&parallel.pool)) abort();
     }
-    enter(&parallel.gate);
+    lock_parallel();
     for(unsigned i=0;i<BATCH_MAX;i++)
         if(parallel.tickets[i]) retire(i);
     leave(&parallel.gate);
@@ -453,9 +484,10 @@ static int submit(ApiId op,const Value *args,uint64_t *steps,uint64_t limit){
         t->items[i].frames=arena+(size_t)i*p->depth;
     }
     *steps+=cost;
-    enter(&parallel.gate);
+    lock_parallel();
     unsigned slot=0;
     while(parallel.tickets[slot]) slot++;
+    t->queued=pf_now();
     parallel.tickets[slot]=t;
     parallel.contexts+=n;
     notify(&parallel.gate);
@@ -471,7 +503,7 @@ int parallel_call(ApiId op,const Value *args,uint64_t *steps,uint64_t limit){
         return submit(op,args,steps,limit);
     int result=op==API_console_parallel_Status?-1:0;
     if(!parallel.open) return result;
-    enter(&parallel.gate);
+    lock_parallel();
     for(unsigned slot=0;slot<BATCH_MAX;slot++){
         Ticket *t=parallel.tickets[slot];
         if(!t||t->id!=args[0].i) continue;
@@ -488,7 +520,7 @@ int parallel_call(ApiId op,const Value *args,uint64_t *steps,uint64_t limit){
                 else if(op==API_console_parallel_Await){
                     while(!t->status[i]){
                         if(t->next<t->count) run_next(t);
-                        else sleep_until_ready(&parallel.gate);
+                        else wait_parallel(PF_AWAIT);
                     }
                     if(t->status[i]==1) result=t->items[i].result;
                 }

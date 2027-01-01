@@ -1,3 +1,7 @@
+# M19.15 – [Szál- és erőforrás-profilozó](docs/roadmap/M19.15.md)
+
+- A `SUNLESS_PROFILE=json-v3` beállítással mérhető a szálankénti CPU-terhelés, a feladatok sorban állása és végrehajtása, a szinkronizáció, a rajzolás, a memória és a gyorsítótár használata. A [grafikus példa](examples/ProfilerDemo.sun) eredményét a [jelentésolvasó](tools/engine_profile.py) összesíti.
+
 # M19.14 – [Párhuzamos animációk és részecskeeffektek](docs/roadmap/M19.14.md)
 
 - Az API 1.11.0 új `std.console.motion` modulja kötegenként legfeljebb 4096 animációt és 16 384 részecskét számol ki. A főszál bemeneti sorrendben kapja vissza a képkockákat, az interpolált értékeket, a fordulópontokat és a lejáratokat. [Futtatható példa](examples/ParallelMotion.sun)

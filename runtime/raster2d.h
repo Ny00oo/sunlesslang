@@ -21,6 +21,8 @@ typedef struct {
 typedef void (*RasterWork)(void *ctx,unsigned index);
 typedef void (*RasterRound)(RasterWork work,void *ctx,unsigned count);
 void raster_executor(RasterRound round);
+#include "profiler.h"
+void vm_tiles_kind(RasterWork work,void *ctx,unsigned count,PfKind kind);
 void vm_tiles(RasterWork work,void *ctx,unsigned count);
 
 // HUD coordinates are strict screen bounds. World rectangles are clipped.

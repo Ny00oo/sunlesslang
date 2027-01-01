@@ -130,7 +130,7 @@ static void report_profile(int status){
     // Function names follow the verified specialized-name grammar (no escapes).
     fprintf(stderr,"{\"schema\":\"sunless.vm.profile.v%d\",\"entry\":\"%s\","
             "\"status\":%d,\"trapped\":%s,\"instructions\":%" PRIu64 ",\"calls\":%" PRIu64 ","
-            "\"max_depth\":%d,\"functions\":[",profile.trace?2:1,frames[0].fn->name,status,
+            "\"max_depth\":%d,\"functions\":[",pf_enabled?3:profile.trace?2:1,frames[0].fn->name,status,
             profile.trapped?"true":"false",profile.instructions,profile.calls,profile.max_depth);
     bool comma=false;
     for(int i=0;i<nfn;i++){
@@ -143,6 +143,7 @@ static void report_profile(int status){
     fputs("],",stderr);
     profile_resources_json();
     if(profile.trace) report_failure();
+    if(pf_enabled) pf_report();
     fputs("}\n",stderr);
 }
 
@@ -402,7 +403,11 @@ static int dispatch_slice(unsigned quantum){
                     }
                     if(!strncmp(api->name,"std.console.resources.",sizeof "std.console.resources."-1)){
                         int n=api->count;
+                        bool drawing=pf_enabled&&(api->id==API_console_resources_Sprite||
+                            api->id==API_console_resources_DrawMesh||api->id==API_console_resources_DrawBatch);
+                        uint64_t start=drawing?pf_clock():0;
                         int result=resource_call(api->id,s+f->sp-n);
+                        if(drawing) pf_render(false,start);
                         while(n--) drop(s[--f->sp]);
                         s[f->sp++]=(Value){.type=(Type)a,.i=result};
                         break;
@@ -419,7 +424,9 @@ static int dispatch_slice(unsigned quantum){
                         else if(api->id==API_console_draw_MouseDeltaY) result=win_delta_y();
                         else if(api->id==API_console_media_MouseY) result=win_mouse_y();
                         else if(api->id==API_console_gfx_Frame){
+                            uint64_t start=pf_now();
                             result=win_frame();
+                            pf_render(true,start);
                             if(result<0) return trap(depth,"SL-R005 frame failed");
                         }else return trap(depth,"SL-B001 unknown frame operation");
                         s[f->sp++]=(Value){.type=Int,.i=result};
@@ -446,7 +453,10 @@ static int dispatch_slice(unsigned quantum){
                         s[f->sp++]=(Value){.type=Bool,.i=result};
                     }else{
                         int n=api->count;
-                        if(!draw_unit(api,s+f->sp-n))
+                        uint64_t start=pf_now();
+                        bool drawn=draw_unit(api,s+f->sp-n);
+                        pf_render(false,start);
+                        if(!drawn)
                             return trap(depth,"SL-R005 invalid drawing arguments or GDI failure");
                         while(n--) drop(s[--f->sp]);
                         s[f->sp++]=(Value){.type=Unit};
@@ -602,7 +612,9 @@ static int complete(int status){
         parallel_close();
         watch_end();
         execution.active=false;
+        pf_lane_end();
         report_profile(status);
+        pf_enabled=false;
         if(frames!=initial_frames){
             free(frames);
             frames=initial_frames;
@@ -634,10 +646,11 @@ int vm_begin(int argc,char **argv,bool app){
 #ifdef SUNLESS_CLI
     if(cli_compiling) mode=NULL;
 #endif
+    pf_begin(mode&&!strcmp(mode,"json-v3"));
     if(mode){
         memset(&profile,0,sizeof profile);
         profile.enabled=true;
-        profile.trace=!strcmp(mode,"json-v2");
+        profile.trace=pf_enabled||!strcmp(mode,"json-v2");
         profile.json=profile.trace||!strcmp(mode,"json");
     }else profile.enabled=profile.json=profile.trace=false;
     int status=prepare(argc,argv,app);

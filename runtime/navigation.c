@@ -172,6 +172,7 @@ static int submit(const Value *args,bool batch){
             free(p);vm_unreserve(bytes);return 0;
         }
         a->world=w;
+        a->work.kind=PF_PATH;
         a->work.prepare=navigate;
     }
     p->world=w;

@@ -158,7 +158,7 @@ static int step(const Value *args,int dims){
         World w={b+i,walls,tree,dims,m};
         unsigned count=(unsigned)(n-i<WAVE_SIZE?n-i:WAVE_SIZE);
         if(count<4) for(unsigned j=0;j<count;j++) advance_body(&w,j);
-        else vm_tiles(advance_body,&w,count);
+        else vm_tiles_kind(advance_body,&w,count,PF_PHYSICS);
     }
     free(tree);
     free(walls);

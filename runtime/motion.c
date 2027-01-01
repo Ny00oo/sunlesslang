@@ -126,7 +126,7 @@ static int step(const Value *args){
         if(watch_poll()) goto fail;
         int n=total-b.base;
         if(n>WAVE) n=WAVE;
-        vm_tiles(advance_group,&b,(unsigned)(n+GROUP-1)/GROUP);
+        vm_tiles_kind(advance_group,&b,(unsigned)(n+GROUP-1)/GROUP,PF_MOTION);
     }
     if(watch_poll()) goto fail;
     motion_clear();
