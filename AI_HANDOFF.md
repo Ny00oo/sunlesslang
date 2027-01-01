@@ -1,14 +1,14 @@
 ## Current task
-- M19.16 multithreading benchmarks on d559226. Desktop remains paused at M18.9 RC1.
+- M19.17 reference demos on 300a3d1. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- Standalone engine benchmark, tools/thread_benchmark.py and tools/thread_package.py. See docs/roadmap/M19.16.md. Unchanged guest API and runtime defaults.
+- examples/ParallelDemo.sun retains headless Main and adds View. AsyncResourceDemo, ParallelRenderDemo and ParallelPhysicsDemo use Main. All provide Quick. See docs/roadmap/M19.17.md.
 
 ## Validation
-- Windows full control at 1/2/4/8/14/16/20 threads. All 7560 measured frames matched M12.5 golden sequences. Packaged smoke passed on Windows and Linux QEMU. Full two-vCPU Linux control verified (2160 images). Legacy benchmark smoke passed. J4025 / UHD 600 Zorin OS 18.1 full report verified against packaged engine, bytecode and all 2160 frame checksums. Lit p95 exceeded 33.33 ms on both budgets.
+- Windows 180-frame runs and M19 regressions passed. Six visual profiles unchanged. Quick and external Sunless Adventures integration passed on Windows and Linux Xvfb/QEMU at 1/2/4 threads. Temporary 16-frame Game.sun probe uses fixed dt, skips music and renames the reserved local length on Linux. No external game sources in the package.
 
 ## Next task
-- Replay with python3 tools/thread_benchmark.py --verify docs/benchmarks/m19.16-zorin-j4025.json. M19.17 reference demos only upon request.
+- M19.18 API, AI help and release checks on request.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

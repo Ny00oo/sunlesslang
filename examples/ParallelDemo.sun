@@ -1,4 +1,6 @@
 module ParallelDemo
+use std.console.gfx as G
+use std.console.draw as D
 use std.console.parallel as P
 
 pub proc Sum in [n:I32] read [] edit [] fx [] out I32
@@ -36,4 +38,46 @@ pub proc Main in [] read [] edit [] fx [console.write] out I32
     when (not (eq state 1)) do return 5 end
     when (not (eq total 500500)) do return 6 end
   give (if (and (eq a 55) (and (eq b 210) (eq c 465))) 0 7)
+end
+
+# Main remains a headless self-check. View shows the ordered results.
+proc Scene in [frames:I32] read [] edit [] fx [console.write] out I32
+  do
+    let functionName:Text := "Sum"
+    run job:I32 := (P.Job [] [functionName] [])
+    var inputs:List<I32> := (list<I32>)
+    for k from 0 until 24 do
+      set inputs := (append (take inputs) (add k 1))
+    end
+    run batch:I32 := (P.Parallel [job 800] [inputs] [])
+    when (eq batch 0) do return 1 end
+    let title:Text := "01   /   JOBS     +     ORDERED RESULTS"
+    for i from 0 until frames do
+      run ms:I32 := (G.Frame [] [] [])
+      when (le ms 0) do return 2 end
+      run bg:Unit := (G.Rect [0 0 600 400 921899] [] [])
+      run caption:Unit := (D.Label [28 28 16773865] [title] [])
+      for j from 0 until 24 do
+        run sum:I32 := (P.Await [batch j] [] [])
+        when (ne sum (div (mul (add j 1) (add j 2)) 2)) do return 3 end
+        let x:I32 := (add 28 (mul j 23))
+        let h:I32 := (max 2 (div (mul sum (min 60 (add i 1))) 60))
+        run bar:Unit := (G.Rect [x (sub 360 h) 16 h 5242843] [] [])
+        run tip:Unit := (G.Rect [x (sub 362 h) 16 3 16758408] [] [])
+      end
+    end
+    run released:Bool := (P.Release [batch] [] [])
+  give (if released 0 4)
+end
+
+pub proc View in [] read [] edit [] fx [console.write] out I32
+  do
+    run status:I32 := (Scene [180] [] [])
+  give status
+end
+
+pub proc Quick in [] read [] edit [] fx [console.write] out I32
+  do
+    run status:I32 := (Scene [8] [] [])
+  give status
 end

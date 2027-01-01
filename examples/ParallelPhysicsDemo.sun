@@ -1,0 +1,54 @@
+module ParallelPhysicsDemo
+use std.console.gfx as G
+use std.console.draw as D
+use std.console.physics as P
+
+# A sweep predicts contact for each lane. Animate the trajectory up to impact.
+proc Scene in [frames:I32] read [] edit [] fx [console.write] out I32
+  do
+    var bodies:List<I32> := (list<I32>)
+    var walls:List<I32> := (list<I32>)
+    for k from 0 until 24 do
+      let y:I32 := (add 66 (mul k 13))
+      let stop:I32 := (add 260 (rem (mul k 67) 290))
+      set bodies := (append (append (take bodies) 30) y)
+      set bodies := (append (append (take bodies) 8) 8)
+      set bodies := (append (append (take bodies) 560) 0)
+      set bodies := (append (append (take bodies) 0) 0)
+      set walls := (append (append (take walls) stop) y)
+      set walls := (append (append (take walls) 3) 8)
+    end
+    run count:I32 := (P.Step2D [] [bodies walls] [])
+    when (ne count 24) do return 1 end
+    let title:Text := "04   /   SWEPT CONTACTS     +     24 LANES"
+    for i from 0 until frames do
+      run ms:I32 := (G.Frame [] [] [])
+      when (le ms 0) do return 2 end
+      run bg:Unit := (G.Rect [0 0 600 400 921899] [] [])
+      run caption:Unit := (D.Label [28 28 16773865] [title] [])
+      for j from 0 until 24 do
+        let y:I32 := (add 66 (mul j 13))
+        run hit:I32 := (P.Position [j 0] [] [])
+        run wall:I32 := (P.Target [j] [] [])
+        when (or (ne wall j) (ne hit (add 252 (rem (mul j 67) 290)))) do return 3 end
+        let x:I32 := (min hit (add 30 (mul 8 (rem i 90))))
+        run path:Unit := (G.Rect [30 (add y 3) hit 1 2700364] [] [])
+        run post:Unit := (G.Rect [(add hit 8) y 3 8 16758408] [] [])
+        run box:Unit := (G.Rect [x y 8 8 (if (eq x hit) 16758408 5242843)] [] [])
+      end
+    end
+    run cleared:Bool := (P.Clear [] [] [])
+  give (if cleared 0 4)
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run status:I32 := (Scene [180] [] [])
+  give status
+end
+
+pub proc Quick in [] read [] edit [] fx [console.write] out I32
+  do
+    run status:I32 := (Scene [8] [] [])
+  give status
+end

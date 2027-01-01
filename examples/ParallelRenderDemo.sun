@@ -1,0 +1,72 @@
+module ParallelRenderDemo
+use std.console.resources as R
+use std.console.gfx as G
+use std.console.draw as D
+
+proc Pixels in [parts:List<U64>] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+  give (match (toBytes parts) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc Scene in [frames:I32] read [] edit [] fx [console.write] out Result<I32,IoError>
+  do
+    var parts:List<U64> := (list<U64>)
+    set parts := (append (take parts) 18)
+    set parts := (append (take parts) 37)
+    set parts := (append (take parts) 59)
+    set parts := (append (take parts) 85)
+    set parts := (append (take parts) 37)
+    set parts := (append (take parts) 75)
+    set parts := (append (take parts) 92)
+    set parts := (append (take parts) 85)
+    set parts := (append (take parts) 37)
+    set parts := (append (take parts) 75)
+    set parts := (append (take parts) 92)
+    set parts := (append (take parts) 85)
+    set parts := (append (take parts) 18)
+    set parts := (append (take parts) 37)
+    set parts := (append (take parts) 59)
+    set parts := (append (take parts) 85)
+    try data:Bytes := (Pixels [(take parts)] [] [])
+    let name:Text := "portal.slm"
+    let source:Text := "SLM1 box -118 -80 0 -89 130 29 4553896;box 89 -80 0 118 130 29 4553896;box -118 130 0 118 157 29 10088690;box -92 -80 -3 -88 130 1 5242843;box 88 -80 -3 92 130 1 5242843;box -92 126 -3 92 130 1 5242843"
+    run defined:Bool := (R.DefineModel [] [name source] [])
+    run gate:I32 := (R.OpenModel [] [name] [])
+    when (or (not defined) (eq gate 0)) do return (tag Result<I32,IoError> Ok 1) end
+    let title:Text := "03   /   TILED LIGHT   +   DEPTH"
+    for i from 0 until frames do
+      run frame:I32 := (G.Frame [] [] [])
+      when (eq frame 0) do return (tag Result<I32,IoError> Ok 0) end
+      when (lt frame 0) do return (tag Result<I32,IoError> Ok 2) end
+      run sky:Unit := (G.Rect [0 0 600 400 921899] [] [])
+      run moon:Unit := (D.Circle [300 160 60 16758408] [] [])
+      # Full viewport alpha pass, then opaque and translucent 3D geometry.
+      run mist:Unit := (D.Sprite [0 0 600 400 2 2] [data] [])
+      let x:I32 := (sub 40 (div i 2))
+      run camera:Unit := (D.Begin3D [600 400 72 x 5 i 0 0] [] [])
+      run lamp:Unit := (D.PointLight3D [0 68 180 560 5898219 160] [] [])
+      run floorPlane:Unit := (D.QuadUV [-800 -80 1 0 0 -800 -80 1900 0 12000 800 -80 1900 10000 12000 800 -80 1 10000 0 16777215 2 2] [data] [])
+      for j from 0 until 5 do
+        let z:I32 := (sub 1180 (mul 240 j))
+        run drawn:Bool := (R.DrawMesh [gate 0 0 0 z] [] [])
+        when (not drawn) do return (tag Result<I32,IoError> Ok 3) end
+      end
+      run glass:Unit := (D.Quad3D [-88 -80 219 -88 126 219 88 126 219 88 -80 219 543210111] [] [])
+      run caption:Unit := (D.Label [20 18 16773865] [title] [])
+    end
+    run released:Bool := (R.Release [gate] [] [])
+  give (tag Result<I32,IoError> Ok (if released 0 4))
+end
+
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run outcome:Result<I32,IoError> := (Scene [180] [] [])
+  give (match outcome [Ok [status] status] [Err [err] -1])
+end
+
+pub proc Quick in [] read [] edit [] fx [console.write] out I32
+  do
+    run outcome:Result<I32,IoError> := (Scene [8] [] [])
+  give (match outcome [Ok [status] status] [Err [err] -1])
+end

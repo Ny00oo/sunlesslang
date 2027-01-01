@@ -1,7 +1,9 @@
 ````text
-Sunless M19.16 | API 1.11.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M19.17 | API 1.11.0 | Windows + Linux x64 | Engine 2D + 3D
 
 JÁTÉKKÓD ÉS PÁRHUZAMOSSÁG
+
+M19.17 – Az examples mappában a ParallelDemo (View), AsyncResourceDemo (Main), ParallelRenderDemo (Main) és ParallelPhysicsDemo (Main) belépéseihez --allow console.write szükséges. A Quick nyolc képkockás próba. A kombinált csomagban python tools/thread_demos.py --threads 4 --quick futtatja a négy jelenetet.
 
 M19.16 – Többszálú szoftveres mérés a make thread-benchmark paranccsal. A futtatható Zorin-csomag indítása python3 Sunless-M19.16-J4025.pyz. A jelentés ellenőrzéséhez --verify FÁJL.json. A p95 itt a CPU rajzolási időre vonatkozik. A --smoke nem referenciaeredmény. A J4025 mérés fájlja docs/benchmarks/m19.16-zorin-j4025.json. A legjobb szálkeret jelenetfüggő. Lásd docs/roadmap/M19.16.md.
 

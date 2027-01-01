@@ -1,8 +1,12 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.16
+# Sunless Engine · M19.17
 
 ## Mik változtak M19 -ben?
+
+### M19.17 – [Többszálú referenciademók](docs/roadmap/M19.17.md)
+
+- Négy önálló példa mutatja be a párhuzamos számítást, a prioritásos betöltést, a csempés rajzolást és a fizikai ütközéseket. A kibontott csomagban a `python tools/thread_demos.py --threads 4` paranccsal indíthatók. A Sunless Adventures integrációs próbája külső játékfájllal fut.
 
 ### M19.16 – [Többszálú teljesítménymérés](docs/roadmap/M19.16.md)
 

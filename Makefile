@@ -540,3 +540,7 @@ test-thread-benchmark:
 	$(NATIVE_PY) -B tests/m19_16_benchmark.py
 thread-benchmark: $(BENCH_CLI)
 	$(NATIVE_PY) -B tools/thread_benchmark.py --root .tmp/thread-bench --build
+
+.PHONY: test-thread-demos
+test-thread-demos: $(BENCH_CLI) $(if $(filter Windows_NT,$(OS)),sunless-vm.exe,sunless-vm)
+	$(NATIVE_PY) -B tests/m19_17_demos.py

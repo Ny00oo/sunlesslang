@@ -1,0 +1,950 @@
+# Title: techdemo_v119 - The Adjustable Lantern
+# Description: Black night with camera-following diffuse light, local torchlight and dark sanctuary
+# Windows: sunless.exe --renderer opengl --threads 4 --steps 0 --allow console.write run techdemo_v119.sun
+# OpenGL 3.3 Core Profile presentation is selected by the host at launch.
+# Textured 3D and shadow rasterization remain software-based in M19.15.
+module techdemo_v119
+use std.console.gfx as G
+use std.console.draw as D
+use std.console.input as I
+use std.console.parallel as P
+proc Texture in [kind:I32] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var p:List<U64> := (list<U64>)
+  var y:U64 := 0
+  while (lt y 32) do
+   var x:U64 := 0
+   while (lt x 32) do
+    let n:U64 := (rem (add (mul x 37) (mul y 71)) 29)
+    let seam:Bool := (or (eq (rem y 8) 0) (eq (rem (add x (mul (rem (div y 8) 2) 8)) 16) 0))
+    let moss:Bool := (lt (rem (add (mul x 3) (mul y 5)) 23) 8)
+    let base:U64 := (if seam 45 (add 105 n))
+    let grain:U64 := (if (eq (rem x 8) 0) 12 (add 35 (rem (add (mul x 19) (div y 5)) 35)))
+    set p := (append (take p) (if (eq kind 2) grain (if (eq kind 1) (add 55 n) (if moss 65 base))))
+    set p := (append (take p) (if (eq kind 2) (div (mul grain 7) 10) (if (eq kind 1) (add 38 n) (if moss 95 base))))
+    set p := (append (take p) (if (eq kind 2) (div grain 2) (if (eq kind 1) (add 22 n) (if moss 42 base))))
+    set p := (append (take p) 255)
+    set x := (add x 1)
+   end
+   set y := (add y 1)
+  end
+ give (match (toBytes p) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+proc Box in [x:I32 y:I32 z:I32 w:I32 h:I32 d:I32 c:I32] read [] edit [] fx [console.write] out Unit
+ do
+  let X:I32 := (add x w)
+  let Y:I32 := (add y h)
+  let Z:I32 := (add z d)
+  run f0:Unit := (D.Quad3D [x y z x Y z X Y z X y z c] [] [])
+  run f1:Unit := (D.Quad3D [X y Z X Y Z x Y Z x y Z c] [] [])
+  run f2:Unit := (D.Quad3D [x y Z x Y Z x Y z x y z c] [] [])
+  run f3:Unit := (D.Quad3D [X y z X Y z X Y Z X y Z c] [] [])
+  run f4:Unit := (D.Quad3D [x Y z x Y Z X Y Z X Y z c] [] [])
+  run f5:Unit := (D.Quad3D [x y Z x y z X y z X y Z c] [] [])
+ give unit
+end
+proc Limb in [x:I32 y:I32 z:I32 ex:I32 ey:I32 ez:I32 r:I32 q:I32] read [bark:Bytes] edit [] fx [console.write] out Unit
+ do
+  run b0:Unit := (D.QuadUV [(add x (div (mul r 100) 100)) y (add z (div (mul r 0) 100)) 0 1000 (add ex (div (mul q 100) 100)) ey (add ez (div (mul q 0) 100)) 0 0 (add ex (div (mul q 71) 100)) ey (add ez (div (mul q 71) 100)) 1000 0 (add x (div (mul r 71) 100)) y (add z (div (mul r 71) 100)) 1000 1000 4210752 32 32] [bark] [])
+  run b1:Unit := (D.QuadUV [(add x (div (mul r 71) 100)) y (add z (div (mul r 71) 100)) 0 1000 (add ex (div (mul q 71) 100)) ey (add ez (div (mul q 71) 100)) 0 0 (add ex (div (mul q 0) 100)) ey (add ez (div (mul q 100) 100)) 1000 0 (add x (div (mul r 0) 100)) y (add z (div (mul r 100) 100)) 1000 1000 4210752 32 32] [bark] [])
+  run b2:Unit := (D.QuadUV [(add x (div (mul r 0) 100)) y (add z (div (mul r 100) 100)) 0 1000 (add ex (div (mul q 0) 100)) ey (add ez (div (mul q 100) 100)) 0 0 (add ex (div (mul q -71) 100)) ey (add ez (div (mul q 71) 100)) 1000 0 (add x (div (mul r -71) 100)) y (add z (div (mul r 71) 100)) 1000 1000 4210752 32 32] [bark] [])
+  run b3:Unit := (D.QuadUV [(add x (div (mul r -71) 100)) y (add z (div (mul r 71) 100)) 0 1000 (add ex (div (mul q -71) 100)) ey (add ez (div (mul q 71) 100)) 0 0 (add ex (div (mul q -100) 100)) ey (add ez (div (mul q 0) 100)) 1000 0 (add x (div (mul r -100) 100)) y (add z (div (mul r 0) 100)) 1000 1000 4210752 32 32] [bark] [])
+  run b4:Unit := (D.QuadUV [(add x (div (mul r -100) 100)) y (add z (div (mul r 0) 100)) 0 1000 (add ex (div (mul q -100) 100)) ey (add ez (div (mul q 0) 100)) 0 0 (add ex (div (mul q -71) 100)) ey (add ez (div (mul q -71) 100)) 1000 0 (add x (div (mul r -71) 100)) y (add z (div (mul r -71) 100)) 1000 1000 4210752 32 32] [bark] [])
+  run b5:Unit := (D.QuadUV [(add x (div (mul r -71) 100)) y (add z (div (mul r -71) 100)) 0 1000 (add ex (div (mul q -71) 100)) ey (add ez (div (mul q -71) 100)) 0 0 (add ex (div (mul q 0) 100)) ey (add ez (div (mul q -100) 100)) 1000 0 (add x (div (mul r 0) 100)) y (add z (div (mul r -100) 100)) 1000 1000 4210752 32 32] [bark] [])
+  run b6:Unit := (D.QuadUV [(add x (div (mul r 0) 100)) y (add z (div (mul r -100) 100)) 0 1000 (add ex (div (mul q 0) 100)) ey (add ez (div (mul q -100) 100)) 0 0 (add ex (div (mul q 71) 100)) ey (add ez (div (mul q -71) 100)) 1000 0 (add x (div (mul r 71) 100)) y (add z (div (mul r -71) 100)) 1000 1000 4210752 32 32] [bark] [])
+  run b7:Unit := (D.QuadUV [(add x (div (mul r 71) 100)) y (add z (div (mul r -71) 100)) 0 1000 (add ex (div (mul q 71) 100)) ey (add ez (div (mul q -71) 100)) 0 0 (add ex (div (mul q 100) 100)) ey (add ez (div (mul q 0) 100)) 1000 0 (add x (div (mul r 100) 100)) y (add z (div (mul r 0) 100)) 1000 1000 4210752 32 32] [bark] [])
+ give unit
+end
+proc Crown in [x:I32 y:I32 z:I32 seed:I32 wind:I32 detail:I32] read [] edit [] fx [console.write] out Unit
+ do
+  var i:I32 := 0
+  while (lt i detail) do
+   let lx:I32 := (add x (sub (rem (add (mul i 73) seed) 185) 92))
+   let ly:I32 := (add y (sub (rem (add (mul i 47) seed) 115) 57))
+   let lz:I32 := (add z (sub (rem (add (mul i 91) seed) 175) 87))
+   let tip:I32 := (add lx (add wind (sub (rem (mul i 37) 65) 32)))
+   let c:I32 := (if (eq (rem i 3) 0) 2448680 (if (eq (rem i 3) 1) 3498290 4675630))
+  run leaf0:Unit := (D.Tri3D [(sub lx 30) ly lz tip (add ly 32) (add lz 18) (add lx 30) ly lz c] [] [])
+  run leaf1:Unit := (D.Tri3D [(add lx 30) ly lz tip (add ly 32) (add lz 18) (sub lx 30) ly lz c] [] [])
+  run leaf2:Unit := (D.Tri3D [(sub lx 30) ly lz (add lx 30) ly lz tip (sub ly 25) (sub lz 18) c] [] [])
+  run leaf3:Unit := (D.Tri3D [(add lx 30) ly lz (sub lx 30) ly lz tip (sub ly 25) (sub lz 18) c] [] [])
+   set i := (add i 1)
+  end
+ give unit
+end
+# Pure worker: one independent wind phase per tree.
+pub proc WindWorker in [phaseInput:I32] read [] edit [] fx [] out I32
+ do
+  let phase:I32 := (rem phaseInput 80)
+ give (sub (min phase (sub 80 phase)) 20)
+end
+# Compute all 32 tree poses once, then reuse them in both render passes.
+proc ForestWind in [job:I32 t:I32] read [] edit [] fx [console.write] out List<I32>
+ do
+  var inputs:List<I32> := (list<I32>)
+  var z:I32 := 300
+  while (lt z 3000) do
+   let base:I32 := (add (div t 18) z)
+   set inputs := (append (take inputs) base)
+   set inputs := (append (take inputs) (add base 73))
+   set inputs := (append (take inputs) (add base 131))
+   set inputs := (append (take inputs) (add base 191))
+   set z := (add z 340)
+  end
+  var ticket:I32 := 0
+  when (gt job 0) do
+   run submitted:I32 := (P.Parallel [job 30000] [inputs] [])
+   set ticket := submitted
+  end
+  var result:List<I32> := (list<I32>)
+  var i:I32 := 0
+  var index:U64 := 0
+  while (lt i 32) do
+   let input:I32 := (match (at inputs index) [Some [v] v] [None [] 0])
+   var wind:I32 := 0
+   var ready:Bool := false
+   when (gt ticket 0) do
+    run answer:I32 := (P.Await [ticket i] [] [])
+    run state:I32 := (P.Status [ticket i] [] [])
+    when (eq state 1) do set wind := answer
+     set ready := true end
+   end
+   when (not ready) do
+    run fallback:I32 := (WindWorker [input] [] [])
+    set wind := fallback
+   end
+   set result := (append (take result) wind)
+   set i := (add i 1)
+   set index := (add index 1)
+  end
+  when (gt ticket 0) do
+   run freed:Bool := (P.Release [ticket] [] [])
+  end
+ give (take result)
+end
+# Grass phase uses the same pure worker, with doubled phase and half amplitude.
+proc GrassWind in [job:I32 t:I32] read [] edit [] fx [console.write] out List<I32>
+ do
+  var result:List<I32> := (list<I32>)
+  var start:I32 := 0
+  while (lt start 24) do
+   let count:I32 := (min 32 (sub 24 start))
+   var inputs:List<I32> := (list<I32>)
+   var i:I32 := 0
+   while (lt i count) do
+    let phase:I32 := (mul 2 (add (div t 15) (mul (add start i) 7)))
+    set inputs := (append (take inputs) phase)
+    set i := (add i 1)
+   end
+   var ticket:I32 := 0
+   when (gt job 0) do
+    run submitted:I32 := (P.Parallel [job 30000] [inputs] [])
+    set ticket := submitted
+   end
+   set i := 0
+   var index:U64 := 0
+   while (lt i count) do
+    let input:I32 := (match (at inputs index) [Some [v] v] [None [] 0])
+    var bend:I32 := 0
+    var ready:Bool := false
+    when (gt ticket 0) do
+     run answer:I32 := (P.Await [ticket i] [] [])
+     run state:I32 := (P.Status [ticket i] [] [])
+     when (eq state 1) do
+      set bend := (div answer 2)
+      set ready := true
+     end
+    end
+    when (not ready) do
+     run fallback:I32 := (WindWorker [input] [] [])
+     set bend := (div fallback 2)
+    end
+    set result := (append (take result) bend)
+    set i := (add i 1)
+    set index := (add index 1)
+   end
+   when (gt ticket 0) do
+    run freed:Bool := (P.Release [ticket] [] [])
+   end
+   set start := (add start count)
+  end
+ give (take result)
+end
+proc Tree in [x:I32 z:I32 wind:I32 seed:I32 detail:I32] read [bark:Bytes] edit [] fx [console.write] out Unit
+ do
+  let h:I32 := (add 390 (rem seed 95))
+  let tx:I32 := (add x (div wind 4))
+  run trunk:Unit := (Limb [x 0 z x 190 z 34 24] [bark] [])
+  run upper:Unit := (Limb [x 190 z tx h z 24 7] [bark] [])
+  let bx0:I32 := (add (add x -110) (div wind 2))
+  let bz0:I32 := (add z 30)
+  let by0:I32 := (add h -65)
+  run branch0:Unit := (Limb [x 240 z bx0 by0 bz0 13 3] [bark] [])
+  run crown0:Unit := (Crown [bx0 by0 bz0 (add seed 0) wind detail] [] [])
+  let bx1:I32 := (add (add x 100) (div wind 2))
+  let bz1:I32 := (add z -55)
+  let by1:I32 := (add h -40)
+  run branch1:Unit := (Limb [x 268 z bx1 by1 bz1 13 3] [bark] [])
+  run crown1:Unit := (Crown [bx1 by1 bz1 (add seed 31) wind detail] [] [])
+  let bx2:I32 := (add (add x 30) (div wind 2))
+  let bz2:I32 := (add z 115)
+  let by2:I32 := (add h -20)
+  when (gt detail 5) do
+  run branch2:Unit := (Limb [x 296 z bx2 by2 bz2 13 3] [bark] [])
+  run crown2:Unit := (Crown [bx2 by2 bz2 (add seed 62) wind detail] [] [])
+  end
+  let bx3:I32 := (add (add x -35) (div wind 2))
+  let bz3:I32 := (add z -100)
+  let by3:I32 := (add h 10)
+  when (gt detail 5) do
+  run branch3:Unit := (Limb [x 324 z bx3 by3 bz3 13 3] [bark] [])
+  run crown3:Unit := (Crown [bx3 by3 bz3 (add seed 93) wind detail] [] [])
+  end
+  run top:Unit := (Crown [tx (add h 55) z seed wind detail] [] [])
+ give unit
+end
+proc TreeShadow in [x:I32 z:I32 wind:I32 seed:I32] read [] edit [] fx [console.write] out Unit
+ do
+  let h:I32 := (add 390 (rem seed 95))
+  let tx:I32 := (add x (div wind 2))
+  run trunk:Unit := (Box [(sub x 24) 0 (sub z 24) 48 h 48 1380104] [] [])
+  run crown:Unit := (Box [(sub tx 125) (sub h 115) (sub z 125) 250 190 250 792332] [] [])
+ give unit
+end
+proc ForestTree in [x:I32 z:I32 wind:I32 seed:I32 cam:I32 shadow:Bool] read [bark:Bytes] edit [] fx [console.write] out Unit
+ do
+  let dist:I32 := (max (sub z cam) (sub cam z))
+  when shadow do
+   when (lt dist 1400) do
+    run proxy:Unit := (TreeShadow [x z wind seed] [] [])
+   end
+  else
+   let detail:I32 := (if (lt dist 650) 10 (if (lt dist 1200) 5 3))
+   run visible:Unit := (Tree [x z wind seed detail] [bark] [])
+  end
+ give unit
+end
+proc Grass in [z:I32 count:I32] read [bends:List<I32>] edit [] fx [console.write] out Unit
+ do
+  var i:I32 := 0
+  var index:U64 := 0
+  while (lt i count) do
+   let side:I32 := (if (eq (rem i 2) 0) -1 1)
+   let x:I32 := (mul side (add 185 (rem (add (mul i 137) z) 620)))
+   let zz:I32 := (add z (rem (mul i 71) 200))
+   let h:I32 := (add 25 (rem (add (mul i 19) z) 45))
+   let bend:I32 := (match (at bends index) [Some [v] v] [None [] 0])
+   let c:I32 := (if (eq (rem i 3) 0) 5078834 (if (eq (rem i 3) 1) 3568680 6656300))
+  run blade0:Unit := (D.Tri3D [(sub x 5) 0 zz (add x bend) h (add zz 8) (add x 5) 0 zz c] [] [])
+  run blade1:Unit := (D.Tri3D [(add x 5) 0 zz (add x bend) h (add zz 8) (sub x 5) 0 zz c] [] [])
+  run blade2:Unit := (D.Tri3D [x 0 (sub zz 5) (add x bend) h (add zz 8) x 0 (add zz 5) c] [] [])
+  run blade3:Unit := (D.Tri3D [x 0 (add zz 5) (add x bend) h (add zz 8) x 0 (sub zz 5) c] [] [])
+   set i := (add i 1)
+   set index := (add index 1)
+  end
+ give unit
+end
+# Double-sided iron strip, also used in the shadow pass.
+proc IronStrip in [x:I32 y:I32 z:I32 X:I32 Y:I32 Z:I32 c:I32] read [] edit [] fx [console.write] out Unit
+ do
+  run a:Unit := (D.Quad3D [x y z x (add y 5) z X (add Y 5) Z X Y Z c] [] [])
+  run b:Unit := (D.Quad3D [X Y Z X (add Y 5) Z x (add y 5) z x y z c] [] [])
+ give unit
+end
+proc GothicLeaf in [side:I32 cam:I32] read [] edit [] fx [console.write] out Unit
+ do
+  let hinge:I32 := (mul side 190)
+  let u:I32 := (max 0 (min 1000 (div (mul (sub cam 3250) 1000) 650)))
+  let den:I32 := (add 1000000 (mul u u))
+  let co:I32 := (div (mul 100 (sub 1000000 (mul u u))) den)
+  let si:I32 := (div (mul 200000 u) den)
+  let tipX:I32 := (sub hinge (div (mul (mul side 190) co) 100))
+  let tipZ:I32 := (add 4100 (div (mul 190 si) 100))
+  run rail0:Unit := (IronStrip [hinge 35 4100 tipX 35 tipZ 3813930] [] [])
+  run rail1:Unit := (IronStrip [hinge 110 4100 tipX 110 tipZ 3813930] [] [])
+  run rail2:Unit := (IronStrip [hinge 185 4100 tipX 185 tipZ 3813930] [] [])
+  var i:I32 := 0
+  while (lt i 7) do
+   let d:I32 := (add 8 (mul i 29))
+   let x:I32 := (sub hinge (div (mul (mul side d) co) 100))
+   let z:I32 := (add 4100 (div (mul d si) 100))
+   let h:I32 := (add 210 (div d 3))
+   let dx:I32 := (div (mul co 5) 100)
+   let dz:I32 := (div (mul si 5) 100)
+   let x0:I32 := (sub x (mul side dx))
+   let x1:I32 := (add x (mul side dx))
+   let z0:I32 := (add z dz)
+   let z1:I32 := (sub z dz)
+   let tint:I32 := (if (eq (rem i 3) 0) 6441260 3813930)
+   run bar0:Unit := (D.Quad3D [x0 12 z0 x0 h z0 x1 h z1 x1 12 z1 tint] [] [])
+   run bar1:Unit := (D.Quad3D [x1 12 z1 x1 h z1 x0 h z0 x0 12 z0 tint] [] [])
+   run spear0:Unit := (D.Tri3D [(sub x (mul side (mul dx 2))) h (add z (mul dz 2)) x (add h 24) z (add x (mul side (mul dx 2))) h (sub z (mul dz 2)) 1511690] [] [])
+   run spear1:Unit := (D.Tri3D [(add x (mul side (mul dx 2))) h (sub z (mul dz 2)) x (add h 24) z (sub x (mul side (mul dx 2))) h (add z (mul dz 2)) 1511690] [] [])
+   set i := (add i 1)
+  end
+  run brace0:Unit := (IronStrip [hinge 45 4100 tipX 180 tipZ 6441260] [] [])
+  run brace1:Unit := (IronStrip [hinge 180 4100 tipX 45 tipZ 6441260] [] [])
+ give unit
+end
+proc RuinFence in [cam:I32 shadow:Bool] read [] edit [] fx [console.write] out Unit
+ do
+  var side:I32 := -1
+  while (lt side 2) do
+   let x:I32 := (mul side 205)
+   var z:I32 := 3100
+   while (lt z 5700) do
+    when (and (gt z (sub cam 400)) (lt z (add cam 1500))) do
+     run railA:Unit := (IronStrip [x 45 z x 45 (add z 200) 3813930] [] [])
+     run railB:Unit := (IronStrip [x 125 z x 125 (add z 200) 3813930] [] [])
+     var j:I32 := 0
+     while (lt j 4) do
+      let zz:I32 := (add z (mul j 50))
+      let h:I32 := (if (eq j 0) 175 155)
+      run barA:Unit := (D.Quad3D [x 10 zz x h zz x h (add zz 7) x 10 (add zz 7) 855050] [] [])
+      run barB:Unit := (D.Quad3D [x 10 (add zz 7) x h (add zz 7) x h zz x 10 zz 855050] [] [])
+      when (not shadow) do
+       run pointA:Unit := (D.Tri3D [x h (sub zz 5) x (add h 18) (add zz 3) x h (add zz 12) 1511690] [] [])
+       run pointB:Unit := (D.Tri3D [x h (add zz 12) x (add h 18) (add zz 3) x h (sub zz 5) 1511690] [] [])
+      end
+      set j := (add j 1)
+     end
+    end
+    set z := (add z 200)
+   end
+   set side := (add side 2)
+  end
+  when (and (gt cam 2200) (lt cam 4550)) do
+   run pillarL:Unit := (Box [-235 0 4065 45 285 70 1776411] [] [])
+   run pillarR:Unit := (Box [190 0 4065 45 285 70 1776411] [] [])
+   run capL:Unit := (Box [-245 285 4055 65 18 90 2171169] [] [])
+   run capR:Unit := (Box [180 285 4055 65 18 90 2171169] [] [])
+   run leafL:Unit := (GothicLeaf [-1 cam] [] [])
+   run leafR:Unit := (GothicLeaf [1 cam] [] [])
+  end
+ give unit
+end
+# Mountain shell: separate side masses and roof, leaving the passage open.
+proc Mountain in [cam:I32] read [] edit [] fx [console.write] out Unit
+ do
+  var z:I32 := 5700
+  while (lt z 7700) do
+   when (and (gt z (sub cam 450)) (lt z (add cam 2500))) do
+    let h:I32 := (add 1250 (rem (mul z 7) 430))
+    let hh:I32 := (add 1250 (rem (mul (add z 200) 7) 430))
+    run leftSlope:Unit := (D.Quad3D [-1800 0 z -1800 0 (add z 200) -480 hh (add z 200) -480 h z 1513239] [] [])
+    run rightSlope:Unit := (D.Quad3D [480 h z 480 hh (add z 200) 1800 0 (add z 200) 1800 0 z 1776410] [] [])
+    run ridge:Unit := (D.Quad3D [-480 h z -480 hh (add z 200) 480 hh (add z 200) 480 h z 1973276] [] [])
+   end
+   set z := (add z 200)
+  end
+  when (and (gt cam 3000) (lt cam 5800)) do
+   run leftFace:Unit := (D.Quad3D [-1800 0 5700 -480 1590 5700 -210 430 5700 -210 0 5700 1447189] [] [])
+   run rightFace:Unit := (D.Quad3D [210 0 5700 210 430 5700 480 1590 5700 1800 0 5700 1644824] [] [])
+   run lintel:Unit := (D.Quad3D [-210 430 5700 -480 1590 5700 480 1590 5700 210 430 5700 1644567] [] [])
+   run archL:Unit := (D.Tri3D [-210 330 5700 -210 430 5700 0 430 5700 1447189] [] [])
+   run archR:Unit := (D.Tri3D [0 430 5700 210 430 5700 210 330 5700 1447189] [] [])
+  end
+ give unit
+end
+# Procedural transparent sprite; two frames differ in wet highlights.
+proc CaveSprite in [frame:I32] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var p:List<U64> := (list<U64>)
+  var y:U64 := 0
+  while (lt y 32) do
+   var x:U64 := 0
+   while (lt x 32) do
+    let half:U64 := (div (sub 31 y) 3)
+    let inside:Bool := (and (not (lt x (sub 16 half))) (not (gt x (add 16 half))))
+    let shine:Bool := (and (eq frame 1) (and (gt y 18) (eq x 16)))
+    let n:U64 := (rem (add (mul x 13) (mul y 7)) 25)
+    set p := (append (take p) (if shine 180 (add 65 n)))
+    set p := (append (take p) (if shine 210 (add 62 n)))
+    set p := (append (take p) (if shine 230 (add 55 n)))
+    set p := (append (take p) (if inside 255 0))
+    set x := (add x 1)
+   end
+   set y := (add y 1)
+  end
+ give (match (toBytes p) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+proc CaveDetails in [cam:I32 t:I32] read [dry:Bytes wet:Bytes] edit [] fx [console.write] out Unit
+ do
+  var z:I32 := 5800
+  while (lt z 7700) do
+   when (and (gt z (sub cam 120)) (lt z (add cam 850))) do
+    var i:I32 := 0
+    while (lt i 3) do
+     let x:I32 := (sub (mul i 105) 105)
+     let zz:I32 := (add z (mul i 37))
+     let top:I32 := (if (eq i 1) 425 375)
+     let tip:I32 := (sub top (add 55 (rem (add z (mul i 43)) 65)))
+     let phase:I32 := (rem (add t (add (mul z 13) (mul i 719))) 3600)
+     when (lt phase 1800) do
+      run spriteA:Unit := (D.QuadUV [(sub x 30) tip zz 0 1000 (sub x 30) top zz 0 0 (add x 30) top zz 1000 0 (add x 30) tip zz 1000 1000 4210752 32 32] [dry] [])
+     else
+      run spriteB:Unit := (D.QuadUV [(sub x 30) tip zz 0 1000 (sub x 30) top zz 0 0 (add x 30) top zz 1000 0 (add x 30) tip zz 1000 1000 4210752 32 32] [wet] [])
+     end
+     when (lt phase 800) do
+      let y:I32 := (sub tip (div (mul phase phase) 1800))
+      when (gt y 8) do
+       run drop:Unit := (Box [(sub x 2) y (sub zz 2) 4 9 4 2371645] [] [])
+      end
+     end
+     set i := (add i 1)
+    end
+   end
+   set z := (add z 220)
+  end
+ give unit
+end
+proc SanctuaryRoof in [shadow:Bool] read [] edit [] fx [console.write] out Unit
+ do
+  when (not shadow) do
+   run panel0_0:Unit := (D.Quad3D [760 650 8800 702 650 9091 601 950 9049 650 950 8800 919815] [] [])
+   run rib0_0:Unit := (D.Quad3D [760 650 8800 750 645 8800 640 945 8800 650 950 8800 1183758] [] [])
+   run panel0_1:Unit := (D.Quad3D [702 650 9091 537 650 9337 460 950 9260 601 950 9049 592136] [] [])
+   run rib0_1:Unit := (D.Quad3D [702 650 9091 692 645 9091 591 945 9049 601 950 9049 1183758] [] [])
+   run panel0_2:Unit := (D.Quad3D [537 650 9337 291 650 9502 249 950 9401 460 950 9260 1182985] [] [])
+   run rib0_2:Unit := (D.Quad3D [537 650 9337 527 645 9337 450 945 9260 460 950 9260 1183758] [] [])
+   run panel0_3:Unit := (D.Quad3D [291 650 9502 0 650 9560 0 950 9450 249 950 9401 723464] [] [])
+   run rib0_3:Unit := (D.Quad3D [291 650 9502 281 645 9502 239 945 9401 249 950 9401 1183758] [] [])
+   run panel0_4:Unit := (D.Quad3D [0 650 9560 -291 650 9502 -249 950 9401 0 950 9450 919815] [] [])
+   run rib0_4:Unit := (D.Quad3D [0 650 9560 10 645 9560 10 945 9450 0 950 9450 1183758] [] [])
+   run panel0_5:Unit := (D.Quad3D [-291 650 9502 -537 650 9337 -460 950 9260 -249 950 9401 592136] [] [])
+   run rib0_5:Unit := (D.Quad3D [-291 650 9502 -281 645 9502 -239 945 9401 -249 950 9401 1183758] [] [])
+   run panel0_6:Unit := (D.Quad3D [-537 650 9337 -702 650 9091 -601 950 9049 -460 950 9260 1182985] [] [])
+   run rib0_6:Unit := (D.Quad3D [-537 650 9337 -527 645 9337 -450 945 9260 -460 950 9260 1183758] [] [])
+   run panel0_7:Unit := (D.Quad3D [-702 650 9091 -760 650 8800 -650 950 8800 -601 950 9049 723464] [] [])
+   run rib0_7:Unit := (D.Quad3D [-702 650 9091 -692 645 9091 -591 945 9049 -601 950 9049 1183758] [] [])
+   run panel0_8:Unit := (D.Quad3D [-760 650 8800 -702 650 8509 -601 950 8551 -650 950 8800 919815] [] [])
+   run rib0_8:Unit := (D.Quad3D [-760 650 8800 -750 645 8800 -640 945 8800 -650 950 8800 1183758] [] [])
+   run panel0_9:Unit := (D.Quad3D [-702 650 8509 -537 650 8263 -460 950 8340 -601 950 8551 592136] [] [])
+   run rib0_9:Unit := (D.Quad3D [-702 650 8509 -692 645 8509 -591 945 8551 -601 950 8551 1183758] [] [])
+   run panel0_10:Unit := (D.Quad3D [-537 650 8263 -291 650 8098 -249 950 8199 -460 950 8340 1182985] [] [])
+   run rib0_10:Unit := (D.Quad3D [-537 650 8263 -527 645 8263 -450 945 8340 -460 950 8340 1183758] [] [])
+   run panel0_11:Unit := (D.Quad3D [-291 650 8098 0 650 8040 0 950 8150 -249 950 8199 723464] [] [])
+   run rib0_11:Unit := (D.Quad3D [-291 650 8098 -281 645 8098 -239 945 8199 -249 950 8199 1183758] [] [])
+   run panel0_12:Unit := (D.Quad3D [0 650 8040 291 650 8098 249 950 8199 0 950 8150 919815] [] [])
+   run rib0_12:Unit := (D.Quad3D [0 650 8040 10 645 8040 10 945 8150 0 950 8150 1183758] [] [])
+   run panel0_13:Unit := (D.Quad3D [291 650 8098 537 650 8263 460 950 8340 249 950 8199 592136] [] [])
+   run rib0_13:Unit := (D.Quad3D [291 650 8098 281 645 8098 239 945 8199 249 950 8199 1183758] [] [])
+   run panel0_14:Unit := (D.Quad3D [537 650 8263 702 650 8509 601 950 8551 460 950 8340 1182985] [] [])
+   run rib0_14:Unit := (D.Quad3D [537 650 8263 527 645 8263 450 945 8340 460 950 8340 1183758] [] [])
+   run panel0_15:Unit := (D.Quad3D [702 650 8509 760 650 8800 650 950 8800 601 950 8551 723464] [] [])
+   run rib0_15:Unit := (D.Quad3D [702 650 8509 692 645 8509 591 945 8551 601 950 8551 1183758] [] [])
+   run panel1_0:Unit := (D.Quad3D [650 950 8800 601 950 9049 397 1190 8965 430 1190 8800 592136] [] [])
+   run rib1_0:Unit := (D.Quad3D [650 950 8800 640 945 8800 420 1185 8800 430 1190 8800 1183758] [] [])
+   run panel1_1:Unit := (D.Quad3D [601 950 9049 460 950 9260 304 1190 9104 397 1190 8965 1182985] [] [])
+   run rib1_1:Unit := (D.Quad3D [601 950 9049 591 945 9049 387 1185 8965 397 1190 8965 1183758] [] [])
+   run panel1_2:Unit := (D.Quad3D [460 950 9260 249 950 9401 165 1190 9197 304 1190 9104 723464] [] [])
+   run rib1_2:Unit := (D.Quad3D [460 950 9260 450 945 9260 294 1185 9104 304 1190 9104 1183758] [] [])
+   run panel1_3:Unit := (D.Quad3D [249 950 9401 0 950 9450 0 1190 9230 165 1190 9197 919815] [] [])
+   run rib1_3:Unit := (D.Quad3D [249 950 9401 239 945 9401 155 1185 9197 165 1190 9197 1183758] [] [])
+   run panel1_4:Unit := (D.Quad3D [0 950 9450 -249 950 9401 -165 1190 9197 0 1190 9230 592136] [] [])
+   run rib1_4:Unit := (D.Quad3D [0 950 9450 10 945 9450 10 1185 9230 0 1190 9230 1183758] [] [])
+   run panel1_5:Unit := (D.Quad3D [-249 950 9401 -460 950 9260 -304 1190 9104 -165 1190 9197 1182985] [] [])
+   run rib1_5:Unit := (D.Quad3D [-249 950 9401 -239 945 9401 -155 1185 9197 -165 1190 9197 1183758] [] [])
+   run panel1_6:Unit := (D.Quad3D [-460 950 9260 -601 950 9049 -397 1190 8965 -304 1190 9104 723464] [] [])
+   run rib1_6:Unit := (D.Quad3D [-460 950 9260 -450 945 9260 -294 1185 9104 -304 1190 9104 1183758] [] [])
+   run panel1_7:Unit := (D.Quad3D [-601 950 9049 -650 950 8800 -430 1190 8800 -397 1190 8965 919815] [] [])
+   run rib1_7:Unit := (D.Quad3D [-601 950 9049 -591 945 9049 -387 1185 8965 -397 1190 8965 1183758] [] [])
+   run panel1_8:Unit := (D.Quad3D [-650 950 8800 -601 950 8551 -397 1190 8635 -430 1190 8800 592136] [] [])
+   run rib1_8:Unit := (D.Quad3D [-650 950 8800 -640 945 8800 -420 1185 8800 -430 1190 8800 1183758] [] [])
+   run panel1_9:Unit := (D.Quad3D [-601 950 8551 -460 950 8340 -304 1190 8496 -397 1190 8635 1182985] [] [])
+   run rib1_9:Unit := (D.Quad3D [-601 950 8551 -591 945 8551 -387 1185 8635 -397 1190 8635 1183758] [] [])
+   run panel1_10:Unit := (D.Quad3D [-460 950 8340 -249 950 8199 -165 1190 8403 -304 1190 8496 723464] [] [])
+   run rib1_10:Unit := (D.Quad3D [-460 950 8340 -450 945 8340 -294 1185 8496 -304 1190 8496 1183758] [] [])
+   run panel1_11:Unit := (D.Quad3D [-249 950 8199 0 950 8150 0 1190 8370 -165 1190 8403 919815] [] [])
+   run rib1_11:Unit := (D.Quad3D [-249 950 8199 -239 945 8199 -155 1185 8403 -165 1190 8403 1183758] [] [])
+   run panel1_12:Unit := (D.Quad3D [0 950 8150 249 950 8199 165 1190 8403 0 1190 8370 592136] [] [])
+   run rib1_12:Unit := (D.Quad3D [0 950 8150 10 945 8150 10 1185 8370 0 1190 8370 1183758] [] [])
+   run panel1_13:Unit := (D.Quad3D [249 950 8199 460 950 8340 304 1190 8496 165 1190 8403 1182985] [] [])
+   run rib1_13:Unit := (D.Quad3D [249 950 8199 239 945 8199 155 1185 8403 165 1190 8403 1183758] [] [])
+   run panel1_14:Unit := (D.Quad3D [460 950 8340 601 950 8551 397 1190 8635 304 1190 8496 723464] [] [])
+   run rib1_14:Unit := (D.Quad3D [460 950 8340 450 945 8340 294 1185 8496 304 1190 8496 1183758] [] [])
+   run panel1_15:Unit := (D.Quad3D [601 950 8551 650 950 8800 430 1190 8800 397 1190 8635 919815] [] [])
+   run rib1_15:Unit := (D.Quad3D [601 950 8551 591 945 8551 387 1185 8635 397 1190 8635 1183758] [] [])
+   run panel2_0:Unit := (D.Quad3D [430 1190 8800 397 1190 8965 143 1340 8859 155 1340 8800 1182985] [] [])
+   run rib2_0:Unit := (D.Quad3D [430 1190 8800 420 1185 8800 145 1335 8800 155 1340 8800 1183758] [] [])
+   run panel2_1:Unit := (D.Quad3D [397 1190 8965 304 1190 9104 110 1340 8910 143 1340 8859 723464] [] [])
+   run rib2_1:Unit := (D.Quad3D [397 1190 8965 387 1185 8965 133 1335 8859 143 1340 8859 1183758] [] [])
+   run panel2_2:Unit := (D.Quad3D [304 1190 9104 165 1190 9197 59 1340 8943 110 1340 8910 919815] [] [])
+   run rib2_2:Unit := (D.Quad3D [304 1190 9104 294 1185 9104 100 1335 8910 110 1340 8910 1183758] [] [])
+   run panel2_3:Unit := (D.Quad3D [165 1190 9197 0 1190 9230 0 1340 8955 59 1340 8943 592136] [] [])
+   run rib2_3:Unit := (D.Quad3D [165 1190 9197 155 1185 9197 49 1335 8943 59 1340 8943 1183758] [] [])
+   run panel2_4:Unit := (D.Quad3D [0 1190 9230 -165 1190 9197 -59 1340 8943 0 1340 8955 1182985] [] [])
+   run rib2_4:Unit := (D.Quad3D [0 1190 9230 10 1185 9230 10 1335 8955 0 1340 8955 1183758] [] [])
+   run panel2_5:Unit := (D.Quad3D [-165 1190 9197 -304 1190 9104 -110 1340 8910 -59 1340 8943 723464] [] [])
+   run rib2_5:Unit := (D.Quad3D [-165 1190 9197 -155 1185 9197 -49 1335 8943 -59 1340 8943 1183758] [] [])
+   run panel2_6:Unit := (D.Quad3D [-304 1190 9104 -397 1190 8965 -143 1340 8859 -110 1340 8910 919815] [] [])
+   run rib2_6:Unit := (D.Quad3D [-304 1190 9104 -294 1185 9104 -100 1335 8910 -110 1340 8910 1183758] [] [])
+   run panel2_7:Unit := (D.Quad3D [-397 1190 8965 -430 1190 8800 -155 1340 8800 -143 1340 8859 592136] [] [])
+   run rib2_7:Unit := (D.Quad3D [-397 1190 8965 -387 1185 8965 -133 1335 8859 -143 1340 8859 1183758] [] [])
+   run panel2_8:Unit := (D.Quad3D [-430 1190 8800 -397 1190 8635 -143 1340 8741 -155 1340 8800 1182985] [] [])
+   run rib2_8:Unit := (D.Quad3D [-430 1190 8800 -420 1185 8800 -145 1335 8800 -155 1340 8800 1183758] [] [])
+   run panel2_9:Unit := (D.Quad3D [-397 1190 8635 -304 1190 8496 -110 1340 8690 -143 1340 8741 723464] [] [])
+   run rib2_9:Unit := (D.Quad3D [-397 1190 8635 -387 1185 8635 -133 1335 8741 -143 1340 8741 1183758] [] [])
+   run panel2_10:Unit := (D.Quad3D [-304 1190 8496 -165 1190 8403 -59 1340 8657 -110 1340 8690 919815] [] [])
+   run rib2_10:Unit := (D.Quad3D [-304 1190 8496 -294 1185 8496 -100 1335 8690 -110 1340 8690 1183758] [] [])
+   run panel2_11:Unit := (D.Quad3D [-165 1190 8403 0 1190 8370 0 1340 8645 -59 1340 8657 592136] [] [])
+   run rib2_11:Unit := (D.Quad3D [-165 1190 8403 -155 1185 8403 -49 1335 8657 -59 1340 8657 1183758] [] [])
+   run panel2_12:Unit := (D.Quad3D [0 1190 8370 165 1190 8403 59 1340 8657 0 1340 8645 1182985] [] [])
+   run rib2_12:Unit := (D.Quad3D [0 1190 8370 10 1185 8370 10 1335 8645 0 1340 8645 1183758] [] [])
+   run panel2_13:Unit := (D.Quad3D [165 1190 8403 304 1190 8496 110 1340 8690 59 1340 8657 723464] [] [])
+   run rib2_13:Unit := (D.Quad3D [165 1190 8403 155 1185 8403 49 1335 8657 59 1340 8657 1183758] [] [])
+   run panel2_14:Unit := (D.Quad3D [304 1190 8496 397 1190 8635 143 1340 8741 110 1340 8690 919815] [] [])
+   run rib2_14:Unit := (D.Quad3D [304 1190 8496 294 1185 8496 100 1335 8690 110 1340 8690 1183758] [] [])
+   run panel2_15:Unit := (D.Quad3D [397 1190 8635 430 1190 8800 155 1340 8800 143 1340 8741 592136] [] [])
+   run rib2_15:Unit := (D.Quad3D [397 1190 8635 387 1185 8635 133 1335 8741 143 1340 8741 1183758] [] [])
+  end
+  run rim:Unit := (Box [-170 1330 8630 340 18 18 788741] [] [])
+  var k:I32 := -120
+  while (lt k 150) do
+   run gridX:Unit := (Box [k 1340 8645 10 12 310 526085] [] [])
+   run gridZ:Unit := (Box [-155 1340 (add 8800 k) 310 12 10 526085] [] [])
+   set k := (add k 60)
+  end
+  when (not shadow) do
+   var i:I32 := 0
+   while (lt i 18) do
+    let x:I32 := (sub (rem (mul i 73) 290) 145)
+    let z:I32 := (add 8650 (rem (mul i 97) 300))
+    let y:I32 := (sub 1340 (add 45 (rem (mul i 37) 150)))
+    run moss:Unit := (D.Tri3D [(sub x 12) 1340 z x y (add z 12) (add x 12) 1340 z 527110] [] [])
+    run mossBack:Unit := (D.Tri3D [(add x 12) 1340 z x y (add z 12) (sub x 12) 1340 z 527110] [] [])
+    set i := (add i 1)
+   end
+  end
+ give unit
+end
+# Crossed, double-sided flame layers; local flicker and rising sparks.
+proc TorchFlame in [x:I32 y:I32 z:I32 t:I32] read [] edit [] fx [console.write] out Unit
+ do
+  let phase:I32 := (rem (add (div t 17) z) 40)
+  let h:I32 := (add 43 (min phase (sub 40 phase)))
+  let lean:I32 := (sub (rem (add (div t 31) z) 17) 8)
+  let tip:I32 := (add x lean)
+  let top:I32 := (add y h)
+  run f0_0:Unit := (D.Tri3D [(sub x 19) y (sub z 0) tip top (sub z 0) (add x 19) y (sub z 0) 16737792] [] [])
+  run f0_1:Unit := (D.Tri3D [(add x 19) y (sub z 0) tip top (sub z 0) (sub x 19) y (sub z 0) 16737792] [] [])
+  run f0_2:Unit := (D.Tri3D [(sub x 0) y (sub z 19) (sub x 0) top z (sub x 0) y (add z 19) 16737792] [] [])
+  run f0_3:Unit := (D.Tri3D [(sub x 0) y (add z 19) (sub x 0) top z (sub x 0) y (sub z 19) 16737792] [] [])
+  run f1_0:Unit := (D.Tri3D [(sub x 12) y (sub z 2) tip (add y (div (mul h 3) 4)) (sub z 2) (add x 12) y (sub z 2) 16763904] [] [])
+  run f1_1:Unit := (D.Tri3D [(add x 12) y (sub z 2) tip (add y (div (mul h 3) 4)) (sub z 2) (sub x 12) y (sub z 2) 16763904] [] [])
+  run f1_2:Unit := (D.Tri3D [(sub x 2) y (sub z 12) (sub x 2) (add y (div (mul h 3) 4)) z (sub x 2) y (add z 12) 16763904] [] [])
+  run f1_3:Unit := (D.Tri3D [(sub x 2) y (add z 12) (sub x 2) (add y (div (mul h 3) 4)) z (sub x 2) y (sub z 12) 16763904] [] [])
+  run f2_0:Unit := (D.Tri3D [(sub x 6) y (sub z 4) tip (add y (div h 2)) (sub z 4) (add x 6) y (sub z 4) 16775890] [] [])
+  run f2_1:Unit := (D.Tri3D [(add x 6) y (sub z 4) tip (add y (div h 2)) (sub z 4) (sub x 6) y (sub z 4) 16775890] [] [])
+  run f2_2:Unit := (D.Tri3D [(sub x 4) y (sub z 6) (sub x 4) (add y (div h 2)) z (sub x 4) y (add z 6) 16775890] [] [])
+  run f2_3:Unit := (D.Tri3D [(sub x 4) y (add z 6) (sub x 4) (add y (div h 2)) z (sub x 4) y (sub z 6) 16775890] [] [])
+ give unit
+end
+proc World in [cam:I32 t:I32 shadow:Bool wet:Bool] read [stone:Bytes bark:Bytes oak:Bytes winds:List<I32> bends:List<I32>] edit [] fx [console.write] out Unit
+ do
+  var z:I32 := 0
+  while (lt z 9600) do
+   when (and (gt z (sub cam 900)) (lt z (add cam 2300))) do
+  let groundTint:I32 := (if (not (lt cam 7700)) (if (and (gt z 8400) (lt z 9200)) 7366752 1973790) (if (lt z 5700) (if wet 1973790 3158064) 7368816))
+  run a1:Unit := (D.QuadUV [-170 0 z 0 1000 -170 0 (add z 200) 0 0 170 0 (add z 200) 1000 0 170 0 z 1000 1000 groundTint 32 32] [stone] [])
+  run a2:Unit := (D.Quad3D [-1800 -3 z -1800 -3 (add z 200) 1800 -3 (add z 200) 1800 -3 z (if (not (lt cam 7700)) 657672 (if (and wet (lt z 5700)) 394500 657672))] [] [])
+   end
+   set z := (add z 200)
+  end
+  set z := 300
+  var wi:U64 := 0
+  while (lt z 3000) do
+   when (and (gt z (sub cam 240)) (lt z (add cam 1800))) do
+  let wind0:I32 := (match (at winds (add wi 0)) [Some [v] v] [None [] 0])
+  run tree1:Unit := (ForestTree [(sub -320 (rem z 85)) z wind0 z cam shadow] [bark] [])
+  let wind1:I32 := (match (at winds (add wi 1)) [Some [v] v] [None [] 0])
+  run tree2:Unit := (ForestTree [(add 320 (rem z 110)) (add z 90) wind1 (add z 73) cam shadow] [bark] [])
+  let wind2:I32 := (match (at winds (add wi 2)) [Some [v] v] [None [] 0])
+  run tree3:Unit := (ForestTree [-690 (add z 140) wind2 (add z 131) cam shadow] [bark] [])
+  let wind3:I32 := (match (at winds (add wi 3)) [Some [v] v] [None [] 0])
+  run tree4:Unit := (ForestTree [720 (add z 210) wind3 (add z 191) cam shadow] [bark] [])
+   end
+   set wi := (add wi 4)
+   set z := (add z 340)
+  end
+  set z := 0
+  while (lt z 3000) do
+   when (and (not shadow) (and (gt z (sub cam 100)) (lt z (add cam 850)))) do
+    let count:I32 := (if (lt z (add cam 400)) 24 12)
+    run grass:Unit := (Grass [z count] [bends] [])
+   end
+   set z := (add z 200)
+  end
+  set z := 3100
+  while (lt z 5700) do
+   when (and (gt z (sub cam 600)) (lt z (add cam 2400))) do
+  run a15:Unit := (Box [-365 0 z 130 40 130 2171169] [] [])
+  run a16:Unit := (Box [-340 40 z 80 (add 230 (rem z 210)) 80 2499875] [] [])
+  run a17:Unit := (Box [-365 270 z 130 35 130 1776411] [] [])
+  run a18:Unit := (Box [235 0 z 130 40 130 2171169] [] [])
+  run a19:Unit := (Box [260 40 z 80 (add 230 (rem z 210)) 80 2499875] [] [])
+  run a20:Unit := (Box [235 270 z 130 35 130 1776411] [] [])
+  run a21:Unit := (Box [-620 0 z 70 100 380 1776411] [] [])
+  run a22:Unit := (Box [-620 100 z 70 350 70 2105376] [] [])
+  run a23:Unit := (Box [-620 350 z 70 65 380 2105376] [] [])
+  run a24:Unit := (Box [-620 100 (add z 310) 70 250 70 2105376] [] [])
+  run a25:Unit := (Box [550 0 z 70 100 380 1776411] [] [])
+  run a26:Unit := (Box [550 100 z 70 350 70 2105376] [] [])
+  run a27:Unit := (Box [550 350 z 70 65 380 2105376] [] [])
+  run a28:Unit := (Box [550 100 (add z 310) 70 250 70 2105376] [] [])
+   end
+   set z := (add z 440)
+  end
+  when (and (gt cam 1600) (lt cam 6100)) do
+   run fence:Unit := (RuinFence [cam shadow] [] [])
+  end
+  run mountain:Unit := (Mountain [cam] [] [])
+  set z := 5700
+  while (lt z 7700) do
+   when (and (gt z (sub cam 400)) (lt z (add cam 2200))) do
+  run a29:Unit := (D.QuadUV [-210 0 (add z 200) 0 1000 -210 0 z 1000 1000 -210 330 z 1000 0 -210 330 (add z 200) 0 0 7368816 32 32] [stone] [])
+  run a30:Unit := (D.QuadUV [210 0 z 0 1000 210 0 (add z 200) 1000 1000 210 330 (add z 200) 1000 0 210 330 z 0 0 7368816 32 32] [stone] [])
+  run a31:Unit := (D.QuadUV [-210 330 z 0 1000 0 430 z 1000 1000 0 430 (add z 200) 1000 0 -210 330 (add z 200) 0 0 7368816 32 32] [stone] [])
+  run a32:Unit := (D.QuadUV [0 430 z 0 1000 210 330 z 1000 1000 210 330 (add z 200) 1000 0 0 430 (add z 200) 0 0 7368816 32 32] [stone] [])
+    when (eq (rem z 400) 100) do
+  run bracket:Unit := (Box [-210 165 (sub z 9) 43 12 18 2500134] [] [])
+  run shaft:Unit := (Box [-179 135 (sub z 8) 15 83 16 4206624] [] [])
+  run collar:Unit := (Box [-187 205 (sub z 15) 31 13 30 5260860] [] [])
+     when (not shadow) do
+      run flame:Unit := (TorchFlame [-172 218 z t] [] [])
+     end
+    end
+   end
+   set z := (add z 200)
+  end
+  when (gt cam 6500) do
+  run a35:Unit := (Box [-800 0 7700 40 650 1900 921102] [] [])
+  run a36:Unit := (Box [760 0 7700 40 650 1900 921102] [] [])
+  run a37:Unit := (Box [-800 0 9600 1600 650 50 921102] [] [])
+  run a38:Unit := (Box [-650 0 7900 90 650 90 1249811] [] [])
+  run a39:Unit := (Box [-650 0 8500 90 650 90 1249811] [] [])
+  run a40:Unit := (Box [-650 0 9100 90 650 90 1249811] [] [])
+  run a41:Unit := (Box [650 0 7900 90 650 90 1249811] [] [])
+  run a42:Unit := (Box [650 0 8500 90 650 90 1249811] [] [])
+  run a43:Unit := (Box [650 0 9100 90 650 90 1249811] [] [])
+  run roof:Unit := (SanctuaryRoof [shadow] [] [])
+  when (not shadow) do
+   var panelZ:I32 := 7700
+   while (lt panelZ 9600) do
+    let endZ:I32 := (min 9600 (add panelZ 320))
+    run oakL:Unit := (D.QuadUV [-759 0 endZ 0 1000 -759 0 panelZ 1000 1000 -759 650 panelZ 1000 0 -759 650 endZ 0 0 2500134 32 32] [oak] [])
+    run oakR:Unit := (D.QuadUV [759 0 panelZ 0 1000 759 0 endZ 1000 1000 759 650 endZ 1000 0 759 650 panelZ 0 0 2500134 32 32] [oak] [])
+    set panelZ := endZ
+   end
+   run oakBack:Unit := (D.QuadUV [-760 0 9599 0 1000 -760 650 9599 0 0 760 650 9599 5000 0 760 0 9599 5000 1000 2500134 32 32] [oak] [])
+  end
+  run a46:Unit := (Box [-260 0 8540 520 45 520 4144959] [] [])
+  run a47:Unit := (Box [-250 45 8540 500 55 35 4737096] [] [])
+  run a48:Unit := (Box [-250 45 9025 500 55 35 4737096] [] [])
+  run a49:Unit := (Box [-250 45 8575 35 55 450 4737096] [] [])
+  run a50:Unit := (Box [215 45 8575 35 55 450 4737096] [] [])
+  run a51:Unit := (Box [-70 45 8730 140 100 140 4934475] [] [])
+  run a52:Unit := (Box [-42 145 8750 84 160 80 5460819] [] [])
+  run a53:Unit := (Box [-30 305 8760 60 65 60 5658198] [] [])
+  run a54:Unit := (D.Tri3D [0 270 8810 -115 175 8830 -190 390 8830 5460819] [] [])
+  run a55:Unit := (D.Tri3D [0 270 8810 190 390 8830 115 175 8830 5460819] [] [])
+   when (not shadow) do
+  run a56:Unit := (D.Quad3D [-215 60 8575 -215 60 9025 215 60 9025 215 60 8575 -1807074561] [] [])
+   end
+  end
+ give unit
+end
+proc FogTexture in [] read [] edit [] fx [] out Result<Bytes,IoError>
+ do
+  var p:List<U64> := (list<U64>)
+  var y:U64 := 0
+  while (lt y 32) do
+   var x:U64 := 0
+   while (lt x 32) do
+    let edge:U64 := (min (min x (sub 31 x)) (min y (sub 31 y)))
+    let noise:U64 := (rem (add (mul (div x 4) 7) (mul (div y 4) 11)) 9)
+    let a:U64 := (div (mul (min edge 8) (add 12 noise)) 8)
+    set p := (append (take p) 255)
+    set p := (append (take p) 255)
+    set p := (append (take p) 255)
+    set p := (append (take p) a)
+    set x := (add x 1)
+   end
+   set y := (add y 1)
+  end
+ give (match (toBytes p) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+proc Fog in [cam:I32 t:I32 quality:I32] read [mist:Bytes] edit [] fx [console.write] out Unit
+ do
+  # Far to near, after opaque geometry and shadows. World-aligned slices.
+  let tunnel:Bool := (and (not (lt cam 5700)) (lt cam 7700))
+  let width:I32 := (if tunnel 205 900)
+  let top:I32 := (if tunnel 300 420)
+  let tint:I32 := (if (lt cam 3000) 1316620 (if (lt cam 5700) 1578008 (if tunnel 5254690 15132390)))
+  let count:I32 := (add quality 2)
+  let spacing:I32 := (div 1600 count)
+  var z:I32 := (mul (div (add cam 1800) spacing) spacing)
+  var remaining:I32 := count
+  while (and (gt remaining 0) (gt z (add cam 300))) do
+   let drift:I32 := (sub (rem (add (div t 90) (div z 7)) 120) 60)
+   let x:I32 := (if tunnel 0 drift)
+   let sliceWidth:I32 := (min width (add 80 (div (mul (sub z cam) 9) 10)))
+   run layer:Unit := (D.QuadUV [(sub x sliceWidth) 0 z 0 1000 (sub x sliceWidth) top z 0 0 (add x sliceWidth) top z 1000 0 (add x sliceWidth) 0 z 1000 1000 tint 32 32] [mist] [])
+   set z := (sub z spacing)
+   set remaining := (sub remaining 1)
+  end
+ give unit
+end
+proc SanctuaryAir in [t:I32 quality:I32] read [mist:Bytes] edit [] fx [console.write] out Unit
+ do
+  run shaft0:Unit := (D.QuadUV [-190 85 8730 0 1000 -125 1335 8730 0 0 -55 1335 8730 1000 0 10 85 8730 1000 1000 16770230 32 32] [mist] [])
+  run shaft1:Unit := (D.QuadUV [-100 85 8800 0 1000 -35 1335 8800 0 0 35 1335 8800 1000 0 100 85 8800 1000 1000 16770230 32 32] [mist] [])
+  run shaft2:Unit := (D.QuadUV [-10 85 8870 0 1000 55 1335 8870 0 0 125 1335 8870 1000 0 190 85 8870 1000 1000 16770230 32 32] [mist] [])
+  var i:I32 := 0
+  while (lt i (add 16 (mul quality 12))) do
+   let x:I32 := (sub (rem (add (mul i 137) (div t 85)) 520) 260)
+   let y:I32 := (add 100 (rem (add (mul i 83) (div t 110)) 1050))
+   let z:I32 := (add 8530 (rem (add (mul i 197) (div t 140)) 530))
+   let c:I32 := (if (lt (max x (sub 0 x)) 130) 14734001 1972500)
+   run dust:Unit := (D.Tri3D [x y z (add x 3) (add y 5) z (add x 6) y z c] [] [])
+   set i := (add i 1)
+  end
+  set i := 0
+  while (lt i 12) do
+   let x:I32 := (sub (rem (add (mul i 71) (div t 24)) 240) 120)
+   let z:I32 := (add 8670 (rem (mul i 103) 260))
+   run glint:Unit := (D.Quad3D [x 62 z x 62 (add z 4) (add x 18) 62 (add z 4) (add x 18) 62 z 14537665] [] [])
+   set i := (add i 1)
+  end
+ give unit
+end
+proc Rain in [cam:I32 clock:I32 quality:I32] read [] edit [] fx [console.write] out Unit
+ do
+  # Far-to-near depth bands; no shadow casters or texture sampling.
+  let count:I32 := (if (eq quality 0) 48 (if (eq quality 1) 96 192))
+  var i:I32 := 0
+  while (lt i count) do
+   let depth:I32 := (sub 1250 (div (mul i 1050) count))
+   let z:I32 := (add cam depth)
+   when (lt z 5700) do
+    let speed:I32 := (add 55 (rem (mul i 17) 45))
+    let phase:I32 := (rem (add (mul i 137) (div (mul clock speed) 100)) 850)
+    let y:I32 := (sub 760 phase)
+    let span:I32 := (add 40 depth)
+    let x:I32 := (add (sub (rem (mul (add i 1) 7919) (mul span 2)) span) (div phase 8))
+    let length:I32 := (add 22 (rem (mul i 13) 25))
+    let top:I32 := (add y length)
+    let tip:I32 := (sub x (div length 8))
+    # Alpha 88, pale blue-gray; narrow camera-facing streak.
+    run drop:Unit := (D.Quad3D [x y z tip top z (add tip 2) top z (add x 2) y z 673720360] [] [])
+   end
+   set i := (add i 1)
+  end
+ give unit
+end
+# Small world-aligned puddles and expanding impact rings, no shadow pass.
+proc WetFX in [cam:I32 clock:I32 quality:I32] read [] edit [] fx [console.write] out Unit
+ do
+  var z:I32 := (mul (div (add cam 220) 180) 180)
+  var i:I32 := 0
+  let count:I32 := (add 3 (mul quality 2))
+  while (and (lt i count) (lt z 5650)) do
+   let x:I32 := (sub (rem (mul z 17) 190) 95)
+   let w:I32 := (add 25 (rem z 23))
+   run pool:Unit := (D.Quad3D [(sub x w) 2 (sub z 25) (sub x w) 2 (add z 25) (add x w) 2 (add z 25) (add x w) 2 (sub z 25) 672401936] [] [])
+   let phase:I32 := (rem (add (div clock 8) z) 40)
+   let r:I32 := (add 3 (div phase 2))
+   let c:I32 := (if (lt phase 20) 673720360 404232216)
+   run ripple0:Unit := (D.Quad3D [(sub x r) 4 (sub z r) (sub x r) 4 (add z r) (add (sub x r) 2) 4 (add z r) (add (sub x r) 2) 4 (sub z r) c] [] [])
+   run ripple1:Unit := (D.Quad3D [(sub x r) 4 (add z r) (sub x r) 4 (add z (add r 2)) (add x r) 4 (add z (add r 2)) (add x r) 4 (add z r) c] [] [])
+   when (lt phase 12) do
+    run splash:Unit := (D.Tri3D [(sub x 5) 4 z x (add 5 phase) z (add x 5) 4 z c] [] [])
+   end
+   set z := (add z 180)
+   set i := (add i 1)
+  end
+ give unit
+end
+proc Play in [] read [] edit [] fx [console.write] out Result<I32,IoError>
+ do
+  try stone:Bytes := (Texture [0] [] [])
+  try bark:Bytes := (Texture [1] [] [])
+  try oak:Bytes := (Texture [2] [] [])
+  try mist:Bytes := (FogTexture [] [] [])
+  try caveDry:Bytes := (CaveSprite [0] [] [])
+  try caveWet:Bytes := (CaveSprite [1] [] [])
+  var cameraOffset:I32 := 0
+  var rainOn:Bool := false
+  var rainQuality:I32 := 0
+  var rainClock:I32 := 0
+  var fogOn:Bool := true
+  var fogQuality:I32 := 1
+  var frameMs:I32 := 0
+  var adaptive:Bool := true
+  var budget:I32 := 2
+  var slowWindows:I32 := 0
+  var fastWindows:I32 := 0
+  let workerName:Text := "WindWorker"
+  run windJob:I32 := (P.Job [] [workerName] [])
+  var t:I32 := 0
+  var paused:Bool := false
+  var fps:I32 := 0
+  var fpsMs:I32 := 0
+  var fpsFrames:I32 := 0
+  var winds:List<I32> := (list<I32>)
+  var bends:List<I32> := (list<I32>)
+  var lastWind:I32 := -1000
+  while true do
+   run ms:I32 := (G.Frame [] [] [])
+   run esc:Bool := (G.Down [27] [] [])
+   when (or esc (eq ms 0)) do return (tag Result<I32,IoError> Ok 0) end
+   set fpsMs := (add fpsMs ms)
+   set fpsFrames := (add fpsFrames 1)
+   when (not (lt fpsMs 500)) do
+    set frameMs := (min 999 (div fpsMs fpsFrames))
+    set fps := (min 999 (div (mul fpsFrames 1000) fpsMs))
+    when (gt frameMs 23) do
+     set slowWindows := (add slowWindows 1)
+     set fastWindows := 0
+    else
+     set slowWindows := 0
+     when (lt frameMs 18) do set fastWindows := (add fastWindows 1) else set fastWindows := 0 end
+    end
+    when (gt slowWindows 2) do
+     set budget := (max 0 (sub budget 1))
+     set slowWindows := 0
+    end
+    when (gt fastWindows 5) do
+     set budget := (min 2 (add budget 1))
+     set fastWindows := 0
+    end
+    set fpsMs := 0
+    set fpsFrames := 0
+   end
+   # Windows virtual keys: OEM plus/minus and numeric keypad add/subtract.
+   run plusMain:Bool := (I.Pressed [187] [] [])
+   run plusPad:Bool := (I.Pressed [107] [] [])
+   run minusMain:Bool := (I.Pressed [189] [] [])
+   run minusPad:Bool := (I.Pressed [109] [] [])
+   when (or plusMain plusPad) do set cameraOffset := (min 300 (add cameraOffset 25)) end
+   when (or minusMain minusPad) do set cameraOffset := (max -240 (sub cameraOffset 25)) end
+   run adaptiveKey:Bool := (I.Pressed [65] [] [])
+   when adaptiveKey do set adaptive := (not adaptive) end
+   run fogKey:Bool := (I.Pressed [70] [] [])
+   when fogKey do set fogOn := (not fogOn) end
+   run qualityKey:Bool := (I.Pressed [71] [] [])
+   when qualityKey do set fogQuality := (rem (add fogQuality 1) 3) end
+   run rainKey:Bool := (I.Pressed [82] [] [])
+   when rainKey do set rainOn := (not rainOn) end
+   run rainQualityKey:Bool := (I.Pressed [84] [] [])
+   when rainQualityKey do set rainQuality := (rem (add rainQuality 1) 3) end
+   run reset:Bool := (I.Pressed [36] [] [])
+   run pause:Bool := (I.Pressed [80] [] [])
+   when reset do set t := 0 end
+   when pause do set paused := (not paused) end
+   when (not paused) do set t := (min 75000 (add t (min ms 50))) end
+   run left:Bool := (I.Pressed [37] [] [])
+   run right:Bool := (I.Pressed [39] [] [])
+   let current:I32 := (min 8150 (div (mul t 120) 1000))
+   let section:I32 := (if (lt current 3000) 0 (if (lt current 5700) 1 (if (lt current 7700) 2 3)))
+   when (or left right) do
+    let target:I32 := (max 0 (min 3 (add section (sub (if right 1 0) (if left 1 0)))))
+    set t := (if (eq target 0) 0 (if (eq target 1) 25834 (if (eq target 2) 48334 65000)))
+   end
+   let cam:I32 := (min 8150 (div (mul t 120) 1000))
+   when (and rainOn (and (not paused) (lt cam 5700))) do
+    set rainClock := (rem (add rainClock (min ms 100)) 85000)
+   end
+   let pitch:I32 := (if (gt cam 7900) (min 100 (div (sub cam 7900) 3)) 0)
+   let effectiveFog:I32 := (if adaptive (min fogQuality budget) fogQuality)
+   let effectiveRain:I32 := (if adaptive (min rainQuality budget) rainQuality)
+   run bg:Unit := (G.Rect [0 0 600 400 0] [] [])
+   run view:Unit := (D.Begin3D [600 400 65 0 165 cam 0 pitch] [] [])
+   when (and (lt cam 3500) (or (lt t lastWind) (not (lt (sub t lastWind) 100)))) do
+    set lastWind := t
+    run poses:List<I32> := (ForestWind [windJob t] [] [])
+    set winds := (take poses)
+    run grassPoses:List<I32> := (GrassWind [windJob t] [] [])
+    set bends := (take grassPoses)
+   end
+   # Camera-following diffuse light: one local point light, no shadow map.
+   # Offset slightly forward and above the eye to illuminate the path.
+   # Reduce range and intensity indoors to preserve the existing lighting.
+   let cameraRadius:I32 := (if (lt cam 5700) 1050 (if (lt cam 7700) 680 580))
+   let cameraBase:I32 := (if (lt cam 5700) 240 (if (lt cam 7700) 155 100))
+   let cameraPower:I32 := (max 0 (min 400 (add cameraBase cameraOffset)))
+   when (gt cameraPower 0) do
+    run cameraLight:Unit := (D.PointLight3D [0 205 (add cam 115) cameraRadius 15134975 cameraPower] [] [])
+   end
+   # No sunlight, shadow pass, lightning or stationary outdoor fill lights.
+   when (and (not (lt cam 5700)) (lt cam 7700)) do
+    var l:I32 := 5700
+    while (lt l 7700) do
+     when (lt (max (sub l cam) (sub cam l)) 1000) do
+      let flicker:I32 := (rem (add (div t 17) l) 40)
+      run fire:Unit := (D.PointLight3D [-172 245 l 520 16747050 (add 230 (min flicker (sub 40 flicker)))] [] [])
+     end
+     set l := (add l 400)
+    end
+   end
+   when (not (lt cam 7700)) do
+    run dome:Unit := (D.PointLight3D [0 1320 8800 1450 16770230 400] [] [])
+   end
+   run scene:Unit := (World [cam t false rainOn] [stone bark oak winds bends] [])
+   when (and rainOn (lt cam 5700)) do
+    run wetFX:Unit := (WetFX [cam rainClock effectiveRain] [] [])
+   end
+   when (and (gt cam 5100) (lt cam 7700)) do
+    run cave:Unit := (CaveDetails [cam t] [caveDry caveWet] [])
+   end
+   when (not (lt cam 7700)) do
+    run air:Unit := (SanctuaryAir [t effectiveFog] [mist] [])
+   end
+   when (and fogOn (lt cam 7700)) do
+    run haze:Unit := (Fog [cam (mul (div t 50) 50) effectiveFog] [mist] [])
+   end
+   when (and rainOn (lt cam 5700)) do
+    run rainfall:Unit := (Rain [cam rainClock effectiveRain] [] [])
+   end
+   let title:Text := (if (lt cam 3000) "I / THE FOREST" (if (lt cam 5700) "II / THE RUINS" (if (lt cam 7700) "III / THE PASSAGE" "IV / THE SANCTUARY")))
+   run label:Unit := (D.Label [18 18 16777215] [title] [])
+   run fpsBg:Unit := (D.HudRect [480 10 112 86 1973790] [] [])
+   let fpsLabel:Text := "FPS"
+   run fpsText:Unit := (D.Label [510 18 16777215] [fpsLabel] [])
+   run fpsH:Unit := (D.Glyph [550 18 16777215 (add 48 (div fps 100))] [] [])
+   run fpsT:Unit := (D.Glyph [562 18 16777215 (add 48 (rem (div fps 10) 10))] [] [])
+   run fpsU:Unit := (D.Glyph [574 18 16777215 (add 48 (rem fps 10))] [] [])
+   let msLabel:Text := "MS"
+   run msText:Unit := (D.Label [510 38 16777215] [msLabel] [])
+   run msH:Unit := (D.Glyph [550 38 16777215 (add 48 (div frameMs 100))] [] [])
+   run msT:Unit := (D.Glyph [562 38 16777215 (add 48 (rem (div frameMs 10) 10))] [] [])
+   run msU:Unit := (D.Glyph [574 38 16777215 (add 48 (rem frameMs 10))] [] [])
+   let qualityLabel:Text := (if fogOn (if (eq effectiveFog 0) "FOG LOW" (if (eq effectiveFog 1) "FOG MED" "FOG HIGH")) "FOG OFF")
+   run qualityText:Unit := (D.Label [488 58 16777215] [qualityLabel] [])
+   let rainLabel:Text := (if rainOn (if (lt cam 5700) (if (eq effectiveRain 0) "RAIN LOW" (if (eq effectiveRain 1) "RAIN MED" "RAIN HIGH")) "RAIN INDOOR") "RAIN OFF")
+   run rainText:Unit := (D.Label [488 78 16777215] [rainLabel] [])
+   let adaptiveLabel:Text := (if adaptive "AUTO FX ON" "AUTO FX OFF")
+   run adaptiveText:Unit := (D.Label [18 38 16777215] [adaptiveLabel] [])
+   let lampLabel:Text := "LIGHT +/-"
+   run lampText:Unit := (D.Label [18 58 16777215] [lampLabel] [])
+   run lampH:Unit := (D.Glyph [138 58 16777215 (add 48 (div cameraPower 100))] [] [])
+   run lampT:Unit := (D.Glyph [150 58 16777215 (add 48 (rem (div cameraPower 10) 10))] [] [])
+   run lampU:Unit := (D.Glyph [162 58 16777215 (add 48 (rem cameraPower 10))] [] [])
+   run lampPct:Unit := (D.Glyph [174 58 16777215 37] [] [])
+   let weatherNav:Text := "R - RAIN   T - RAIN QUALITY   F - FOG   G - FOG QUALITY"
+   run weatherText:Unit := (D.Label [18 362 16777215] [weatherNav] [])
+   let navigation:Text := "LEFT / RIGHT - SCENE   P - PAUSE   HOME - RESET   A - AUTO FX"
+   run nav:Unit := (D.Label [18 380 16777215] [navigation] [])
+   when (eq t 75000) do
+    run panel:Unit := (D.HudRect [100 310 400 70 1973790] [] [])
+    let menu:Text := "HOME - UJRA       ESC - KILEPES"
+    run choices:Unit := (D.Label [150 340 16777215] [menu] [])
+   end
+  end
+ give (tag Result<I32,IoError> Ok 0)
+end
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+ do
+  run result:Result<I32,IoError> := (Play [] [] [])
+ give (match result [Ok [v] v] [Err [e] 1])
+end

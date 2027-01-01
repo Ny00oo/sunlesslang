@@ -1,3 +1,7 @@
+# M19.17 – [Többszálú referenciademók](docs/roadmap/M19.17.md)
+
+- Négy önálló példa mutatja be a párhuzamos számítást, a prioritásos betöltést, a csempés rajzolást és a fizikai ütközéseket. A kibontott csomagban a `python tools/thread_demos.py --threads 4` paranccsal indíthatók. A Sunless Adventures integrációs próbája külső játékfájllal fut.
+
 # M19.16 – [Többszálú teljesítménymérés](docs/roadmap/M19.16.md)
 
 - Az offline mérőprogram a hidegindítást, a betöltést, a p95 képidőt, a csúcsmemóriát és a gyorsulást méri. A [Windows-kontroll](docs/benchmarks/m19.16-windows.json) hét szálbeállítást és 7560 képkockát tartalmaz. A [Zorin OS 18.1 referenciamérés](docs/benchmarks/m19.16-zorin-j4025.json) 2160 képkockáján a J4025 két szálon 49,12-ről 30,10 ms-ra csökkentette a 3D rajzolás p95 idejét. A 2D és az árnyékos jelenet egy szálon volt gyorsabb.
