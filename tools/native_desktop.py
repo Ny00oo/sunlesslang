@@ -30,64 +30,76 @@ def test_module():
 
 APPROVED = {
     800: {
-        'home': 'a5b9b8d74c119636602ee85c01825ac1cf33c2fb3fbc22c2c832a0ff462887b3',
-        'cursor-return': 'a5b9b8d74c119636602ee85c01825ac1cf33c2fb3fbc22c2c832a0ff462887b3',
-        'fade80': 'e62687dd95db1a2e9c948f87070a0797fd570879d14d181f82fe8aa7a3f527dd',
-        'fade60': 'c63f6139d8d2803cf6e71171ecc692cf48083c9a8a31eaea2ea89238fc35820b',
-        'opaque': 'a5b9b8d74c119636602ee85c01825ac1cf33c2fb3fbc22c2c832a0ff462887b3',
-        'max': '20d491a74451785192c81dd3cb4b06d68056e1c87fbd8d3c06fb4981af48a094',
-        'resize': 'ad06aa2d38246555feb395ea31a0a0e9491a4ffe053c1517bc7430317866430f',
-        'four': 'e26ecfbfa11cc20ff5533267abaccd3cc523971a68e7564508174b90df85ecfd',
-        'overlap': 'ae85a8eb70837e4213e0fc7b30e1af33836549b12ab0b034d109a645a6580319',
-        'empty': 'ae548201d595cf1a1c672488234ac97ad586f29afaf40588bf0c81e7012c4871',
-        'launcher': '1bf405223585dffeed86d62d78b76682ff43a91328d1be2f6672bf7ac51ae6bf',
-        'desktop': '019b96696a8aeb121dd88c73d62ef18374d62d45265f8167f7eaf919caaed269',
-        'restored': 'e26ecfbfa11cc20ff5533267abaccd3cc523971a68e7564508174b90df85ecfd',
-        'select': '173b640cb612d6512db50626a7f3e5d4643aa30e05ce7b9315ae6c4733508fa0',
-        'files': 'ab0e2c7c90b94c2425c9f8caa0f0f76dd99348a93d6a62e94db11d01d69ab086',
-        'editor': '300d7e3fd9e3d90eda7de9c5cd7fa3aa803b7efbc1490478e34abc364c5971f3',
-        'delete': '85b68e29699d7a70a018893bfffdb90f532b1ba9d1222bbbe7580c30bbbcac03',
-        'before-settings': 'daec8ee897189c166b79a5f2d35e52b50b4a330b70aa52ae0b2a77914517f226',
-        'settings': '604032ac5cd621101da04574f6d246322d5dfe1f3f1eabd8836802c695977b7f',
-        'preview': '244917b3b9f96bb7346ab16e84c781454ef7365a85536e63aa940ce391ba03eb',
-        'cancelled': 'daec8ee897189c166b79a5f2d35e52b50b4a330b70aa52ae0b2a77914517f226',
-        'applied': '35e1629f5f2a7fb03b33417ce010f3d08733909b84118b87667c94d3bc24b314',
-        'kept': '35e1629f5f2a7fb03b33417ce010f3d08733909b84118b87667c94d3bc24b314',
-        'center': '1b24f3b20ede147992f1e2c12ae952eb558558e0bb1f7a1e9b482f3a66b96204',
-        'install': 'ee5895a65f6a9b130fb05ed056a065c934f0b609e04dd4e49e65f135977ad93c',
-        'result': 'd8e67317bf35a4b025458defba6205f3552848164737dce6bdaac99952211331',
-        'local': '43c0735ffdc01f766e5a4454629539b6f2f12c7e5543fb818ae397351cb64d1e',
-        'returned': '35e1629f5f2a7fb03b33417ce010f3d08733909b84118b87667c94d3bc24b314',
+        'applied': '86468bd70a1382a33378c26a27a6a932af4f7578b8b05461e76c1d375034727f',
+        'before-settings': 'fad85b47ed06515bab954c848920cdf35bbc271301083e1a031ec0550d8c170e',
+        'cancelled': 'fad85b47ed06515bab954c848920cdf35bbc271301083e1a031ec0550d8c170e',
+        'center': '3d837b3ebda5df1c1ab5da90fcbc3ece7a4f25d620ff09c1cbe8b663af9d3835',
+        'cursor-return': '58f9f3d4407f29f0247a45a8ad99eebd6b4b964fd20b2b43cc6997f29de3bb1b',
+        'delete': '8a0e78d2350c74791a67ee71d6b86b9bef9ba5a61f91649f77c33bb816af2c4e',
+        'desktop': 'acb4df9c8c54267ffbfae181f993e2518511b6a5280d9f26c80851aedfa627ad',
+        'editor': 'b73ff7939300504f08ff139cfd4c2f67da66b55a018f5eb4ec5aa2c89343f6d6',
+        'empty': 'eff6ff1105e91ef8ca61418b61010f62ff31ac76c6b351dd04e9861cf32a1f3b',
+        'fade60': '830a383b7c7724f5522d6ce992bf371913ba9293c3c28dd6d942cadad4586f33',
+        'fade80': '5256f223beff667233a9829280729dc6e64b8c31d28f86a666f44723fac70f49',
+        'files': 'f320e65553908c2a534e6b1cb4f472309de58ca8ad965df12da34504edd03938',
+        'four': 'f1c025003e9f967d6368a9ff90581c69c58eb101bc17340987ae3294be1db2f9',
+        'home': '58f9f3d4407f29f0247a45a8ad99eebd6b4b964fd20b2b43cc6997f29de3bb1b',
+        'install': '60cddc0ca7feaee321bee907decdc7885101f506a2b2ef7981ac2034c94b0d2b',
+        'kept': '86468bd70a1382a33378c26a27a6a932af4f7578b8b05461e76c1d375034727f',
+        'launcher': '62ec2bad3246402ee3ed4e22c109bbf4a2fd713e041dfe955faae283090bd06d',
+        'local': 'c8b0feaf8cdf46011a8537ecb83eaf15fb75b33040ec8a2c43ef4031d01af70a',
+        'max': 'fa8eb49c5b90a40ab64b5bdd9a2ac0890ec0e892e7aed2674cb42571fe9c61dd',
+        'opaque': '58f9f3d4407f29f0247a45a8ad99eebd6b4b964fd20b2b43cc6997f29de3bb1b',
+        'overlap': 'b148a16c08694c046570a8c7a2f273bf419f3ebe73d9079415ea2c0251dfd929',
+        'preview': '9de801f2b2135e051d278e1972b130a0b71f6883404db4b1d07f8e157929688d',
+        'resize': '4d0a06a6a4bb299bfe8320324d36b78c9b4f6d63f371b67217e387caedd088b7',
+        'restored': 'f1c025003e9f967d6368a9ff90581c69c58eb101bc17340987ae3294be1db2f9',
+        'result': 'faacc7d6a8f309af7da199f3a5317853684ebc3743150e8709a7b015195e1c41',
+        'returned': '86468bd70a1382a33378c26a27a6a932af4f7578b8b05461e76c1d375034727f',
+        'select': '581757a2e2383f89ed977bafce14862ace3497efe4fb14e7bdb1d19e3e5ba663',
+        'settings': '55ad24273e8e230ed22d36570509f454ef4e9ab76456a1d94fd3f6657a51a1e0',
+        'text-view': '1d6a0bbbe8ea1b39e8587f6ed0b1472c31ee9e9a330eb7030213a38dc651540b',
+        'view-audio': 'b2f3d82bee38f932545a8e1406903140f3b1808138a5ed81e92a26c85d0c89f8',
+        'view-csv': '7b2d83a8aad0e27a82afb3bf65fc81d557098013892d03df3803832ef674cbe0',
+        'view-image': 'eb3b54541baf081cb52666eb658d30d7486f2ee77a480b7ba65151e30865fdd6',
+        'view-json': '051e8b8f34c668e183f7bf67a8cdd94130a00b8b758891c2264a6227e2d747ff',
+        'view-text': '1e7aa238bccb70dcf1a7cc520efc4e453b38219cf7ab520f1386b186bf039730',
     },
     1024: {
-        'home': 'd6c853a0f6278b9bba08dc73b8d39365a20c65aeaa482ad287a93d89a0ed3c2f',
-        'cursor-return': 'd6c853a0f6278b9bba08dc73b8d39365a20c65aeaa482ad287a93d89a0ed3c2f',
-        'fade80': '3630643681e1a1b0a33dae84e93b997db885d2a0e094203837511356819304c6',
-        'fade60': '0e40438e9a517ffb60f8e8aa535ba8a212a2259a03f9550511fa83138b76f061',
-        'opaque': 'd6c853a0f6278b9bba08dc73b8d39365a20c65aeaa482ad287a93d89a0ed3c2f',
-        'max': '6fceff729de746c060773fdf4c7b0ec35b80983eda76640064945d14c45f7584',
-        'resize': '4558e5e217e2af5581d19e809996eee7f5d85bca469befaf694bfd3a6b89cf57',
-        'four': '9dc4e81f2c9f7bb91d84fa7e90611973c82b7fd39331665048f34d503f7d2231',
-        'overlap': '3a33fecd81576a1f2bbe98f60123367117d254388e9841e6b135decfb7d78927',
-        'empty': '67f78d442a1f7a06df35d738e91d2c098ea3b6b17f949dd0ab6e7f0642d3e445',
-        'launcher': 'fc85a3a8aacdc6eb74f0cdd10d3c1d760c33b7a054ca91aa5b0ab9306cc57be0',
-        'desktop': 'e70526397239236e1fcc38a32b498b397166da5f38ce8074f3b8951cc604642b',
-        'restored': '9dc4e81f2c9f7bb91d84fa7e90611973c82b7fd39331665048f34d503f7d2231',
-        'select': '804f6d2cdaaa15a9934768670040fe92e7f0a5c38942a005c3cf6c6e343536d4',
-        'files': '5d3abf2fe7ca9f58e3792e7a38cf32cdb4b3847bc32031113aadb54025a7fd20',
-        'editor': 'bb3ac5f797d9a7fdf90fb2b631c5570b9e01248a9c97fcfa966cd4ad8b8db7a7',
-        'delete': '09d39a6dfa59bf2b6b10eca919be54ec29770e50233c198daa03fceec630974b',
-        'before-settings': '0efec9c03b2a750ab02116742d69a75cb2c2c6b6ccea7d440c8f6a94217922e3',
-        'settings': '3c6a30d7207f432c86efbd39090bcd737262a1afb3f813db6ad1cb095d3decec',
-        'preview': '0602beb0a3acaa6aa395948f1d5212c34eeaf8a532abbe32bd590ff264bd616d',
-        'cancelled': '0efec9c03b2a750ab02116742d69a75cb2c2c6b6ccea7d440c8f6a94217922e3',
-        'applied': '69b19c525bbfe2cb8f73b6ace0fbd8bc9a0179c64789c7b953bef4e7635ea8b3',
-        'kept': '69b19c525bbfe2cb8f73b6ace0fbd8bc9a0179c64789c7b953bef4e7635ea8b3',
-        'center': '4cbabd8b39ccc63006b60af2a1e84d3a0e0ec6b8500248c118b9ca343a825f98',
-        'install': '17c12e32292b503505a8ab675851c4018e897118fabef567b47ea9a1f111f7ee',
-        'result': '4e2e068f67736013a412178898187826f8b153cf90a2437c30a52af9120b1d2f',
-        'local': '6df390e5cee97831249bf72e055d555db3d787ccae2e3e1638d80c06a3ea1d5d',
-        'returned': '69b19c525bbfe2cb8f73b6ace0fbd8bc9a0179c64789c7b953bef4e7635ea8b3',
+        'applied': 'daf5f47b6c1aa0dce7754365cb9aa2ba1671c280ff87a6628307e9d041654f42',
+        'before-settings': '1ea0fcdebe8f1a383ccb9086efcf216450a62266e03907a1eb68b666dc044aaf',
+        'cancelled': '1ea0fcdebe8f1a383ccb9086efcf216450a62266e03907a1eb68b666dc044aaf',
+        'center': '85b0781a95a31598278dfdd56b55d0400ea7c6579289c72c3c69579f16029672',
+        'cursor-return': '42c20f017441634ad430a7d563cce20f48751d9039bbcedcaefa5715f8c4cf34',
+        'delete': '5f98c028e9628df611f687395300d81fce6d31d7351367f9ba845f3ec9bd5315',
+        'desktop': '039d64f824a2433c92bb1789d62b95106701f8ee381d77dae8b2634b2a81ec68',
+        'editor': 'c84d6aef692009e7596d0001053f43e1f7c1fe89de6b5eb99495449f52d77554',
+        'empty': '3cc6b38e7f31fa137c933f174cccb2d6e68569b855b3b959f7fcad0997ca32dc',
+        'fade60': '6d98e1ee80ef1fc2828277253c8d453e7ffd5feeae4f831bda1c6e488fd40f1f',
+        'fade80': '0eaa3e4d0c4d522381baa8939fa9e37eaa8c25f1ba2cb17647dda974f3eba683',
+        'files': '84e64f4d323dff2088789fd1c29a5f5118247c3c4c792a18987be8fa0127f671',
+        'four': 'b4d5ff4ca9f1155d092d7705d7c876ee574dc4c415958a882e6537da8f496255',
+        'home': '42c20f017441634ad430a7d563cce20f48751d9039bbcedcaefa5715f8c4cf34',
+        'install': '7c620706a87973e642339afd0e6fdd490de50051f40904daaf9b029a0bfbb199',
+        'kept': 'daf5f47b6c1aa0dce7754365cb9aa2ba1671c280ff87a6628307e9d041654f42',
+        'launcher': '565360c6ca18ed6956ca51939a826660cdedbe0463d62d4d237ef10b17a6f09a',
+        'local': 'dcda6bda3fce2bc35f9520ab13e8aff07f9f5b00c6f8eb13a36eb29655b36cc5',
+        'max': '7d34c7ae7167f6ba1011a043ab9bcc4583cea492cc64740eb35adeb4739c6fc7',
+        'opaque': '42c20f017441634ad430a7d563cce20f48751d9039bbcedcaefa5715f8c4cf34',
+        'overlap': 'e4466886327eb2f8c76f9d93b254c1a358e0f54ab57e144b74e85d8c4ba5f0a7',
+        'preview': '140f3ff884a15c2b2f805eb979d85eeb37e655def5ad99d22e32d9900c083bf8',
+        'resize': 'f0f9fe9760ec32c86ca0a01364b0543eb24788fd21a49078ad2a59657d4b2d07',
+        'restored': 'b4d5ff4ca9f1155d092d7705d7c876ee574dc4c415958a882e6537da8f496255',
+        'result': 'a6d5c6c4a66cc895859f4e88127282c9239f87e7261ae71722602c14199552ad',
+        'returned': 'daf5f47b6c1aa0dce7754365cb9aa2ba1671c280ff87a6628307e9d041654f42',
+        'select': '57d81d8ea619b7c501108199ef016c09efc67ea537bf8cb5e04668c8e3883103',
+        'settings': 'b9162382ecedd7b8f4d5532e331696fd4ecd3cd40ce4878aae120fb4c38635eb',
+        'text-view': 'a4851ca53a98dcf22f4a55625466a394d367973cbf82d35c36110c3c8cf6646c',
+        'view-audio': '6534a4449d08a207497ea92a3c5be5edbe1352b58f0b640f5a8781db467325c7',
+        'view-csv': '15a9fc6f48e76caca8896c29b00010e33efa915b2872a015427f7e4165728459',
+        'view-image': 'f85547920f8b37f75b77d9cc982ce59313034a92d90c4b30f2b9809204f30817',
+        'view-json': 'bc866caed0195b4ed0c511a6c38b1fd6c913ef2e96678a267da9d5b161045af4',
+        'view-text': 'b98b3cbeeec37be6d41aa41fadc7eb1498f1a07e1dc07b825681930334d2c91b',
     },
 }
 
@@ -244,6 +256,9 @@ def desktop_check(image, out, case='desktop'):
         files('r n o t e dot t x t ret',3,2,1,24,2)
         files('esc r d r a f t ret',1,2,1,24)
         frame('files')
+        files('v',8,2,1,24)
+        frame('text-view')
+        files('esc',1,2,1,24)
         files('ret',6,2,1,24)
         frame('editor')
         files('x ret',1,2,1,25)
@@ -381,6 +396,32 @@ def desktop_check(image, out, case='desktop'):
                 raise RuntimeError(action)
         return boot
 
+    def preview_test(cmd,folder):
+        def read_views(request,wait,folder):
+            wait(lambda raw:b'DESKTOP' in raw,'startup')
+            count=0
+            def press(code,mode,row):
+                nonlocal count
+                for down in (True,False):
+                    request('input-send-event',events=[dict(type='key',data=dict(
+                        down=down,key=dict(type='qcode',data=code)))])
+                count+=1
+                wait(lambda raw:raw.count(b'DESKTOP')>count,code)
+                lines=(folder/'serial.log').read_bytes().splitlines()
+                last=list(map(int,lines[-lines[::-1].index(b'FILES')].split()))
+                if last[:3]!=[mode,5,row] or last[5]:
+                    raise ValueError((code,last))
+            press('f8',1,0)
+            for row,kind in enumerate(('text','json','csv','image','audio')):
+                if row:
+                    press('down',1,row)
+                press('v',8,row)
+                request('screendump',filename='view.ppm')
+                raw=(folder/'view.ppm').read_bytes().split(b'\n',3)[3]
+                record['frames']['view-'+kind]=save_rgb(out/f'{case}-view-{kind}.png',raw,width,height)
+                press('esc',1,row)
+        if capture(cmd,folder,True,read_views,10).returncode:
+            raise RuntimeError('preview')
     with tempfile.TemporaryDirectory() as td:
         disk=Path(td)/'test.raw'
         create_disk(disk)
@@ -406,6 +447,14 @@ def desktop_check(image, out, case='desktop'):
                 if action=='reject' and disk_digest()!=before:
                     raise ValueError('rejected update modified disk')
             record['module_lifecycle']=True
+        from native_data import check_exchange
+        with tempfile.TemporaryDirectory() as example:
+            check_exchange(disk,Path(example))
+        before=hashlib.sha256(disk.read_bytes()).digest()
+        smoke(image,2048,1,case,None,storage=disk,desktop=preview_test)
+        if hashlib.sha256(disk.read_bytes()).digest()!=before:
+            raise ValueError('preview changed storage')
+        record['data_views']=5
     lines=(out/f'{case}.log').read_bytes().splitlines()
     faults=[list(map(int,lines[i+1].split())) for i,line in enumerate(lines) if line==b'APP FAULT']
     if (lines.count(b'SUNLESS:APPS-ISOLATED')!=1 or lines.count(b'APP STOP')!=2 or
@@ -426,7 +475,7 @@ def desktop_check(image, out, case='desktop'):
 
 def bundle(image,dest):
     with zipfile.ZipFile(dest,'w',compression=zipfile.ZIP_DEFLATED) as z:
-        for name in ('native_boot.py','boot_contract.py','native_desktop.py'):
+        for name in ('native_boot.py','boot_contract.py','native_desktop.py','native_data.py','interchange.py','sunapp.py'):
             z.write(Path(__file__).with_name(name),name)
         z.write(image,'desktop.img')
         z.writestr('Native.slb',test_module())
@@ -437,8 +486,8 @@ from native_desktop import main
 with tempfile.TemporaryDirectory() as td:
     with zipfile.ZipFile(sys.argv[0]) as z:
         image=Path(z.extract('desktop.img',td))
-    if sys.argv[1:] not in ([],['--check']) and not (len(sys.argv)==3 and sys.argv[1]=='--app'):
-        raise SystemExit('Use --check, --app FILE.slb or no option.')
+    if any(arg.startswith(('--build','--image','--out')) for arg in sys.argv[1:]):
+        raise SystemExit('Use --help for Desktop options.')
     sys.argv.extend(['--image',str(image)])
     main()
 """)
@@ -451,14 +500,34 @@ def main():
     parser.add_argument('--build',action='store_true')
     parser.add_argument('--check',action='store_true')
     parser.add_argument('--app',type=Path,help='Offer a local SLB4 module in F10')
+    group=parser.add_mutually_exclusive_group()
+    group.add_argument('--import',dest='source',type=Path,metavar='FILE')
+    group.add_argument('--export',dest='export_pair',nargs=2,metavar=('NAME','OUTPUT'))
+    group.add_argument('--list',dest='listing',action='store_true')
     args=parser.parse_args()
+    from native_data import exclusive, import_file, export_file, list_files
+    storage=Path.home()/'.sunless'/'desktop-v1.raw'
+    if args.source or args.export_pair or args.listing:
+        if args.app or args.check or args.build:
+            parser.error('Data exchange runs offline')
+        try:
+            if args.source:
+                print(import_file(storage,args.source))
+            elif args.export_pair:
+                export_file(storage,args.export_pair[0],Path(args.export_pair[1]))
+            else:
+                for name,size in list_files(storage):
+                    print(name,size)
+        except (ValueError,OSError) as exc:
+            parser.error(str(exc))
+        return
     if args.app and (args.check or args.build):
         parser.error('--app is available only in interactive mode')
     args.out.mkdir(parents=True,exist_ok=True)
     if args.build:
         build(args.out,'desktop')
         args.image=args.out/'sunless.img'
-        bundle(args.image,args.out/'Sunless-M18.6.pyz')
+        bundle(args.image,args.out/'Sunless-M18.7.pyz')
         if not args.check:
             return
     if not args.image.is_file() or args.image.stat().st_size!=8388608:
@@ -484,11 +553,11 @@ def main():
         del cmd[i:i+2]
         cmd.extend(['-device','usb-mouse,bus=xhci.0,port=1'])
         sp.run(cmd,cwd=folder,check=True)
-    storage=Path.home()/'.sunless'/'desktop-v1.raw'
-    storage.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-    if not storage.exists():
-        create_disk(storage)
-    smoke(args.image,2048,1,'desktop',None,storage=storage,desktop=show)
+    try:
+        with exclusive(storage,True):
+            smoke(args.image,2048,1,'desktop',None,storage=storage,desktop=show)
+    except (ValueError,OSError) as exc:
+        parser.error(str(exc))
 
 
 if __name__=='__main__':

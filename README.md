@@ -1,15 +1,20 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M18.6
+# Sunless · M18.7
 
 ## Mik változtak M18 -ban?
+
+### M18.7 – [Szabványos felhasználói adatformátumok](docs/roadmap/M18.7.md)
+
+- Leállított asztal mellett a --import, --list és --export parancsokkal kezelheted a TXT, JSON, CSV, PNG, SLAS, WAV és AIFF fájlokat.
+- Az F8 fájlkezelőben a V billentyűvel vagy a fájltípusra kattintva szövegrészletet, képet és hullámformát nézhetsz meg. A rendszer a meglévő dokumentumokat és exportcélokat védi a felülírástól.
+
+A Desktop indításához Python 3, QEMU és OVMF szükséges. A `python3 Sunless-M18.7.pyz` az asztalt indítja, a `python3 Sunless-M18.7.pyz --check` az automatikus próbát futtatja.
 
 ### M18.6 – [Offline alkalmazásközpont](docs/roadmap/M18.6.md)
 
 - Az F10 alkalmazásközpontban elindíthatod, előtérbe hozhatod vagy leállíthatod a négy beépített alkalmazást.
 - A Squares mintát és egy helyi, legfeljebb 4096 bájtos natív SLB4 számítási modult telepíthetsz, futtathatsz, frissíthetsz és eltávolíthatsz. A rendszer a jóváhagyott frissítést mentés előtt ellenőrzi.
-
-A Desktop indításához Python 3, QEMU és OVMF szükséges. A `python3 Sunless-M18.6.pyz` az asztalt indítja, a `python3 Sunless-M18.6.pyz --check` az automatikus próbát futtatja.
 
 ### M18.5 – [Rendszerbeállítások](docs/roadmap/M18.5.md)
 

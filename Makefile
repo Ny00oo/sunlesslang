@@ -52,6 +52,7 @@ test-native-savefs:
 	$(NATIVE_PY) -c "from pathlib import Path; Path('.tmp').mkdir(exist_ok=True)"
 	$(if $(filter Windows_NT,$(OS)),$(WINCC),$(CC)) $(FLAGS) -O2 tests/native_savefs.c -o .tmp/native-savefs.exe
 	./.tmp/native-savefs.exe
+	$(NATIVE_PY) -B tests/native_data.py
 
 test-native-scheduler:
 	$(NATIVE_PY) -c "from pathlib import Path; Path('.tmp').mkdir(exist_ok=True)"

@@ -254,9 +254,41 @@ static void center_test(void){
 #undef AC_KEY
 #undef AC_CLICK
 }
+static void preview_test(void){
+    RamDisk ram={.bytes=calloc(VOLUME,SECTOR)};
+    assert(ram.bytes);
+    format(&ram);
+    Store store={block,&ram,0,0};
+    Files f={0};
+    Byte padding[511]={0};
+    Byte picture[32]={'S','L','A','S',1,2,0,0,16,0,0,0,1,0,0,0,
+                      'R','G','B','A',1,0,0,0,1,0,0,0,255,1,2,255};
+    assert(!change_file(store,0,0,"A.TXT",padding,511,CREATE_ONLY));
+    assert(!change_file(store,0,0,"B.SLAS",picture,32,CREATE_ONLY));
+    file_refresh(&f,store);
+    unsigned writes=ram.step;
+    file_event(&f,store,(InputEvent){.kind=POINTER,.pressed=1},FM_X+300,FM_Y+55);
+    assert(f.mode==FM_VIEW && f.view.pixels[36*VIEW_W+64]==0xff0102);
+    file_event(&f,store,(InputEvent){.kind=DOWN,.key=32},0,0);
+    assert(f.mode==FM_VIEW && ram.step==writes);
+    file_event(&f,store,(InputEvent){.kind=DOWN,.key=KEY_ENTER},0,0);
+    assert(f.mode==FM_LIST && ram.step==writes);
+    for(unsigned i=0;i<32;i++){
+        assert(!change_file(store,0,0,"B.SLAS",picture,i,REPLACE_FILE));
+        assert(view_file(&f.view,store,1)==DENIED);
+    }
+    picture[23]=255;
+    assert(!change_file(store,0,0,"B.SLAS",picture,32,REPLACE_FILE));
+    assert(view_file(&f.view,store,1)==DENIED);
+    assert(!change_file(store,0,0,"C.WAV",padding,511,CREATE_ONLY));
+    assert(view_file(&f.view,store,2)==DENIED);
+    assert(view_file(&f.view,(Store){block,&ram,0,1},0)==DENIED);
+    free(ram.bytes);
+}
 int main(void){
     files_test();
     center_test();
+    preview_test();
     settings_test();
     RamDisk ram={.bytes=calloc(VOLUME,SECTOR)};
     assert(ram.bytes);

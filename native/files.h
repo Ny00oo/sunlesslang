@@ -1,8 +1,9 @@
 #pragma once
 #include "savefs.h"
 #include "input.h"
+#include "preview.h"
 
-enum { FM_CLOSED, FM_LIST, FM_NEW, FM_RENAME, FM_COPY, FM_DELETE, FM_EDIT, FM_WRITE };
+enum { FM_CLOSED, FM_LIST, FM_NEW, FM_RENAME, FM_COPY, FM_DELETE, FM_EDIT, FM_WRITE, FM_VIEW };
 enum { FM_X=25, FM_Y=40, FM_W=350, FM_H=218, FM_TEXT=240 };
 typedef struct {
     Directory dir;
@@ -10,6 +11,7 @@ typedef struct {
     Result error;
     char name[32],text[FM_TEXT+1];
     bool dirty;
+    Preview view;
 } Files;
 
 static inline void file_refresh(Files *f,Store s){
@@ -54,6 +56,8 @@ static inline void file_confirm(Files *f,Store s){
     const Entry *e=&f->dir.files[f->row];
     if(op==FM_NEW || op==FM_COPY || op==FM_RENAME){
         if(!filename(f->name)){f->error=DENIED;return;}
+        unsigned from=op==FM_NEW?DATA_TXT:data_type(e->name),to=data_type(f->name);
+        if(from!=to && (from>=DATA_JSON || to>=DATA_JSON)){f->error=DENIED;return;}
         for(unsigned i=0;i<f->dir.count;i++)
             if(same_name(f->name,f->dir.files[i].name)){f->error=EXISTS;return;}
         if(op==FM_NEW){
@@ -84,7 +88,19 @@ static inline void file_event(Files *f,Store s,InputEvent e,int x,int y){
         return;
     }
     bool enter=k==KEY_ENTER || k==KEY_PAD_ENTER;
+    if(f->mode==FM_VIEW){
+        if(enter || (click && y>=181 && y<210)) file_refresh(f,s);
+        return;
+    }
     if(f->mode==FM_LIST){
+        if(k==47 || (click && x>=272 && x<340 && y>=35 && y<35+16*(int)f->dir.count)){
+            if(click) f->row=(y-35)/16;
+            if(f->dir.count){
+                f->error=view_file(&f->view,s,f->row);
+                if(!f->error) f->mode=FM_VIEW;
+            }
+            return;
+        }
         if(k==66){file_refresh(f,s);return;}
         if(k==0xc8 && f->row) f->row--;
         if(k==0xd0 && f->row+1<f->dir.count) f->row++;
@@ -92,7 +108,12 @@ static inline void file_event(Files *f,Store s,InputEvent e,int x,int y){
             f->row=(y-35)/16;
         if(click && y>=187 && y<210 && x>=10 && x<340)
             k=(unsigned[]){49,KEY_ENTER,19,46,32}[(x-10)/66];
-        if(enter || k==KEY_ENTER) file_action(f,s,FM_EDIT);
+        if(enter || k==KEY_ENTER){
+            if(f->dir.count && data_type(f->dir.files[f->row].name)>=DATA_JSON){
+                f->error=view_file(&f->view,s,f->row);
+                if(!f->error) f->mode=FM_VIEW;
+            }else file_action(f,s,FM_EDIT);
+        }
         if(k==49) file_action(f,s,FM_NEW);
         if(k==19) file_action(f,s,FM_RENAME);
         if(k==46) file_action(f,s,FM_COPY);

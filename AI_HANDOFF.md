@@ -1,4 +1,9 @@
 ## Current task
+- M18.7 on local M18.6. See docs/roadmap/M18.7.md. Run make test-native-savefs and make test-native-boot.
+- Desktop data exchange uses SaveFS 0/0 only. Preserve locking, user-only scope, generation recovery, read-only previews and no-clobber export.
+- Next upon request is M18.8 basic desktop applications. Physical M17.13 Console validation is still pending.
+
+## M18.6 history
 - M18.6 on 115da7d. See docs/roadmap/M18.6.md. Run make test-native-savefs test-native-vm test-native-compositor and make test-native-boot.
 - F10 uses two SaveFS 0/1 records for offline SLB4 modules. Keep import opt-in, validation separate from execution and user documents isolated in 0/0.
 - Next upon request is M18.7 standard user data formats. Physical M17.13 Console validation is still pending.

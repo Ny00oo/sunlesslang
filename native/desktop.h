@@ -92,7 +92,9 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 r
     Store store={0};
     if(disk_start(&disk)) store=(Store){transfer,&disk,0,0};
     Files *files=&DESK_MEMORY->files;
-    *files=(Files){0};
+    /* Fresh heap pages are zeroed. Avoid a large preview temporary on the stack. */
+    files->mode=FM_CLOSED;
+    files->dirty=false;
     Hal h;
     Workspace w={0};
     Store config=store;

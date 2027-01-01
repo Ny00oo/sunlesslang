@@ -7,10 +7,11 @@ static void file_number(FrameSurface s,unsigned value,int x,int y){
     do {digits[--at]='0'+value%10;value/=10;} while(value);
     title(s,digits+at,x-6*(10-at),y,1,6,0xc3cee7);
 }
+#include "view_panel.h"
 static void file_panel(U32 *pixels,const Files *f){
     FrameSurface s={pixels,FM_W,FM_H,FM_W};
     const U32 light=0xe6ecff,mint=0x82eed3,gold=0xffcf99;
-    static const char *const modes[]={"","MY FILES","NEW NAME","RENAME TO","COPY TO","DELETE FILE","EDIT TEXT","NEW TEXT"};
+    static const char *const modes[]={"","MY FILES","NEW NAME","RENAME TO","COPY TO","DELETE FILE","EDIT TEXT","NEW TEXT","PREVIEW"};
     static const char *const errors[]={"","NOT FOUND","NAME EXISTS","INVALID NAME OR TEXT","LIMIT REACHED","DISK OFFLINE","DISK DAMAGED"};
     box(s,0,0,FM_W,FM_H,0x546989);
     box(s,1,1,FM_W-2,FM_H-2,0x111931);
@@ -20,7 +21,9 @@ static void file_panel(U32 *pixels,const Files *f){
     title(s,modes[f->mode],37,10,1,7,mint);
     title(s,"ESC",294,10,1,6,light);
     title(s,"X",328,10,1,6,gold);
-    if(f->mode==FM_LIST){
+    if(f->mode==FM_VIEW) view_panel(s,f);
+    else if(f->mode==FM_LIST){
+        title(s,"V VIEW",185,10,1,6,mint);
         title(s,"BYTES",238,10,1,6,light);
         if(!f->dir.count && !f->error) title(s,"EMPTY   PRESS N FOR A NEW FILE",69,92,1,7,light);
         for(unsigned i=0;i<f->dir.count;i++){
@@ -29,6 +32,7 @@ static void file_panel(U32 *pixels,const Files *f){
             box(s,10,y,330,15,selected?0x304568:0x192442);
             box(s,16,y+4,5,7,selected?mint:0x7584a6);
             title(s,f->dir.files[i].name,30,y+4,1,6,selected?mint:light);
+            title(s,view_types[data_type(f->dir.files[i].name)],288,y+4,1,6,gold);
             file_number(s,f->dir.files[i].size,267,y+4);
         }
         if(!f->error){
