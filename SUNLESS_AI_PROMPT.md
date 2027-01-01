@@ -1,5 +1,27 @@
 ````text
-Sunless M16.7 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M19.4 | API 1.5.0 | Windows + Linux x64 | Engine 2D + 3D
+
+JÁTÉKKÓD ÉS PÁRHUZAMOSSÁG
+
+A .sun program M19.4-ben még sorosan fut. Egyfájlos játékhoz maradj egyetlen .sun forrásnál. Ne generálj Job, Parallel, Async, Await, mutex vagy szálindító hívásokat. Ezekhez nincs publikus Sunless API. Az elérhető műveleteket a --api-json kimenetében ellenőrizd. Ha sok NPC-t vagy részecskét kell frissíteni, oszd a munkát mérhető méretű adagokra. Őrizd meg a rögzített időlépést és az események sorrendjét. A szálkeret önmagában nem gyorsítja fel a játékot.
+
+M19.4 – A natív C-motor rangsorolt mutexeket, atomi számlálókat, szemaforokat és újrahasználható szinkronizációs pontokat kezel. A --sync-info próbában visits = threads, sum = 7 × threads, snapshot_bytes_after = 0. Az utolsó mező csak a megosztott adatmásolatok foglalását méri. A VM objektumai és grafikus azonosítói a tulajdonos szálon maradnak.
+
+M19.3 – A --jobs-info 64 részösszeget és egy függő összesítést futtat. A várt eredmény jobs = 65, edges = 64, checksum = 50000005000000. Az active_lanes a ténylegesen dolgozó szálak száma, futásonként változhat. Az ütemező három prioritást kezel.
+
+M19.2 – A --pool-info két natív számítási körrel ellenőrzi a munkaszálak újrafelhasználását. A workers nem tartalmazza a főszálat. Egyszálú módban 0 a helyes érték. A fallback indítási hiba miatti soros működést jelez.
+
+M19.1 – A --cpu-info szálindítás nélkül mutatja a folyamathoz elérhető fizikai magokat, logikai processzorokat és a választott keretet. A --threads auto az alap, a --threads N 1–256 közötti egész számot fogad el. A keret a főszálat is tartalmazza, és az elérhető logikai processzorok száma korlátozza. A --single-thread a --threads 1 rövidítése. Egyszerre egy beállítást adj meg a run, exec vagy a választott diagnosztikai parancs előtt.
+
+A következő sorok terminálparancsok. A négy diagnosztika külön fut, egyikhez sem kell játékfájl. Windows PowerShellben használd a .\sunless.exe indítót, Linuxon ugyanott a ./Sunless parancsot.
+
+.\sunless.exe --cpu-info
+.\sunless.exe --threads 4 --pool-info
+.\sunless.exe --threads 4 --jobs-info
+.\sunless.exe --single-thread --sync-info
+.\sunless.exe --threads auto --allow console.write run Game.sun
+
+A diagnosztika a motor működését vizsgálja. A játék helyességét külön ellenőrizd, gyorsulást csak azonos jelenettel végzett mérés alapján állíts. A korábbi jogosultságok és VM-korlátok továbbra is érvényesek.
 
 M16.7 – Linuxon ./Sunless nyitja a közös sunapps menüt (X11, szoftveres rajzolás). Windows alatt sunlessapps.exe. Egyfájlos modellhez use std.console.resources as R és fx [console.write] kell. A Main elején hozz létre két Text értéket, file = "tower.slm" és model = "SLM1 box -40 -40 -40 40 40 40 16711680". Egyszer hívd meg a run ok:Bool := (R.DefineModel [] [file model] []) műveletet, majd siker esetén run mesh:I32 := (R.OpenModel [] [file] []). A nulla hibát jelez. Rajzolj R.DrawMesh segítségével, végül R.Release. A név csak a VM-ben él. Minta a sunapps/Beacon.sun.
 
