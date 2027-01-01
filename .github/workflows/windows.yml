@@ -56,6 +56,9 @@ jobs:
       - name: Native worker infrastructure and isolated VM batches
         shell: msys2 {0}
         run: mingw32-make test-engine-profiler test-thread-benchmark test-thread-demos NATIVE_PY="py -3"
+      - name: M19 offline API and thread stress
+        shell: msys2 {0}
+        run: py -3 -B tools/check_m19.py --rounds 3
       - name: Embedded SLM models
         run: py -3 tests/m16_7_slm.py
       - name: Renderer selection and OpenGL fallback

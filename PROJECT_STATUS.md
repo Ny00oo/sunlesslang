@@ -1,3 +1,10 @@
+# M19.18 – [M19 kiadás és offline AI Help](docs/roadmap/M19.18.md)
+
+- A `--ai-guide threads` a szálkeretet és a VM-ek elkülönítését mutatja be. A nyolc új témával együtt 23 útmutató érhető el. Az [API- és VM-referencia](docs/agent/m19-api.md) öt modul 60 műveletét foglalja össze. A teljes gazda-API 1.11.0, a bájtkód SLB4.
+- A kibontott Windows–Linux x64 csomag ellenőrzéséhez futtasd a `python -B tools/check_m19.py --package` parancsot. Linuxon először `sh Sunless.sh --version`, majd `python3 -B tools/check_m19.py --package` szükséges.
+
+A Windows-regresszió 124 próbája sikeres volt. Az önfordítás bájtra egyezett, hat képi profilban nulla képpont tért el. Az M19 Linux-próbák QEMU-ban futottak, a Windows-specifikus grafikus teszt kimaradt. A Linux grafikus demók és a Sunless Adventures külső próbája Xvfb alatt átmentek. A J4025 fizikai mérés az M19.16 eredménye.
+
 # M19.17 – [Többszálú referenciademók](docs/roadmap/M19.17.md)
 
 - Négy önálló példa mutatja be a párhuzamos számítást, a prioritásos betöltést, a csempés rajzolást és a fizikai ütközéseket. A kibontott csomagban a `python tools/thread_demos.py --threads 4` paranccsal indíthatók. A Sunless Adventures integrációs próbája külső játékfájllal fut.

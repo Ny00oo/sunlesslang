@@ -1,0 +1,11 @@
+# Modellek, képek és gyorsítótár
+
+Import: use std.console.resources as R. A gazda birtokolja az azonosítókat. A pozitív azonosítót minden sikeres megszerzés után egyszer engedd el. A már elengedett azonosítóval ne rajzolj. A DrawMesh sorrendje modell, textúra, x, y, z. A textúra helyén 0 használható textúrázatlan modellhez.
+
+A UsedBytes és a LimitBytes a motor erőforráskeretét mutatja. A CachedBytes az újrahasznosítható részt méri. A TrimCache az elengedett adatokat üríti. A VM teljes memóriáját külön mérd. Háttérbetöltéshez lásd a loading témát.
+
+Példa: `examples/Streaming.sun`, `examples/ParallelRenderDemo.sun`.
+
+Hívások a katalógusból
+
+`std.console.resources.DefineModel` · `std.console.resources.OpenModel` · `std.console.resources.Texture` · `std.console.resources.Mesh` · `std.console.resources.IndexedMesh` · `std.console.resources.Sprite` · `std.console.resources.DrawMesh` · `std.console.resources.DrawBatch` · `std.console.resources.BufferByte` · `std.console.resources.CachedBytes` · `std.console.resources.TrimCache` · `std.console.resources.UsedBytes` · `std.console.resources.LimitBytes` · `std.console.resources.Release`

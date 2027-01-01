@@ -20,7 +20,7 @@ bool m2,m3;
 static void print_usage(FILE *out){
     fputs("--control pipe  Managed Main execution with all finite limits (internal supervisor mode).\n",out);
     fputs("app-info FILE.slb  Verify SLB4 and report Main permissions without execution.\n",out);
-    fputs("--ai-guide list | json | TOPIC  List tasks, print the JSON index or read a task guide.\n",out);
+    fputs("--ai-guide list | json | TOPIC  Offline guides. Start with --ai-guide threads for M19.\n",out);
     fputs("--api-json     Print the standard library API catalog as JSON.\n",out);
     fputs("--api-version  Print host API version. --require-api X.Y.Z  Check compatibility before a command.\n",out);
     fputs("--save-root DIR --save-app ID   run/exec with private save:0 through save:3 slots\n",out);
@@ -104,17 +104,20 @@ static int task_guide(const char *topic){
     static const struct { const char *name,*text; } guides[]={
 #include "ai_guides.h"
     };
+    bool found=false;
     for(size_t i=0;i<sizeof guides/sizeof guides[0];i++){
         if(strcmp(topic,guides[i].name)) continue;
+        found=true;
         const char *text=guides[i].text;
 #ifdef _WIN32
-        if(win_console(text,strlen(text))) return 0;
+        if(win_console(text,strlen(text))) continue;
 #else
-        if(fputs(text,stdout)!=EOF && !fflush(stdout)) return 0;
+        if(fputs(text,stdout)!=EOF) continue;
 #endif
         fputs("Cannot print task guide\n",stderr);
         return 2;
     }
+    if(found) return fflush(stdout)==0?0:2;
     fputs("Unknown guide. Use --ai-guide list\n",stderr);
     return 2;
 }
@@ -262,7 +265,7 @@ static int dispatch_inner(int argc,char **argv){
     }
 #endif
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 + M15.1 + M15.2 + M15.3 + M15.4 + M15.5 + M16.0 + M16.1 + M16.2 + M16.3 + M16.4 + M16.5 + M16.6 + M16.7 + M19.1 + M19.2 + M19.3 + M19.4 + M19.5 + M19.6 / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 + M15.1 + M15.2 + M15.3 + M15.4 + M15.5 + M16.0 + M16.1 + M16.2 + M16.3 + M16.4 + M16.5 + M16.6 + M16.7 + M19.1 + M19.2 + M19.3 + M19.4 + M19.5 + M19.6 + M19.7 + M19.8 + M19.9 + M19.10 + M19.11 + M19.12 + M19.13 + M19.14 + M19.15 + M19.16 + M19.17 + M19.18 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     const char *save_root=NULL,*save_app=NULL;

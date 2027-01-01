@@ -1,14 +1,14 @@
 ## Current task
-- M19.17 reference demos on 300a3d1. Desktop remains paused at M18.9 RC1.
+- M19.18 release on 322689c. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- examples/ParallelDemo.sun retains headless Main and adds View. AsyncResourceDemo, ParallelRenderDemo and ParallelPhysicsDemo use Main. All provide Quick. See docs/roadmap/M19.17.md.
+- docs/agent/m19-api.md, eight offline topics and tools/check_m19.py. The guide index now spans multiple UTF-8 literals. CLI and VM report M19.18. Keep API 1.11.0 and SLB4.
 
 ## Validation
-- Windows 180-frame runs and M19 regressions passed. Six visual profiles unchanged. Quick and external Sunless Adventures integration passed on Windows and Linux Xvfb/QEMU at 1/2/4 threads. Temporary 16-frame Game.sun probe uses fixed dt, skips music and renames the reserved local length on Linux. No external game sources in the package.
+- Windows 124 regression tests passed, self-host byte-identical, six visual profiles unchanged. Linux QEMU M19 suite passed except the Windows-only graphics skip. Xvfb demos and external Adventures probe passed. Both extracted packages passed checksum, guide, API, headless and graphical demo checks at release. See docs/roadmap/M19.18.md for scope and prior J4025 limitations.
 
 ## Next task
-- M19.18 API, AI help and release checks on request.
+- Await owner direction for publication. Recheck with make test-m19-release and tools/check_m19.py --package in the extracted ZIP.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

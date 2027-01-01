@@ -1,8 +1,13 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.17
+# Sunless Engine · M19.18
 
 ## Mik változtak M19 -ben?
+
+### M19.18 – [M19 kiadás és offline AI Help](docs/roadmap/M19.18.md)
+
+- A `--ai-guide threads` a szálkeretet és a VM-ek elkülönítését mutatja be. A nyolc új témával együtt 23 útmutató érhető el. Az [API- és VM-referencia](docs/agent/m19-api.md) öt modul 60 műveletét foglalja össze. A teljes gazda-API 1.11.0, a bájtkód SLB4.
+- A kibontott Windows–Linux x64 csomag ellenőrzéséhez futtasd a `python -B tools/check_m19.py --package` parancsot. Linuxon először `sh Sunless.sh --version`, majd `python3 -B tools/check_m19.py --package` szükséges.
 
 ### M19.17 – [Többszálú referenciademók](docs/roadmap/M19.17.md)
 

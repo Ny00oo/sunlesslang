@@ -1,5 +1,9 @@
 ````text
-Sunless M19.17 | API 1.11.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M19.18 | API 1.11.0 | Windows + Linux x64 | Engine 2D + 3D
+
+M19 KIADÁS · OFFLINE AI HELP
+--ai-guide threads a belépési pont. Témák: jobs, loading, assets, physics, navigation, motion, profiling. A --ai-guide json adja a témák és műveletek jegyzékét. Az --api-json az irányadó a pontos aláírásokhoz.
+Alapértelmezésben a főszál is része a keretnek. Mérj --single-thread és --threads 2/4 mellett azonos jelenettel. A képkockát, a világállapotot és a fájlokat a főszál kezeli. Ellenőrizd a kérések állapotát és szabadítsd fel az azonosítókat. A munkaszál nem örökli a gazda jogosultságait.
 
 JÁTÉKKÓD ÉS PÁRHUZAMOSSÁG
 

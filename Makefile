@@ -544,3 +544,8 @@ thread-benchmark: $(BENCH_CLI)
 .PHONY: test-thread-demos
 test-thread-demos: $(BENCH_CLI) $(if $(filter Windows_NT,$(OS)),sunless-vm.exe,sunless-vm)
 	$(NATIVE_PY) -B tests/m19_17_demos.py
+
+.PHONY: test-m19-release
+test-m19-release: test-engine-profiler test-thread-benchmark test-thread-demos test-guides
+	$(NATIVE_PY) -B tests/m11_4_api.py
+	$(NATIVE_PY) -B tools/check_m19.py --rounds 3
