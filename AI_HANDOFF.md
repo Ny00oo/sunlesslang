@@ -1,12 +1,12 @@
 ## Current task
-- M19.11 parallel lighting and shadows on 668dca1. Desktop remains paused at M18.9 RC1.
+- M19.12 parallel physics and collision on 61cdfbe. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- runtime/raster3d.c assigns 32-row sun bands and individual point-light cube faces to VM workers. Keep submission order inside each task and join before shading. API remains 1.8.0.
-- See docs/roadmap/M19.11.md and examples/LanternPass.sun. Next upon request M19.12 parallel physics and collision.
+- runtime/physics.c handles independent integer AABB sweeps against static walls via the shared pool. Preserve fixed-tick integration, exact fraction ordering, original obstacle indices and owner-only publication. API 1.9.0.
+- See docs/roadmap/M19.12.md and examples/ParallelPhysics.sun. Next upon request M19.13 parallel AI and navigation.
 
 ## Validation
-- Windows and Alpine Linux test-lighting. Active maps, color and depth matched the scalar path for 36 profiles at 1, 2 and 4 threads. M19.10 reference hashes passed. Windows self-host and visual regression passed.
+- Windows and Alpine Linux guest tests against the exhaustive Fraction oracle and native pair-limit checks passed. Windows M13.2, M13.3, API, visual regression and byte-identical self-host passed.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

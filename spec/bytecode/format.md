@@ -105,3 +105,10 @@ A StreamBudget, Preload, StreamStep, LoadProgress, CachedBytes és TrimCache
 a std.console.resources meglévő WRITE_TEXT adapterét használja a console.write
 hatással. Az SLB formátuma változatlan. Az [API-tábla](../api/v1.json) tartalmazza
 az aláírásokat, a [betöltési leírás](../../docs/roadmap/M19.8.md) az életciklust.
+
+## M19.12 · Gazda-API 1.9.0
+
+A std.console.physics kilenc eljárása a WRITE_TEXT adaptert és a console.write
+hatást használja. Az SLB formátuma változatlan. Az [API-tábla](../api/v1.json)
+tartalmazza az aláírásokat, a [fizikai modul leírása](../../docs/roadmap/M19.12.md)
+a listák mezősorrendjét és az eredmények élettartamát.

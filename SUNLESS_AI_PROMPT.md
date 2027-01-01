@@ -1,7 +1,9 @@
 ````text
-Sunless M19.11 | API 1.8.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M19.12 | API 1.9.0 | Windows + Linux x64 | Engine 2D + 3D
 
 JÁTÉKKÓD ÉS PÁRHUZAMOSSÁG
+
+M19.12 – Sok független testhez használj use std.console.physics as P importot, fx [console.write] hatást és --allow console.write engedélyt. run count:I32 := (P.Step2D [] [bodies walls] []), mindkét lista List<I32>. Testenként x y w h vx vy ax ay, statikus falanként x y w h. Step3D esetén x y z sx sy sz vx vy vz ax ay az, falanként az első hat mező. Azonos időlépést és egész egységeket használj. A mozgó testek egymással nem ütköznek. Negatív count esetén a régi eredmény marad. Siker után Target [i] (-1 szabad), Time [i] (milliomodrész), Position [i axis], Velocity [i axis], Normal [i axis] és Candidates [i] kérhető le. A tengelyek 0-tól indulnak. A P.Clear [] [] [] Bool értéket ad. Minta az examples/ParallelPhysics.sun fájlban.
 
 M19.11 – A világítás és az árnyéktérképek automatikusan használják a közös munkaszálakat. A főszálon hívd a Begin3D, PointLight3D, BeginShadow3D műveleteket ebben a sorrendben. Küldd be az árnyékvetőket, hívd az EndShadow3D műveletet, majd rajzold meg a látható jelenetet. A később felvett fényekhez nem készül árnyéktérkép. A SUNLESS_SHADOWS értéke off, sun vagy full lehet. Példa az examples/LanternPass.sun fájlban.
 

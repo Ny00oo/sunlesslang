@@ -1,8 +1,14 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.11
+# Sunless Engine · M19.12
 
 ## Mik változtak M19 -ben?
+
+### M19.12 – [Párhuzamos fizikai számítások és ütközésvizsgálat](docs/roadmap/M19.12.md)
+
+- Az API 1.9.0 új std.console.physics modulja független 2D és 3D dobozokat mozgat közös, statikus akadályok között.
+- A motor térbeli előszűrés után a teljes mozgási útvonalat vizsgálja. Azonos találati időnél az eredeti akadálysorrend dönt.
+- A [ParallelPhysics.sun](examples/ParallelPhysics.sun) 128 test eredményét ellenőrzi. A natív méréshez a `vm-slices --bench-physics` parancs használható.
 
 ### M19.11 – [Párhuzamos világítás és árnyékok](docs/roadmap/M19.11.md)
 

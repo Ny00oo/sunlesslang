@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0",
+  "version": "1.9.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -868,6 +868,108 @@
       "kind": "proc"
     },
     "std.console.parallel.Status": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.physics.Candidates": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.physics.Clear": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "Bool",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.physics.Normal": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.physics.Position": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.physics.Step2D": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "List<I32>",
+        "List<I32>"
+      ],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.physics.Step3D": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "List<I32>",
+        "List<I32>"
+      ],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.physics.Target": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.physics.Time": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.physics.Velocity": {
       "opcode": 31,
       "effect": "console.write",
       "params": [
