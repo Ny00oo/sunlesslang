@@ -1,12 +1,12 @@
 ## Current task
-- M19.9 parallel software 2D renderer on c8c4b41. Desktop remains paused at M18.9 RC1.
+- M19.10 parallel software 3D rasterizer on 92fe462. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- runtime/raster2d.c splits large calls into disjoint 64x64 tiles. runtime/vm_batch.c provides joined waves through the existing VM pool. Keep provider acquisition, watchdog polling and SIMD initialization on the owner. API remains 1.8.0.
-- See docs/roadmap/M19.9.md and examples/TiledSky.sun. Next upon request M19.10 parallel 3D rasterizer.
+- runtime/resources.c submits up to 16 triangles. runtime/raster3d.c prepares geometry and UVs, bins in submission order, and joins disjoint 64x64 tiles on the existing VM pool. Keep GL callbacks, shadow writes and watchdog polling on the owner. API remains 1.8.0.
+- See docs/roadmap/M19.10.md and examples/TiledGates.sun. Next upon request M19.11 parallel lighting and shadows.
 
 ## Validation
-- Windows and Alpine Linux test-tiles. The full buffer matched the M19.8 scene hash 35990d15. Windows visual regression, self-host byte comparison and TiledSky passed. Use vm-slices --bench-tiles for the offscreen benchmark.
+- Windows and Alpine Linux test-tiles3. Full color and depth matched at four scales with 1, 2 and 4 threads. Windows visual regression, self-host byte comparison and TiledGates passed. Use vm-slices --bench-tiles3 for the offscreen benchmark.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

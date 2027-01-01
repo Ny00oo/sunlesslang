@@ -347,21 +347,34 @@ static uint32_t shade3(const Raster3D *r,int sx,int sy,Normal3 n,uint32_t rgb,do
     return result;
 }
 
-static void fill3(Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,Normal3 normal,const RasterTexture *tex){
+typedef struct {
+    Point3 a,b,c;
+    Normal3 normal;
+    uint32_t rgb;
+    double area;
+    int left,top,right,bottom;
+} Tri3;
+
+static void setup3(const Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,
+                   Normal3 normal,Tri3 *out){
     double area=edge3(a,b,c.x,c.y);
     if(area<=1e-8) return; // clockwise on screen, reject backs and degenerates
     // Clamp before converting to int, including extreme I32 inputs.
     double l=fmax(0,fmin(a.x,fmin(b.x,c.x))),u=fmin(r->width-1,fmax(a.x,fmax(b.x,c.x)));
     double t=fmax(0,fmin(a.y,fmin(b.y,c.y))),v=fmin(r->height-1,fmax(a.y,fmax(b.y,c.y)));
     if(l>u+0.5||t>v+0.5) return;
-    if(r->solid){
-        const double xyz[]={a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z};
-        if(!r->solid(xyz,rgb,normal.sun)) r->draw_failed=true;
-        return;
-    }
-    for(int y=(int)t;y<=(int)v;y++){
-        if((y&15)==0&&watch_poll()) return;
-        for(int x=(int)l;x<=(int)u;x++){
+    *out=(Tri3){a,b,c,normal,rgb,area,(int)l,(int)t,(int)u+1,(int)v+1};
+}
+
+static void pixels3(Raster3D *r,const Tri3 *f,const RasterTexture *tex,
+                    int left,int top,int right,int bottom,bool poll){
+    Point3 a=f->a,b=f->b,c=f->c;
+    double area=f->area;
+    uint32_t rgb=f->rgb;
+    Normal3 normal=f->normal;
+    for(int y=top;y<bottom;y++){
+        if(poll&&(y&15)==0&&watch_poll()) return;
+        for(int x=left;x<right;x++){
             double wa=edge3(b,c,x+0.5,y+0.5),wb=edge3(c,a,x+0.5,y+0.5);
             double wc=edge3(a,b,x+0.5,y+0.5);
             if(wa<0||wb<0||wc<0) continue;
@@ -395,14 +408,8 @@ static void fill3(Raster3D *r,Point3 a,Point3 b,Point3 c,uint32_t rgb,Normal3 no
     }
 }
 
-static void triangle3(Raster3D *r,const int *a,const int *b,const int *c,uint32_t rgb,const RasterTexture *tex){
-    if(r->casting){
-        if(r->profile.shadows==SHADOW_OFF) return;
-        if((rgb>>24)&&(rgb>>24)<128) return;
-        cast3(&r->map,a,b,c,rgb,tex);
-        for(int i=0;i<r->shadowLamps;i++) cast_point(&r->lamp[i],a,b,c,rgb,tex);
-        return;
-    }
+static void prepare3(const Raster3D *r,const int *a,const int *b,const int *c,
+                     uint32_t rgb,const RasterTexture *tex,Tri3 *out){
     Point3 p[]={view(r,a,tex!=NULL),view(r,b,tex!=NULL),view(r,c,tex!=NULL)},poly[4];
     int n=clip_near(p,poly,NEAR_Z);
     if(n<3) return;
@@ -415,7 +422,92 @@ static void triangle3(Raster3D *r,const int *a,const int *b,const int *c,uint32_
     if(r->shadows) sun=(ny-r->map.dx*nx-r->map.dz*nz)*r->map.sunY/norm;
     Normal3 normal={nx/norm,ny/norm,nz/norm,fmax(0,sun)};
     for(int q=0;q<n;q++) poly[q]=project(r,poly[q]);
-    for(int q=2;q<n;q++) fill3(r,poly[0],poly[q-1],poly[q],rgb,normal,tex);
+    for(int q=2;q<n;q++) setup3(r,poly[0],poly[q-1],poly[q],rgb,normal,out+q-2);
+}
+
+// A near-plane clip produces at most two triangles per input. Each worker
+// prepares a private pair. The owner bins pairs in submission order.
+enum { BLOCK=64, NCOL=(R3_WIDTH+BLOCK-1)/BLOCK,
+       NTILE=NCOL*((R3_HEIGHT+BLOCK-1)/BLOCK) };
+_Static_assert(NTILE<=256&&2*R3_BATCH<=255,"3D bin indices must fit one byte");
+typedef struct {
+    unsigned char count,indices[2*R3_BATCH];
+} Bin3;
+typedef struct {
+    Raster3D *target;
+    const RasterTexture *tex;
+    const int *input;
+    Tri3 triangles[2*R3_BATCH];
+    Bin3 bins[NTILE];
+    unsigned char visible[NTILE];
+} Batch3;
+
+static RasterRound execute3;
+void raster3_executor(RasterRound round){execute3=round;}
+
+static void geometry3(void *context,unsigned i){
+    Batch3 *batch=context;
+    const int *a=batch->input+16*i;
+    int stride=batch->tex?5:3;
+    prepare3(batch->target,a,a+stride,a+2*stride,(uint32_t)a[3*stride],
+             batch->tex,batch->triangles+2*i);
+}
+
+static void tile3(void *context,unsigned i){
+    const Batch3 *batch=context;
+    unsigned index=batch->visible[i];
+    int x=(int)(index%NCOL)*BLOCK,y=(int)(index/NCOL)*BLOCK;
+    const Bin3 *bin=batch->bins+index;
+    for(int j=0;j<bin->count;j++){
+        const Tri3 *f=batch->triangles+bin->indices[j];
+        pixels3(batch->target,f,batch->tex,
+                f->left>x?f->left:x,f->top>y?f->top:y,
+                f->right<x+BLOCK?f->right:x+BLOCK,
+                f->bottom<y+BLOCK?f->bottom:y+BLOCK,false);
+    }
+}
+
+static bool paint3(Batch3 *batch,int count){
+    int visible=0;
+    for(int i=0;i<2*count;i++){
+        const Tri3 *f=batch->triangles+i;
+        if(!f->area) continue;
+        for(int y=f->top/BLOCK;y<=(f->bottom-1)/BLOCK;y++){
+            for(int x=f->left/BLOCK;x<=(f->right-1)/BLOCK;x++){
+                int index=y*NCOL+x;
+                Bin3 *bin=&batch->bins[index];
+                if(!bin->count) batch->visible[visible++]=(unsigned char)index;
+                bin->indices[bin->count++]=(unsigned char)i;
+            }
+        }
+    }
+    if(watch_poll()) return false;
+    if(visible) execute3(tile3,batch,(unsigned)visible);
+    return !watch_poll();
+}
+
+static void triangle3(Raster3D *r,const int *a,const int *b,const int *c,uint32_t rgb,const RasterTexture *tex){
+    if(r->casting){
+        if(r->profile.shadows==SHADOW_OFF) return;
+        if((rgb>>24)&&(rgb>>24)<128) return;
+        cast3(&r->map,a,b,c,rgb,tex);
+        for(int i=0;i<r->shadowLamps;i++) cast_point(&r->lamp[i],a,b,c,rgb,tex);
+        return;
+    }
+    Tri3 pair[2]={0};
+    prepare3(r,a,b,c,rgb,tex,pair);
+    for(int i=0;i<2;i++){
+        const Tri3 *f=pair+i;
+        if(!f->area) continue;
+        if(r->solid){
+            const double xyz[]={f->a.x,f->a.y,f->a.z,f->b.x,f->b.y,f->b.z,f->c.x,f->c.y,f->c.z};
+            if(!r->solid(xyz,rgb,f->normal.sun)) r->draw_failed=true;
+        }else if(execute3&&(f->right-f->left)*(f->bottom-f->top)>=16384){
+            Batch3 batch={.target=r,.tex=tex};
+            batch.triangles[0]=*f;
+            if(!paint3(&batch,1)) return;
+        }else pixels3(r,f,tex,f->left,f->top,f->right,f->bottom,true);
+    }
 }
 
 static bool face(Raster3D *r,const int *a,int vertices,const RasterTexture *tex){
@@ -440,4 +532,16 @@ bool raster_face(Raster3D *r,const int *a,int vertices){
 bool raster_uv(Raster3D *r,const int *a,int vertices,const RasterTexture *tex){
     if(!tex||!tex->rgba||tex->height<1||tex->width<1||tex->width>2097152/tex->height) return false;
     return face(r,a,vertices,tex);
+}
+
+bool raster_batch3(Raster3D *r,const int *records,int count,const RasterTexture *tex){
+    if(!r->pixels||!records||count<1||count>R3_BATCH) return false;
+    if(tex&&(!tex->rgba||tex->height<1||tex->width<1||tex->width>2097152/tex->height)) return false;
+    if(!execute3||r->solid||r->casting||count<4){
+        for(int i=0;i<count;i++) if(!face(r,records+16*i,3,tex)) return false;
+        return true;
+    }
+    Batch3 batch={.target=r,.tex=tex,.input=records};
+    execute3(geometry3,&batch,(unsigned)count);
+    return paint3(&batch,count)&&!r->draw_failed;
 }

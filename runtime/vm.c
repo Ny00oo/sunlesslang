@@ -587,6 +587,7 @@ static int complete(int status){
 
 int vm_begin(int argc,char **argv,bool app){
     if(execution.active||!vm_frame_limit||vm_frame_limit>FRAMES) return VM_INVALID;
+    raster3_executor(cpu_current()->threads>1?vm_tiles:NULL);
     raster_executor(cpu_current()->threads>1?vm_tiles:NULL);
     memset(&execution,0,sizeof execution);
     WindowState *window=input_window();

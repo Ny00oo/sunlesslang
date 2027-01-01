@@ -1,6 +1,6 @@
 #ifndef SUNLESS_RASTER3D_H
 #define SUNLESS_RASTER3D_H
-#include "frame.h"
+#include "raster2d.h"
 #include <stdbool.h>
 
 // Top-down RGB target. The caller owns the pixels for the duration of a pass.
@@ -57,4 +57,8 @@ typedef struct {
     int width,height;
 } RasterTexture;
 bool raster_uv(Raster3D *r,const int *vertices,int count,const RasterTexture *texture);
+enum { R3_BATCH=16 };
+void raster3_executor(RasterRound round);
+// Packed triangle records padded to 16 integers. Null texture selects XYZ.
+bool raster_batch3(Raster3D *r,const int *records,int count,const RasterTexture *tex);
 #endif

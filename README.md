@@ -1,8 +1,14 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.9
+# Sunless Engine · M19.10
 
 ## Mik változtak M19 -ben?
+
+### M19.10 – [Párhuzamos 3D raszterizálás](docs/roadmap/M19.10.md)
+
+- A szoftveres rajzoló a modellgeometriát és az UV-koordinátákat párhuzamosan készíti elő, majd 64 × 64 mintás csempéken dolgozik.
+- Egy csempe színét és mélységét ugyanaz a szál írja. A rajzolási sorrend, a textúrák átlátszósága és a 2D feliratok megmaradnak.
+- A [TiledGates.sun](examples/TiledGates.sun) beágyazott 3D kapukkal mutatja be a működést. A méréshez a `vm-slices --bench-tiles3` parancs használható.
 
 ### M19.9 – [Párhuzamos 2D rajzolás](docs/roadmap/M19.9.md)
 

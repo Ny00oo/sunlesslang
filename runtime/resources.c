@@ -160,15 +160,19 @@ static bool submit(Raster3D *target,const Draw *d){
     int stride=tex?5:3;
     RasterTexture image={0};
     if(tex) image=(RasterTexture){mesh_bytes(tex),tex->width,tex->height};
+    int records[R3_BATCH*16],count=0;
     for(int i=0;i<mesh->width;i++,p+=mesh->height){
-        int a[16];
+        int *a=records+16*count;
         for(int v=0;v<3;v++){
             const unsigned char *point=mesh->vertices?base+word(p+4*v)*stride*4:p+v*stride*4;
             for(int k=0;k<stride;k++)
                 a[v*stride+k]=word(point+4*k)+(k<3?d->offset[k]:0);
         }
         a[3*stride]=word(p+mesh->height-4);
-        if(!(tex?raster_uv(target,a,3,&image):raster_face(target,a,3))) return false;
+        if(++count==R3_BATCH||i+1==mesh->width){
+            if(!raster_batch3(target,records,count,tex?&image:NULL)) return false;
+            count=0;
+        }
     }
     return true;
 }
