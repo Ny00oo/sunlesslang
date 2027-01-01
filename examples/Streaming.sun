@@ -1,0 +1,54 @@
+module Streaming
+use std.console.resources as R
+
+proc Pixels in [parts:List<U64>] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+  give (match (toBytes parts) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc Demo in [] read [] edit [] fx [console.write] out Result<I32,IoError>
+  do
+    var parts:List<U64> := (list<U64>)
+    set parts := (append (take parts) 15)
+    set parts := (append (take parts) 30)
+    set parts := (append (take parts) 90)
+    set parts := (append (take parts) 255)
+    try data:Bytes := (Pixels [(take parts)] [] [])
+    run configured:Bool := (R.StreamBudget [8 1 50] [] [])
+    run later:I32 := (R.BufferAsync [] [data] [])
+    run urgent:I32 := (R.TextureAsync [1 1] [data] [])
+    run before:I32 := (R.UsedBytes [] [] [])
+    run low:Bool := (R.Preload [later 10] [] [])
+    run high:Bool := (R.Preload [urgent 200] [] [])
+    run issued:I32 := (R.StreamStep [] [] [])
+    run reserved:I32 := (R.UsedBytes [] [] [])
+    run texture:I32 := (R.AwaitLoad [urgent] [] [])
+    run resident:I32 := (R.UsedBytes [] [] [])
+    when (not (and configured (and low high))) do return (tag Result<I32,IoError> Ok 1) end
+    when (or (ne before 0) (ne issued 1)) do return (tag Result<I32,IoError> Ok 2) end
+    when (or (ne reserved 4) (ne resident 4)) do return (tag Result<I32,IoError> Ok 3) end
+    run tick:I32 := (R.StreamStep [] [] [])
+    run blob:I32 := (R.AwaitLoad [later] [] [])
+    run blue:I32 := (R.BufferByte [blob 2] [] [])
+    run a:Bool := (R.Release [texture] [] [])
+    run b:Bool := (R.Release [blob] [] [])
+    run cached:I32 := (R.CachedBytes [] [] [])
+    run hit:I32 := (R.TextureAsync [1 1] [data] [])
+    run percent:I32 := (R.LoadProgress [hit] [] [])
+    run fresh:I32 := (R.Activate [hit] [] [])
+    run stale:Bool := (R.Release [texture] [] [])
+    run trimmed:I32 := (R.TrimCache [] [] [])
+    run c:Bool := (R.Release [fresh] [] [])
+    run resetMode:Bool := (R.StreamBudget [0 0 0] [] [])
+    run left:I32 := (R.UsedBytes [] [] [])
+    when (or (ne blue 90) (or (ne cached 8) (ne percent 100))) do return (tag Result<I32,IoError> Ok 4) end
+    when (or stale (or (eq texture fresh) (ne trimmed 4))) do return (tag Result<I32,IoError> Ok 5) end
+    when (not (and (and a b) (and c resetMode))) do return (tag Result<I32,IoError> Ok 6) end
+  give (tag Result<I32,IoError> Ok left)
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run resultCode:Result<I32,IoError> := (Demo [] [] [])
+  give (match resultCode [Ok [status] status] [Err [err] -1])
+end

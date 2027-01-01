@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
+  "version": "1.8.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -1068,6 +1068,15 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.CachedBytes": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
     "std.console.resources.CancelLoad": {
       "opcode": 31,
       "effect": "console.write",
@@ -1153,6 +1162,17 @@
       "moves": 0,
       "kind": "proc"
     },
+    "std.console.resources.LoadProgress": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.LoadStatus": {
       "opcode": 31,
       "effect": "console.write",
@@ -1210,6 +1230,18 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.Preload": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.Release": {
       "opcode": 31,
       "effect": "console.write",
@@ -1236,6 +1268,28 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.StreamBudget": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.StreamStep": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
+      "kind": "proc"
+    },
     "std.console.resources.Texture": {
       "opcode": 31,
       "effect": "console.write",
@@ -1260,6 +1314,15 @@
       "result": "I32",
       "inputs": 2,
       "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.TrimCache": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 0,
       "kind": "proc"
     },
     "std.console.resources.UsedBytes": {

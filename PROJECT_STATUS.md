@@ -1,3 +1,9 @@
+# M19.8 – [Fokozatos erőforrás-betöltés](docs/roadmap/M19.8.md)
+
+- Az API 1.8.0-val kérésenként megadható, mikor és milyen prioritással induljon az előtöltés.
+- A StreamBudget korlátozza a memóriahasználatot, a lépések számát és az indításra szánt időt. A gyorsítótár először a legrégebben elengedett elemet üríti.
+- A [Streaming.sun](examples/Streaming.sun) megmutatja a prioritások és a gyorsítótár használatát. A régi programok alapértelmezett működése változatlan.
+
 # M19.7 – [Aszinkron erőforrás-kezelés](docs/roadmap/M19.7.md)
 
 - Az API 1.7.0 a háttérben készíti elő a textúrákat, modelleket és bájtpuffereket.

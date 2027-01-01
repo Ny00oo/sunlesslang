@@ -14,6 +14,7 @@ enum { SLOTS=256, MAX_BYTES=16*1024*1024, MAX_ITEM=8*1024*1024, MAX_FACES=65536,
 typedef enum { TEXTURE, MESH, UV_MESH, BUFFER } ResourceKind;
 typedef struct {
     int handle,refs,claimed;
+    uint64_t idle;
     ResourceKind kind;
     int width,height; // mesh: triangle count and bytes per triangle
     int vertices; // zero for the original unindexed layout
@@ -28,7 +29,12 @@ static int used,limit;
 static uint32_t serial;
 static unsigned active;
 
-static int capacity(void){
+static struct {
+    int memory,slices,millis,cached;
+    uint64_t clock;
+} stream;
+
+static int host_capacity(void){
     if(limit) return limit;
     size_t max=heap_limit<MAX_BYTES?heap_limit:MAX_BYTES;
     const char *s=getenv("SUNLESS_RESOURCE_BYTES");
@@ -44,6 +50,8 @@ static int capacity(void){
     return limit;
 }
 
+static int capacity(void){return stream.memory?stream.memory:host_capacity();}
+static bool make_room(int bytes);
 static const unsigned char *payload(Value v){
     return (const unsigned char *)(v.obj+1);
 }
@@ -76,6 +84,7 @@ void resource_clear(void){
     clear_loads();
     if(active) for(unsigned i=0;i<SLOTS;i++) if(slots[i].handle) discard(&slots[i]);
     clear_models();
+    memset(&stream,0,sizeof stream);
     limit=0;
     // Never recycle a numeric handle, including after cancellation or a new VM.
 }
@@ -91,14 +100,15 @@ static const unsigned char *face_data(const Resource *mesh){
 
 // Validate all references before publication. Only referenced vertices
 // contribute to bounds, so unused vertices cannot break translation.
-static bool bounds(Resource *item,const SyncAtomic *cancel){
+static bool bounds_range(Resource *item,const SyncAtomic *cancel,int first,int end){
     const unsigned char *base=mesh_bytes(item),*p=face_data(item);
     int stride=item->kind==MESH?12:20;
-    for(int k=0;k<3;k++){
+    if(!first) for(int k=0;k<3;k++){
         item->lo[k]=INT32_MAX;
         item->hi[k]=INT32_MIN;
     }
-    for(int i=0;i<item->width;i++,p+=item->height){
+    p+=(size_t)first*item->height;
+    for(int i=first;i<end;i++,p+=item->height){
         if(!(i%256)&&(cancel?sync_load(cancel)!=0:watch_poll()!=NULL)) return false;
         for(int v=0;v<3;v++){
             const unsigned char *point;
@@ -182,6 +192,12 @@ bool resource_draw(Raster3D *target,const Value *commands,int count){
 
 int resource_call(ApiId id,const Value *p){
     switch(id){
+    case API_console_resources_StreamBudget:
+        return set_budget((int)p[0].i,(int)p[1].i,(int)p[2].i);
+    case API_console_resources_Preload:return preload((int)p[0].i,(int)p[1].i);
+    case API_console_resources_StreamStep:return stream_step();
+    case API_console_resources_CachedBytes:return stream.cached;
+    case API_console_resources_TrimCache:return trim_cache();
     case API_console_resources_DefineModel:
         return define_model((const char *)payload(p[0]),(const char *)payload(p[1]));
     case API_console_resources_OpenModelAsync:
@@ -201,6 +217,7 @@ int resource_call(ApiId id,const Value *p){
     }
     case API_console_resources_Activate:
     case API_console_resources_AwaitLoad:
+    case API_console_resources_LoadProgress:
     case API_console_resources_LoadStatus:
     case API_console_resources_CancelLoad:
         return load_call(id,(int)p[0].i);

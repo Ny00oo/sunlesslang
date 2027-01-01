@@ -1,13 +1,13 @@
 ## Current task
-- M19.7 async resource manager on 26932ef. Desktop remains paused at M18.9 RC1.
+- M19.8 resource streaming on ad0cef4. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- API 1.7.0 extends std.console.resources. See docs/roadmap/M19.7.md and examples/AsyncResources.sun.
-- runtime/resource_load.h owns the request lifecycle. Keep slot mutations and all VM reference counting on the owner. Drain requests before parallel_close. The shared queue in vm_batch.c uses the existing thread budget.
-- Disk reads and SLM definitions remain synchronous. Next upon request M19.8 resource streaming.
+- API 1.8.0 extends std.console.resources. See docs/roadmap/M19.8.md and examples/Streaming.sun.
+- StreamBudget opts into lazy registration and owner-side LRU. Preload sets per-ticket priority. StreamStep issues at most one slice per unique eligible resource. Keep published handles and ticket pins separate, and never inspect worker cursors before atomic completion.
+- Disk reads and SLM definitions remain synchronous. Next upon request M19.9 parallel 2D renderer.
 
 ## Validation
-- Windows and Alpine Linux test-async-resources and M12.2 regression runs. Windows self-host produced the tracked driver byte for byte. Windows graphics test covers async sprites, meshes and batches.
+- Windows and Alpine Linux test-streaming and M12.2 regressions. Windows self-host produced the tracked driver byte for byte. Test late invalid indices with tests/m19_8_streaming.py.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

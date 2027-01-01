@@ -499,3 +499,7 @@ test-parallel: test-vm-batch
 .PHONY: test-async-resources
 test-async-resources: test-parallel
 	$(NATIVE_PY) -B tests/m19_7_resources.py
+
+.PHONY: test-streaming
+test-streaming: test-async-resources
+	$(NATIVE_PY) -B tests/m19_8_streaming.py

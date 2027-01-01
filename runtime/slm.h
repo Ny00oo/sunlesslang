@@ -77,7 +77,7 @@ static int slm_parse(const char *p,unsigned char *out){
 static bool define_model(const char *name,const char *source){
     if(model_count==SLOTS||model_index(name)!=-1) return false;
     int faces=slm_parse(source,NULL);
-    if(!faces||faces*40>capacity()-used||watch_native_many((uint64_t)faces)) return false;
+    if(!faces||!make_room(faces*40)||watch_native_many((uint64_t)faces)) return false;
     unsigned char *data=malloc((size_t)faces*40);
     if(!data) return false;
     if(slm_parse(source,data)!=faces){free(data);return false;}

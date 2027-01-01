@@ -1,7 +1,9 @@
 ````text
-Sunless M19.7 | API 1.7.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M19.8 | API 1.8.0 | Windows + Linux x64 | Engine 2D + 3D
 
 JÁTÉKKÓD ÉS PÁRHUZAMOSSÁG
+
+M19.8 – Fokozatos betöltéshez a std.console.resources modulban indítás előtt kérj keretet: run configured:Bool := (R.StreamBudget [8388608 4 3] [] []). A paraméterek bájtban, munkaszeletben és ezredmásodpercben értendők. Csak siker esetén lesznek az új Async erőforráskérések késleltetettek. A kérés után run queued:Bool := (R.Preload [ticket 200] [] []) ad prioritást (0–255, nagyobb előbb). Képkockánként egyszer hívd a run issued:I32 := (R.StreamStep [] [] []) műveletet, különben az előtöltés nem halad. A run percent:I32 := (R.LoadProgress [ticket] [] []) eredménye 100 kész állapotnál, negatív hibánál. A kész kérést Activate, a hibásat CancelLoad zárja le. Az AwaitLoad blokkolhat. A Release után gyorsítótárazott adatok méretét a CachedBytes, a felszabadítható adatok törlését a TrimCache kezeli. Példa az examples/Streaming.sun fájlban.
 
 M19.7 – Háttérbetöltéshez use std.console.resources as R, fx [console.write] és --allow console.write kell. Példa: run ticket:I32 := (R.TextureAsync [w h] [pixels] []), ahol pixels típusa Bytes. MeshAsync, IndexedMeshAsync és OpenModelAsync a szinkron változatokkal azonos bemenetet kap. A BufferAsync [] [data] [] bájtpufferét aktiválás után a BufferByte [handle index] [] [] olvassa. A fájlolvasás és a DefineModel továbbra is szinkron.
 Csak pozitív ticket használható. Játékhurokban képkockánként kérdezd le: run state:I32 := (R.LoadStatus [ticket] [] []). 0 esetén folytasd a képkockát, 1 esetén run handle:I32 := (R.Activate [ticket] [] []). Hibánál vagy elhagyott kérésnél run stopped:Bool := (R.CancelLoad [ticket] [] []). Betöltőképernyőn használható a blokkoló run handle:I32 := (R.AwaitLoad [ticket] [] []). Az aktivált pozitív handle minden megszerzéséhez egy R.Release kell. Legfeljebb 32 lezáratlan kérés lehet. Minta az examples/AsyncResources.sun fájlban.

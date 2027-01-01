@@ -98,3 +98,10 @@ A std.console.resources tíz új eljárása a meglévő WRITE_TEXT adapteren
 és a console.write hatásellenőrzésen keresztül érhető el. A kérés és az
 aktív erőforrás külön I32 azonosítót kap. Az SLB formátuma változatlan.
 A pontos aláírásokat az [API-tábla](../api/v1.json) rögzíti.
+
+## M19.8 · Gazda-API 1.8.0
+
+A StreamBudget, Preload, StreamStep, LoadProgress, CachedBytes és TrimCache
+a std.console.resources meglévő WRITE_TEXT adapterét használja a console.write
+hatással. Az SLB formátuma változatlan. Az [API-tábla](../api/v1.json) tartalmazza
+az aláírásokat, a [betöltési leírás](../../docs/roadmap/M19.8.md) az életciklust.
