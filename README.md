@@ -1,8 +1,14 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.2
+# Sunless Engine · M19.3
 
 ## Mik változtak M19 -ben?
+
+### M19.3 – [Párhuzamos feladatütemező](docs/roadmap/M19.3.md)
+
+- A natív ütemező három prioritási szintet és feladatfüggőségeket kezel. A szabad szálak közös sorokból veszik fel a munkát.
+- A --jobs-info 65 feladat eredményét ellenőrzi. A --single-thread --jobs-info ugyanezt egy szálon futtatja.
+- A [JobDemo.c](examples/JobDemo.c) négy tereprészlet eredményét összesíti. A .sun programok API-ja változatlan.
 
 ### M19.2 – [Natív munkaszálak](docs/roadmap/M19.2.md)
 

@@ -1,6 +1,7 @@
 #include "api.h"
 #include "cpu.h"
 #include "thread_pool.h"
+#include "jobs.h"
 #include "storage/store.h"
 #include <errno.h>
 #if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK)
@@ -39,6 +40,7 @@ static void print_usage(FILE *out){
 #endif
     fputs("--threads auto|N  Engine thread budget including main (1..256, capped by affinity).\n"
           "--single-thread   Same as --threads 1. Use the serial executor.\n"
+          "--jobs-info       Exercise native priorities and dependencies as JSON.\n"
           "--pool-info       Run two native rounds and report actual worker reuse as JSON.\n"
           "--cpu-info        Print CPU topology and selected thread budget as JSON.\n",out);
     fputs("--renderer software|opengl|auto  Graphics backend for run/exec (default software).\n",out);
@@ -148,6 +150,33 @@ static int probe_pool(void){
     return 0;
 }
 
+enum { PROBE_PARTS=64 };
+static void job_probe(void *data,unsigned id,unsigned lane){
+    (void)lane;
+    unsigned long long *sums=data;
+    if(id==PROBE_PARTS){
+        for(unsigned i=0;i<id;i++) sums[id]+=sums[i];
+    }else{
+        for(unsigned i=id+1;i<=10000000;i+=PROBE_PARTS) sums[id]+=i;
+    }
+}
+
+static int probe_jobs(void){
+    Job jobs[PROBE_PARTS+1];
+    unsigned ids[PROBE_PARTS];
+    unsigned long long sums[PROBE_PARTS+1]={0};
+    for(unsigned i=0;i<PROBE_PARTS;i++){
+        ids[i]=i;
+        jobs[i]=(Job){job_probe,(JobPriority)(i%3),NULL,0};
+    }
+    jobs[PROBE_PARTS]=(Job){job_probe,JOB_HIGH,ids,PROBE_PARTS};
+    JobStats s;
+    if(jobs_run(jobs,PROBE_PARTS+1,sums,&s)!=JOB_OK||sums[PROBE_PARTS]!=50000005000000ULL) return 2;
+    printf("{\"threads\":%u,\"active_lanes\":%u,\"jobs\":%u,\"edges\":%u,\"checksum\":%llu}\n",
+           s.width,s.active_lanes,s.completed,s.edges,sums[PROBE_PARTS]);
+    return 0;
+}
+
 static int dispatch_inner(int argc,char **argv){
     int original_argc=argc,thread_args=0;
     if(argc>=2&&!strcmp(argv[1],"--ai-guide")){
@@ -179,7 +208,7 @@ static int dispatch_inner(int argc,char **argv){
     }
 #endif
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 + M15.1 + M15.2 + M15.3 + M15.4 + M15.5 + M16.0 + M16.1 + M16.2 + M16.3 + M16.4 + M16.5 + M16.6 + M16.7 + M19.1 + M19.2 / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 + M15.1 + M15.2 + M15.3 + M15.4 + M15.5 + M16.0 + M16.1 + M16.2 + M16.3 + M16.4 + M16.5 + M16.6 + M16.7 + M19.1 + M19.2 + M19.3 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     const char *save_root=NULL,*save_app=NULL;
@@ -293,9 +322,10 @@ static int dispatch_inner(int argc,char **argv){
         }
         argc-=2;argv+=2;
     }
-    if(argc==2&&(!strcmp(argv[1],"--cpu-info")||!strcmp(argv[1],"--pool-info"))){
+    if(argc==2&&(!strcmp(argv[1],"--cpu-info")||!strcmp(argv[1],"--pool-info")||!strcmp(argv[1],"--jobs-info"))){
         if(original_argc!=2+thread_args) return usage();
         cpu_configure(cpu_plan(cpu_detect(),requested));
+        if(!strcmp(argv[1],"--jobs-info")) return probe_jobs();
         if(!strcmp(argv[1],"--pool-info")) return probe_pool();
         const CpuPlan *p=cpu_current();
         printf("{\"physical_cores\":%u,\"logical_threads\":%u,\"mode\":\"%s\","

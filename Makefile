@@ -475,3 +475,9 @@ test-pool: test-cpu
 	$(if $(filter Windows_NT,$(OS)),$(WINCC) -static,$(CC) -pthread) $(FLAGS) -DSUNLESS_POOL_TEST runtime/cpu.c runtime/thread_pool.c tests/thread_pool.c -o .tmp/thread-pool.exe
 	$(NATIVE_PY) -c "import subprocess; subprocess.run(['./.tmp/thread-pool.exe'],check=True,timeout=60)"
 	$(NATIVE_PY) -B tests/m19_2_pool.py
+
+.PHONY: test-jobs
+test-jobs: test-pool
+	$(if $(filter Windows_NT,$(OS)),$(WINCC) -static,$(CC) -pthread) $(FLAGS) -DSUNLESS_POOL_TEST runtime/cpu.c runtime/thread_pool.c runtime/jobs.c tests/jobs.c -o .tmp/jobs.exe
+	$(NATIVE_PY) -c "import subprocess; subprocess.run(['./.tmp/jobs.exe'],check=True,timeout=60)"
+	$(NATIVE_PY) -B tests/m19_3_jobs.py

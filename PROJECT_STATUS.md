@@ -1,3 +1,8 @@
+# M19.3 · Natív feladatütemezés
+
+A [feladatütemező](docs/roadmap/M19.3.md) az M19.2 szálkészletére épül.
+A következő feladat az M19.4 szálbiztonsági réteg.
+
 # M19.2 · Natív munkaszálak
 
 Az [M19.2](docs/roadmap/M19.2.md) Windows és Linux alatt újrafelhasználható

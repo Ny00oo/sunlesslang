@@ -1,12 +1,12 @@
 ## Current task
-- M19.2 verified locally on 16f1450. Desktop remains paused at M18.9 RC1.
+- M19.3 verified locally on 51105dc. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- runtime/thread_pool.c and .h implement lazy Windows and Linux workers. See docs/roadmap/M19.2.md and examples/PoolDemo.c. No guest API change.
+- runtime/jobs.h and jobs.c add synchronous DAG dispatch, three FIFO priorities and dynamic task distribution through engine_round. See docs/roadmap/M19.3.md and examples/JobDemo.c. No guest API change.
 
 ## Validation
-- Windows and Linux test-pool passed including rollback and 2000 reuse rounds. Linux ASan/UBSan passed. Windows M16.5/6/7 and M11.4 passed.
-- Next upon request M19.3 job scheduler. Reuse engine_round from the main thread. Preserve serial fallback, single-owner lifecycle and disjoint outputs.
+- Windows and Linux test-jobs passed, including invalid graphs, serial priority, skew, full capacity and fallback. Linux ASan/UBSan and Windows M16.5/6/7 and M11.4 passed.
+- Next upon request M19.4 thread safety. Keep owner-only submission, dependency visibility and isolated job outputs.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.
