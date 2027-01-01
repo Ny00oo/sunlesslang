@@ -4,6 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+// Stateless monotonic clock, also usable by isolated VM contexts.
+bool watch_now_ms(uint64_t *ms);
+
 // Single active guest. Only the VM thread changes counters or tears down state.
 enum { WATCH_CHUNK=65536 };
 bool watch_start(uint64_t ms,uint64_t calls,uint64_t bytes);

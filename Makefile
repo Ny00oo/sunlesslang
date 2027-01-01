@@ -487,3 +487,7 @@ test-sync: test-jobs
 	$(if $(filter Windows_NT,$(OS)),$(WINCC) -static,$(CC) -pthread) $(FLAGS) runtime/cpu.c runtime/sync.c runtime/thread_pool.c runtime/jobs.c tests/sync.c -o .tmp/sync.exe
 	$(NATIVE_PY) -c "import subprocess; subprocess.run(['./.tmp/sync.exe'],check=True,timeout=60)"
 	$(NATIVE_PY) -B tests/m19_4_sync.py
+
+.PHONY: test-vm-batch
+test-vm-batch: test-sync
+	$(NATIVE_PY) -B tests/m19_5_vm.py

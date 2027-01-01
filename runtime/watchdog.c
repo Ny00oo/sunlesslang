@@ -22,14 +22,20 @@ static struct {
     const char *failure;
 } guard;
 
-#ifndef _WIN32
-static bool now_ms(uint64_t *ms){
+bool watch_now_ms(uint64_t *ms){
+#if defined(SUNLESS_WIN_CHECK)
+    (void)ms;
+    return false;
+#elif defined(_WIN32)
+    *ms=GetTickCount64();
+    return true;
+#else
     struct timespec now;
     if(clock_gettime(CLOCK_MONOTONIC,&now)) return false;
     *ms=(uint64_t)now.tv_sec*1000+(uint64_t)now.tv_nsec/1000000;
     return true;
-}
 #endif
+}
 
 void watch_end(void){
 #if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK)
@@ -62,7 +68,7 @@ bool watch_start(uint64_t ms,uint64_t calls,uint64_t bytes){
     return timer&&SetWaitableTimer(timer,&due,0,NULL,NULL,FALSE);
 #endif
 #else
-    return now_ms(&guard.start);
+    return watch_now_ms(&guard.start);
 #endif
 }
 
@@ -77,7 +83,7 @@ const char *watch_poll(void){
     }else expired=GetTickCount64()-guard.start>=guard.timeout;
 #elif !defined(_WIN32)
     uint64_t now;
-    if(!now_ms(&now)) guard.failure="SL-R008 clock unavailable";
+    if(!watch_now_ms(&now)) guard.failure="SL-R008 clock unavailable";
     else expired=now-guard.start>=guard.timeout;
 #endif
     if(expired) guard.failure="SL-R007 execution timeout";

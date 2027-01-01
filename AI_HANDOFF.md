@@ -1,12 +1,13 @@
 ## Current task
-- M19.4 verified locally on 0e4eb2a. Desktop remains paused at M18.9 RC1.
+- M19.5 verified locally on 12a1326. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- runtime/sync.h exposes ranked locks, atomics, bounded semaphores, reusable barriers and immutable shared snapshots. See docs/roadmap/M19.4.md and examples/SyncDemo.c. No guest API change.
+- runtime/vm_batch.c executes independently budgeted scalar calls on the job scheduler. vm_i32.h shares checked arithmetic with the serial VM. See docs/roadmap/M19.5.md and examples/ParallelVm.sun. Guest API unchanged.
 
 ## Validation
-- Windows and Linux test-sync passed including 1000 barrier phases, shutdown, rejected lock inversions and serial fallback. Linux ASan/UBSan and Windows M16.5/6/7 and M11.4 passed.
-- Next upon request M19.5 parallel VM architecture. Keep VM objects and graphics handles owner-only until explicit isolation. Do not block scheduler jobs on other jobs.
+- Windows and Linux test-vm-batch passed, including six new batch tests. Linux ASan/UBSan sample passed. Windows M11.2/3/4 and M16.5/6/7 passed. Both packaged launchers checked.
+- One earlier Windows test-pool process handle count mismatch. Unchanged reruns passed. A separate 20-cycle sample stayed at 64 handles. Cause unresolved.
+- Next upon request M19.6 parallel API. Keep grants and mutable VM objects off workers. Preserve preflight validation and deterministic output order.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

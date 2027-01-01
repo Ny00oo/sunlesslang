@@ -1,8 +1,14 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.4
+# Sunless Engine · M19.5
 
 ## Mik változtak M19 -ben?
+
+### M19.5 – [Elkülönített VM-kontextusok](docs/roadmap/M19.5.md)
+
+- A vm-batch egy ellenőrzött SLB-modul tiszta I32 függvényét 1–32 bemenettel futtatja. Minden feladat saját vermet, lokális változókat és hibajelzést kap.
+- A motor bemeneti sorrendben adja vissza a JSON-eredményeket. Egy hibás számítás mellett a többi eredménye is megmarad.
+- A [ParallelVm.sun](examples/ParallelVm.sun) a négyzetösszeget számolja. A szokásos run és exec parancsok továbbra is sorosan működnek.
 
 ### M19.4 – [Szálbiztonság és szinkronizáció](docs/roadmap/M19.4.md)
 

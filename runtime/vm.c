@@ -1,4 +1,5 @@
 #include "watchdog.h"
+#include "vm_i32.h"
 #include "resources.h"
 #include "api.h"
 #include "window.h"
@@ -304,7 +305,7 @@ static int dispatch_slice(unsigned quantum){
         }
         int a=ins.arg;
         Value *s=f->stack;
-        int64_t x,y,z;
+        int32_t x,y,z;
         if(ins.code>=BYTE_AT&&ins.code<=VIEW_U32BE){
             if(!byte_operation(ins.code,(Type)a,s,&f->sp)) return trap(depth,"SL-R005 allocation failed");
             continue;
@@ -544,26 +545,11 @@ static int dispatch_slice(unsigned quantum){
             case NOT: s[f->sp-1].i=!s[f->sp-1].i; break;
             default:
                 y=s[--f->sp].i; x=ins.code==NEG?0:s[--f->sp].i;
-                if((ins.code==DIV||ins.code==REM)&&y==0) return trap(depth,"SL-R002 division by zero");
-                if((ins.code==DIV||ins.code==REM)&&x==INT32_MIN&&y==-1)
-                    return trap(depth,"SL-R001 I32 overflow");
-                switch(ins.code){
-                    case ADD:z=x+y;break;
-                    case NEG:case SUB:z=x-y;break;
-                    case MUL:z=x*y;break;
-                    case DIV:z=x/y;break;
-                    case REM:z=x%y;break;
-                    case MIN:z=x<y?x:y;break;
-                    case MAX:z=x>y?x:y;break;
-                    case EQ:z=x==y;break;
-                    case NE:z=x!=y;break;
-                    case LT:z=x<y;break;
-                    case LE:z=x<=y;break;
-                    case GT:z=x>y;break;
-                    case GE:z=x>=y;break;
-                    default:return trap(depth,"SL-B001 Invalid opcode");
+                switch(vm_i32(ins.code,x,y,&z)){
+                    case I32_ZERO:return trap(depth,"SL-R002 division by zero");
+                    case I32_OVERFLOW:return trap(depth,"SL-R001 I32 overflow");
+                    case I32_INVALID:return trap(depth,"SL-B001 Invalid opcode");
                 }
-                if(z<INT32_MIN||z>INT32_MAX) return trap(depth,"SL-R001 I32 overflow");
                 s[f->sp++]=(Value){.type=ins.code>=EQ?Bool:Int,.i=z};
         }
         if(native&&(failure=watch_poll())) return trap(depth,failure);

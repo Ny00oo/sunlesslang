@@ -1,3 +1,9 @@
+# M19.5 · Elkülönített VM-kontextusok
+
+A [vm-batch](docs/roadmap/M19.5.md) tiszta skaláris függvényeket futtat
+a natív ütemezőn. A .sun nyelvi API változatlan. A Desktop továbbra is
+M18.9 RC1 állapotban marad.
+
 # M19.4 · Szálbiztonság
 
 A [natív szinkronizációs réteg](docs/roadmap/M19.4.md) a szálkészletet
