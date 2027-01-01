@@ -1,0 +1,857 @@
+module Game
+use std.console.gfx as G
+use std.console.draw as D
+use std.console.input as I
+use std.console.media as M
+use std.console.physics as P
+use std.console.resources as R
+
+# ECLIPSE PROTOCOL - procedural lighting and combat arena
+op Wave in [t:I32] read [] edit [] fx [] out I32
+  let p:I32 := (rem (add (rem t 3600) 3600) 3600)
+  give (if (lt p 900) (div (mul p 1000) 900) (if (lt p 2700) (sub 1000 (div (mul (sub p 900) 2000) 1800)) (add -1000 (div (mul (sub p 2700) 1000) 900))))
+end
+
+op Abs in [x:I32] read [] edit [] fx [] out I32
+  give (max x (sub 0 x))
+end
+
+proc Box in [x:I32 y:I32 z:I32 w:I32 h:I32 d:I32 c:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let a:I32 := (add x w)
+    let b:I32 := (add y h)
+    let e:I32 := (add z d)
+    run face0:Unit := (D.Quad3D [x y z x b z a b z a y z c] [] [])
+    run face1:Unit := (D.Quad3D [a y e a b e x b e x y e c] [] [])
+    run face2:Unit := (D.Quad3D [x y e x b e x b z x y z c] [] [])
+    run face3:Unit := (D.Quad3D [a y z a b z a b e a y e c] [] [])
+    run face4:Unit := (D.Quad3D [x b z x b e a b e a b z c] [] [])
+    run face5:Unit := (D.Quad3D [x y e x y z a y z a y e c] [] [])
+  give unit
+end
+
+proc Number in [x:I32 y:I32 n:I32 c:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let v:I32 := (max 0 (min 99999 n))
+    var place:I32 := 10000
+    var px:I32 := x
+    var started:Bool := false
+    while (gt place 0) do
+      let digit:I32 := (rem (div v place) 10)
+      when (or started (or (gt digit 0) (eq place 1))) do
+        let t:Text := (if (eq digit 0) "0" (if (eq digit 1) "1" (if (eq digit 2) "2" (if (eq digit 3) "3" (if (eq digit 4) "4" (if (eq digit 5) "5" (if (eq digit 6) "6" (if (eq digit 7) "7" (if (eq digit 8) "8" "9")))))))))
+        run label:Unit := (D.Label [px y c] [t] [])
+        set px := (add px 8)
+        set started := true
+      end
+      set place := (div place 10)
+    end
+  give unit
+end
+
+proc Crystal in [x:I32 y:I32 z:I32 r:I32 h:I32 c:I32 angle:I32] read [] edit [] fx [console.write] out Unit
+  do
+    var i:I32 := 0
+    while (lt i 8) do
+      let a:I32 := (add angle (mul i 450))
+      let b:I32 := (add a 450)
+      let x1:I32 := (add x (div (mul r (Wave a)) 1000))
+      let z1:I32 := (add z (div (mul r (Wave (add a 900))) 1000))
+      let x2:I32 := (add x (div (mul r (Wave b)) 1000))
+      let z2:I32 := (add z (div (mul r (Wave (add b 900))) 1000))
+      run top:Unit := (D.Tri3D [x1 y z1 x (add y h) z x2 y z2 c] [] [])
+      run bottom:Unit := (D.Tri3D [x2 y z2 x (sub y h) z x1 y z1 c] [] [])
+      set i := (add i 1)
+    end
+  give unit
+end
+
+proc Arch in [z:I32] read [] edit [] fx [console.write] out Unit
+  do
+    let backZ:I32 := (add z 70)
+    run a0f:Unit := (D.Quad3D [550 380 z 531 496 z 456 482 z 495 380 z 6052956] [] [])
+    run a0b:Unit := (D.Quad3D [495 380 backZ 456 482 backZ 531 496 backZ 550 380 backZ 6052956] [] [])
+    run a0i:Unit := (D.Quad3D [495 380 z 456 482 z 456 482 backZ 495 380 backZ 6052956] [] [])
+    run a0o:Unit := (D.Quad3D [531 496 z 550 380 z 550 380 backZ 531 496 backZ 6052956] [] [])
+    run a1f:Unit := (D.Quad3D [531 496 z 476 605 z 429 578 z 456 482 z 5263440] [] [])
+    run a1b:Unit := (D.Quad3D [456 482 backZ 429 578 backZ 476 605 backZ 531 496 backZ 5263440] [] [])
+    run a1i:Unit := (D.Quad3D [456 482 z 429 578 z 429 578 backZ 456 482 backZ 5263440] [] [])
+    run a1o:Unit := (D.Quad3D [476 605 z 531 496 z 531 496 backZ 476 605 backZ 5263440] [] [])
+    run a2f:Unit := (D.Quad3D [476 605 z 389 698 z 350 659 z 429 578 z 6052956] [] [])
+    run a2b:Unit := (D.Quad3D [429 578 backZ 350 659 backZ 389 698 backZ 476 605 backZ 6052956] [] [])
+    run a2i:Unit := (D.Quad3D [429 578 z 350 659 z 350 659 backZ 429 578 backZ 6052956] [] [])
+    run a2o:Unit := (D.Quad3D [389 698 z 476 605 z 476 605 backZ 389 698 backZ 6052956] [] [])
+    run a3f:Unit := (D.Quad3D [389 698 z 275 770 z 248 722 z 350 659 z 5263440] [] [])
+    run a3b:Unit := (D.Quad3D [350 659 backZ 248 722 backZ 275 770 backZ 389 698 backZ 5263440] [] [])
+    run a3i:Unit := (D.Quad3D [350 659 z 248 722 z 248 722 backZ 350 659 backZ 5263440] [] [])
+    run a3o:Unit := (D.Quad3D [275 770 z 389 698 z 389 698 backZ 275 770 backZ 5263440] [] [])
+    run a4f:Unit := (D.Quad3D [275 770 z 142 815 z 128 762 z 248 722 z 6052956] [] [])
+    run a4b:Unit := (D.Quad3D [248 722 backZ 128 762 backZ 142 815 backZ 275 770 backZ 6052956] [] [])
+    run a4i:Unit := (D.Quad3D [248 722 z 128 762 z 128 762 backZ 248 722 backZ 6052956] [] [])
+    run a4o:Unit := (D.Quad3D [142 815 z 275 770 z 275 770 backZ 142 815 backZ 6052956] [] [])
+    run a5f:Unit := (D.Quad3D [142 815 z 0 830 z 0 775 z 128 762 z 5263440] [] [])
+    run a5b:Unit := (D.Quad3D [128 762 backZ 0 775 backZ 0 830 backZ 142 815 backZ 5263440] [] [])
+    run a5i:Unit := (D.Quad3D [128 762 z 0 775 z 0 775 backZ 128 762 backZ 5263440] [] [])
+    run a5o:Unit := (D.Quad3D [0 830 z 142 815 z 142 815 backZ 0 830 backZ 5263440] [] [])
+    run a6f:Unit := (D.Quad3D [0 830 z -142 815 z -128 762 z 0 775 z 6052956] [] [])
+    run a6b:Unit := (D.Quad3D [0 775 backZ -128 762 backZ -142 815 backZ 0 830 backZ 6052956] [] [])
+    run a6i:Unit := (D.Quad3D [0 775 z -128 762 z -128 762 backZ 0 775 backZ 6052956] [] [])
+    run a6o:Unit := (D.Quad3D [-142 815 z 0 830 z 0 830 backZ -142 815 backZ 6052956] [] [])
+    run a7f:Unit := (D.Quad3D [-142 815 z -275 770 z -247 722 z -128 762 z 5263440] [] [])
+    run a7b:Unit := (D.Quad3D [-128 762 backZ -247 722 backZ -275 770 backZ -142 815 backZ 5263440] [] [])
+    run a7i:Unit := (D.Quad3D [-128 762 z -247 722 z -247 722 backZ -128 762 backZ 5263440] [] [])
+    run a7o:Unit := (D.Quad3D [-275 770 z -142 815 z -142 815 backZ -275 770 backZ 5263440] [] [])
+    run a8f:Unit := (D.Quad3D [-275 770 z -389 698 z -350 659 z -247 722 z 6052956] [] [])
+    run a8b:Unit := (D.Quad3D [-247 722 backZ -350 659 backZ -389 698 backZ -275 770 backZ 6052956] [] [])
+    run a8i:Unit := (D.Quad3D [-247 722 z -350 659 z -350 659 backZ -247 722 backZ 6052956] [] [])
+    run a8o:Unit := (D.Quad3D [-389 698 z -275 770 z -275 770 backZ -389 698 backZ 6052956] [] [])
+    run a9f:Unit := (D.Quad3D [-389 698 z -476 605 z -429 578 z -350 659 z 5263440] [] [])
+    run a9b:Unit := (D.Quad3D [-350 659 backZ -429 578 backZ -476 605 backZ -389 698 backZ 5263440] [] [])
+    run a9i:Unit := (D.Quad3D [-350 659 z -429 578 z -429 578 backZ -350 659 backZ 5263440] [] [])
+    run a9o:Unit := (D.Quad3D [-476 605 z -389 698 z -389 698 backZ -476 605 backZ 5263440] [] [])
+    run a10f:Unit := (D.Quad3D [-476 605 z -531 496 z -456 482 z -429 578 z 6052956] [] [])
+    run a10b:Unit := (D.Quad3D [-429 578 backZ -456 482 backZ -531 496 backZ -476 605 backZ 6052956] [] [])
+    run a10i:Unit := (D.Quad3D [-429 578 z -456 482 z -456 482 backZ -429 578 backZ 6052956] [] [])
+    run a10o:Unit := (D.Quad3D [-531 496 z -476 605 z -476 605 backZ -531 496 backZ 6052956] [] [])
+    run a11f:Unit := (D.Quad3D [-531 496 z -550 380 z -495 380 z -456 482 z 5263440] [] [])
+    run a11b:Unit := (D.Quad3D [-456 482 backZ -495 380 backZ -550 380 backZ -531 496 backZ 5263440] [] [])
+    run a11i:Unit := (D.Quad3D [-456 482 z -495 380 z -495 380 backZ -456 482 backZ 5263440] [] [])
+    run a11o:Unit := (D.Quad3D [-550 380 z -531 496 z -531 496 backZ -550 380 backZ 5263440] [] [])
+  give unit
+end
+
+proc Hall in [gate:I32 boss:I32 bx:I32 bz:I32] read [] edit [] fx [console.write] out Unit
+  do
+    run left:Unit := (Box [-780 0 0 80 500 3600 2635332] [] [])
+    run right:Unit := (Box [700 0 0 80 500 3600 2635332] [] [])
+    run back:Unit := (Box [-780 0 3500 1560 500 80 2635332] [] [])
+    var j:I32 := 0
+    while (lt j 7) do
+      let z:I32 := (add 250 (mul j 480))
+      run p1:Unit := (Box [-650 0 z 100 650 100 4210752] [] [])
+      run p2:Unit := (Box [550 0 z 100 650 100 4210752] [] [])
+      run cap1:Unit := (Box [-680 590 (sub z 30) 160 60 160 7366752] [] [])
+      run cap2:Unit := (Box [520 590 (sub z 30) 160 60 160 7366752] [] [])
+      run arch:Unit := (Arch [z] [] [])
+      run trim1:Unit := (Box [-660 20 (sub z 10) 120 35 120 7366752] [] [])
+      run trim2:Unit := (Box [540 20 (sub z 10) 120 35 120 7366752] [] [])
+      run inset1:Unit := (Box [-545 90 (add z 25) 8 380 35 2258892] [] [])
+      run inset2:Unit := (Box [537 90 (add z 25) 8 380 35 2258892] [] [])
+      set j := (add j 1)
+    end
+    when (lt gate 3) do
+      run barrier:Unit := (Box [-520 0 2950 1040 380 55 3359829] [] [])
+    end
+    when (gt boss 0) do
+      run body:Unit := (Box [(sub bx 65) 30 (sub bz 65) 130 230 130 6579300] [] [])
+      run head:Unit := (Box [(sub bx 40) 260 (sub bz 40) 80 80 80 11184810] [] [])
+    end
+  give unit
+end
+
+# V3: geometry-based glow, ornamental architecture and animated machinery.
+proc Ring in [x:I32 y:I32 z:I32 radius:I32 thick:I32 angle:I32 c:I32] read [] edit [] fx [console.write] out Unit
+  do
+    var i:I32 := 0
+    while (lt i 16) do
+      let a:I32 := (add angle (mul i 225))
+      let b:I32 := (add a 225)
+      let inner:I32 := (sub radius thick)
+      let ax:I32 := (Wave a)
+      let ay:I32 := (Wave (add a 900))
+      let bx:I32 := (Wave b)
+      let by:I32 := (Wave (add b 900))
+      let x1:I32 := (add x (div (mul radius ax) 1000))
+      let y1:I32 := (add y (div (mul radius ay) 1000))
+      let x2:I32 := (add x (div (mul radius bx) 1000))
+      let y2:I32 := (add y (div (mul radius by) 1000))
+      let x3:I32 := (add x (div (mul inner bx) 1000))
+      let y3:I32 := (add y (div (mul inner by) 1000))
+      let x4:I32 := (add x (div (mul inner ax) 1000))
+      let y4:I32 := (add y (div (mul inner ay) 1000))
+      run front:Unit := (D.Quad3D [x1 y1 z x2 y2 z x3 y3 z x4 y4 z c] [] [])
+      run back:Unit := (D.Quad3D [x4 y4 z x3 y3 z x2 y2 z x1 y1 z c] [] [])
+      set i := (add i 1)
+    end
+  give unit
+end
+
+proc Decor in [quality:I32 time:I32 gate:I32] read [] edit [] fx [console.write] out Unit
+  do
+    var j:I32 := 0
+    while (lt j 7) do
+      let z:I32 := (add 300 (mul j 480))
+      let c:I32 := (if (eq (rem j 2) 0) 4259839 10436863)
+      run railL:Unit := (Box [-690 35 (sub z 210) 20 18 420 6052956] [] [])
+      run railR:Unit := (Box [670 35 (sub z 210) 20 18 420 6052956] [] [])
+      run lampL:Unit := (Crystal [-535 430 z 18 55 c (div time 8)] [] [])
+      run lampR:Unit := (Crystal [535 430 z 18 55 c (div time 8)] [] [])
+      when (ge quality 2) do
+        run frameL:Unit := (Ring [-535 430 (sub z 20) 65 7 0 9474192] [] [])
+        run frameR:Unit := (Ring [535 430 (sub z 20) 65 7 0 9474192] [] [])
+      end
+      set j := (add j 1)
+    end
+    var k:I32 := 0
+    while (lt k 3) do
+      let z:I32 := (add 650 (mul k 900))
+      let c:I32 := (if (lt k gate) 5635925 (if (eq k 0) 4259839 (if (eq k 1) 10436863 16747552)))
+      run ring1:Unit := (Ring [0 170 (sub z 65) 120 8 (div time 5) c] [] [])
+      when (ge quality 2) do
+        run ring2:Unit := (Ring [0 170 (add z 65) 145 5 (sub 0 (div time 7)) 9474192] [] [])
+      end
+      set k := (add k 1)
+    end
+  give unit
+end
+
+proc Glow in [x:I32 y:I32 z:I32 radius:I32 yaw:I32 c:I32] read [] edit [] fx [console.write] out Unit
+  do
+    # Non-overlapping translucent annuli, facing camera yaw. No postprocess.
+    var band:I32 := 0
+    while (lt band 6) do
+      let outer:I32 := (div (mul radius (add band 2)) 7)
+      let inner:I32 := (div (mul radius (add band 1)) 7)
+      let tint:I32 := (add c (mul (sub 42 (mul band 7)) 16777216))
+      var i:I32 := 0
+      while (lt i 8) do
+        let a:I32 := (mul i 450)
+        let b:I32 := (add a 450)
+        let u:I32 := (div (mul outer (Wave a)) 1000)
+        let v:I32 := (div (mul outer (Wave b)) 1000)
+        let w:I32 := (div (mul inner (Wave b)) 1000)
+        let q:I32 := (div (mul inner (Wave a)) 1000)
+        let cs:I32 := (Wave (add yaw 900))
+        let sn:I32 := (Wave yaw)
+        let x1:I32 := (add x (div (mul u cs) 1000))
+        let x2:I32 := (add x (div (mul v cs) 1000))
+        let x3:I32 := (add x (div (mul w cs) 1000))
+        let x4:I32 := (add x (div (mul q cs) 1000))
+        let z1:I32 := (sub z (div (mul u sn) 1000))
+        let z2:I32 := (sub z (div (mul v sn) 1000))
+        let z3:I32 := (sub z (div (mul w sn) 1000))
+        let z4:I32 := (sub z (div (mul q sn) 1000))
+        let y1:I32 := (add y (div (mul outer (Wave (add a 900))) 1000))
+        let y2:I32 := (add y (div (mul outer (Wave (add b 900))) 1000))
+        let y3:I32 := (add y (div (mul inner (Wave (add b 900))) 1000))
+        let y4:I32 := (add y (div (mul inner (Wave (add a 900))) 1000))
+        run halo:Unit := (D.Quad3D [x1 y1 z1 x2 y2 z2 x3 y3 z3 x4 y4 z4 tint] [] [])
+        run haloBack:Unit := (D.Quad3D [x4 y4 z4 x3 y3 z3 x2 y2 z2 x1 y1 z1 tint] [] [])
+        set i := (add i 1)
+      end
+      set band := (add band 1)
+    end
+  give unit
+end
+
+proc MakePixels in [kind:I32] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+    let size:U64 := (if (eq kind 2) 16 32)
+    var parts:List<U64> := (list<U64>)
+    var y:U64 := 0
+    while (lt y size) do
+      var x:U64 := 0
+      while (lt x size) do
+        var v:U64 := 255
+        var a:U64 := 255
+        var b:U64 := 255
+        when (eq kind 0) do
+          set v := (if (or (lt x 1) (lt y 1)) 28 (add 88 (rem (add (mul x 37) (add (mul y 19) (mul x y))) 29)))
+          set b := (add v 9)
+        end
+        when (eq kind 1) do
+          let dx:U64 := (if (gt x 15) (sub x 15) (sub 15 x))
+          let dy:U64 := (if (gt y 15) (sub y 15) (sub 15 y))
+          let d:U64 := (add (mul dx dx) (mul dy dy))
+          when (lt d 225) do
+            let q:U64 := (sub 225 d)
+            set a := (div (mul (mul q q) 110) 50625)
+          else
+            set a := 0
+          end
+        end
+        when (eq kind 2) do
+          set v := (add 65 (rem (add (mul y 7) x) 35))
+          set b := (add v 20)
+        end
+        set parts := (append (take parts) v)
+        set parts := (append (take parts) v)
+        set parts := (append (take parts) b)
+        set parts := (append (take parts) a)
+        set x := (add x 1)
+      end
+      set y := (add y 1)
+    end
+  give (match (toBytes parts) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc TileData in [] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+    var parts:List<U64> := (list<U64>)
+    set parts := (append (take parts) 140)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 140)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 232)
+    set parts := (append (take parts) 3)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 140)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 116)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 116)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 116)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 232)
+    set parts := (append (take parts) 3)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 116)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 140)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 232)
+    set parts := (append (take parts) 3)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 232)
+    set parts := (append (take parts) 3)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 1)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 2)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 2)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 3)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 0)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 0)
+  give (match (toBytes parts) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc GameLoop in [] read [stonePixels:Bytes glowPixels:Bytes metalPixels:Bytes meshPixels:Bytes] edit [] fx [console.write] out I32
+  do
+    run stoneTex:I32 := (R.Texture [32 32] [stonePixels] [])
+    run glowTex:I32 := (R.Texture [32 32] [glowPixels] [])
+    run metalTex:I32 := (R.Texture [16 16] [metalPixels] [])
+    run tileMesh:I32 := (R.IndexedMesh [4 2] [meshPixels] [])
+    var tileCommands:List<I32> := (list<I32>)
+    var rowIndex:I32 := 0
+    while (lt rowIndex 14) do
+      var colIndex:I32 := 0
+      while (lt colIndex 6) do
+        set tileCommands := (append (take tileCommands) tileMesh)
+        set tileCommands := (append (take tileCommands) stoneTex)
+        set tileCommands := (append (take tileCommands) (add -600 (mul colIndex 240)))
+        set tileCommands := (append (take tileCommands) 1)
+        set tileCommands := (append (take tileCommands) (add 120 (mul rowIndex 240)))
+        set colIndex := (add colIndex 1)
+      end
+      set rowIndex := (add rowIndex 1)
+    end
+    var sampleMs:I32 := 0
+    var sampleFrames:I32 := 0
+    var fps:I32 := 0
+    var avgMs:I32 := 0
+    var peakMs:I32 := 0
+    var shownPeak:I32 := 0
+    var minFps:I32 := 0
+    var resourceBytes:I32 := 0
+    var x:I32 := 0
+    var z:I32 := 100
+    var yaw:I32 := 0
+    var pitch:I32 := 0
+    var time:I32 := 0
+    var hp:I32 := 100
+    var energy:I32 := 100
+    var boss:I32 := 300
+    var gate:I32 := 0
+    var power:I32 := 1
+    var quality:I32 := 2
+    var cooldown:I32 := 0
+    var flash:I32 := 0
+    var jump:I32 := 0
+    var paused:Bool := true
+    var bench:Bool := false
+    var sound:Bool := true
+    var bx:I32 := 0
+    var bz:I32 := 3300
+    while true do
+      run ms:I32 := (G.Frame [] [] [])
+      when (eq ms 0) do
+        run release:Bool := (D.SetMouseCapture [false] [] [])
+        when (gt tileMesh 0) do
+          run freed:Bool := (R.Release [tileMesh] [] [])
+        end
+        when (gt stoneTex 0) do run freeStone:Bool := (R.Release [stoneTex] [] []) end
+        when (gt glowTex 0) do run freeGlow:Bool := (R.Release [glowTex] [] []) end
+        when (gt metalTex 0) do run freeMetal:Bool := (R.Release [metalTex] [] []) end
+        return 0
+      end
+      set sampleMs := (add sampleMs ms)
+      set sampleFrames := (add sampleFrames 1)
+      set peakMs := (max peakMs ms)
+      when (ge sampleMs 500) do
+        set fps := (div (mul sampleFrames 1000) sampleMs)
+        set avgMs := (div (mul sampleMs 10) sampleFrames)
+        set shownPeak := peakMs
+        set minFps := (div 1000 (max 1 peakMs))
+        run used:I32 := (R.UsedBytes [] [] [])
+        set resourceBytes := used
+        set sampleMs := 0
+        set sampleFrames := 0
+        set peakMs := 0
+      end
+      let dt:I32 := (min 50 (max 1 ms))
+      run esc:Bool := (I.Pressed [27] [] [])
+      when esc do
+        run releaseEsc:Bool := (D.SetMouseCapture [false] [] [])
+        when (gt tileMesh 0) do
+          run freed:Bool := (R.Release [tileMesh] [] [])
+        end
+        when (gt stoneTex 0) do run freeStone:Bool := (R.Release [stoneTex] [] []) end
+        when (gt glowTex 0) do run freeGlow:Bool := (R.Release [glowTex] [] []) end
+        when (gt metalTex 0) do run freeMetal:Bool := (R.Release [metalTex] [] []) end
+        return 0
+      end
+      run pauseKey:Bool := (I.Pressed [80] [] [])
+      when pauseKey do set paused := (not paused) end
+      run reset:Bool := (I.Pressed [82] [] [])
+      when reset do
+        set x := 0
+        set z := 100
+        set yaw := 0
+        set pitch := 0
+        set hp := 100
+        set energy := 100
+        set gate := 0
+        set boss := 300
+        set bx := 0
+        set bz := 3300
+        set time := 0
+        set cooldown := 0
+        set flash := 0
+        set jump := 0
+        set paused := false
+      end
+      run qkey:Bool := (I.Pressed [115] [] [])
+      when qkey do
+        set quality := (rem (add quality 1) 5)
+        set sampleMs := 0
+        set sampleFrames := 0
+        set peakMs := 0
+        set fps := 0
+        set avgMs := 0
+        set shownPeak := 0
+        set minFps := 0
+      end
+      run bkey:Bool := (I.Pressed [113] [] [])
+      when bkey do set bench := (not bench) end
+      run mkey:Bool := (I.Pressed [77] [] [])
+      when mkey do set sound := (not sound) end
+      let active:Bool := (and (not paused) (and (gt hp 0) (gt boss 0)))
+      run capture:Bool := (D.SetMouseCapture [(and active (not bench))] [] [])
+      run mx:I32 := (D.MouseDeltaX [] [] [])
+      run my:I32 := (D.MouseDeltaY [] [] [])
+      when active do
+        set time := (rem (add time dt) 360000)
+        set cooldown := (max 0 (sub cooldown dt))
+        set flash := (max 0 (sub flash dt))
+        set jump := (max 0 (sub jump dt))
+        run w:Bool := (G.Down [87] [] [])
+        run a:Bool := (G.Down [65] [] [])
+        run ss:Bool := (G.Down [83] [] [])
+        run d:Bool := (G.Down [68] [] [])
+        run sprint:Bool := (G.Down [16] [] [])
+        run dodge:Bool := (I.Pressed [81] [] [])
+        run space:Bool := (I.Pressed [32] [] [])
+        run interact:Bool := (I.Pressed [69] [] [])
+        run one:Bool := (I.Pressed [49] [] [])
+        run two:Bool := (I.Pressed [50] [] [])
+        run three:Bool := (I.Pressed [51] [] [])
+        run fire:Bool := (M.Button [1] [] [])
+        run shield:Bool := (M.Button [2] [] [])
+        when one do set power := 1 end
+        when two do set power := 2 end
+        when three do set power := 3 end
+        when (and space (eq jump 0)) do set jump := 650 end
+        set yaw := (rem (add (add yaw (mul mx 3)) 3600) 3600)
+        set pitch := (max -700 (min 700 (sub pitch (mul my 3))))
+        let f:I32 := (sub (if w 1 0) (if ss 1 0))
+        let side:I32 := (sub (if d 1 0) (if a 1 0))
+        let speed:I32 := (if sprint 600 340)
+        let step:I32 := (add (div (mul speed dt) 1000) (if (and dodge (ge energy 15)) 120 0))
+        when (and dodge (ge energy 15)) do set energy := (sub energy 15) end
+        let sn:I32 := (Wave yaw)
+        let cs:I32 := (Wave (add yaw 900))
+        set x := (max -480 (min 480 (add x (div (mul step (add (mul f sn) (mul side cs))) 1000))))
+        set z := (max 60 (min (if (eq gate 3) 3400 2850) (add z (div (mul step (sub (mul f cs) (mul side sn))) 1000))))
+        when bench do
+          set x := (div (mul 400 (Wave (div time 3))) 1000)
+          set z := (add 1500 (Wave (div time 4)))
+          set yaw := (rem (div time 3) 3600)
+          set pitch := 0
+        end
+        when (and interact (lt gate 3)) do
+          let target:I32 := (add 650 (mul gate 900))
+          when (lt (Abs (sub z target)) 220) do
+            set gate := (add gate 1)
+            set energy := 100
+            when sound do run chime:Bool := (M.Tone [(add 440 (mul gate 180)) 100] [] []) end
+          end
+        end
+        when (and (eq gate 3) (not bench)) do
+          let phase:I32 := (if (gt boss 200) 1 (if (gt boss 100) 2 3))
+          let chase:I32 := (max 1 (div (mul dt phase) 12))
+          set bx := (add bx (max (sub 0 chase) (min chase (sub x bx))))
+          set bz := (add bz (max (sub 0 chase) (min chase (sub z bz))))
+          let distance:I32 := (add (Abs (sub x bx)) (Abs (sub z bz)))
+          when (and (lt distance 230) (eq cooldown 0)) do
+            set hp := (max 0 (sub hp (if (and shield (gt energy 0)) 1 (mul phase 4))))
+            when shield do set energy := (max 0 (sub energy 4)) end
+            set cooldown := 250
+          end
+          when (and fire (and (ge energy 5) (lt distance 850))) do
+            when (eq flash 0) do
+              set boss := (max 0 (sub boss (if (eq power 1) 18 (if (eq power 2) 12 25))))
+              set energy := (max 0 (sub energy 5))
+              set flash := 180
+              when sound do run shot:Bool := (M.Tone [(add 150 (mul power 180)) 45] [] []) end
+            end
+          end
+        end
+        when (and (not fire) (not shield)) do
+          set energy := (min 100 (add energy (max 1 (div dt 20))))
+        end
+      end
+      run sky:Unit := (G.Rect [0 0 600 400 131850] [] [])
+      let cy:I32 := (add 165 (div (mul jump (sub 650 jump)) 1200))
+      run view:Unit := (D.Begin3D [600 400 70 x cy z yaw pitch] [] [])
+      let pulse:I32 := (add 170 (div (Wave (mul time 2)) 8))
+      let color:I32 := (if (eq power 1) 16747552 (if (eq power 2) 10436863 4259839))
+      run coreLight:Unit := (D.PointLight3D [0 280 2450 1250 16747552 pulse] [] [])
+      when (ge quality 2) do
+        run shadowLamp:Unit := (D.PointLight3D [0 200 650 850 4259839 180] [] [])
+      end
+      when (gt quality 0) do
+        run shadow:Unit := (D.BeginShadow3D [0 1750 4000 450 650] [] [])
+        run casters:Unit := (Hall [gate boss bx bz] [] [])
+        run endShadow:Unit := (D.EndShadow3D [] [] [])
+      end
+      run handLight:Unit := (D.PointLight3D [x cy (add z 100) 520 color (if (gt flash 0) 400 120)] [] [])
+      run violet:Unit := (D.PointLight3D [0 200 1550 900 10436863 200] [] [])
+      when (ge quality 2) do
+        run l1:Unit := (D.PointLight3D [-530 300 1100 700 16724787 180] [] [])
+        run l2:Unit := (D.PointLight3D [530 300 2000 700 32767 180] [] [])
+        run l3:Unit := (D.PointLight3D [bx 260 bz 600 16711680 180] [] [])
+      end
+      when (ge quality 3) do
+        run l4:Unit := (D.PointLight3D [0 500 3200 950 16777215 pulse] [] [])
+      end
+      run floor:Unit := (D.Quad3D [-700 0 0 -700 0 3500 700 0 3500 700 0 0 3423291] [] [])
+      run scene:Unit := (Hall [gate boss bx bz] [] [])
+      when (ge quality 1) do
+        run wallL:Unit := (D.QuadUV [-699 0 3500 0 4000 -699 500 3500 0 0 -699 500 0 28000 0 -699 0 0 28000 4000 16777215 32 32] [stonePixels] [])
+        run wallR:Unit := (D.QuadUV [699 0 0 0 4000 699 500 0 0 0 699 500 3500 28000 0 699 0 3500 28000 4000 16777215 32 32] [stonePixels] [])
+      end
+      when (ge quality 1) do
+        run ornaments:Unit := (Decor [quality time gate] [] [])
+      end
+      when (ge quality 1) do
+        var course:I32 := 1
+        while (lt course 5) do
+          let yy:I32 := (mul course 100)
+          run seamL:Unit := (D.Quad3D [-698 yy 0 -698 yy 3500 -698 (add yy 3) 3500 -698 (add yy 3) 0 1579032] [] [])
+          run seamR:Unit := (D.Quad3D [698 yy 3500 698 yy 0 698 (add yy 3) 0 698 (add yy 3) 3500 1579032] [] [])
+          set course := (add course 1)
+        end
+        run railL:Unit := (D.Quad3D [-505 7 0 -505 7 3500 -495 7 3500 -495 7 0 4259839] [] [])
+        run railR:Unit := (D.Quad3D [495 7 0 495 7 3500 505 7 3500 505 7 0 10436863] [] [])
+      end
+      when (gt boss 0) do
+        let bc:I32 := (if (gt boss 200) 4259839 (if (gt boss 100) 10436863 16747552))
+        run guardianCore:Unit := (Crystal [bx 190 (sub bz 75) 45 70 bc (div time 4)] [] [])
+        run guardianLeft:Unit := (Crystal [(sub bx 110) 220 bz 40 95 7366752 (div time 7)] [] [])
+        run guardianRight:Unit := (Crystal [(add bx 110) 220 bz 40 95 7366752 (div time 7)] [] [])
+        when (ge quality 2) do
+          run guardianHalo:Unit := (Ring [bx 280 (sub bz 85) 155 9 (div time 6) bc] [] [])
+        end
+      end
+      var batchOk:Bool := false
+      when (and (and (gt tileMesh 0) (gt stoneTex 0)) (ge quality 1)) do
+        run submitted:Bool := (R.DrawBatch [84] [tileCommands] [])
+        set batchOk := submitted
+      end
+      var tile:I32 := 0
+      while (lt tile 35) do
+        let tz:I32 := (mul tile 100)
+        run strip:Unit := (D.Quad3D [-490 2 tz -490 2 (add tz 8) 490 2 (add tz 8) 490 2 tz 6055010] [] [])
+        when (and (ge quality 1) (not batchOk)) do
+          var slab:I32 := 0
+          while (lt slab 2) do
+            let sx:I32 := (add -480 (mul slab 480))
+            let shade:I32 := (add 2500134 (mul (rem (add (mul tile 17) (mul slab 13)) 5) 197379))
+            run stone:Unit := (D.QuadUV [sx 1 (add tz 10) 0 1000 sx 1 (add tz 96) 0 0 (add sx 476) 1 (add tz 96) 2000 0 (add sx 476) 1 (add tz 10) 2000 1000 16777215 32 32] [stonePixels] [])
+            set slab := (add slab 1)
+          end
+        end
+        set tile := (add tile 1)
+      end
+      var k:I32 := 0
+      while (lt k 3) do
+        let pz:I32 := (add 650 (mul k 900))
+        let pc:I32 := (if (lt k gate) 5635925 (if (eq k 0) 4259839 (if (eq k 1) 10436863 16747552)))
+        run base:Unit := (Box [-90 0 (sub pz 90) 180 55 180 5263440] [] [])
+        let lift:I32 := (add 120 (div (Wave (add (mul time 3) (mul k 800))) 20))
+        run crystal:Unit := (Crystal [0 (add lift 45) pz 48 90 pc (div time 5)] [] [])
+        run ring:Unit := (Crystal [0 65 pz 115 8 pc (div time 9)] [] [])
+        set k := (add k 1)
+      end
+      # Translucent geometric shafts and drifting sparks, not native volumetrics.
+      var particle:I32 := 0
+      let count:I32 := (if (eq quality 0) 16 (if (eq quality 1) 64 (if (eq quality 2) 128 (if (eq quality 4) 768 384))))
+      while (lt particle count) do
+        let pz:I32 := (sub 3450 (div (mul particle 3300) count))
+        let px:I32 := (sub (rem (add (mul particle 173) (div time 7)) 1100) 550)
+        let py:I32 := (add 40 (rem (add (mul particle 97) (div time 5)) 480))
+        let r:I32 := (if (ge quality 3) 5 3)
+        run spark:Unit := (D.Quad3D [(sub px r) py pz px (add py r) pz (add px r) py pz px (sub py r) pz 1627389951] [] [])
+        set particle := (add particle 1)
+      end
+      # Native swept-AABB debris batch, deterministic burst trajectories.
+      when (and (gt flash 0) (ge quality 1)) do
+        var bodies:List<I32> := (list<I32>)
+        var walls:List<I32> := (list<I32>)
+        set walls := (append (take walls) -700)
+        set walls := (append (take walls) -40)
+        set walls := (append (take walls) 0)
+        set walls := (append (take walls) 1400)
+        set walls := (append (take walls) 40)
+        set walls := (append (take walls) 3600)
+        var di:I32 := 0
+        let dn:I32 := (if (ge quality 3) 64 16)
+        while (lt di dn) do
+          set bodies := (append (take bodies) (add bx (div (mul (Wave (mul di 137)) (sub 180 flash)) 500)))
+          set bodies := (append (take bodies) (add 80 (rem (mul di 37) 180)))
+          set bodies := (append (take bodies) (add bz (div (mul (Wave (mul di 311)) (sub 180 flash)) 500)))
+          set bodies := (append (take bodies) 5)
+          set bodies := (append (take bodies) 5)
+          set bodies := (append (take bodies) 5)
+          set bodies := (append (take bodies) (div (Wave (mul di 137)) 30))
+          set bodies := (append (take bodies) -12)
+          set bodies := (append (take bodies) (div (Wave (mul di 311)) 30))
+          set bodies := (append (take bodies) 0)
+          set bodies := (append (take bodies) -3)
+          set bodies := (append (take bodies) 0)
+          set di := (add di 1)
+        end
+        run solved:I32 := (P.Step3D [] [bodies walls] [])
+        set di := 0
+        while (lt di solved) do
+          run dx:I32 := (P.Position [di 0] [] [])
+          run dy:I32 := (P.Position [di 1] [] [])
+          run dz:I32 := (P.Position [di 2] [] [])
+          run debris:Unit := (Crystal [dx dy dz 5 9 color (mul di 37)] [] [])
+          set di := (add di 1)
+        end
+        run clearPhysics:Bool := (P.Clear [] [] [])
+      end
+      when (ge quality 2) do
+        var glowIndex:I32 := 2
+        while (ge glowIndex 0) do
+          let gz:I32 := (add 650 (mul glowIndex 900))
+          let gc:I32 := (if (lt glowIndex gate) 5635925 (if (eq glowIndex 0) 4259839 (if (eq glowIndex 1) 10436863 16747552)))
+          when (lt (Abs (sub gz z)) 1800) do
+            let gx:I32 := (div (mul 220 (Wave (add yaw 900))) 1000)
+            let gzoff:I32 := (div (mul 220 (Wave yaw)) 1000)
+            run glow:Unit := (D.QuadUV [(sub 0 gx) -50 (add gz gzoff) 0 1000 (sub 0 gx) 390 (add gz gzoff) 0 0 gx 390 (sub gz gzoff) 1000 0 gx -50 (sub gz gzoff) 1000 1000 gc 32 32] [glowPixels] [])
+          end
+          set glowIndex := (sub glowIndex 1)
+        end
+      end
+      # Layered translucent shafts; not a native volumetric shader.
+      when (ge quality 2) do
+        var shaft:I32 := 0
+        while (lt shaft 7) do
+          let sz:I32 := (sub 3130 (mul shaft 400))
+          let sx:I32 := (if (eq (rem shaft 2) 0) -420 420)
+          run ray:Unit := (D.Tri3D [sx 650 sz (sub sx 180) 5 (sub sz 140) (add sx 180) 5 (sub sz 140) 202157567] [] [])
+          run ray2:Unit := (D.Tri3D [sx 650 sz (add sx 180) 5 (sub sz 140) (sub sx 180) 5 (sub sz 140) 202157567] [] [])
+          set shaft := (add shaft 1)
+        end
+      end
+      # First-person energy emitter and shield.
+      let recoil:I32 := (div flash 30)
+      let wy:I32 := (add 284 recoil)
+      run weapon:Unit := (D.HudRect [402 (add wy 20) 90 45 1843230] [] [])
+      when (gt metalTex 0) do
+        run weaponMetal:Bool := (R.Sprite [metalTex 402 (add wy 20) 90 45] [] [])
+      end
+      run weaponTop:Unit := (D.HudRect [416 wy 62 22 4474695] [] [])
+      run weaponTrim:Unit := (D.HudRect [425 (add wy 4) 44 5 color] [] [])
+      run weaponSide:Unit := (D.HudRect [410 (add wy 24) 10 34 6580850] [] [])
+      run weaponSide2:Unit := (D.HudRect [474 (add wy 24) 10 34 6580850] [] [])
+      run weaponCore:Unit := (D.HudRect [433 (add wy 23) 28 29 color] [] [])
+      run weaponCore2:Unit := (D.HudRect [440 (add wy 27) 14 21 16777215] [] [])
+      run weaponGrip:Unit := (D.HudRect [424 (add wy 55) 46 12 1052696] [] [])
+      when (gt flash 0) do
+        run beam1:Unit := (D.Line [446 300 300 200 color] [] [])
+        run beam2:Unit := (D.Line [448 300 300 200 16777215] [] [])
+        run impact:Unit := (D.Circle [300 200 8 color] [] [])
+      end
+      run hud:Unit := (D.HudRect [0 350 600 50 1052696] [] [])
+      when (gt (mul hp 2) 0) do
+        run hpbar:Unit := (D.HudRect [16 363 (mul hp 2) 8 16729156] [] [])
+      end
+      when (gt (mul energy 2) 0) do
+        run epbar:Unit := (D.HudRect [16 379 (mul energy 2) 8 color] [] [])
+      end
+      when (gt (div (mul boss 250) 300) 0) do
+        run bossbar:Unit := (D.HudRect [12 27 (div (mul boss 250) 300) 6 16729156] [] [])
+      end
+      run cross1:Unit := (D.Line [294 200 306 200 color] [] [])
+      run cross2:Unit := (D.Line [300 194 300 206 color] [] [])
+      let title:Text := "ECLIPSE V5 - PHOTON"
+      run titleDraw:Unit := (D.Label [12 8 16777215] [title] [])
+      let status:Text := (if (eq gate 0) "E: ACTIVATE CYAN CORE" (if (eq gate 1) "E: ACTIVATE VOID CORE" (if (eq gate 2) "E: ACTIVATE SOLAR CORE" "GUARDIAN: APPROACH AND FIRE")))
+      run goal:Unit := (D.Label [16 330 16777215] [status] [])
+      let preset:Text := (if (eq quality 0) "LOW" (if (eq quality 1) "MEDIUM" (if (eq quality 2) "HIGH" (if (eq quality 3) "EXTREME" "STRESS"))))
+      run statsBg:Unit := (D.HudRect [450 0 150 166 1052696] [] [])
+      run presetDraw:Unit := (D.Label [456 5 16777215] [preset] [])
+      let fpsLabel:Text := "FPS"
+      let msLabel:Text := "AVG MS"
+      let peakLabel:Text := "MAX MS"
+      run fpsText:Unit := (D.Label [456 23 12641279] [fpsLabel] [])
+      run fpsNum:Unit := (Number [540 23 fps (if (ge fps 50) 5635925 (if (ge fps 30) 16763904 16729156))] [] [])
+      run msText:Unit := (D.Label [456 40 12641279] [msLabel] [])
+      run msNum:Unit := (Number [540 40 (div (add avgMs 5) 10) 16777215] [] [])
+      run peakText:Unit := (D.Label [456 57 12641279] [peakLabel] [])
+      run peakNum:Unit := (Number [540 57 shownPeak 16777215] [] [])
+      let minLabel:Text := "MIN FPS"
+      run minText:Unit := (D.Label [456 74 12641279] [minLabel] [])
+      run minNum:Unit := (Number [540 74 minFps 16777215] [] [])
+      let memLabel:Text := "RES B"
+      run memText:Unit := (D.Label [456 91 12641279] [memLabel] [])
+      run memNum:Unit := (Number [540 91 resourceBytes 16777215] [] [])
+      when (gt (min 112 (div avgMs 5)) 0) do
+        run timeBar:Unit := (D.HudRect [456 109 (min 112 (div avgMs 5)) 3 4259839] [] [])
+      end
+      when (gt (min 112 (mul shownPeak 2)) 0) do
+        run maxBar:Unit := (D.HudRect [456 114 (min 112 (mul shownPeak 2)) 3 16747552] [] [])
+      end
+      let texLabel:Text := "TEX ID"
+      run texText:Unit := (D.Label [456 122 12641279] [texLabel] [])
+      run texNum:Unit := (Number [540 122 stoneTex 16777215] [] [])
+      let meshLabel:Text := "MESH ID"
+      run meshText:Unit := (D.Label [456 139 12641279] [meshLabel] [])
+      run meshNum:Unit := (Number [540 139 tileMesh 16777215] [] [])
+      let batchLabel:Text := (if batchOk "BATCH OK" "DIRECT UV")
+      run batchText:Unit := (D.Label [456 151 12641279] [batchLabel] [])
+      let keys:Text := "WASD  E  1/2/3  Q  F2/F4  P  R"
+      run help:Unit := (D.Label [235 375 12641279] [keys] [])
+      when (gt flash 0) do
+        run flare:Unit := (D.Circle [360 290 12 color] [] [])
+        run flare2:Unit := (D.Circle [360 290 5 16777215] [] [])
+      end
+      when (or paused (or (eq hp 0) (eq boss 0))) do
+        run panel:Unit := (D.HudRect [120 165 360 70 1052696] [] [])
+        let message:Text := (if (eq hp 0) "DEFEAT - R TO RESTART" (if (eq boss 0) "ECLIPSE COMPLETE - R" "P TO PLAY - ESC TO EXIT"))
+        run msg:Unit := (D.Label [150 190 16777215] [message] [])
+      end
+      when bench do
+        let bt:Text := "BENCHMARK CAMERA - F2"
+        run btext:Unit := (D.Label [180 40 16777215] [bt] [])
+      end
+    end
+  give 0
+end
+
+proc Start in [] read [] edit [] fx [console.write] out Result<I32,IoError>
+  do
+    try stone:Bytes := (MakePixels [0] [] [])
+    try glow:Bytes := (MakePixels [1] [] [])
+    try metal:Bytes := (MakePixels [2] [] [])
+    try mesh:Bytes := (TileData [] [] [])
+    run status:I32 := (GameLoop [] [stone glow metal mesh] [])
+  give (tag Result<I32,IoError> Ok status)
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run resultCode:Result<I32,IoError> := (Start [] [] [])
+  give (match resultCode [Ok [status] status] [Err [err] -1])
+end

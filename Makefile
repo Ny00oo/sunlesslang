@@ -534,3 +534,9 @@ test-parallel-motion: test-parallel-navigation
 .PHONY: test-engine-profiler
 test-engine-profiler: test-parallel-motion
 	$(NATIVE_PY) -B tests/m19_15_profiler.py
+
+.PHONY: test-thread-benchmark thread-benchmark
+test-thread-benchmark:
+	$(NATIVE_PY) -B tests/m19_16_benchmark.py
+thread-benchmark: $(BENCH_CLI)
+	$(NATIVE_PY) -B tools/thread_benchmark.py --root .tmp/thread-bench --build

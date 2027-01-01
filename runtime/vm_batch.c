@@ -531,3 +531,7 @@ int parallel_call(ApiId op,const Value *args,uint64_t *steps,uint64_t limit){
     leave(&parallel.gate);
     return result;
 }
+
+#ifdef SUNLESS_THREAD_BENCH
+unsigned benchmark_pool_width(void){return pool_width(parallel.pool);}
+#endif

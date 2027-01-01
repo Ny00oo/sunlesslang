@@ -1,7 +1,9 @@
 ````text
-Sunless M19.15 | API 1.11.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M19.16 | API 1.11.0 | Windows + Linux x64 | Engine 2D + 3D
 
 JÁTÉKKÓD ÉS PÁRHUZAMOSSÁG
+
+M19.16 – Többszálú szoftveres mérés a make thread-benchmark paranccsal. A futtatható Zorin-csomag indítása python3 Sunless-M19.16-J4025.pyz. A jelentés ellenőrzéséhez --verify FÁJL.json. A p95 itt a CPU rajzolási időre vonatkozik. A --smoke nem referenciaeredmény. A J4025 mérés fájlja docs/benchmarks/m19.16-zorin-j4025.json. A legjobb szálkeret jelenetfüggő. Lásd docs/roadmap/M19.16.md.
 
 M19.15 – A SUNLESS_PROFILE=json-v3 környezeti változóval a VM a hibakimenetre írja a szálak CPU-idejét, feladat- és várakozási időket, gyorsítótár-, betöltési és rajzolási adatokat. Összesítés: python -B tools/engine_profile.py meres.json. A Frame hívás ideje nem teljes képkockaidő. Lásd docs/roadmap/M19.15.md és examples/ProfilerDemo.sun.
 

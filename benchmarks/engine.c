@@ -84,6 +84,9 @@ static bool draw(Raster3D *r,bool lit,int phase){
     return true;
 }
 
+#ifdef SUNLESS_THREAD_BENCH
+#include "thread_run.h"
+#else
 #ifdef _WIN32
 int sunless_main(int argc,char **argv){
     LARGE_INTEGER f;
@@ -126,3 +129,4 @@ int main(int argc,char **argv){
     free(r);
     return 0;
 }
+#endif

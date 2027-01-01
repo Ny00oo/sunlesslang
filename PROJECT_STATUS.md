@@ -1,3 +1,7 @@
+# M19.16 – [Többszálú teljesítménymérés](docs/roadmap/M19.16.md)
+
+- Az offline mérőprogram a hidegindítást, a betöltést, a p95 képidőt, a csúcsmemóriát és a gyorsulást méri. A [Windows-kontroll](docs/benchmarks/m19.16-windows.json) hét szálbeállítást és 7560 képkockát tartalmaz. A [Zorin OS 18.1 referenciamérés](docs/benchmarks/m19.16-zorin-j4025.json) 2160 képkockáján a J4025 két szálon 49,12-ről 30,10 ms-ra csökkentette a 3D rajzolás p95 idejét. A 2D és az árnyékos jelenet egy szálon volt gyorsabb.
+
 # M19.15 – [Szál- és erőforrás-profilozó](docs/roadmap/M19.15.md)
 
 - A `SUNLESS_PROFILE=json-v3` beállítással mérhető a szálankénti CPU-terhelés, a feladatok sorban állása és végrehajtása, a szinkronizáció, a rajzolás, a memória és a gyorsítótár használata. A [grafikus példa](examples/ProfilerDemo.sun) eredményét a [jelentésolvasó](tools/engine_profile.py) összesíti.

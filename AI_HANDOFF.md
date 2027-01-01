@@ -1,14 +1,14 @@
 ## Current task
-- M19.15 thread and resource profiler on 7ac553a. Desktop remains paused at M18.9 RC1.
+- M19.16 multithreading benchmarks on d559226. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- SUNLESS_PROFILE=json-v3, runtime/profiler.c, spec/profile/v3.schema.json, tools/engine_profile.py and examples/ProfilerDemo.sun. One writer per VM lane. Read counters only after join. Preserve v1/v2 output and API 1.11.0.
+- Standalone engine benchmark, tools/thread_benchmark.py and tools/thread_package.py. See docs/roadmap/M19.16.md. Unchanged guest API and runtime defaults.
 
 ## Validation
-- Windows and Linux QEMU test-engine-profiler passed (Linux skips Windows-only graphics). Windows six visual profiles unchanged, self-host byte-identical. Windows 240-frame demo validated against schema. Windows thread CPU time may round to zero for short intervals.
+- Windows full control at 1/2/4/8/14/16/20 threads. All 7560 measured frames matched M12.5 golden sequences. Packaged smoke passed on Windows and Linux QEMU. Full two-vCPU Linux control verified (2160 images). Legacy benchmark smoke passed. J4025 / UHD 600 Zorin OS 18.1 full report verified against packaged engine, bytecode and all 2160 frame checksums. Lit p95 exceeded 33.33 ms on both budgets.
 
 ## Next task
-- M19.16 multithreading benchmarks on request. Measure cold start, loading, p95 frame time, peak memory and scaling. Physical J4025 / UHD 600 measurements remain open.
+- Replay with python3 tools/thread_benchmark.py --verify docs/benchmarks/m19.16-zorin-j4025.json. M19.17 reference demos only upon request.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.
