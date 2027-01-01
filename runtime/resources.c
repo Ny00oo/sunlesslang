@@ -1,4 +1,5 @@
 #include "resources.h"
+#include "background.h"
 #include "watchdog.h"
 #include "raster2d.h"
 #include <limits.h>
@@ -10,14 +11,16 @@
 #endif
 
 enum { SLOTS=256, MAX_BYTES=16*1024*1024, MAX_ITEM=8*1024*1024, MAX_FACES=65536, MAX_BATCH=1024 };
-typedef enum { TEXTURE, MESH, UV_MESH } ResourceKind;
+typedef enum { TEXTURE, MESH, UV_MESH, BUFFER } ResourceKind;
 typedef struct {
-    int handle,refs;
+    int handle,refs,claimed;
     ResourceKind kind;
     int width,height; // mesh: triangle count and bytes per triangle
     int vertices; // zero for the original unindexed layout
     int32_t lo[3],hi[3];
     const unsigned char *model; // borrowed from the VM-local SLM store
+    size_t bytes;
+    unsigned char *owned;
     Value buffer; // one retained immutable Bytes, already charged to VM heap
 } Resource;
 static Resource slots[SLOTS];
@@ -48,23 +51,29 @@ static size_t length(Value v){return v.obj->bytes-sizeof(Object);}
 
 #include "slm.h"
 static const unsigned char *mesh_bytes(const Resource *r){
-    return r->model?r->model:payload(r->buffer);
+    return r->model?r->model:r->owned?r->owned:payload(r->buffer);
 }
 
 static Resource *resource_lookup(int handle){
     if(handle>0) for(unsigned i=0;i<SLOTS;i++)
-        if(slots[i].handle==handle) return &slots[i];
+        if(slots[i].claimed&&slots[i].handle==handle) return &slots[i];
     return NULL;
 }
 static void discard(Resource *item){
-    if(!item->model){
+    if(item->owned){
+        vm_unreserve(item->bytes);
+        used-=(int)item->bytes;
+        free(item->owned);
+    }else if(!item->model){
         used-=(int)length(item->buffer);
         drop(item->buffer);
     }
     *item=(Resource){0};
     active--;
 }
+static void clear_loads(void);
 void resource_clear(void){
+    clear_loads();
     if(active) for(unsigned i=0;i<SLOTS;i++) if(slots[i].handle) discard(&slots[i]);
     clear_models();
     limit=0;
@@ -82,7 +91,7 @@ static const unsigned char *face_data(const Resource *mesh){
 
 // Validate all references before publication. Only referenced vertices
 // contribute to bounds, so unused vertices cannot break translation.
-static bool bounds(Resource *item){
+static bool bounds(Resource *item,const SyncAtomic *cancel){
     const unsigned char *base=mesh_bytes(item),*p=face_data(item);
     int stride=item->kind==MESH?12:20;
     for(int k=0;k<3;k++){
@@ -90,7 +99,7 @@ static bool bounds(Resource *item){
         item->hi[k]=INT32_MIN;
     }
     for(int i=0;i<item->width;i++,p+=item->height){
-        if(!(i%256)&&watch_poll()) return false;
+        if(!(i%256)&&(cancel?sync_load(cancel)!=0:watch_poll()!=NULL)) return false;
         for(int v=0;v<3;v++){
             const unsigned char *point;
             if(item->vertices){
@@ -108,40 +117,7 @@ static bool bounds(Resource *item){
     return true;
 }
 
-static int acquire(Resource item){
-    size_t n=length(item.buffer);
-    int max=capacity();
-    if(!n||n>MAX_ITEM||n>(size_t)max) return 0;
-    Resource *empty=NULL;
-    for(unsigned i=0;i<SLOTS;i++){
-        Resource *r=&slots[i];
-        if(!r->handle){if(!empty) empty=r;continue;}
-        if(r->model||r->kind!=item.kind||r->width!=item.width||r->height!=item.height||
-           r->vertices!=item.vertices) continue;
-        if(r->buffer.obj!=item.buffer.obj){
-            size_t pos=0;
-            while(pos<n){
-                if(watch_poll()) return 0;
-                size_t chunk=n-pos>WATCH_CHUNK?WATCH_CHUNK:n-pos;
-                if(memcmp(payload(r->buffer)+pos,payload(item.buffer)+pos,chunk)) break;
-                pos+=chunk;
-            }
-            if(pos!=n) continue;
-        }
-        if(r->refs==INT_MAX) return 0;
-        r->refs++;
-        return r->handle;
-    }
-    if(!empty||n>(size_t)(max-used)||serial>=INT32_MAX) return 0;
-    if(item.kind!=TEXTURE&&!bounds(&item)) return 0;
-    item.buffer=hold(item.buffer);
-    item.handle=(int)++serial;
-    item.refs=1;
-    *empty=item;
-    used+=(int)n;
-    active++;
-    return item.handle;
-}
+#include "resource_load.h"
 
 typedef struct {
     Resource *mesh,*tex;
@@ -151,7 +127,7 @@ typedef struct {
 
 static bool prepare_draw(Draw *d,const Value *args){
     Resource *mesh=resource_lookup((int)args[0].i);
-    if(!mesh||mesh->kind==TEXTURE) return false;
+    if(!mesh||mesh->kind==TEXTURE||mesh->kind==BUFFER) return false;
     Resource *tex=resource_lookup((int)args[1].i);
     if(mesh->kind==UV_MESH?(!tex||tex->kind!=TEXTURE):args[1].i!=0) return false;
     d->mesh=mesh;
@@ -173,7 +149,7 @@ static bool submit(Raster3D *target,const Draw *d){
     const unsigned char *base=mesh_bytes(mesh),*p=face_data(mesh);
     int stride=tex?5:3;
     RasterTexture image={0};
-    if(tex) image=(RasterTexture){payload(tex->buffer),tex->width,tex->height};
+    if(tex) image=(RasterTexture){mesh_bytes(tex),tex->width,tex->height};
     for(int i=0;i<mesh->width;i++,p+=mesh->height){
         int a[16];
         for(int v=0;v<3;v++){
@@ -204,46 +180,46 @@ bool resource_draw(Raster3D *target,const Value *commands,int count){
     return true;
 }
 
-static int open_model(const char *name){
-    int i=model_index(name);
-    if(i<0) return 0;
-    Resource *r=resource_lookup(models[i].handle);
-    if(r){
-        if(r->refs==INT_MAX) return 0;
-        r->refs++;
-        return r->handle;
-    }
-    if(serial>=INT32_MAX) return 0;
-    for(int j=0;j<SLOTS;j++) if(!slots[j].handle){
-        Resource item={.kind=MESH,.model=models[i].data,.refs=1,.width=models[i].faces,.height=40};
-        if(!bounds(&item)) return 0;
-        models[i].handle=item.handle=(int)++serial;
-        slots[j]=item;
-        active++;
-        return item.handle;
-    }
-    return 0;
-}
-
 int resource_call(ApiId id,const Value *p){
     switch(id){
     case API_console_resources_DefineModel:
         return define_model((const char *)payload(p[0]),(const char *)payload(p[1]));
-    case API_console_resources_OpenModel:
-        return open_model((const char *)payload(p[0]));
+    case API_console_resources_OpenModelAsync:
+    case API_console_resources_OpenModel:{
+        int i=model_index((const char *)payload(p[0]));
+        if(i<0) return 0;
+        return acquire((Resource){.kind=MESH,.model=models[i].data,.width=models[i].faces,.height=40},
+                       id==API_console_resources_OpenModelAsync,i);
+    }
+    case API_console_resources_BufferAsync:
+        if(length(p[0])>MAX_ITEM) return 0;
+        return acquire((Resource){.kind=BUFFER,.width=(int)length(p[0]),.buffer=p[0]},true,-1);
+    case API_console_resources_BufferByte:{
+        Resource *r=resource_lookup((int)p[0].i);
+        int index=(int)p[1].i;
+        return r&&r->kind==BUFFER&&index>=0&&index<r->width?r->owned[index]:-1;
+    }
+    case API_console_resources_Activate:
+    case API_console_resources_AwaitLoad:
+    case API_console_resources_LoadStatus:
+    case API_console_resources_CancelLoad:
+        return load_call(id,(int)p[0].i);
+    case API_console_resources_TextureAsync:
     case API_console_resources_Texture:{
         int w=(int)p[0].i,h=(int)p[1].i;
         if(w<=0||h<=0||!raster_image_valid((RasterImage){w,h,payload(p[2]),length(p[2])})) return 0;
-        return acquire((Resource){.kind=TEXTURE,.width=w,.height=h,.buffer=p[2]});
+        return acquire((Resource){.kind=TEXTURE,.width=w,.height=h,.buffer=p[2]},id==API_console_resources_TextureAsync,-1);
     }
+    case API_console_resources_MeshAsync:
     case API_console_resources_Mesh:{
         int count=(int)p[0].i;
         size_t n=length(p[1]);
         if(count<1||count>MAX_FACES) return 0;
         int stride=n==(size_t)count*40?40:n==(size_t)count*64?64:0;
         if(!stride) return 0;
-        return acquire((Resource){.kind=stride==40?MESH:UV_MESH,.width=count,.height=stride,.buffer=p[1]});
+        return acquire((Resource){.kind=stride==40?MESH:UV_MESH,.width=count,.height=stride,.buffer=p[1]},id==API_console_resources_MeshAsync,-1);
     }
+    case API_console_resources_IndexedMeshAsync:
     case API_console_resources_IndexedMesh:{
         int vertices=(int)p[0].i,faces=(int)p[1].i;
         if(vertices<3||vertices>65536||faces<1||faces>MAX_FACES) return 0;
@@ -253,12 +229,13 @@ int resource_call(ApiId id,const Value *p){
         else if(n==records+(size_t)vertices*20) kind=UV_MESH;
         else return 0;
         return acquire((Resource){.kind=kind,.width=faces,.height=16,
-                                  .vertices=vertices,.buffer=p[2]});
+                                  .vertices=vertices,.buffer=p[2]},id==API_console_resources_IndexedMeshAsync,-1);
     }
     case API_console_resources_Release:{
         Resource *r=resource_lookup((int)p[0].i);
         if(!r) return false;
-        if(!--r->refs) discard(r);
+        r->claimed--;
+        unref(r);
         return true;
     }
     case API_console_resources_UsedBytes:return used;
@@ -267,7 +244,7 @@ int resource_call(ApiId id,const Value *p){
     case API_console_resources_Sprite:{
         Resource *r=resource_lookup((int)p[0].i);
         return r&&r->kind==TEXTURE&&win_sprite(p[1].i,p[2].i,p[3].i,p[4].i,
-                   r->width,r->height,payload(r->buffer),length(r->buffer));
+                   r->width,r->height,mesh_bytes(r),(size_t)r->width*r->height*4);
     }
     case API_console_resources_DrawMesh:return resource_draw(win_mesh_target(),p,1);
     case API_console_resources_DrawBatch:{

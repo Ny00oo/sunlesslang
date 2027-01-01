@@ -8,6 +8,7 @@
 #include "cpu.h"
 #include "thread_pool.h"
 #include "sync.h"
+#include "background.h"
 #include "sync_internal.h"
 #include <errno.h>
 #include <inttypes.h>
@@ -221,6 +222,8 @@ typedef struct {
 static struct {
     Gate gate;
     ThreadPool *pool;
+    Background *first,*last;
+    bool prefer_load;
     Ticket *tickets[BATCH_MAX];
     bool registered[OPS],open,stopping;
     unsigned contexts;
@@ -250,6 +253,18 @@ static void run_next(Ticket *t){
     notify(&parallel.gate);
 }
 
+// Same gate and worker budget for resource preparation and guest jobs.
+static void prepare_next(void){
+    Background *w=parallel.first;
+    parallel.first=w->next;
+    if(!parallel.first) parallel.last=NULL;
+    leave(&parallel.gate);
+    bool ok=!sync_load(&w->cancel)&&w->prepare(w);
+    enter(&parallel.gate);
+    sync_store(&w->state,ok?BG_READY:BG_FAILED);
+    notify(&parallel.gate);
+}
+
 static void serve(void *unused,unsigned lane,unsigned count){
     (void)unused;(void)lane;(void)count;
     enter(&parallel.gate);
@@ -259,7 +274,13 @@ static void serve(void *unused,unsigned lane,unsigned count){
             Ticket *t=parallel.tickets[i];
             if(t&&t->next<t->count&&(!oldest||t->id<oldest->id)) oldest=t;
         }
-        if(oldest) run_next(oldest);
+        if(parallel.first&&(!oldest||parallel.prefer_load)){
+            parallel.prefer_load=false;
+            prepare_next();
+        }else if(oldest){
+            parallel.prefer_load=true;
+            run_next(oldest);
+        }
         else sleep_until_ready(&parallel.gate);
     }
     leave(&parallel.gate);
@@ -273,6 +294,28 @@ static bool open_parallel(void){
     parallel.pool=pool_start(cpu_current()->threads);
     if(parallel.pool&&!pool_begin(parallel.pool,serve,NULL)) pool_stop(&parallel.pool);
     return true;
+}
+
+bool background_start(Background *w){
+    if(!open_parallel()) return false;
+    atomic_init(&w->state,BG_PENDING);
+    atomic_init(&w->cancel,0);
+    w->next=NULL;
+    enter(&parallel.gate);
+    if(parallel.last) parallel.last->next=w;
+    else parallel.first=w;
+    parallel.last=w;
+    if(parallel.pool) notify(&parallel.gate);
+    else prepare_next();
+    leave(&parallel.gate);
+    return true;
+}
+
+void background_finish(Background *w,bool cancel){
+    if(cancel) sync_store(&w->cancel,1);
+    enter(&parallel.gate);
+    while(sync_load(&w->state)==BG_PENDING) sleep_until_ready(&parallel.gate);
+    leave(&parallel.gate);
 }
 
 static void cancel_ticket(Ticket *t){

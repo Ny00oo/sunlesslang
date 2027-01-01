@@ -91,3 +91,10 @@ A [verziózott művelettábla](../api/v1.json) a fordítási és ellenőrzési s
 A név szerint azonosított SLB4-adapter paraméterei, eredménytípusa és hatásmaszkja pontosan egyeznek a táblával. Az adapterben a paraméterek sorrendjében az első `moves` helyet MOVE, a többit LOAD tölti be. Ezután a megadott utasítás következik az eredménytípus indexével, majd RET. Az `inputs` a forrásnyelvi in lista hossza, a `moves` a kiadott MOVE utasítások száma. A két érték eltérhet. A 31-es utasítás skaláris formája kizárólag az ismert grafikai, beviteli és hangadapterekben érvényes. A szerkezeti, verem-, típus- és hatásellenőrzések továbbra is kötelezők.
 
 Az API-igény hibája SL-V002, a hibás modulé SL-B001. A [futtatási leírás](../../docs/roadmap/M11.4.md) tartalmazza a kompatibilitás szabályait.
+
+## M19.7 · Gazda-API 1.7.0
+
+A std.console.resources tíz új eljárása a meglévő WRITE_TEXT adapteren
+és a console.write hatásellenőrzésen keresztül érhető el. A kérés és az
+aktív erőforrás külön I32 azonosítót kap. Az SLB formátuma változatlan.
+A pontos aláírásokat az [API-tábla](../api/v1.json) rögzíti.

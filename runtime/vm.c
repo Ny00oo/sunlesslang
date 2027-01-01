@@ -149,8 +149,8 @@ static void release_frame(Frame *f){
     for(int j=f->fn->count-1;j>=0;j--) clear(f->locals+j);
 }
 static void finish(int depth){
-    parallel_close();
     resource_clear();
+    parallel_close();
     for(int j=depth;j>=0;j--) release_frame(frames+j);
 #ifdef SUNLESS_CLI
     if(cli_compiling) return;
@@ -569,6 +569,7 @@ static int dispatch_slice(unsigned quantum){
 
 static int complete(int status){
     if(status!=VM_YIELDED){
+        resource_clear();
         parallel_close();
         watch_end();
         execution.active=false;

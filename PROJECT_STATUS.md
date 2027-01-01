@@ -1,3 +1,9 @@
+# M19.7 – [Aszinkron erőforrás-kezelés](docs/roadmap/M19.7.md)
+
+- Az API 1.7.0 a háttérben készíti elő a textúrákat, modelleket és bájtpuffereket.
+- Az azonos kérések egyetlen foglalást használnak. A főszál dönt az aktiválásról, és minden kérés külön visszavonható.
+- Az [AsyncResources.sun](examples/AsyncResources.sun) a betöltést egy párhuzamos számítással együtt mutatja be.
+
 # M19.6 – [Párhuzamos feladatok egyetlen .sun fájlból](docs/roadmap/M19.6.md)
 
 - Az API 1.6.0 Job, Async, Parallel és Await műveletekkel futtat elkülönített I32-számításokat.

@@ -495,3 +495,7 @@ test-vm-batch: test-sync
 .PHONY: test-parallel
 test-parallel: test-vm-batch
 	$(NATIVE_PY) -B tests/m19_6_parallel.py
+
+.PHONY: test-async-resources
+test-async-resources: test-parallel
+	$(NATIVE_PY) -B tests/m19_7_resources.py

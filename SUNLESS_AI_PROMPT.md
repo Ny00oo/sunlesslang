@@ -1,7 +1,10 @@
 ````text
-Sunless M19.6 | API 1.6.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M19.7 | API 1.7.0 | Windows + Linux x64 | Engine 2D + 3D
 
 JÁTÉKKÓD ÉS PÁRHUZAMOSSÁG
+
+M19.7 – Háttérbetöltéshez use std.console.resources as R, fx [console.write] és --allow console.write kell. Példa: run ticket:I32 := (R.TextureAsync [w h] [pixels] []), ahol pixels típusa Bytes. MeshAsync, IndexedMeshAsync és OpenModelAsync a szinkron változatokkal azonos bemenetet kap. A BufferAsync [] [data] [] bájtpufferét aktiválás után a BufferByte [handle index] [] [] olvassa. A fájlolvasás és a DefineModel továbbra is szinkron.
+Csak pozitív ticket használható. Játékhurokban képkockánként kérdezd le: run state:I32 := (R.LoadStatus [ticket] [] []). 0 esetén folytasd a képkockát, 1 esetén run handle:I32 := (R.Activate [ticket] [] []). Hibánál vagy elhagyott kérésnél run stopped:Bool := (R.CancelLoad [ticket] [] []). Betöltőképernyőn használható a blokkoló run handle:I32 := (R.AwaitLoad [ticket] [] []). Az aktivált pozitív handle minden megszerzéséhez egy R.Release kell. Legfeljebb 32 lezáratlan kérés lehet. Minta az examples/AsyncResources.sun fájlban.
 
 M19.6 – Egyfájlos párhuzamos számításhoz használj use std.console.parallel as P importot, a hívón fx [console.write] hatást és futtatáskor --allow console.write kapcsolót. A cél ugyanabban a fájlban lévő tiszta pub proc legyen egyetlen I32 bemenettel, fx [] hatással és I32 eredménnyel. A rajzolás és az objektumok maradjanak a főszálon.
 A name egy Text változó a cél pontos nevével. A hívások alakja run job:I32 := (P.Job [] [name] []), majd run ticket:I32 := (P.Async [job 1000 30000] [] []) vagy run ticket:I32 := (P.Parallel [job 30000] [inputs] []). Az inputs típusa List<I32>. A 30000 az elemenként előre levont utasításkeret. Legfeljebb 32 elemet tarts egyszerre. A nulla azonosító elutasítást jelent.

@@ -1,5 +1,5 @@
 {
-  "version": "1.6.0",
+  "version": "1.7.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -1023,6 +1023,62 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.Activate": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.AwaitLoad": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.BufferAsync": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "Bytes"
+      ],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.BufferByte": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.CancelLoad": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.DefineModel": {
       "opcode": 31,
       "effect": "console.write",
@@ -1075,6 +1131,19 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.IndexedMeshAsync": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "Bytes"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.LimitBytes": {
       "opcode": 31,
       "effect": "console.write",
@@ -1082,6 +1151,17 @@
       "result": "I32",
       "inputs": 0,
       "moves": 0,
+      "kind": "proc"
+    },
+    "std.console.resources.LoadStatus": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
       "kind": "proc"
     },
     "std.console.resources.Mesh": {
@@ -1096,7 +1176,30 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.MeshAsync": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "Bytes"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.OpenModel": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "Text"
+      ],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.OpenModelAsync": {
       "opcode": 31,
       "effect": "console.write",
       "params": [
@@ -1134,6 +1237,19 @@
       "kind": "proc"
     },
     "std.console.resources.Texture": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "Bytes"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.TextureAsync": {
       "opcode": 31,
       "effect": "console.write",
       "params": [
