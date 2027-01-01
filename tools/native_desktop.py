@@ -527,28 +527,9 @@ def desktop_check(image, out, case='desktop'):
     return record
 
 
-def bundle(image,dest):
-    with zipfile.ZipFile(dest,'w',compression=zipfile.ZIP_DEFLATED) as z:
-        for name in ('native_boot.py','boot_contract.py','native_desktop.py','native_data.py','interchange.py','sunapp.py'):
-            z.write(Path(__file__).with_name(name),name)
-        z.write(image,'desktop.img')
-        z.writestr('Native.slb',test_module())
-        z.write(Path(__file__).resolve().parents[1]/'LICENSE','LICENSE')
-        z.writestr('__main__.py',"""from pathlib import Path
-import sys, tempfile, zipfile
-from native_desktop import main
-with tempfile.TemporaryDirectory() as td:
-    with zipfile.ZipFile(sys.argv[0]) as z:
-        image=Path(z.extract('desktop.img',td))
-    if any(arg.startswith(('--build','--image','--out')) for arg in sys.argv[1:]):
-        raise SystemExit('Use --help for Desktop options.')
-    sys.argv.extend(['--image',str(image)])
-    main()
-""")
-
-
 def main():
-    parser=argparse.ArgumentParser(description=__doc__)
+    parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False,
+        epilog='RC package: --version, --verify, --small (800x600), --check-rc (three profiles)')
     parser.add_argument('--image',type=Path,default=Path('desktop.img'))
     parser.add_argument('--out',type=Path,default=Path('.tmp/desktop'))
     parser.add_argument('--build',action='store_true')
@@ -581,7 +562,9 @@ def main():
     if args.build:
         build(args.out,'desktop')
         args.image=args.out/'sunless.img'
-        bundle(args.image,args.out/'Sunless-M18.8.pyz')
+        from desktop_rc import bundle, NAME
+        build(args.out/'desktop-small','desktop-small')
+        bundle(args.image,args.out/'desktop-small/sunless.img',test_module(),args.out/(NAME+'.pyz'))
         if not args.check:
             return
     if not args.image.is_file() or args.image.stat().st_size!=8388608:

@@ -1,15 +1,21 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M18.8
+# Sunless · M18.9 RC1
 
 ## Mik változtak M18 -ban?
+
+### M18.9 – [Sunless Desktop RC1](docs/roadmap/M18.9.md)
+
+- A két x86-64 UEFI rendszerképet egy indító tartalmazza. A normál felbontás 1024×768, a --small kapcsolóval 800×600.
+- A --verify a csomag épségét ellenőrzi. A --check-rc három QEMU-próbát futtat ideiglenes lemezeken, és külön mappába menti a jelentést.
+- Az M18.8 felhasználói lemeze változatlanul használható. A fizikai referenciaindítás még nincs igazolva.
+
+Python 3.10+, QEMU és OVMF mellett a `python3 Sunless-M18.9-RC1.pyz` indítja az asztalt.
 
 ### M18.8 – [Asztali eszközök](docs/roadmap/M18.8.md)
 
 - Az F11 Tools panelen jegyzetelhetsz, számolhatsz és nyolc színnel rajzolhatsz. A Tab vált az eszközök között.
 - Az F12 az aktív jegyzetet vagy rajzot menti. Az F8 fájlkezelőből megnyithatod az előnézetet, leállítás után TXT és PNG formátumba exportálhatsz.
-
-A Desktop indításához Python 3, QEMU és OVMF szükséges. A `python3 Sunless-M18.8.pyz` az asztalt indítja, a `python3 Sunless-M18.8.pyz --check` az automatikus próbát futtatja.
 
 ### M18.7 – [Szabványos felhasználói adatformátumok](docs/roadmap/M18.7.md)
 

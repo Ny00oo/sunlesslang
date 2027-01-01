@@ -1,3 +1,9 @@
+# M18.9 · Sunless Desktop RC1
+
+A [kiadásjelölt](docs/roadmap/M18.9.md) két UEFI-képet és offline
+adatcserét tartalmaz. A normál, kis felbontású és USB-s QEMU-próba
+sikerült. A fizikai J4025 és UHD 600 ellenőrzése nyitott.
+
 # M18.1 · Grafikus kompozitor
 
 A [Desktop kompozitora](docs/roadmap/M18.1.md) külön képfelületeket,

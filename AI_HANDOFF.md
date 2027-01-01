@@ -1,8 +1,12 @@
 ## Current task
-- M18.8 Desktop tools. See docs/roadmap/M18.8.md. Run make test-native-savefs test-native-compositor test-native-boot.
-- F11 is a trusted modal panel sharing SaveFS 0/0. Keep incompatible user files protected.
-- Next upon request is M18.9 Native Desktop RC. Physical M17.13 Console validation is still pending.
+- M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.
+- Verified in packaged QEMU with --check-rc (three profiles, 153 events and 38 frames each). Five package tests passed. Physical J4025/UHD 600 validation remains open.
 
+## Changes
+- tools/desktop_rc.py packages both images. Keep desktop-v1.raw and offline data exchange compatible. See docs/roadmap/M18.9.md.
+
+## Validation
+- Run make test-native-boot and make test-desktop-rc. No later milestone defined. Await explicit publication request.
 
 ## M18.6 history
 - M18.6 on 115da7d. See docs/roadmap/M18.6.md. Run make test-native-savefs test-native-vm test-native-compositor and make test-native-boot.

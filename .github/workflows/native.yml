@@ -17,6 +17,9 @@ on:
       - 'tests/native_compositor.c'
       - 'tests/native_apps.c'
       - 'tools/native_desktop.py'
+      - 'tools/desktop_rc.py'
+      - 'tests/desktop_rc.py'
+      - 'docs/roadmap/M18.9.md'
       - 'tools/native_console.py'
       - 'tools/boot_contract.py'
       - 'tests/native_layout.c'
@@ -53,7 +56,7 @@ permissions:
 jobs:
   boot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Fetch and verify the triggering commit
         shell: bash
@@ -86,3 +89,4 @@ jobs:
         run: |
           export ZIG=$(.tmp/zig/bin/python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).with_name("zig"))')
           make test-native-boot
+          make test-desktop-rc

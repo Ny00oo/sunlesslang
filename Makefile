@@ -457,3 +457,8 @@ test-family: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe sunlessc
 .PHONY: test-math-mage
 test-math-mage: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless sunless-vm)
 	$(BENCH_PY) tests/m16_3_math_mage.py
+
+.PHONY: test-desktop-rc
+test-desktop-rc: native-desktop
+	$(NATIVE_PY) -B tests/desktop_rc.py
+	$(NATIVE_PY) -B .tmp/desktop/Sunless-M18.9-RC1.pyz --check-rc
