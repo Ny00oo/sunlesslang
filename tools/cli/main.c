@@ -1,5 +1,6 @@
 #include "api.h"
 #include "cpu.h"
+#include "thread_pool.h"
 #include "storage/store.h"
 #include <errno.h>
 #if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK)
@@ -37,7 +38,8 @@ static void print_usage(FILE *out){
           "sunless run FILE ENTRY [ARGS...] | build FILE NEW.slb | build-map FILE NEW.slb | verify FILE.slb | describe FILE NAME | exec FILE.slb ENTRY [ARGS...]\n",out);
 #endif
     fputs("--threads auto|N  Engine thread budget including main (1..256, capped by affinity).\n"
-          "--single-thread   Same as --threads 1. No workers in M19.1.\n"
+          "--single-thread   Same as --threads 1. Use the serial executor.\n"
+          "--pool-info       Run two native rounds and report actual worker reuse as JSON.\n"
           "--cpu-info        Print CPU topology and selected thread budget as JSON.\n",out);
     fputs("--renderer software|opengl|auto  Graphics backend for run/exec (default software).\n",out);
     fputs("--vm-unlimited  Trusted run/exec: unlimited steps, expandable heap and call stack.\n"
@@ -112,7 +114,41 @@ static int task_guide(const char *topic){
     return 2;
 }
 
-static int dispatch(int argc,char **argv){
+typedef struct {
+    unsigned width,visits[CPU_THREAD_LIMIT],sums[CPU_THREAD_LIMIT];
+    const void *ids[CPU_THREAD_LIMIT];
+} PoolProbe;
+
+static void probe_lane(void *data,unsigned lane,unsigned count){
+    static _Thread_local unsigned tag;
+    PoolProbe *probe=data;
+    if(!lane) probe->width=count;
+    if(!probe->visits[lane]) probe->ids[lane]=&tag;
+    if(probe->ids[lane]!=&tag) return;
+    probe->visits[lane]++;
+    for(unsigned i=lane+1;i<=10000;i+=count) probe->sums[lane]+=i;
+}
+
+static int probe_pool(void){
+    PoolProbe probe={0};
+    for(unsigned round=0;round<2;round++)
+        if(!engine_round(probe_lane,&probe)) return 2;
+    unsigned sum=0;
+    for(unsigned i=0;i<probe.width;i++){
+        if(probe.visits[i]!=2) return 2;
+        for(unsigned j=0;j<i;j++) if(probe.ids[i]==probe.ids[j]) return 2;
+        sum+=probe.sums[i];
+    }
+    if(sum!=100010000) return 2;
+    unsigned threads=cpu_current()->threads;
+    engine_pool_close();
+    printf("{\"threads\":%u,\"workers\":%u,\"rounds\":2,\"reused_workers\":%u,"
+           "\"fallback\":%s,\"checksum\":%u}\n",threads,probe.width-1,probe.width-1,
+           threads==probe.width?"false":"true",sum);
+    return 0;
+}
+
+static int dispatch_inner(int argc,char **argv){
     int original_argc=argc,thread_args=0;
     if(argc>=2&&!strcmp(argv[1],"--ai-guide")){
         if(argc==3) return task_guide(argv[2]);
@@ -143,7 +179,7 @@ static int dispatch(int argc,char **argv){
     }
 #endif
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 + M15.1 + M15.2 + M15.3 + M15.4 + M15.5 + M16.0 + M16.1 + M16.2 + M16.3 + M16.4 + M16.5 + M16.6 + M16.7 + M19.1 / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 + M15.1 + M15.2 + M15.3 + M15.4 + M15.5 + M16.0 + M16.1 + M16.2 + M16.3 + M16.4 + M16.5 + M16.6 + M16.7 + M19.1 + M19.2 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     const char *save_root=NULL,*save_app=NULL;
@@ -257,9 +293,10 @@ static int dispatch(int argc,char **argv){
         }
         argc-=2;argv+=2;
     }
-    if(argc==2&&!strcmp(argv[1],"--cpu-info")){
+    if(argc==2&&(!strcmp(argv[1],"--cpu-info")||!strcmp(argv[1],"--pool-info"))){
         if(original_argc!=2+thread_args) return usage();
         cpu_configure(cpu_plan(cpu_detect(),requested));
+        if(!strcmp(argv[1],"--pool-info")) return probe_pool();
         const CpuPlan *p=cpu_current();
         printf("{\"physical_cores\":%u,\"logical_threads\":%u,\"mode\":\"%s\","
                "\"requested\":%u,\"threads\":%u,\"single_thread\":%s,\"workers\":0}\n",
@@ -411,6 +448,12 @@ static int dispatch(int argc,char **argv){
     }
     return execute(argc-3,argv+3);
 #endif
+}
+
+static int dispatch(int argc,char **argv){
+    int status=dispatch_inner(argc,argv);
+    engine_pool_close();
+    return status;
 }
 
 #ifdef _WIN32

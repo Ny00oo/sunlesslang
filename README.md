@@ -1,8 +1,14 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.1
+# Sunless Engine · M19.2
 
 ## Mik változtak M19 -ben?
+
+### M19.2 – [Natív munkaszálak](docs/roadmap/M19.2.md)
+
+- A Windows- és Linux-motor az első natív számítási körhöz indítja el a munkaszálakat, majd újra felhasználja őket.
+- A --threads 4 --pool-info két körben ellenőrzi a működést. A főszál is beleszámít a keretbe. Indítási hiba esetén a számítás sorosan folytatódik.
+- A [PoolDemo.c](examples/PoolDemo.c) három egymást követő számítást mutat be. A .sun programok egyelőre sorosan futnak.
 
 ### M19.1 – [CPU-felismerés és szálkeret](docs/roadmap/M19.1.md)
 

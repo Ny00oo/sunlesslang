@@ -1,12 +1,12 @@
 ## Current task
-- M19.1 verified locally on eac889c. Engine development resumed. Desktop paused at M18.9 RC1.
+- M19.2 verified locally on 16f1450. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- runtime/cpu.c and cpu.h select an affinity-aware budget before run/exec. See docs/roadmap/M19.1.md. No worker pool or guest ABI change.
+- runtime/thread_pool.c and .h implement lazy Windows and Linux workers. See docs/roadmap/M19.2.md and examples/PoolDemo.c. No guest API change.
 
 ## Validation
-- Windows and Linux CLI/VM tests (tests/m19_1_cpu.py) and C policy tests passed. Windows 14 cores / 20 logical, Linux QEMU 2 / 4.
-- Next upon request M19.2 native thread pool. Use cpu_current() before starting workers. Include the main thread in the budget. Preserve serial fallback.
+- Windows and Linux test-pool passed including rollback and 2000 reuse rounds. Linux ASan/UBSan passed. Windows M16.5/6/7 and M11.4 passed.
+- Next upon request M19.3 job scheduler. Reuse engine_round from the main thread. Preserve serial fallback, single-owner lifecycle and disjoint outputs.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

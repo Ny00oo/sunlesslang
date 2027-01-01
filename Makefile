@@ -11,7 +11,7 @@ FAULTSRC = $(SRC) tests/read_faults.c -Wl,--wrap=read,--wrap=pread,--wrap=fstat,
 all: sunless-vm
 reference: sunless
 sunless-linux: $(SRC) $(wildcard runtime/*.h compiler/*.h runtime/storage/*)
-	$(CC) $(FLAGS) $(CFLAGS) -DSUNLESS_X11 $(SRC) -o $@ -lX11 -lcrypto -lm
+	$(CC) $(FLAGS) $(CFLAGS) -DSUNLESS_X11 $(SRC) -o $@ -lX11 -pthread -lcrypto -lm
 .PHONY: native-image native-console native-desktop test-native-layout test-native-memory test-native-timers test-native-input test-native-bus test-native-savefs test-native-scheduler test-native-vm test-native-audio test-native-install test-native-console test-native-desktop test-native-compositor test-native-apps test-native-hal test-native-framebuffer test-native-boot
 NATIVE_PY = $(if $(filter Windows_NT,$(OS)),python,python3)
 native-desktop:
@@ -119,19 +119,19 @@ selfhost: sunless-vm
 	cmp compiler_sun/driver.slb "$$dir/driver.slb"; \
 	sha256sum "$$dir/driver.slb"
 sunless-vm: $(VMSRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h)
-	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY $(VMSRC) -o $@ -lcrypto -lm
+	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY $(VMSRC) -o $@ -pthread -lcrypto -lm
 vm-slices: $(SLICE_SRC) tests/geometry.h $(wildcard runtime/storage/* compiler/*.h runtime/*.h)
-	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY $(SLICE_SRC) -o $@ -lcrypto -lm
+	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY $(SLICE_SRC) -o $@ -pthread -lcrypto -lm
 .PHONY: test-m112
 test-m112: sunless-vm vm-slices
 	python3 tests/m11_2_slices.py
 
 sunless-vm-san: $(VMSRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h)
-	$(CC) $(FLAGS) $(SANFLAGS) -DVM_ONLY $(VMSRC) -o $@ -lcrypto -lm
+	$(CC) $(FLAGS) $(SANFLAGS) -DVM_ONLY $(VMSRC) -o $@ -pthread -lcrypto -lm
 bootstrap: sunless sunless-vm
 	python3 tests/m6_bootstrap.py
 sunless: $(SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h tools/project/*.h)
-	$(CC) $(FLAGS) $(CFLAGS) $(SRC) -o $@ -lcrypto -lm
+	$(CC) $(FLAGS) $(CFLAGS) $(SRC) -o $@ -pthread -lcrypto -lm
 .tmp/lexer-ref: $(LEXREF) $(wildcard compiler/*.h)
 	mkdir -p .tmp
 	$(CC) $(FLAGS) $(CFLAGS) $(LEXREF) -o $@ -lcrypto
@@ -146,7 +146,7 @@ test-emit: sunless
 	python3 tests/m6_emit.py
 test-base: sunless .tmp/lexer-ref
 	mkdir -p .tmp
-	$(CC) $(FLAGS) $(CFLAGS) $(FAULTSRC) -o .tmp/read-faults -lcrypto -lm
+	$(CC) $(FLAGS) $(CFLAGS) $(FAULTSRC) -o .tmp/read-faults -pthread -lcrypto -lm
 	python3 tests/direct_read.py
 	python3 tests/ranges.py
 	python3 tests/partial.py
@@ -188,7 +188,7 @@ test-base: sunless .tmp/lexer-ref
 	python3 tests/texture.py
 	python3 tests/views.py
 sunless-san: $(SRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h tools/project/*.h)
-	$(CC) $(FLAGS) $(SANFLAGS) $(SRC) -o $@ -lcrypto -lm
+	$(CC) $(FLAGS) $(SANFLAGS) $(SRC) -o $@ -pthread -lcrypto -lm
 sanitize: sanitize-api sanitize-base sanitize-emit sanitize-bootstrap sanitize-host
 sanitize-emit: sunless-san
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m6_emit.py
@@ -196,7 +196,7 @@ sanitize-bootstrap: sunless-san sunless-vm-san
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m6_bootstrap.py
 sanitize-base: sunless-san
 	mkdir -p .tmp
-	$(CC) $(FLAGS) $(SANFLAGS) $(FAULTSRC) -o .tmp/read-faults -lcrypto -lm
+	$(CC) $(FLAGS) $(SANFLAGS) $(FAULTSRC) -o .tmp/read-faults -pthread -lcrypto -lm
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/test.py
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m2.py
 	UBSAN_OPTIONS=halt_on_error=1 SUNLESS=./sunless-san python3 tests/m3.py
@@ -242,7 +242,7 @@ clean:
 	rm -f .tmp/native-hal.exe .tmp/native-scheduler.exe .tmp/native-savefs.exe .tmp/native-bus.exe .tmp/native-input.exe .tmp/native-framebuffer.exe .tmp/native-timers.exe .tmp/native-memory.exe sunless-linux vm-storage vm-slices vm-stage.exe vm-slices.exe frame-test.exe frame-scalar.exe save-test.exe sunless sunless.exe sunlessapps.exe sunlessconsole.exe console-test.exe sunless-driver.o sunless-guide.o win-engine.exe sunless-san sunless-vm.exe .tmp/wincheck/*.o .tmp/wincheck/names sunless-vm sunless-vm-san .tmp/read-faults .tmp/lexer-ref .tmp/lexer-ref-san
 
 vm-storage: $(VMSRC) $(wildcard runtime/storage/*)
-	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY -DSUNLESS_STAGE_TEST $(VMSRC) -o $@ -lcrypto -lm
+	$(CC) $(FLAGS) $(CFLAGS) -DVM_ONLY -DSUNLESS_STAGE_TEST $(VMSRC) -o $@ -pthread -lcrypto -lm
 
 .PHONY: test-api sanitize-api
 test-api: sunless sunless-vm
@@ -286,10 +286,10 @@ win-engine.exe: runtime/win_gl.h runtime/input.h tests/win_engine.c runtime/watc
 	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode -DSUNLESS_ENGINE_TEST tests/win_engine.c runtime/watchdog.c runtime/window.c runtime/frame.c runtime/raster2d.c runtime/winhost.c runtime/wintext.c runtime/raster3d.c runtime/winaudio.c -o $@ -lntdll -lbcrypt -lm -lgdi32 -lopengl32 -luser32 -ldwrite $(AUDIO_LIBS)
 
 vm-slices.exe: $(SLICE_SRC) tests/geometry.h $(wildcard runtime/storage/* compiler/*.h runtime/*.h) Makefile
-	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CONSOLE_ONLY -O2 -static-libgcc -municode $(SLICE_SRC) -o $@ -lntdll -lbcrypt -lm -luser32
+	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CONSOLE_ONLY -O2 -static -municode $(SLICE_SRC) -o $@ -lntdll -lbcrypt -lm -luser32
 
 vm-stage.exe: $(VMSRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h) Makefile
-	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CONSOLE_ONLY -DSUNLESS_STAGE_TEST -O2 -static-libgcc -municode $(VMSRC) -o $@ -lntdll -lbcrypt -lm -luser32
+	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CONSOLE_ONLY -DSUNLESS_STAGE_TEST -O2 -static -municode $(VMSRC) -o $@ -lntdll -lbcrypt -lm -luser32
 
 win-names.exe: tests/win_names.c runtime/winname.h
 	$(WINCC) $(FLAGS) tests/win_names.c -o $@
@@ -316,10 +316,10 @@ sunless-driver.o: tools/cli/driver.rc $(GUIDE) compiler_sun/driver.slb
 CLISRC = tools/cli/packer.c
 CLIHEADERS = tools/cli/cli_cmds.c tools/cli/cli_host.h tools/cli/cli_host.inc tools/cli/packer.h tools/cli/stdlib.inc
 sunless.exe: $(VMSRC) $(CLISRC) $(CLIHEADERS) $(wildcard runtime/storage/* compiler/*.h runtime/*.h) sunless-driver.o Makefile
-	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CLI -O2 -static-libgcc -municode $(VMSRC) $(CLISRC) sunless-driver.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -lopengl32 -luser32 -ldwrite $(AUDIO_LIBS)
+	$(WINCC) $(FLAGS) $(WINFLAGS) -DSUNLESS_CLI -O2 -static -municode $(VMSRC) $(CLISRC) sunless-driver.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -lopengl32 -luser32 -ldwrite $(AUDIO_LIBS)
 
 sunless-vm.exe: $(VMSRC) $(wildcard runtime/storage/* compiler/*.h runtime/*.h) sunless-guide.o Makefile
-	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static-libgcc -municode $(VMSRC) sunless-guide.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -lopengl32 -luser32 -ldwrite $(AUDIO_LIBS)
+	$(WINCC) $(FLAGS) $(WINFLAGS) -O2 -static -municode $(VMSRC) sunless-guide.o -o $@ -lntdll -lbcrypt -lm -lgdi32 -lopengl32 -luser32 -ldwrite $(AUDIO_LIBS)
 
 # Only a compiler check. The declaration fixture has no linkable API stubs.
 # Some libc headers (notably musl) fix wchar_t independently of -fshort-wchar.
@@ -469,3 +469,9 @@ test-cpu: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless sun
 	$(if $(filter Windows_NT,$(OS)),$(WINCC),$(CC)) $(FLAGS) runtime/cpu.c tests/cpu_plan.c -o .tmp/cpu-plan.exe
 	./.tmp/cpu-plan.exe
 	$(NATIVE_PY) -B tests/m19_1_cpu.py
+
+.PHONY: test-pool
+test-pool: test-cpu
+	$(if $(filter Windows_NT,$(OS)),$(WINCC) -static,$(CC) -pthread) $(FLAGS) -DSUNLESS_POOL_TEST runtime/cpu.c runtime/thread_pool.c tests/thread_pool.c -o .tmp/thread-pool.exe
+	$(NATIVE_PY) -c "import subprocess; subprocess.run(['./.tmp/thread-pool.exe'],check=True,timeout=60)"
+	$(NATIVE_PY) -B tests/m19_2_pool.py

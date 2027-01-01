@@ -1,3 +1,8 @@
+# M19.2 · Natív munkaszálak
+
+Az [M19.2](docs/roadmap/M19.2.md) Windows és Linux alatt újrafelhasználható
+munkaszálakat ad a natív motorhoz. A következő feladat az M19.3 ütemező.
+
 # M19.1 · Sunless Engine
 
 Elérhető a [CPU-felismerés és szálkeret](docs/roadmap/M19.1.md)
