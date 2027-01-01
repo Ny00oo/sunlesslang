@@ -116,3 +116,7 @@ a listák mezősorrendjét és az eredmények élettartamát.
 ## M19.13 · Gazda-API 1.10.0
 
 A std.console.navigation 12 műveletét a WRITE_TEXT adapter kezeli console.write engedéllyel. A térképek és kötegek azonosítói csak az adott VM-ben érvényesek. Az SLB formátuma változatlan.
+
+## M19.14 · Gazda-API 1.11.0
+
+A std.console.motion Step, Track, Burst, Spark és Clear műveletét a WRITE_TEXT adapter kezeli console.write engedéllyel. A köteg eredményei a VM-ben maradnak. Az SLB4 formátuma változatlan.

@@ -1,0 +1,31 @@
+module ParallelMotion
+use std.console.motion as M
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    var tracks:List<I32> := (list<I32>)
+    var bursts:List<I32> := (list<I32>)
+    for i from 0 until 96 do
+      # duration, mode, phase, paused, frames, from, to
+      set tracks := (append (append (take tracks) 12) (rem i 3))
+      set tracks := (append (append (take tracks) 10) 0)
+      set tracks := (append (append (append (take tracks) 6) 0) 120)
+      # x, y, effect, seed, count, life, age
+      set bursts := (append (append (take bursts) i) 50)
+      set bursts := (append (append (take bursts) (rem i 3)) (sub i 60))
+      set bursts := (append (append (append (take bursts) 32) 24) 0)
+    end
+    run total:I32 := (M.Step [4] [tracks bursts] [])
+    when (ne total 192) do return 1 end
+    for j from 0 until 96 do
+      run sampled:I32 := (M.Track [j 3] [] [])
+      run events:I32 := (M.Track [j 4] [] [])
+      let expected:I32 := (if (eq (rem j 3) 0) 120 (if (eq (rem j 3) 1) 20 100))
+      when (or (ne sampled expected) (ne events 1)) do return 2 end
+      run live:I32 := (M.Burst [j 1] [] [])
+      run light:I32 := (M.Spark [j 31 5] [] [])
+      when (or (ne live 32) (ne light 212)) do return 3 end
+    end
+    run cleared:Bool := (M.Clear [] [] [])
+  give (if cleared 0 4)
+end

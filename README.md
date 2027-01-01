@@ -1,8 +1,12 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.13
+# Sunless Engine · M19.14
 
 ## Mik változtak M19 -ben?
+
+### M19.14 – [Párhuzamos animációk és részecskeeffektek](docs/roadmap/M19.14.md)
+
+- Az API 1.11.0 új `std.console.motion` modulja kötegenként legfeljebb 4096 animációt és 16 384 részecskét számol ki. A főszál bemeneti sorrendben kapja vissza a képkockákat, az interpolált értékeket, a fordulópontokat és a lejáratokat. [Futtatható példa](examples/ParallelMotion.sun)
 
 ### M19.13 – [Párhuzamos NPC-döntések és navigáció](docs/roadmap/M19.13.md)
 

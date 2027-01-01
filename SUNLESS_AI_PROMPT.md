@@ -1,7 +1,9 @@
 ````text
-Sunless M19.13 | API 1.10.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M19.14 | API 1.11.0 | Windows + Linux x64 | Engine 2D + 3D
 
 JÁTÉKKÓD ÉS PÁRHUZAMOSSÁG
+
+M19.14 – use std.console.motion as M, fx [console.write], --allow console.write. (M.Step [steps] [tracks bursts] []) két List<I32> bemenettel. Animációs hetesek (időtartam, mód, fázis, szünet, képszám, kezdőérték, végérték), effekt hetesek (x, y, mód, mag, darabszám, élet, kor). (M.Track [i field] [] []) mezői 0–4 fázis, időpont, képindex, lineáris érték, határátlépések. (M.Burst [i field] [] []) kor, élő darabszám, lejárat. (M.Spark [i j field] [] []) x, y, tx, ty, sugár, fényerő. A gazda írja vissza a fázist és kort a következő lépéshez. (M.Clear [] [] []) felszabadít. Lásd examples/ParallelMotion.sun.
 
 M19.13 – NPC és A* útkeresés. use std.console.navigation as N, fx [console.write], --allow console.write. (N.Snapshot [8 8 1] [cells] []) 64 bájtos pályához, 1 a fal. (N.Plan [world] [agents] []) List<I32> négyesekkel (start, cél, Manhattan-sugár, járőrpont vagy -1), illetve (N.PathAsync [world start goal] [] []) egy úthoz. Nulla azonosító hiba. Ha (N.Status [ticket i] [] []) értéke 1, akkor (N.Next [ticket i fresh current] [] []) adja a következő lépést, -1 esetén tervezz újra. Minden azonosítóhoz kell N.Release. Lásd examples/ParallelNavigation.sun.
 

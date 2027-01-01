@@ -1,7 +1,14 @@
 ## Current task
-- M19.13 parallel navigation on f118c88. Desktop remains paused at M18.9 RC1.
-- See docs/roadmap/M19.13.md and examples/ParallelNavigation.sun. API 1.10.0. Preserve immutable map references and owner-only application of steps. Windows and Linux route parity passed. Windows M19.2 process handle count intermittently differs despite successful pool handle closure.
-- Next upon request M19.14 parallel animation and effects.
+- M19.14 parallel animation and particles on 476017c. Desktop remains paused at M18.9 RC1.
+
+## Changes
+- runtime/motion.c and std.console.motion (API 1.11.0). Keep workers isolated from VM objects and publish ordered results only after join. See docs/roadmap/M19.14.md and examples/ParallelMotion.sun.
+
+## Validation
+- Windows test-parallel-motion, six visual profiles, Animation/Effects and related regressions, API checks and byte-identical self-host passed. The previous intermittent M19.2 process handle discrepancy did not recur in this run. Linux QEMU test-parallel-motion passed. Windows low native budget trapped with SL-R009, live_bytes=0. Physical J4025 performance remains unmeasured.
+
+## Next task
+- Await owner direction. Reproduce with make test-parallel-motion.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

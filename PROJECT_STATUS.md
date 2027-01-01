@@ -1,3 +1,7 @@
+# M19.14 – [Párhuzamos animációk és részecskeeffektek](docs/roadmap/M19.14.md)
+
+- Az API 1.11.0 új `std.console.motion` modulja kötegenként legfeljebb 4096 animációt és 16 384 részecskét számol ki. A főszál bemeneti sorrendben kapja vissza a képkockákat, az interpolált értékeket, a fordulópontokat és a lejáratokat. [Futtatható példa](examples/ParallelMotion.sun)
+
 # M19.13 – [Párhuzamos NPC-döntések és navigáció](docs/roadmap/M19.13.md)
 
 - Az API 1.10.0 egyszerre legfeljebb 128 NPC döntését és A* útvonalát számítja ki rögzített térképen. A [64 szereplős példa](examples/ParallelNavigation.sun) új akadálynál ellenőrzi a következő lépést és újratervez.

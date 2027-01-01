@@ -55,7 +55,7 @@ jobs:
         run: py -3 -B tests/m17_0_boot.py
       - name: Native worker infrastructure and isolated VM batches
         shell: msys2 {0}
-        run: mingw32-make test-parallel-navigation NATIVE_PY="py -3"
+        run: mingw32-make test-parallel-motion NATIVE_PY="py -3"
       - name: Embedded SLM models
         run: py -3 tests/m16_7_slm.py
       - name: Renderer selection and OpenGL fallback
