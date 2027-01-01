@@ -9,7 +9,7 @@ typedef uint32_t U32;
 typedef uint8_t Byte;
 #ifdef DESKTOP_WM
 #define TASK_SLOTS 5
-#define KERNEL_PAGES 22
+#define KERNEL_PAGES 26
 #else
 #define TASK_SLOTS 3
 #define KERNEL_PAGES 16

@@ -1,7 +1,8 @@
 ## Current task
-- M18.7 on local M18.6. See docs/roadmap/M18.7.md. Run make test-native-savefs and make test-native-boot.
-- Desktop data exchange uses SaveFS 0/0 only. Preserve locking, user-only scope, generation recovery, read-only previews and no-clobber export.
-- Next upon request is M18.8 basic desktop applications. Physical M17.13 Console validation is still pending.
+- M18.8 Desktop tools. See docs/roadmap/M18.8.md. Run make test-native-savefs test-native-compositor test-native-boot.
+- F11 is a trusted modal panel sharing SaveFS 0/0. Keep incompatible user files protected.
+- Next upon request is M18.9 Native Desktop RC. Physical M17.13 Console validation is still pending.
+
 
 ## M18.6 history
 - M18.6 on 115da7d. See docs/roadmap/M18.6.md. Run make test-native-savefs test-native-vm test-native-compositor and make test-native-boot.

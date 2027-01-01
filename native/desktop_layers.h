@@ -41,6 +41,7 @@ static void pane_draw(FrameSurface s,const Pane *p,int id,bool active){
 #include "file_panel.h"
 #include "settings_panel.h"
 #include "center_panel.h"
+#include "tools_panel.h"
 _Static_assert(AC_W*AC_H<=FM_W*FM_H,"shared modal surface");
 
 // Guard space around each pane holds a soft shadow. No pixels are shared with guests.
@@ -50,6 +51,7 @@ typedef struct {
     U32 panel[FM_W*FM_H];
     Files files;
     Center center;
+    Utilities tools;
     Settings settings;
     Workspace old;
     int x,y;
@@ -93,6 +95,8 @@ static void dirty_pane(Damage *d,Bounds r){
 static bool desktop_paint(DeskMemory *m,const Workspace *w,int x,int y,U32 *back,
                           Display display,volatile U32 *out,PaintStats *stats){
     if(!wm_valid(w) || (unsigned)x>=CX || (unsigned)y>=CY || !display_valid(display)) return false;
+    Utilities *u=&m->tools;
+    if(u->open && (w->menu || m->files.mode || m->settings.open || m->center.open || u->tab>=TOOL_COUNT)) return false;
     Center *center=&m->center;
     if(center->open && (w->menu || m->files.mode || m->settings.open || center->row>=AC_ROWS)) return false;
     Settings *prefs=&m->settings;
@@ -187,6 +191,12 @@ static bool desktop_paint(DeskMemory *m,const Workspace *w,int x,int y,U32 *back
         center->dirty=false;
     }
     if(center->open) layers[n++]=(Layer){m->panel,AC_W*AC_H,AC_X,AC_Y,AC_W,AC_H,AC_W,255};
+    if(u->dirty || (first && u->open)){
+        damage(&d,FM_X,FM_Y,FM_W,FM_H);
+        if(u->open) tools_panel(m->panel,u);
+        u->dirty=false;
+    }
+    if(u->open) layers[n++]=(Layer){m->panel,FM_W*FM_H,FM_X,FM_Y,FM_W,FM_H,FM_W,255};
     layers[n++]=(Layer){m->pointer,560,x,y,10*scale,14*scale,10*scale,255};
     if(!compose(m->background,back,layers,n,d,first,display,out,stats)) return false;
     m->old=*w;m->x=x;m->y=y;m->ready=true;

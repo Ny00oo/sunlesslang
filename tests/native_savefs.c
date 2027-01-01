@@ -285,7 +285,52 @@ static void preview_test(void){
     assert(view_file(&f.view,(Store){block,&ram,0,1},0)==DENIED);
     free(ram.bytes);
 }
+#include "../native/utilities.h"
+
+static void utilities_test(void){
+    RamDisk ram={.bytes=calloc(VOLUME,SECTOR)};
+    assert(ram.bytes);
+    format(&ram);
+    Store s={block,&ram,0,0};
+    Utilities u;
+    tools_open(&u,s);
+    for(int i=0;i<500;i++) note_key(&u,30);
+    assert(u.len==439 && !u.note[439]);
+    note_key(&u,KEY_LEFT);note_key(&u,0xd3);
+    assert(u.len==438);
+    ram.unreadable=true;
+    tools_save(&u,s);
+    assert(u.changed[NOTES] && u.status[NOTES]==MEDIA);
+    ram.unreadable=false;
+    tools_save(&u,s);
+    assert(!u.changed[NOTES]);
+    InputEvent click={.kind=POINTER,.pressed=1};
+    tools_event(&u,s,click,FM_X+250,FM_Y+10,false,false);
+    assert(u.tab==PAINT);
+    tools_event(&u,s,click,FM_X+12,FM_Y+36,false,false);
+    tools_event(&u,s,(InputEvent){.kind=POINTER},FM_X+267,FM_Y+36,false,false);
+    for(int i=0;i<32;i++) assert(u.art[28+i*4]==0x6c);
+    tools_event(&u,s,(InputEvent){.kind=DOWN,.key=44},0,0,true,false);
+    assert(!u.undo && u.art[28]==0x10 && u.art[28+31*4]==0x10);
+    paint_dot(&u,31,17);
+    tools_save(&u,s);
+    tools_open(&u,s);
+    assert(u.len==438 && u.art[ART_BYTES-4]==0x6c);
+    assert(!change_file(s,0,0,"NOTES.TXT",(const Byte *)"abc",3,REPLACE_FILE));
+    tools_open(&u,s);
+    tools_event(&u,s,(InputEvent){.kind=DOWN,.key=30},0,0,false,false);
+    assert(u.status[NOTES]==DENIED && !u.changed[NOTES]);
+    Calculator c={0};
+    for(const char *p="N2.5*4+1=";*p;p++) calculate(&c,*p);
+    assert(c.value==-9000);
+    for(const char *p="/0=";*p;p++) calculate(&c,*p);
+    assert(c.error==1);
+    for(const char *p="C999999+1=";*p;p++) calculate(&c,*p);
+    assert(c.error==2);
+    free(ram.bytes);
+}
 int main(void){
+    utilities_test();
     files_test();
     center_test();
     preview_test();

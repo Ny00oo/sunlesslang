@@ -74,6 +74,11 @@ static void desktop_draw(Hal *h,const Workspace *w){
     number(stats.tiles);number(stats.changed);number(stats.writes);logline("");
     __asm__ volatile("sfence":::"memory");
     int active=wm_active(w);
+    Utilities *u=&DESK_MEMORY->tools;
+    if(u->open){
+        logline("TOOLS");number(u->tab);number(u->len);number((U32)u->calc.value);
+        number(u->changed[NOTES]);number(u->changed[PAINT]);number(u->status[u->tab]);number(u->confirm);logline("");
+    }
     logline("DESKTOP");
     number(w->count);number(active+1);number(w->grab);
     if(active>=0){
@@ -103,6 +108,8 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 r
     settings_load(prefs,config);
     Center *center=&DESK_MEMORY->center;
     center->open=center->dirty=false;
+    Utilities *tools=&DESK_MEMORY->tools;
+    tools->open=tools->dirty=false;
     center->incoming=0;
     vm_external(center->source,&center->incoming,"opt/sunless/app",PAGE);
     unsigned start=prefs->current.v[STARTUP];
@@ -141,12 +148,19 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 r
         }
         __asm__ volatile("sti":::"memory");
         if(e.kind==UP) continue;
-        if(center->open){
+        if(tools->open){
+            tools_event(tools,store,e,h.devices.x,h.devices.y,h.devices.held[29]||h.devices.held[157],
+                        h.devices.held[42]||h.devices.held[54]);
+        }else if(center->open){
             center_event(center,&w,config,e,h.devices.x,h.devices.y,example_slb,sizeof example_slb,center_vm);
         }else if(prefs->open){
             settings_event(prefs,config,e,h.devices.x,h.devices.y);
         }else if(files->mode){
             file_event(files,store,e,h.devices.x,h.devices.y);
+        }else if(!w.grab && ((e.kind==DOWN && e.key==87) ||
+                 (e.kind==POINTER && (e.pressed&1) && h.devices.y<WM_TOP && h.devices.x<101))){
+            w.menu=0;
+            tools_open(tools,store);
         }else if(!w.grab && ((e.kind==DOWN && e.key==68) ||
                  (e.kind==POINTER && (e.pressed&1) && h.devices.y<WM_TOP &&
                   h.devices.x>=246 && h.devices.x<308))){

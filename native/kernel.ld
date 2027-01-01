@@ -9,5 +9,5 @@ SECTIONS {
     . = ALIGN(4096);
     .rodata : { *(.rodata*) } :ro
     /DISCARD/ : { *(.comment*) *(.note*) *(.eh_frame*) }
-    ASSERT(. <= (DEFINED(desktop_build) ? 0x2016000 : 0x2010000), "kernel exceeds boot slot")
+    ASSERT(. <= (DEFINED(desktop_build) ? 0x201a000 : 0x2010000), "kernel exceeds boot slot")
 }

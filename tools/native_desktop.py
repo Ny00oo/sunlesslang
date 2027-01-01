@@ -30,76 +30,84 @@ def test_module():
 
 APPROVED = {
     800: {
-        'applied': '86468bd70a1382a33378c26a27a6a932af4f7578b8b05461e76c1d375034727f',
-        'before-settings': 'fad85b47ed06515bab954c848920cdf35bbc271301083e1a031ec0550d8c170e',
-        'cancelled': 'fad85b47ed06515bab954c848920cdf35bbc271301083e1a031ec0550d8c170e',
-        'center': '3d837b3ebda5df1c1ab5da90fcbc3ece7a4f25d620ff09c1cbe8b663af9d3835',
-        'cursor-return': '58f9f3d4407f29f0247a45a8ad99eebd6b4b964fd20b2b43cc6997f29de3bb1b',
-        'delete': '8a0e78d2350c74791a67ee71d6b86b9bef9ba5a61f91649f77c33bb816af2c4e',
-        'desktop': 'acb4df9c8c54267ffbfae181f993e2518511b6a5280d9f26c80851aedfa627ad',
-        'editor': 'b73ff7939300504f08ff139cfd4c2f67da66b55a018f5eb4ec5aa2c89343f6d6',
-        'empty': 'eff6ff1105e91ef8ca61418b61010f62ff31ac76c6b351dd04e9861cf32a1f3b',
-        'fade60': '830a383b7c7724f5522d6ce992bf371913ba9293c3c28dd6d942cadad4586f33',
-        'fade80': '5256f223beff667233a9829280729dc6e64b8c31d28f86a666f44723fac70f49',
-        'files': 'f320e65553908c2a534e6b1cb4f472309de58ca8ad965df12da34504edd03938',
-        'four': 'f1c025003e9f967d6368a9ff90581c69c58eb101bc17340987ae3294be1db2f9',
-        'home': '58f9f3d4407f29f0247a45a8ad99eebd6b4b964fd20b2b43cc6997f29de3bb1b',
-        'install': '60cddc0ca7feaee321bee907decdc7885101f506a2b2ef7981ac2034c94b0d2b',
-        'kept': '86468bd70a1382a33378c26a27a6a932af4f7578b8b05461e76c1d375034727f',
-        'launcher': '62ec2bad3246402ee3ed4e22c109bbf4a2fd713e041dfe955faae283090bd06d',
-        'local': 'c8b0feaf8cdf46011a8537ecb83eaf15fb75b33040ec8a2c43ef4031d01af70a',
-        'max': 'fa8eb49c5b90a40ab64b5bdd9a2ac0890ec0e892e7aed2674cb42571fe9c61dd',
-        'opaque': '58f9f3d4407f29f0247a45a8ad99eebd6b4b964fd20b2b43cc6997f29de3bb1b',
-        'overlap': 'b148a16c08694c046570a8c7a2f273bf419f3ebe73d9079415ea2c0251dfd929',
-        'preview': '9de801f2b2135e051d278e1972b130a0b71f6883404db4b1d07f8e157929688d',
-        'resize': '4d0a06a6a4bb299bfe8320324d36b78c9b4f6d63f371b67217e387caedd088b7',
-        'restored': 'f1c025003e9f967d6368a9ff90581c69c58eb101bc17340987ae3294be1db2f9',
-        'result': 'faacc7d6a8f309af7da199f3a5317853684ebc3743150e8709a7b015195e1c41',
-        'returned': '86468bd70a1382a33378c26a27a6a932af4f7578b8b05461e76c1d375034727f',
-        'select': '581757a2e2383f89ed977bafce14862ace3497efe4fb14e7bdb1d19e3e5ba663',
-        'settings': '55ad24273e8e230ed22d36570509f454ef4e9ab76456a1d94fd3f6657a51a1e0',
-        'text-view': '1d6a0bbbe8ea1b39e8587f6ed0b1472c31ee9e9a330eb7030213a38dc651540b',
-        'view-audio': 'b2f3d82bee38f932545a8e1406903140f3b1808138a5ed81e92a26c85d0c89f8',
-        'view-csv': '7b2d83a8aad0e27a82afb3bf65fc81d557098013892d03df3803832ef674cbe0',
-        'view-image': 'eb3b54541baf081cb52666eb658d30d7486f2ee77a480b7ba65151e30865fdd6',
-        'view-json': '051e8b8f34c668e183f7bf67a8cdd94130a00b8b758891c2264a6227e2d747ff',
-        'view-text': '1e7aa238bccb70dcf1a7cc520efc4e453b38219cf7ab520f1386b186bf039730',
+        'applied': '87f0a88b03df641c3dd9c40305822644802077be7d68adf7bc10bd62100b4f2e',
+        'before-settings': 'eefa929037c9949ef0339a267e11d28d6c5889a8e56db765dd3d57ec6e3fcb3e',
+        'cancelled': 'eefa929037c9949ef0339a267e11d28d6c5889a8e56db765dd3d57ec6e3fcb3e',
+        'center': 'ff4b7d7aa428b7e5bd4b02342f798c9cb160000a61f297e81dc8e86c76594291',
+        'cursor-return': '38f0deb426eefcd59e8a5d220b72aec107c1f820f8ef729f7fd0e3bff7dc6f09',
+        'delete': '83ee0f073ff8639e8c313c1c8b88bdfa6dfe7eeac344bb48d332133c4a5f806c',
+        'desktop': 'b0143ada7d9a3910969f7664e79479d4af8599cb54462f15928fb50b367a3a37',
+        'editor': 'a8bb8c7283eb58f94f36ce777f7a0ff562df5025cbe52c5f79eae6047ac5fecb',
+        'empty': '6faeb684d580b60dfdfa7f9702cdf02408ea5b264d149499d7d32023ee8a359f',
+        'fade60': '0a5ca574dc4894476f37b9700eea6dfe87fb580c0a3db6b2733aed02db44833a',
+        'fade80': '223d729915ede246b9b357b129125c43a3c6821b91497777eea36dab58ce4755',
+        'files': '4d68d7455a0df6b7307c573c1fef2e6605c19ba4ee41bd12de59e8989cf53848',
+        'four': '58cd4fa64fbfb1aa57f6a0c5f4a07e44886e7871187a17dcf7cad2ed374035b1',
+        'home': '38f0deb426eefcd59e8a5d220b72aec107c1f820f8ef729f7fd0e3bff7dc6f09',
+        'install': '8574543738001a14b71cbdddaf3a87adaab8b9daee6e3c4140ac8190835266ab',
+        'kept': '87f0a88b03df641c3dd9c40305822644802077be7d68adf7bc10bd62100b4f2e',
+        'launcher': 'de3d36b67dc149c72f31901f0d8adff60e9cab85a1a5106cdd3cf377f18e900c',
+        'local': '242dc2e26e6f73915b3cb5770946f4272db9127f2602709b12745505a0c6e1ab',
+        'max': '6eecc1e142f4e78671a817d1deaa9f4f27074d59ba3558f959a87009dd161622',
+        'opaque': '38f0deb426eefcd59e8a5d220b72aec107c1f820f8ef729f7fd0e3bff7dc6f09',
+        'overlap': 'cd6cc0756249480c72852610564b5a8d8a18ef440b6b3ed1394c6e2a67120d66',
+        'preview': '00dd296ff1d2b4d8b32c8831821811d2eb49a90ebbe991030f140fb0b2be12c4',
+        'resize': '22ca94d16b1a088082a505c5fdb5d16858f4d94cd5309deeb696b611e0ac9d1b',
+        'restored': '58cd4fa64fbfb1aa57f6a0c5f4a07e44886e7871187a17dcf7cad2ed374035b1',
+        'result': '3572f1bbb5d208988f6d040771243ec62ce5d085e2167213795db1bc2e89b6d3',
+        'returned': '87f0a88b03df641c3dd9c40305822644802077be7d68adf7bc10bd62100b4f2e',
+        'select': '8135980b7b3e6b19726c28122e834f098fae50f8eb81fbc03d76d6b73c3a639d',
+        'settings': '572b56ce1eac5d0561399650073ad11364834437cf62335f490b061038e59674',
+        'text-view': 'd890a4ad0b9632d14bd35c5190cf77ea264d89421f065956d558a04d7ebb3055',
+        'tools-calc': '4291800363dbc3e8240ec3018a492c8a42e9c57b464d650c78ed9796b3437f25',
+        'tools-confirm': 'f13acbe9657d8dbea85b8d482b7e97adbd08075fbd4b2a1d1025f608b84bafa8',
+        'tools-notes': 'a993e819ad879465831f50b50dbdad25c6f7a7bd01cbd82138b0a10b0eb19563',
+        'tools-paint': 'd1df5810593a92b4e6297cc40655ffa65bc4f9b0c25b84720542f024fe57de2c',
+        'view-audio': 'd6fac26569c30ca5b41b32f4a40714a666dc9fb53b4617a2eb25145a7eda6be5',
+        'view-csv': 'fe9b1cd098dab5f6369b330604f716506e6916dd08769fd7bbc5f1094351ad15',
+        'view-image': '73c8488005f2a2f5ca4a91e48a046187478f3f23beaf725783427bb9510f3ce1',
+        'view-json': '659da08c7fcf0daf177d33869808e1abcb083f6b8c09033a1d99f6ba5c0cacf6',
+        'view-text': '8ad60b542b61019d280cf4a94cacb89c659733402a8be37a493e4adc777fb2f6',
     },
     1024: {
-        'applied': 'daf5f47b6c1aa0dce7754365cb9aa2ba1671c280ff87a6628307e9d041654f42',
-        'before-settings': '1ea0fcdebe8f1a383ccb9086efcf216450a62266e03907a1eb68b666dc044aaf',
-        'cancelled': '1ea0fcdebe8f1a383ccb9086efcf216450a62266e03907a1eb68b666dc044aaf',
-        'center': '85b0781a95a31598278dfdd56b55d0400ea7c6579289c72c3c69579f16029672',
-        'cursor-return': '42c20f017441634ad430a7d563cce20f48751d9039bbcedcaefa5715f8c4cf34',
-        'delete': '5f98c028e9628df611f687395300d81fce6d31d7351367f9ba845f3ec9bd5315',
-        'desktop': '039d64f824a2433c92bb1789d62b95106701f8ee381d77dae8b2634b2a81ec68',
-        'editor': 'c84d6aef692009e7596d0001053f43e1f7c1fe89de6b5eb99495449f52d77554',
-        'empty': '3cc6b38e7f31fa137c933f174cccb2d6e68569b855b3b959f7fcad0997ca32dc',
-        'fade60': '6d98e1ee80ef1fc2828277253c8d453e7ffd5feeae4f831bda1c6e488fd40f1f',
-        'fade80': '0eaa3e4d0c4d522381baa8939fa9e37eaa8c25f1ba2cb17647dda974f3eba683',
-        'files': '84e64f4d323dff2088789fd1c29a5f5118247c3c4c792a18987be8fa0127f671',
-        'four': 'b4d5ff4ca9f1155d092d7705d7c876ee574dc4c415958a882e6537da8f496255',
-        'home': '42c20f017441634ad430a7d563cce20f48751d9039bbcedcaefa5715f8c4cf34',
-        'install': '7c620706a87973e642339afd0e6fdd490de50051f40904daaf9b029a0bfbb199',
-        'kept': 'daf5f47b6c1aa0dce7754365cb9aa2ba1671c280ff87a6628307e9d041654f42',
-        'launcher': '565360c6ca18ed6956ca51939a826660cdedbe0463d62d4d237ef10b17a6f09a',
-        'local': 'dcda6bda3fce2bc35f9520ab13e8aff07f9f5b00c6f8eb13a36eb29655b36cc5',
-        'max': '7d34c7ae7167f6ba1011a043ab9bcc4583cea492cc64740eb35adeb4739c6fc7',
-        'opaque': '42c20f017441634ad430a7d563cce20f48751d9039bbcedcaefa5715f8c4cf34',
-        'overlap': 'e4466886327eb2f8c76f9d93b254c1a358e0f54ab57e144b74e85d8c4ba5f0a7',
-        'preview': '140f3ff884a15c2b2f805eb979d85eeb37e655def5ad99d22e32d9900c083bf8',
-        'resize': 'f0f9fe9760ec32c86ca0a01364b0543eb24788fd21a49078ad2a59657d4b2d07',
-        'restored': 'b4d5ff4ca9f1155d092d7705d7c876ee574dc4c415958a882e6537da8f496255',
-        'result': 'a6d5c6c4a66cc895859f4e88127282c9239f87e7261ae71722602c14199552ad',
-        'returned': 'daf5f47b6c1aa0dce7754365cb9aa2ba1671c280ff87a6628307e9d041654f42',
-        'select': '57d81d8ea619b7c501108199ef016c09efc67ea537bf8cb5e04668c8e3883103',
-        'settings': 'b9162382ecedd7b8f4d5532e331696fd4ecd3cd40ce4878aae120fb4c38635eb',
-        'text-view': 'a4851ca53a98dcf22f4a55625466a394d367973cbf82d35c36110c3c8cf6646c',
-        'view-audio': '6534a4449d08a207497ea92a3c5be5edbe1352b58f0b640f5a8781db467325c7',
-        'view-csv': '15a9fc6f48e76caca8896c29b00010e33efa915b2872a015427f7e4165728459',
-        'view-image': 'f85547920f8b37f75b77d9cc982ce59313034a92d90c4b30f2b9809204f30817',
-        'view-json': 'bc866caed0195b4ed0c511a6c38b1fd6c913ef2e96678a267da9d5b161045af4',
-        'view-text': 'b98b3cbeeec37be6d41aa41fadc7eb1498f1a07e1dc07b825681930334d2c91b',
+        'applied': '44fa267155cfb215fa9bd08b70e1f75b37d11df903ece4393e12c89efa561b33',
+        'before-settings': 'a516344832e46f55266afb4af31eb4b7bcd4530da330096a294948eb2e89473a',
+        'cancelled': 'a516344832e46f55266afb4af31eb4b7bcd4530da330096a294948eb2e89473a',
+        'center': '0d2dddcd66e7efb1d5d81e3d1d05464ce89d2632fa64604f2590658fa29bb8a8',
+        'cursor-return': '85c7fa893f9d0b7fd456191e12cf83b0d03be0118a38f4ec507d3d96c267beb5',
+        'delete': '8ca8ca9953544e0c97497ee18e8a374d22a7a29d4b9f1ee45b508294a5f8821a',
+        'desktop': 'c7e07147c92a24ee5361afc7d3983e06ba1e4a135e56a63d2117d4f4910c2945',
+        'editor': '1187d405b65aa6ed3d18e30136534b67527c04db1fd107dcb19916ca7af857b6',
+        'empty': 'd3e9e74e36053e2e1ad42716a31a54d0799e72e05f51f5bab382c3c59550ccf3',
+        'fade60': 'c060038f56172a19875b80616b9aa8cbc8afa485507769cb194f55de46051527',
+        'fade80': 'd0b3419665dbafb7ac84f76d45c161b327ee46b631d049758767f55962da4eee',
+        'files': '4d3c0747d4ff0b97d650c694908904503b6a52805178eaadead380147596c6ca',
+        'four': '68136fd80efb0f445b07a96f6781333ceba8c6706179da321fe191570762d309',
+        'home': '85c7fa893f9d0b7fd456191e12cf83b0d03be0118a38f4ec507d3d96c267beb5',
+        'install': 'bdfc9ef7d213edef89c12b81fb20a7b9b6fbe92a5bc57d09bf034b884d17bbe5',
+        'kept': '44fa267155cfb215fa9bd08b70e1f75b37d11df903ece4393e12c89efa561b33',
+        'launcher': '79dfea927ca24886bd02048d2f683c8f4c130bebeba95a306098f9f6d5dc4a55',
+        'local': 'feb3c3e5a92d4d68dce0ee5e7df296940a76ba5ca49bac7cee945db24a131e5d',
+        'max': '891617a2f21c67c3f1aab36d190d1e7c95d92c7bb2a1dda96a67c23c1bf2729c',
+        'opaque': '85c7fa893f9d0b7fd456191e12cf83b0d03be0118a38f4ec507d3d96c267beb5',
+        'overlap': '5c4dad65187e9d49e94398ea046731c9067a7cd1ba03ad52abf7d6b055e25a9c',
+        'preview': 'ac06e84c5c950b6d545bd597c04914da6ac448aa652b45d7f7ffd39c39dcd872',
+        'resize': 'a98161fbdbf7c5bc87163e69851f63ca81d9958fc0325bde60bef74455c33802',
+        'restored': '68136fd80efb0f445b07a96f6781333ceba8c6706179da321fe191570762d309',
+        'result': '279de24cf9e2678e992ac326dae4e47899068f275bde5ac6262a89c6dc8a0f95',
+        'returned': '44fa267155cfb215fa9bd08b70e1f75b37d11df903ece4393e12c89efa561b33',
+        'select': 'd6cc07f27c5852e1019508cc53231b9c8da8a25d31096406ad6d53b988270dff',
+        'settings': 'ac6733e9c5c3eb51d1a8be99f97e8bcb6e8eb3a2f92ec8c7f9351fa2c129d2e9',
+        'text-view': 'fbadc008cbd8749552314807db45003ec814e0dc6bea6dc98120d3187d1236c8',
+        'tools-calc': 'e540f86978e3f46c3c28dade02da70dbf38e26c9ee3de898e5b8ffa0959f4085',
+        'tools-confirm': 'e24a78d7d8ccec125b8fb6fd08de35239a7594b031ee29ce35d5f4d9d3ecc4e7',
+        'tools-notes': 'bad43f389c88e4badee39c15a30865c3291638e75680e5ac60bf26a207f5529a',
+        'tools-paint': 'a89ce63f8587898f1e256fadbd853454230730c613aa84f4ec030de9922ca191',
+        'view-audio': 'adbc3d5d132c398d9253b3fa7362121f3cff56640dd9e2c4903bba826a46c49d',
+        'view-csv': '478cc8cbbeaa90986c5bddabb58927d27965ea745e59c0cd490cd34bc4bd8324',
+        'view-image': '5a1e2c219dfd19ce75a345305d29daea1922b29473abc5888b0250d2318c209f',
+        'view-json': '3443e47c36c842758ae0e835178ec061d47dab76a1dcef12c1d0a8b3190a68c0',
+        'view-text': '78ce63c7ff8e7224c6f20aa617f22ce551940d809b055af7a5979828c88788ec',
     },
 }
 
@@ -422,6 +430,42 @@ def desktop_check(image, out, case='desktop'):
                 press('esc',1,row)
         if capture(cmd,folder,True,read_views,10).returncode:
             raise RuntimeError('preview')
+    def utility_test(reopen):
+        def run(cmd,folder):
+            def exercise(request,wait,folder):
+                wait(lambda raw:b'DESKTOP' in raw,'startup')
+                count=0
+                def keys(sequence,expected,frame=None):
+                    nonlocal count
+                    for code in sequence.split():
+                        for down in (True,False):
+                            request('input-send-event',events=[dict(type='key',data=dict(
+                                down=down,key=dict(type='qcode',data=code)))])
+                        count+=1
+                        wait(lambda raw:raw.count(b'DESKTOP')>count,code)
+                    lines=(folder/'serial.log').read_bytes().splitlines()
+                    state=list(map(int,lines[-lines[::-1].index(b'TOOLS')].split()))
+                    if state!=expected:
+                        raise ValueError((sequence,state,expected))
+                    if frame:
+                        request('screendump',filename='tools.ppm')
+                        raw=(folder/'tools.ppm').read_bytes().split(b'\n',3)[3]
+                        digest=save_rgb(out/f'{case}-tools-{frame}.png',raw,width,height)
+                        name='tools-'+frame
+                        if reopen and record['frames'][name]!=digest:
+                            raise ValueError('reopened '+name)
+                        record['frames'][name]=digest
+                if reopen:
+                    keys('f11',[0,15,0,0,0,0,0],'notes')
+                    keys('tab tab right right 3',[2,15,0,0,0,0,0],'paint')
+                    return
+                keys('f11 s u n l e s s ret d e s k t o p esc',[0,15,0,1,0,0,1],'confirm')
+                keys('esc f12',[0,15,0,0,0,0,0],'notes')
+                keys('tab 7 slash 2 ret',[1,15,3500,0,0,0,0],'calc')
+                keys('tab spc right spc right 3 spc u spc f12',[2,15,3500,0,0,0,0],'paint')
+            if capture(cmd,folder,True,exercise,10).returncode:
+                raise RuntimeError('desktop tools')
+        return run
     with tempfile.TemporaryDirectory() as td:
         disk=Path(td)/'test.raw'
         create_disk(disk)
@@ -455,6 +499,16 @@ def desktop_check(image, out, case='desktop'):
         if hashlib.sha256(disk.read_bytes()).digest()!=before:
             raise ValueError('preview changed storage')
         record['data_views']=5
+        smoke(image,2048,1,case,None,storage=disk,desktop=utility_test(False))
+        from native_data import export_file
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)
+            export_file(disk,'NOTES.TXT',path/'notes.txt')
+            export_file(disk,'PAINT.SLAS',path/'paint.png')
+            if (path/'notes.txt').read_bytes()!=b'SUNLESS\nDESKTOP':
+                raise ValueError('notes export')
+        smoke(image,2048,1,case,None,storage=disk,desktop=utility_test(True))
+        record['tools_reopened']=True
     lines=(out/f'{case}.log').read_bytes().splitlines()
     faults=[list(map(int,lines[i+1].split())) for i,line in enumerate(lines) if line==b'APP FAULT']
     if (lines.count(b'SUNLESS:APPS-ISOLATED')!=1 or lines.count(b'APP STOP')!=2 or
@@ -527,7 +581,7 @@ def main():
     if args.build:
         build(args.out,'desktop')
         args.image=args.out/'sunless.img'
-        bundle(args.image,args.out/'Sunless-M18.7.pyz')
+        bundle(args.image,args.out/'Sunless-M18.8.pyz')
         if not args.check:
             return
     if not args.image.is_file() or args.image.stat().st_size!=8388608:
