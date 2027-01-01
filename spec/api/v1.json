@@ -1,5 +1,5 @@
 {
-  "version": "1.9.0",
+  "version": "1.10.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -792,6 +792,154 @@
         "I32"
       ],
       "result": "Bool",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.navigation.At": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.navigation.Await": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.navigation.Cancel": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.navigation.Cell": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.navigation.Decision": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.navigation.Length": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.navigation.Next": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 4,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.navigation.PathAsync": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.navigation.Plan": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "List<I32>"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.navigation.Release": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.navigation.Snapshot": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "Bytes"
+      ],
+      "result": "I32",
+      "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.navigation.Status": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
       "inputs": 2,
       "moves": 1,
       "kind": "proc"

@@ -1,12 +1,7 @@
 ## Current task
-- M19.12 parallel physics and collision on 61cdfbe. Desktop remains paused at M18.9 RC1.
-
-## Changes
-- runtime/physics.c handles independent integer AABB sweeps against static walls via the shared pool. Preserve fixed-tick integration, exact fraction ordering, original obstacle indices and owner-only publication. API 1.9.0.
-- See docs/roadmap/M19.12.md and examples/ParallelPhysics.sun. Next upon request M19.13 parallel AI and navigation.
-
-## Validation
-- Windows and Alpine Linux guest tests against the exhaustive Fraction oracle and native pair-limit checks passed. Windows M13.2, M13.3, API, visual regression and byte-identical self-host passed.
+- M19.13 parallel navigation on f118c88. Desktop remains paused at M18.9 RC1.
+- See docs/roadmap/M19.13.md and examples/ParallelNavigation.sun. API 1.10.0. Preserve immutable map references and owner-only application of steps. Windows and Linux route parity passed. Windows M19.2 process handle count intermittently differs despite successful pool handle closure.
+- Next upon request M19.14 parallel animation and effects.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

@@ -1,7 +1,9 @@
 ````text
-Sunless M19.12 | API 1.9.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M19.13 | API 1.10.0 | Windows + Linux x64 | Engine 2D + 3D
 
 JÁTÉKKÓD ÉS PÁRHUZAMOSSÁG
+
+M19.13 – NPC és A* útkeresés. use std.console.navigation as N, fx [console.write], --allow console.write. (N.Snapshot [8 8 1] [cells] []) 64 bájtos pályához, 1 a fal. (N.Plan [world] [agents] []) List<I32> négyesekkel (start, cél, Manhattan-sugár, járőrpont vagy -1), illetve (N.PathAsync [world start goal] [] []) egy úthoz. Nulla azonosító hiba. Ha (N.Status [ticket i] [] []) értéke 1, akkor (N.Next [ticket i fresh current] [] []) adja a következő lépést, -1 esetén tervezz újra. Minden azonosítóhoz kell N.Release. Lásd examples/ParallelNavigation.sun.
 
 M19.12 – Sok független testhez használj use std.console.physics as P importot, fx [console.write] hatást és --allow console.write engedélyt. run count:I32 := (P.Step2D [] [bodies walls] []), mindkét lista List<I32>. Testenként x y w h vx vy ax ay, statikus falanként x y w h. Step3D esetén x y z sx sy sz vx vy vz ax ay az, falanként az első hat mező. Azonos időlépést és egész egységeket használj. A mozgó testek egymással nem ütköznek. Negatív count esetén a régi eredmény marad. Siker után Target [i] (-1 szabad), Time [i] (milliomodrész), Position [i axis], Velocity [i axis], Normal [i axis] és Candidates [i] kérhető le. A tengelyek 0-tól indulnak. A P.Clear [] [] [] Bool értéket ad. Minta az examples/ParallelPhysics.sun fájlban.
 

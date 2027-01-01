@@ -1,8 +1,12 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.12
+# Sunless Engine · M19.13
 
 ## Mik változtak M19 -ben?
+
+### M19.13 – [Párhuzamos NPC-döntések és navigáció](docs/roadmap/M19.13.md)
+
+- Az API 1.10.0 egyszerre legfeljebb 128 NPC döntését és A* útvonalát számítja ki rögzített térképen. A [64 szereplős példa](examples/ParallelNavigation.sun) új akadálynál ellenőrzi a következő lépést és újratervez.
 
 ### M19.12 – [Párhuzamos fizikai számítások és ütközésvizsgálat](docs/roadmap/M19.12.md)
 

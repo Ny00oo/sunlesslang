@@ -151,6 +151,7 @@ static void release_frame(Frame *f){
     for(int j=f->fn->count-1;j>=0;j--) clear(f->locals+j);
 }
 static void finish(int depth){
+    navigation_clear();
     physics_clear();
     resource_clear();
     parallel_close();
@@ -363,6 +364,13 @@ static int dispatch_slice(unsigned quantum){
                     const HostApi *api=api_find(f->fn->name);
                     if(!api||api->opcode!=WRITE_TEXT||api->count!=f->fn->params||a!=f->fn->out)
                         return trap(depth,"SL-B001 host API mismatch");
+                    if(!strncmp(api->name,"std.console.navigation.",sizeof "std.console.navigation."-1)){
+                        int n=api->count;
+                        int result=navigation_call(api->id,s+f->sp-n);
+                        while(n--) drop(s[--f->sp]);
+                        s[f->sp++]=(Value){.type=(Type)a,.i=result};
+                        break;
+                    }
                     if(!strncmp(api->name,"std.console.physics.",sizeof "std.console.physics."-1)){
                         int n=api->count;
                         int result=physics_call(api->id,s+f->sp-n);
@@ -579,6 +587,7 @@ static int dispatch_slice(unsigned quantum){
 
 static int complete(int status){
     if(status!=VM_YIELDED){
+        navigation_clear();
         physics_clear();
         resource_clear();
         parallel_close();

@@ -21,6 +21,8 @@ extern const Object *last_io_error;
 extern char last_io_path[4096];
 bool vm_reserve(size_t bytes);
 void vm_unreserve(size_t bytes);
+int navigation_call(ApiId id,const Value *args);
+void navigation_clear(void);
 int physics_call(ApiId id,const Value *args);
 void physics_clear(void);
 int parallel_call(ApiId id,const Value *args,uint64_t *steps,uint64_t limit);

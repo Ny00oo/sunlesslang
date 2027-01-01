@@ -112,3 +112,7 @@ A std.console.physics kilenc eljárása a WRITE_TEXT adaptert és a console.writ
 hatást használja. Az SLB formátuma változatlan. Az [API-tábla](../api/v1.json)
 tartalmazza az aláírásokat, a [fizikai modul leírása](../../docs/roadmap/M19.12.md)
 a listák mezősorrendjét és az eredmények élettartamát.
+
+## M19.13 · Gazda-API 1.10.0
+
+A std.console.navigation 12 műveletét a WRITE_TEXT adapter kezeli console.write engedéllyel. A térképek és kötegek azonosítói csak az adott VM-ben érvényesek. Az SLB formátuma változatlan.

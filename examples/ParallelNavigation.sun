@@ -1,0 +1,51 @@
+module ParallelNavigation
+use std.console.navigation as N
+
+proc Pixels in [parts:List<U64>] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+  give (match (toBytes parts) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc Demo in [] read [] edit [] fx [console.write] out Result<I32,IoError>
+  do
+    var parts:List<U64> := (list<U64>)
+    var changed:List<U64> := (list<U64>)
+    var agents:List<I32> := (list<I32>)
+    for i from 0 until 64 do
+      set parts := (append (take parts) 0)
+      set changed := (append (take changed) (if (eq i 1) 1 0))
+      set agents := (append (append (take agents) i) 63)
+      set agents := (append (append (take agents) 16) -1)
+    end
+    try cells:Bytes := (Pixels [(take parts)] [] [])
+    try newer:Bytes := (Pixels [(take changed)] [] [])
+    run world:I32 := (N.Snapshot [8 8 1] [cells] [])
+    run ticket:I32 := (N.Plan [world] [agents] [])
+    when (eq ticket 0) do return (tag Result<I32,IoError> Ok 1) end
+    run released:Bool := (N.Release [world] [] [])
+    run fresh:I32 := (N.Snapshot [8 8 1] [newer] [])
+    for j from 0 until 64 do
+      run state:I32 := (N.Await [ticket j] [] [])
+      run first:I32 := (N.At [ticket j 0] [] [])
+      run lengthNow:I32 := (N.Length [ticket j] [] [])
+      run last:I32 := (N.At [ticket j (sub lengthNow 1)] [] [])
+      when (or (ne state 1) (or (ne first j) (ne last 63))) do return (tag Result<I32,IoError> Ok 2) end
+    end
+    run oldStep:I32 := (N.At [ticket 0 1] [] [])
+    run blocked:I32 := (N.Next [ticket 0 fresh 0] [] [])
+    run retry:I32 := (N.PathAsync [fresh 0 63] [] [])
+    run done:I32 := (N.Await [retry 0] [] [])
+    run safeStep:I32 := (N.Next [retry 0 fresh 0] [] [])
+    run a:Bool := (N.Release [ticket] [] [])
+    run b:Bool := (N.Release [retry] [] [])
+    run c:Bool := (N.Release [fresh] [] [])
+    when (not (and (and released a) (and b c))) do return (tag Result<I32,IoError> Ok 3) end
+    when (or (ne oldStep 1) (ne blocked -1)) do return (tag Result<I32,IoError> Ok 4) end
+  give (tag Result<I32,IoError> Ok (if (and (eq done 1) (eq safeStep 8)) 0 5))
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run resultCode:Result<I32,IoError> := (Demo [] [] [])
+  give (match resultCode [Ok [status] status] [Err [err] -1])
+end
