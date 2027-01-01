@@ -1,8 +1,14 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.3
+# Sunless Engine · M19.4
 
 ## Mik változtak M19 -ben?
+
+### M19.4 – [Szálbiztonság és szinkronizáció](docs/roadmap/M19.4.md)
+
+- A natív motor rangsorolt mutexeket, atomi számlálókat, korlátos szemaforokat és újrahasználható szinkronizációs pontokat kapott.
+- A szálak csak olvasható adatmásolatokat oszthatnak meg referenciaszámlálással és közös memóriakerettel.
+- A --sync-info diagnosztika és a [SyncDemo.c](examples/SyncDemo.c) ellenőrzi a közös számítás eredményét és a memória felszabadítását.
 
 ### M19.3 – [Párhuzamos feladatütemező](docs/roadmap/M19.3.md)
 

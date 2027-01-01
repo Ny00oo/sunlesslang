@@ -1,12 +1,12 @@
 ## Current task
-- M19.3 verified locally on 51105dc. Desktop remains paused at M18.9 RC1.
+- M19.4 verified locally on 0e4eb2a. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- runtime/jobs.h and jobs.c add synchronous DAG dispatch, three FIFO priorities and dynamic task distribution through engine_round. See docs/roadmap/M19.3.md and examples/JobDemo.c. No guest API change.
+- runtime/sync.h exposes ranked locks, atomics, bounded semaphores, reusable barriers and immutable shared snapshots. See docs/roadmap/M19.4.md and examples/SyncDemo.c. No guest API change.
 
 ## Validation
-- Windows and Linux test-jobs passed, including invalid graphs, serial priority, skew, full capacity and fallback. Linux ASan/UBSan and Windows M16.5/6/7 and M11.4 passed.
-- Next upon request M19.4 thread safety. Keep owner-only submission, dependency visibility and isolated job outputs.
+- Windows and Linux test-sync passed including 1000 barrier phases, shutdown, rejected lock inversions and serial fallback. Linux ASan/UBSan and Windows M16.5/6/7 and M11.4 passed.
+- Next upon request M19.5 parallel VM architecture. Keep VM objects and graphics handles owner-only until explicit isolation. Do not block scheduler jobs on other jobs.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

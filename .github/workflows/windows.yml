@@ -53,9 +53,9 @@ jobs:
           if objdump -p sunless.exe | grep -Ei 'DLL Name:.*(ogg|vorbis)'; then exit 1; fi
       - name: Native boot contract (host only)
         run: py -3 -B tests/m17_0_boot.py
-      - name: CPU topology, worker pool and job scheduler
+      - name: CPU topology, worker pool, scheduling and synchronization
         shell: msys2 {0}
-        run: mingw32-make test-jobs NATIVE_PY="py -3"
+        run: mingw32-make test-sync NATIVE_PY="py -3"
       - name: Embedded SLM models
         run: py -3 tests/m16_7_slm.py
       - name: Renderer selection and OpenGL fallback

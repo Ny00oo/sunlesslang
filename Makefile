@@ -472,12 +472,18 @@ test-cpu: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless sun
 
 .PHONY: test-pool
 test-pool: test-cpu
-	$(if $(filter Windows_NT,$(OS)),$(WINCC) -static,$(CC) -pthread) $(FLAGS) -DSUNLESS_POOL_TEST runtime/cpu.c runtime/thread_pool.c tests/thread_pool.c -o .tmp/thread-pool.exe
+	$(if $(filter Windows_NT,$(OS)),$(WINCC) -static,$(CC) -pthread) $(FLAGS) -DSUNLESS_POOL_TEST runtime/cpu.c runtime/sync.c runtime/thread_pool.c tests/thread_pool.c -o .tmp/thread-pool.exe
 	$(NATIVE_PY) -c "import subprocess; subprocess.run(['./.tmp/thread-pool.exe'],check=True,timeout=60)"
 	$(NATIVE_PY) -B tests/m19_2_pool.py
 
 .PHONY: test-jobs
 test-jobs: test-pool
-	$(if $(filter Windows_NT,$(OS)),$(WINCC) -static,$(CC) -pthread) $(FLAGS) -DSUNLESS_POOL_TEST runtime/cpu.c runtime/thread_pool.c runtime/jobs.c tests/jobs.c -o .tmp/jobs.exe
+	$(if $(filter Windows_NT,$(OS)),$(WINCC) -static,$(CC) -pthread) $(FLAGS) -DSUNLESS_POOL_TEST runtime/cpu.c runtime/sync.c runtime/thread_pool.c runtime/jobs.c tests/jobs.c -o .tmp/jobs.exe
 	$(NATIVE_PY) -c "import subprocess; subprocess.run(['./.tmp/jobs.exe'],check=True,timeout=60)"
 	$(NATIVE_PY) -B tests/m19_3_jobs.py
+
+.PHONY: test-sync
+test-sync: test-jobs
+	$(if $(filter Windows_NT,$(OS)),$(WINCC) -static,$(CC) -pthread) $(FLAGS) runtime/cpu.c runtime/sync.c runtime/thread_pool.c runtime/jobs.c tests/sync.c -o .tmp/sync.exe
+	$(NATIVE_PY) -c "import subprocess; subprocess.run(['./.tmp/sync.exe'],check=True,timeout=60)"
+	$(NATIVE_PY) -B tests/m19_4_sync.py

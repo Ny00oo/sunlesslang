@@ -1,3 +1,8 @@
+# M19.4 · Szálbiztonság
+
+A [natív szinkronizációs réteg](docs/roadmap/M19.4.md) a szálkészletet
+és az ütemezőt is kiszolgálja. A VM állapota továbbra is egyszálú.
+
 # M19.3 · Natív feladatütemezés
 
 A [feladatütemező](docs/roadmap/M19.3.md) az M19.2 szálkészletére épül.

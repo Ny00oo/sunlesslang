@@ -3,49 +3,7 @@
 #include "cpu.h"
 #include <stdlib.h>
 
-#if defined(_WIN32) && !defined(SUNLESS_WIN_CHECK)
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-typedef struct { SRWLOCK lock; CONDITION_VARIABLE ready; } Gate;
-static bool init(Gate *g){
-    InitializeSRWLock(&g->lock);
-    InitializeConditionVariable(&g->ready);
-    return true;
-}
-static void enter(Gate *g){AcquireSRWLockExclusive(&g->lock);}
-static void leave(Gate *g){ReleaseSRWLockExclusive(&g->lock);}
-static void sleep_until_ready(Gate *g){
-    if(!SleepConditionVariableSRW(&g->ready,&g->lock,INFINITE,0)) abort();
-}
-static void notify(Gate *g){WakeAllConditionVariable(&g->ready);}
-static void dispose(Gate *g){(void)g;}
-#elif defined(__linux__) && !defined(_WIN32)
-#include <pthread.h>
-typedef struct { pthread_mutex_t lock; pthread_cond_t ready; } Gate;
-static bool init(Gate *g){
-    if(pthread_mutex_init(&g->lock,NULL)) return false;
-    if(!pthread_cond_init(&g->ready,NULL)) return true;
-    pthread_mutex_destroy(&g->lock);
-    return false;
-}
-static void enter(Gate *g){if(pthread_mutex_lock(&g->lock)) abort();}
-static void leave(Gate *g){if(pthread_mutex_unlock(&g->lock)) abort();}
-static void sleep_until_ready(Gate *g){if(pthread_cond_wait(&g->ready,&g->lock)) abort();}
-static void notify(Gate *g){if(pthread_cond_broadcast(&g->ready)) abort();}
-static void dispose(Gate *g){
-    pthread_cond_destroy(&g->ready);
-    pthread_mutex_destroy(&g->lock);
-}
-#else
-/* The matching pool backend only calls lane zero. */
-typedef unsigned Gate;
-static bool init(Gate *g){(void)g;return true;}
-static void enter(Gate *g){(void)g;}
-static void leave(Gate *g){(void)g;}
-static void sleep_until_ready(Gate *g){(void)g;abort();}
-static void notify(Gate *g){(void)g;}
-static void dispose(Gate *g){(void)g;}
-#endif
+#include "sync_internal.h"
 
 typedef struct {
     unsigned pending[JOB_LIMIT],offset[JOB_LIMIT+1],children[JOB_EDGE_LIMIT];
@@ -127,7 +85,9 @@ static void drain(void *context,unsigned lane,unsigned count){
         }
         if(!used){used=true;b->active++;}
         leave(&b->gate);
+        sync_job_scope(true);
         b->jobs[id].run(b->context,id,lane);
+        sync_job_scope(false);
         /* Publishing a completion under the same lock as take() makes
            prerequisite writes visible before a dependent job runs. */
         enter(&b->gate);
@@ -156,11 +116,11 @@ JobResult jobs_run(const Job *jobs,unsigned count,void *context,JobStats *stats)
             b->pending[i]=jobs[i].requires_count;
             if(!b->pending[i]) enqueue(b,i);
         }
-        if(!init(&b->gate)) result=JOB_NO_MEMORY;
+        if(!gate_init(&b->gate)) result=JOB_NO_MEMORY;
         else{
             if(!engine_round(drain,b)) result=JOB_BUSY;
             else if(stats) *stats=(JobStats){b->width,b->active,count,b->offset[count]};
-            dispose(&b->gate);
+            gate_free(&b->gate);
         }
     }
     free(b);
