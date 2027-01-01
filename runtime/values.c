@@ -16,6 +16,15 @@ void cli_reset_stats(void){
     cli_reset_files();
 }
 #endif
+/* Charged only by the owner. Workers never touch guest allocation state. */
+bool vm_reserve(size_t bytes){
+    if(live>heap_limit||bytes>heap_limit-live) return false;
+    live+=bytes;
+    if(live>peak) peak=live;
+    return true;
+}
+void vm_unreserve(size_t bytes){live-=bytes;}
+
 static Object *allocate(int count,size_t bytes){
     size_t total=sizeof(Object)+(size_t)count*sizeof(Value)+bytes;
     if(total>heap_limit-live) return NULL;

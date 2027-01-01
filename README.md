@@ -1,8 +1,14 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.5
+# Sunless Engine · M19.6
 
 ## Mik változtak M19 -ben?
+
+### M19.6 – [Párhuzamos feladatok egyetlen .sun fájlból](docs/roadmap/M19.6.md)
+
+- Az API 1.6.0 Job, Async, Parallel és Await műveletekkel futtat elkülönített I32-számításokat.
+- A Status, Cancel és Release kezeli az eredményeket, a hibákat és a feladatok élettartamát.
+- A [futtatható példa](examples/ParallelDemo.sun) egyszálú módban is ugyanazokat az összegeket ellenőrzi.
 
 ### M19.5 – [Elkülönített VM-kontextusok](docs/roadmap/M19.5.md)
 

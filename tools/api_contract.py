@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '1.5.0'
+VERSION = '1.6.0'
 # The order of byte, view and reader declarations is also used by Emit.sun.
 ORDERED = {
     'std.bytes': (33, 'At Slice ReadU16LE ReadU16BE ReadU32LE ReadU32BE ReadU64LE ReadU64BE'),

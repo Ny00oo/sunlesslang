@@ -148,36 +148,52 @@ bool pool_stop(ThreadPool **slot){return slot && !*slot;}
 #endif
 
 
-bool pool_round(ThreadPool *p,PoolWork fn,void *ctx){
-    if(!fn||submitting||!sync_can_submit()) return false;
+bool pool_begin(ThreadPool *p,PoolWork fn,void *ctx){
 #ifdef ENTRY
-    if(p){
-        if(!owner_is(p->owner)||p->busy) return false;
-        p->busy=true;
-        lock(&p->mutex);
-        p->fn=fn;
-        p->context=ctx;
-        p->pending=p->started;
-        /* The phase can only toggle after every worker consumed the last one. */
-        p->phase=!p->phase;
-        wake_all(&p->ready);
-        unlock(&p->mutex);
-        submitting=true;
-        sync_round_scope(p->width);
-        fn(ctx,0,p->width);
-        sync_round_scope(0);
-        submitting=false;
-        lock(&p->mutex);
-        while(p->pending) wait_for(&p->done,&p->mutex);
-        p->fn=NULL;
-        p->context=NULL;
-        unlock(&p->mutex);
-        p->busy=false;
-        return true;
-    }
+    if(!p||!fn||submitting||!sync_can_submit()||!owner_is(p->owner)||p->busy) return false;
+    p->busy=true;
+    lock(&p->mutex);
+    p->fn=fn;
+    p->context=ctx;
+    p->pending=p->started;
+    /* The phase can only toggle after every worker consumed the last one. */
+    p->phase=!p->phase;
+    wake_all(&p->ready);
+    unlock(&p->mutex);
+    return true;
+#else
+    (void)p;(void)fn;(void)ctx;
+    return false;
+#endif
+}
+
+bool pool_join(ThreadPool *p){
+#ifdef ENTRY
+    if(!p||submitting||!sync_can_submit()||!owner_is(p->owner)||!p->busy) return false;
+    lock(&p->mutex);
+    while(p->pending) wait_for(&p->done,&p->mutex);
+    p->fn=NULL;
+    p->context=NULL;
+    unlock(&p->mutex);
+    p->busy=false;
+    return true;
 #else
     (void)p;
+    return false;
 #endif
+}
+
+bool pool_round(ThreadPool *p,PoolWork fn,void *ctx){
+    if(!fn||submitting||!sync_can_submit()) return false;
+    if(p){
+        if(!pool_begin(p,fn,ctx)) return false;
+        submitting=true;
+        sync_round_scope(pool_width(p));
+        fn(ctx,0,pool_width(p));
+        sync_round_scope(0);
+        submitting=false;
+        return pool_join(p);
+    }
     submitting=true;
     sync_round_scope(1);
     fn(ctx,0,1);

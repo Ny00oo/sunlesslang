@@ -491,3 +491,7 @@ test-sync: test-jobs
 .PHONY: test-vm-batch
 test-vm-batch: test-sync
 	$(NATIVE_PY) -B tests/m19_5_vm.py
+
+.PHONY: test-parallel
+test-parallel: test-vm-batch
+	$(NATIVE_PY) -B tests/m19_6_parallel.py

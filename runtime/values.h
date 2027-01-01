@@ -19,6 +19,10 @@ void cli_release_map(void);
 // Weak reference to the most recent host error. Never retains guest storage.
 extern const Object *last_io_error;
 extern char last_io_path[4096];
+bool vm_reserve(size_t bytes);
+void vm_unreserve(size_t bytes);
+int parallel_call(ApiId id,const Value *args,uint64_t *steps,uint64_t limit);
+void parallel_close(void);
 Value hold(Value v);
 void drop(Value v);
 void clear(Value *v);

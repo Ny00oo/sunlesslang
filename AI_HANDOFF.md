@@ -1,13 +1,13 @@
 ## Current task
-- M19.5 verified locally on 12a1326. Desktop remains paused at M18.9 RC1.
+- M19.6 parallel API on 4b5b7bd. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- runtime/vm_batch.c executes independently budgeted scalar calls on the job scheduler. vm_i32.h shares checked arithmetic with the serial VM. See docs/roadmap/M19.5.md and examples/ParallelVm.sun. Guest API unchanged.
+- runtime/vm_batch.c executes independently budgeted scalar calls on the job scheduler. vm_i32.h shares checked arithmetic with the serial VM. See docs/roadmap/M19.5.md and examples/ParallelVm.sun. M19.6 adds std.console.parallel in API 1.6.0. See docs/roadmap/M19.6.md and examples/ParallelDemo.sun.
 
 ## Validation
-- Windows and Linux test-vm-batch passed, including six new batch tests. Linux ASan/UBSan sample passed. Windows M11.2/3/4 and M16.5/6/7 passed. Both packaged launchers checked.
+- Windows and Alpine Linux test-parallel passed. Linux ASan/UBSan sample passed. Windows M11.2/3/4 and M16.5/6/7 passed. Both packaged launchers checked.
 - One earlier Windows test-pool process handle count mismatch. Unchanged reruns passed. A separate 20-cycle sample stayed at 64 handles. Cause unresolved.
-- Next upon request M19.6 parallel API. Keep grants and mutable VM objects off workers. Preserve preflight validation and deterministic output order.
+- Next upon request M19.7 async resource manager. Keep grants and mutable VM objects off workers. Preserve preflight validation and deterministic output order.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

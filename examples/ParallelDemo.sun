@@ -1,0 +1,39 @@
+module ParallelDemo
+use std.console.parallel as P
+
+pub proc Sum in [n:I32] read [] edit [] fx [] out I32
+  do
+    var i:I32 := 0
+    var total:I32 := 0
+    while (lt i n) do
+      set i := (add i 1)
+      set total := (add total i)
+    end
+  give total
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    let name:Text := "Sum"
+    run job:I32 := (P.Job [] [name] [])
+    when (eq job 0) do return 1 end
+    run task:I32 := (P.Async [job 1000 30000] [] [])
+    when (eq task 0) do return 2 end
+    var inputs:List<I32> := (list<I32>)
+    set inputs := (append (take inputs) 10)
+    set inputs := (append (take inputs) 20)
+    set inputs := (append (take inputs) 30)
+    run batch:I32 := (P.Parallel [job 2000] [inputs] [])
+    when (eq batch 0) do return 3 end
+    run a:I32 := (P.Await [batch 0] [] [])
+    run b:I32 := (P.Await [batch 1] [] [])
+    run c:I32 := (P.Await [batch 2] [] [])
+    run total:I32 := (P.Await [task 0] [] [])
+    run state:I32 := (P.Status [task 0] [] [])
+    run freed:Bool := (P.Release [batch] [] [])
+    run done:Bool := (P.Release [task] [] [])
+    when (not (and freed done)) do return 4 end
+    when (not (eq state 1)) do return 5 end
+    when (not (eq total 500500)) do return 6 end
+  give (if (and (eq a 55) (and (eq b 210) (eq c 465))) 0 7)
+end

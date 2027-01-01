@@ -1,9 +1,12 @@
 ````text
-Sunless M19.4 | API 1.5.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M19.6 | API 1.6.0 | Windows + Linux x64 | Engine 2D + 3D
 
 JÁTÉKKÓD ÉS PÁRHUZAMOSSÁG
 
-A .sun program M19.4-ben még sorosan fut. Egyfájlos játékhoz maradj egyetlen .sun forrásnál. Ne generálj Job, Parallel, Async, Await, mutex vagy szálindító hívásokat. Ezekhez nincs publikus Sunless API. Az elérhető műveleteket a --api-json kimenetében ellenőrizd. Ha sok NPC-t vagy részecskét kell frissíteni, oszd a munkát mérhető méretű adagokra. Őrizd meg a rögzített időlépést és az események sorrendjét. A szálkeret önmagában nem gyorsítja fel a játékot.
+M19.6 – Egyfájlos párhuzamos számításhoz használj use std.console.parallel as P importot, a hívón fx [console.write] hatást és futtatáskor --allow console.write kapcsolót. A cél ugyanabban a fájlban lévő tiszta pub proc legyen egyetlen I32 bemenettel, fx [] hatással és I32 eredménnyel. A rajzolás és az objektumok maradjanak a főszálon.
+A name egy Text változó a cél pontos nevével. A hívások alakja run job:I32 := (P.Job [] [name] []), majd run ticket:I32 := (P.Async [job 1000 30000] [] []) vagy run ticket:I32 := (P.Parallel [job 30000] [inputs] []). Az inputs típusa List<I32>. A 30000 az elemenként előre levont utasításkeret. Legfeljebb 32 elemet tarts egyszerre. A nulla azonosító elutasítást jelent.
+Az eredményt bemeneti sorrendben kérd le. run answer:I32 := (P.Await [ticket 0] [] []) után run state:I32 := (P.Status [ticket 0] [] []). Csak az 1 siker. A 0 folyamatban lévő munkát, a negatív érték hibát vagy megszakítást jelez. Megszakításhoz run stopped:Bool := (P.Cancel [ticket] [] []), végül mindig run freed:Bool := (P.Release [ticket] [] []). A --single-thread mód sorosan is működik. Minta az examples/ParallelDemo.sun fájlban.
+M19.5 – A vm-batch külön parancssori művelet. A .sun forráson belül a fenti modul hívásait használd.
 
 M19.4 – A natív C-motor rangsorolt mutexeket, atomi számlálókat, szemaforokat és újrahasználható szinkronizációs pontokat kezel. A --sync-info próbában visits = threads, sum = 7 × threads, snapshot_bytes_after = 0. Az utolsó mező csak a megosztott adatmásolatok foglalását méri. A VM objektumai és grafikus azonosítói a tulajdonos szálon maradnak.
 

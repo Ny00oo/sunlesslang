@@ -4,6 +4,11 @@
 #include "vm_i32.h"
 #include "watchdog.h"
 #include "jobs.h"
+#include "values.h"
+#include "cpu.h"
+#include "thread_pool.h"
+#include "sync.h"
+#include "sync_internal.h"
 #include <errno.h>
 #include <inttypes.h>
 
@@ -14,6 +19,7 @@ typedef struct {
     int entry;
     unsigned depth,steps;
     uint64_t start_ms,timeout;
+    SyncAtomic cancelled;
     Ins ins[];
 } Program;
 typedef struct {
@@ -73,6 +79,7 @@ static const char *interpret(const Program *p,Context *c){
     base->pc=p->fn[p->entry].start;
     base->locals[0]=c->input;
     while(c->steps<p->steps){
+        if(!(c->steps%256)&&sync_load(&p->cancelled)) return "cancelled";
         if(p->timeout&&!(c->steps%256)){
             uint64_t now;
             if(!watch_now_ms(&now)||now-p->start_ms>=p->timeout) return "timeout";
@@ -165,6 +172,7 @@ int vm_batch(int argc,char **argv){
     }
     Program *p=calloc(1,image);
     if(!p) return 4;
+    atomic_init(&p->cancelled,0);
     if(!batch_snapshot(p,argv[0])){
         fputs("vm-batch: expected a pure scalar I32 -> I32 entry\n",stderr);
         free(p);
@@ -196,4 +204,212 @@ int vm_batch(int argc,char **argv){
     free(arena);
     free(p);
     return status;
+}
+
+/* The guest owns opaque tickets. Workers see only copied scalar inputs and
+   the immutable program, never a Value, guest heap pointer or host grant. */
+typedef struct {
+    Program *image;
+    ScalarFrame *arena;
+    Context items[BATCH_MAX];
+    int status[BATCH_MAX];
+    unsigned count,next,running;
+    size_t bytes;
+    int id;
+} Ticket;
+
+static struct {
+    Gate gate;
+    ThreadPool *pool;
+    Ticket *tickets[BATCH_MAX];
+    bool registered[OPS],open,stopping;
+    unsigned contexts;
+    int sequence;
+} parallel;
+
+static int outcome(const char *error){
+    if(!error) return 1;
+    if(!strcmp(error,"steps")) return -3;
+    if(!strcmp(error,"frames")) return -4;
+    if(!strcmp(error,"overflow")) return -5;
+    if(!strcmp(error,"division_by_zero")) return -6;
+    if(!strcmp(error,"timeout")) return -7;
+    return -8;
+}
+
+/* Gate held on entry and return. A running claim pins the ticket until the
+   completion has been published, even if the owner cancels it meanwhile. */
+static void run_next(Ticket *t){
+    unsigned i=t->next++;
+    t->running++;
+    leave(&parallel.gate);
+    const char *error=interpret(t->image,&t->items[i]);
+    enter(&parallel.gate);
+    if(!sync_load(&t->image->cancelled)) t->status[i]=outcome(error);
+    t->running--;
+    notify(&parallel.gate);
+}
+
+static void serve(void *unused,unsigned lane,unsigned count){
+    (void)unused;(void)lane;(void)count;
+    enter(&parallel.gate);
+    while(!parallel.stopping){
+        Ticket *oldest=NULL;
+        for(unsigned i=0;i<BATCH_MAX;i++){
+            Ticket *t=parallel.tickets[i];
+            if(t&&t->next<t->count&&(!oldest||t->id<oldest->id)) oldest=t;
+        }
+        if(oldest) run_next(oldest);
+        else sleep_until_ready(&parallel.gate);
+    }
+    leave(&parallel.gate);
+}
+
+static bool open_parallel(void){
+    if(parallel.open) return true;
+    if(!gate_init(&parallel.gate)) return false;
+    parallel.open=true;
+    parallel.sequence=OPS;
+    parallel.pool=pool_start(cpu_current()->threads);
+    if(parallel.pool&&!pool_begin(parallel.pool,serve,NULL)) pool_stop(&parallel.pool);
+    return true;
+}
+
+static void cancel_ticket(Ticket *t){
+    sync_store(&t->image->cancelled,1);
+    t->next=t->count;
+    for(unsigned i=0;i<t->count;i++) t->status[i]=-2;
+    notify(&parallel.gate);
+}
+
+static void retire(unsigned slot){
+    Ticket *t=parallel.tickets[slot];
+    cancel_ticket(t);
+    parallel.tickets[slot]=NULL;
+    while(t->running) sleep_until_ready(&parallel.gate);
+    parallel.contexts-=t->count;
+    vm_unreserve(t->bytes);
+    free(t->image);
+    free(t->arena);
+    free(t);
+}
+
+void parallel_close(void){
+    if(!parallel.open) return;
+    enter(&parallel.gate);
+    parallel.stopping=true;
+    for(unsigned i=0;i<BATCH_MAX;i++)
+        if(parallel.tickets[i]) cancel_ticket(parallel.tickets[i]);
+    notify(&parallel.gate);
+    leave(&parallel.gate);
+    if(parallel.pool){
+        if(!pool_join(parallel.pool)||!pool_stop(&parallel.pool)) abort();
+    }
+    enter(&parallel.gate);
+    for(unsigned i=0;i<BATCH_MAX;i++)
+        if(parallel.tickets[i]) retire(i);
+    leave(&parallel.gate);
+    gate_free(&parallel.gate);
+    memset(&parallel,0,sizeof parallel);
+}
+
+static int register_job(Value name){
+    size_t n=name.obj->bytes-sizeof(Object)-1;
+    if(!n||n>=NAMECAP) return 0;
+    char symbol[NAMECAP];
+    memcpy(symbol,name.obj+1,n);
+    if(memchr(symbol,0,n)) return 0;
+    symbol[n]=0;
+    size_t bytes=sizeof(Program)+(size_t)nc*sizeof(Ins);
+    if(!vm_reserve(bytes)) return 0;
+    Program *p=calloc(1,bytes);
+    int id=p&&batch_snapshot(p,symbol)?p->entry+1:0;
+    free(p);
+    vm_unreserve(bytes);
+    if(!id||!open_parallel()) return 0;
+    parallel.registered[id-1]=true;
+    return id;
+}
+
+static int submit(ApiId op,const Value *args,uint64_t *steps,uint64_t limit){
+    int job=(int)args[0].i;
+    if(!parallel.open||job<1||job>nfn||!parallel.registered[job-1]||
+       parallel.sequence==INT32_MAX) return 0;
+    bool list=op==API_console_parallel_Parallel;
+    unsigned n=list?(unsigned)args[2].obj->count:1;
+    unsigned budget=(unsigned)args[list?1:2].i;
+    if(!n||n>BATCH_MAX-parallel.contexts||!budget||budget>STEPS) return 0;
+    uint64_t cost=(uint64_t)n*budget;
+    if(cost>BATCH_STEPS||(limit&&cost>=limit-*steps)||cost>=UINT64_MAX-*steps) return 0;
+    size_t image=sizeof(Program)+(size_t)nc*sizeof(Ins);
+    size_t frames=(size_t)n*vm_frame_limit;
+    size_t bytes=sizeof(Ticket)+image+frames*sizeof(ScalarFrame);
+    if(!vm_frame_limit||vm_frame_limit>FRAMES||bytes>32u*1024*1024||!vm_reserve(bytes)) return 0;
+    Ticket *t=calloc(1,sizeof *t);
+    Program *p=calloc(1,image);
+    ScalarFrame *arena=calloc(frames,sizeof *arena);
+    if(!t||!p||!arena||!batch_snapshot(p,functions[job-1].name)||
+       (vm_timeout_ms&&!watch_now_ms(&p->start_ms))){
+        free(arena);free(p);free(t);vm_unreserve(bytes);
+        return 0;
+    }
+    atomic_init(&p->cancelled,0);
+    p->depth=vm_frame_limit;
+    p->steps=budget;
+    p->timeout=vm_timeout_ms;
+    t->image=p;
+    t->arena=arena;
+    t->bytes=bytes;
+    t->count=n;
+    t->id=++parallel.sequence;
+    for(unsigned i=0;i<n;i++){
+        t->items[i].input=(int32_t)(list?args[2].obj->values[i].i:args[1].i);
+        t->items[i].frames=arena+(size_t)i*p->depth;
+    }
+    *steps+=cost;
+    enter(&parallel.gate);
+    unsigned slot=0;
+    while(parallel.tickets[slot]) slot++;
+    parallel.tickets[slot]=t;
+    parallel.contexts+=n;
+    notify(&parallel.gate);
+    /* Serial fallback completes before returning, so polling also works. */
+    if(!parallel.pool) while(t->next<t->count) run_next(t);
+    leave(&parallel.gate);
+    return t->id;
+}
+
+int parallel_call(ApiId op,const Value *args,uint64_t *steps,uint64_t limit){
+    if(op==API_console_parallel_Job) return register_job(args[0]);
+    if(op==API_console_parallel_Async||op==API_console_parallel_Parallel)
+        return submit(op,args,steps,limit);
+    int result=op==API_console_parallel_Status?-1:0;
+    if(!parallel.open) return result;
+    enter(&parallel.gate);
+    for(unsigned slot=0;slot<BATCH_MAX;slot++){
+        Ticket *t=parallel.tickets[slot];
+        if(!t||t->id!=args[0].i) continue;
+        if(op==API_console_parallel_Release){
+            retire(slot);
+            result=1;
+        }else if(op==API_console_parallel_Cancel){
+            cancel_ticket(t);
+            result=1;
+        }else{
+            unsigned i=(unsigned)args[1].i;
+            if(i<t->count){
+                if(op==API_console_parallel_Status) result=t->status[i];
+                else if(op==API_console_parallel_Await){
+                    while(!t->status[i]){
+                        if(t->next<t->count) run_next(t);
+                        else sleep_until_ready(&parallel.gate);
+                    }
+                    if(t->status[i]==1) result=t->items[i].result;
+                }
+            }
+        }
+        break;
+    }
+    leave(&parallel.gate);
+    return result;
 }

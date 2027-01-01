@@ -13,6 +13,9 @@ typedef void (*PoolWork)(void *context,unsigned lane,unsigned count);
 /* NULL is a valid, allocation-free serial executor, including on failure. */
 ThreadPool *pool_start(unsigned threads);
 unsigned pool_width(const ThreadPool *pool);
+/* Split phase: workers only. Owner must join before reuse or teardown. */
+bool pool_begin(ThreadPool *pool,PoolWork fn,void *context);
+bool pool_join(ThreadPool *pool);
 bool pool_round(ThreadPool *pool,PoolWork fn,void *context);
 bool pool_stop(ThreadPool **pool);
 
