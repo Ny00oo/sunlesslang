@@ -173,11 +173,16 @@ static bool verify_function(Machine *m,const Fn *f){
     return true;
 }
 
-static unsigned execute_entry(Machine *m,const uint8_t *bytes,unsigned size,unsigned square){
+static unsigned validate_module(Machine *m,const uint8_t *bytes,unsigned size){
     for(unsigned j=0;j<sizeof *m;j++) ((volatile uint8_t *)m)[j]=0;
     unsigned status=decode(m,bytes,size);
     if(status) return status;
     for(unsigned i=0;i<m->nf;i++) if(!verify_function(m,m->fn+i)) return VM_FLOW;
+    return VM_OK;
+}
+static unsigned execute_entry(Machine *m,const uint8_t *bytes,unsigned size,unsigned square){
+    unsigned status=validate_module(m,bytes,size);
+    if(status) return status;
     unsigned depth=0;
     /* The Console can call only the verified pure Square(I32) entry. */
     if(square){

@@ -1,4 +1,9 @@
 ## Current task
+- M18.6 on 115da7d. See docs/roadmap/M18.6.md. Run make test-native-savefs test-native-vm test-native-compositor and make test-native-boot.
+- F10 uses two SaveFS 0/1 records for offline SLB4 modules. Keep import opt-in, validation separate from execution and user documents isolated in 0/0.
+- Next upon request is M18.7 standard user data formats. Physical M17.13 Console validation is still pending.
+
+## M18.5 history
 - M18.5 on aa5321b. See docs/roadmap/M18.5.md. Run make test-native-savefs test-native-desktop test-native-compositor and make test-native-boot.
 - Desktop F9 owns SaveFS 0/1, separate from 0/0 documents. Keep invalid or unknown preferences read-only and preserve Esc rollback.
 - Next upon request is M18.6 application center. Physical M17.13 Console validation is still pending.

@@ -19,13 +19,15 @@ static void shell_icon(FrameSurface s,int x,int y,int id,U32 ink){
 static void bars(FrameSurface s,const Workspace *w){
     int active=wm_active(w);
     box(s,0,0,W,WM_TOP,0x090f21);
-    title(s,"SUNLESS   M18.5",8,6,1,6,0xffdda3);
+    title(s,"SUNLESS   M18.6",8,6,1,6,0xffdda3);
     box(s,101,2,75,16,0x223555);
     title(s,"F9 SETTINGS",106,6,1,6,0x82eed3);
     box(s,179,2,65,16,0x223555);
     title(s,"F8 FILES",188,6,1,6,0x82eed3);
+    box(s,246,2,62,16,0x223555);
+    title(s,"F10 APPS",253,5,1,6,0xffcf99);
     for(int i=0;i<WM_CAP;i++)
-        box(s,254+11*i,7,7,6,i<w->count?0x82eed3:0x344263);
+        box(s,254+12*i,14,9,2,i<w->count?0x82eed3:0x344263);
     box(s,310,2,86,16,0x222e4c);
     title(s,w->restore?"F7 RESTORE":"F7 DESKTOP",323,6,1,6,0xc2cbe6);
     box(s,0,WM_BOTTOM,W,H-WM_BOTTOM,0x090f21);

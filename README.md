@@ -1,15 +1,20 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless · M18.5
+# Sunless · M18.6
 
 ## Mik változtak M18 -ban?
+
+### M18.6 – [Offline alkalmazásközpont](docs/roadmap/M18.6.md)
+
+- Az F10 alkalmazásközpontban elindíthatod, előtérbe hozhatod vagy leállíthatod a négy beépített alkalmazást.
+- A Squares mintát és egy helyi, legfeljebb 4096 bájtos natív SLB4 számítási modult telepíthetsz, futtathatsz, frissíthetsz és eltávolíthatsz. A rendszer a jóváhagyott frissítést mentés előtt ellenőrzi.
+
+A Desktop indításához Python 3, QEMU és OVMF szükséges. A `python3 Sunless-M18.6.pyz` az asztalt indítja, a `python3 Sunless-M18.6.pyz --check` az automatikus próbát futtatja.
 
 ### M18.5 – [Rendszerbeállítások](docs/roadmap/M18.5.md)
 
 - Az F9 vagy a felső SETTINGS gomb nyitja meg a beállításokat. Megváltoztathatod a hátteret, az egérmutató méretét és színét, az ablakárnyékokat, a billentyűzetes mozgatás és átméretezés lépésközét, valamint az induló alkalmazások számát.
 - Az Enter ment, az Esc visszavon, az R előhívja az alapértékeket. A beállítások újraindítás után is megmaradnak, és nem foglalnak helyet a saját fájllistádban.
-
-A Desktop indításához Python 3, QEMU és OVMF szükséges. A `python3 Sunless-M18.5.pyz` az asztalt indítja, a `python3 Sunless-M18.5.pyz --check` az automatikus próbát futtatja.
 
 ### M18.4 – [Natív fájlkezelő](docs/roadmap/M18.4.md)
 

@@ -20,6 +20,29 @@ static bool desktop_event(Workspace *w,InputEvent e,const Devices *dev,int step)
     return ok;
 }
 
+/* Slot zero is idle between WM requests. Give the verifier and runner a
+   fresh address space, one read-only module page and seven NX scratch pages. */
+static unsigned center_vm(const Byte *bytes,unsigned n,bool verify,U32 *result){
+    if(!n || n>PAGE) return 1;
+    U64 flags=irq_save();
+    spawn(0,vm_code,vm_code+sizeof vm_code,64);
+    U64 a=arena(0);
+    U64 *pt=(U64 *)(a+3*PAGE);
+    for(unsigned j=0;j<n;j++) ((Byte *)(a+10*PAGE))[j]=bytes[j];
+    for(unsigned j=0;j<8;j++) pt[8+j]=(a+(10+j)*PAGE)|NOEXEC|(j?7:5);
+    Task *t=RUN->tasks;
+    t->cpu.di=n;
+    t->cpu.si=verify?5:0;
+    run_user(RUN,t);
+    bool ok=t->cpu.vector==128 && t->cpu.ax==ABI && t->cpu.bx==EXIT_TASK;
+    unsigned status=ok?(U32)t->cpu.dx:10;
+    *result=status?0:(U32)t->cpu.cx;
+    reap(0);
+    out8(0x21,0xf8);
+    irq_restore(flags);
+    return status;
+}
+
 #include "app_host.h"
 #include "desktop_layers.h"
 
@@ -40,6 +63,12 @@ static void desktop_draw(Hal *h,const Workspace *w){
         number(p->row);
         for(unsigned i=0;i<PREF_COUNT;i++) number(p->current.v[i]);
         number(p->error);number(p->invalid);logline("");
+    }
+    Center *c=&DESK_MEMORY->center;
+    if(c->open){
+        logline("CENTER");
+        number(c->row);number(c->pending);number(c->status);
+        number(c->bytes[0]);number(c->bytes[1]);number(c->code);number(c->result);logline("");
     }
     logline("COMPOSE");
     number(stats.tiles);number(stats.changed);number(stats.writes);logline("");
@@ -70,6 +99,10 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 r
     config.app=1;
     Settings *prefs=&DESK_MEMORY->settings;
     settings_load(prefs,config);
+    Center *center=&DESK_MEMORY->center;
+    center->open=center->dirty=false;
+    center->incoming=0;
+    vm_external(center->source,&center->incoming,"opt/sunless/app",PAGE);
     unsigned start=prefs->current.v[STARTUP];
     for(unsigned i=0;i<(start==1?0u:start==2?WM_CAP:2u);i++) wm_open(&w);
     app_probe();
@@ -106,10 +139,17 @@ __attribute__((noreturn)) static void interactive(Display d,FrameSurface s,U32 r
         }
         __asm__ volatile("sti":::"memory");
         if(e.kind==UP) continue;
-        if(prefs->open){
+        if(center->open){
+            center_event(center,&w,config,e,h.devices.x,h.devices.y,example_slb,sizeof example_slb,center_vm);
+        }else if(prefs->open){
             settings_event(prefs,config,e,h.devices.x,h.devices.y);
         }else if(files->mode){
             file_event(files,store,e,h.devices.x,h.devices.y);
+        }else if(!w.grab && ((e.kind==DOWN && e.key==68) ||
+                 (e.kind==POINTER && (e.pressed&1) && h.devices.y<WM_TOP &&
+                  h.devices.x>=246 && h.devices.x<308))){
+            w.menu=0;
+            center_open(center,config);
         }else if(!w.grab && ((e.kind==DOWN && e.key==67) ||
                  (e.kind==POINTER && (e.pressed&1) && h.devices.y<WM_TOP &&
                   h.devices.x>=101 && h.devices.x<176))){

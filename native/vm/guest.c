@@ -24,6 +24,11 @@ __asm__(".section .entry,\"ax\"\n.global vm_start\nvm_start:\n"
 
 __attribute__((noreturn)) void run_guest(unsigned n,unsigned mode){
 #ifdef DESKTOP_WM
+    if(mode==5){
+        unsigned status=validate_module((Machine *)(USER_WORK+PAGE),(const Byte *)USER_WORK,n);
+        __asm__ volatile("int $128; ud2"::"a"(ABI),"b"(EXIT_TASK),"d"(status),"c"(0):"memory");
+        __builtin_unreachable();
+    }
     if(mode==4) app_loop();
     if(mode==3){
         WMRequest *q=(WMRequest *)USER_DATA;

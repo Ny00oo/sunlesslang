@@ -40,6 +40,8 @@ static void pane_draw(FrameSurface s,const Pane *p,int id,bool active){
 #include "shell.h"
 #include "file_panel.h"
 #include "settings_panel.h"
+#include "center_panel.h"
+_Static_assert(AC_W*AC_H<=FM_W*FM_H,"shared modal surface");
 
 // Guard space around each pane holds a soft shadow. No pixels are shared with guests.
 enum { PITCH=CX+12, SURFACE_WORDS=PITCH*(WM_BOTTOM-WM_TOP+12) };
@@ -47,6 +49,7 @@ typedef struct {
     U32 background[CX*CY],surfaces[WM_CAP][SURFACE_WORDS],pointer[560],menu[MENU_W*MENU_H];
     U32 panel[FM_W*FM_H];
     Files files;
+    Center center;
     Settings settings;
     Workspace old;
     int x,y;
@@ -90,6 +93,8 @@ static void dirty_pane(Damage *d,Bounds r){
 static bool desktop_paint(DeskMemory *m,const Workspace *w,int x,int y,U32 *back,
                           Display display,volatile U32 *out,PaintStats *stats){
     if(!wm_valid(w) || (unsigned)x>=CX || (unsigned)y>=CY || !display_valid(display)) return false;
+    Center *center=&m->center;
+    if(center->open && (w->menu || m->files.mode || m->settings.open || center->row>=AC_ROWS)) return false;
     Settings *prefs=&m->settings;
     if(!prefs_valid(prefs->current) || (prefs->open && (w->menu || m->files.mode))) return false;
     const Byte *v=prefs->current.v;
@@ -176,6 +181,12 @@ static bool desktop_paint(DeskMemory *m,const Workspace *w,int x,int y,U32 *back
         prefs->dirty=false;
     }
     if(prefs->open) layers[n++]=(Layer){m->panel,PREF_W*PREF_H,PREF_X,PREF_Y,PREF_W,PREF_H,PREF_W,255};
+    if(center->dirty || (center->open && controls)){
+        damage(&d,AC_X,AC_Y,AC_W,AC_H);
+        if(center->open) center_panel(m->panel,center,w);
+        center->dirty=false;
+    }
+    if(center->open) layers[n++]=(Layer){m->panel,AC_W*AC_H,AC_X,AC_Y,AC_W,AC_H,AC_W,255};
     layers[n++]=(Layer){m->pointer,560,x,y,10*scale,14*scale,10*scale,255};
     if(!compose(m->background,back,layers,n,d,first,display,out,stats)) return false;
     m->old=*w;m->x=x;m->y=y;m->ready=true;

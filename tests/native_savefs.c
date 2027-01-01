@@ -4,6 +4,7 @@
 #include <string.h>
 #include "../native/files.h"
 #include "../native/settings.h"
+#include "../native/center.h"
 
 typedef struct {
     Byte *bytes;
@@ -195,8 +196,67 @@ static void settings_test(void){
     assert(p.error==MEDIA && prefs_valid(p.current));
     free(ram.bytes);
 }
+static unsigned fake_module(const Byte *src,unsigned n,bool verify_only,U32 *result){
+    if(n!=1 || !src[0]) return 1;
+    *result=verify_only?0:src[0];
+    return 0;
+}
+static void center_test(void){
+    RamDisk ram={.bytes=calloc(VOLUME,SECTOR)};
+    assert(ram.bytes);
+    format(&ram);
+    Store user={block,&ram,0,0},store={block,&ram,0,1};
+    Center c={0};
+    Workspace w={0};
+    const Byte demo[]={7};
+    center_open(&c,store);
+#define AC_KEY(k) center_event(&c,&w,store,(InputEvent){.kind=DOWN,.key=(k)},0,0,demo,1,fake_module)
+#define AC_CLICK(x,y) center_event(&c,&w,store,(InputEvent){.kind=POINTER,.pressed=1},AC_X+(x),AC_Y+(y),demo,1,fake_module)
+    AC_CLICK(32,AC_TOP+23);
+    AC_CLICK(50,190);
+    assert(!c.open && wm_active(&w)==1);
+    center_open(&c,store);
+    AC_KEY(KEY_TAB);AC_KEY(32);AC_KEY(KEY_ESC);
+    assert(!c.pending && w.count==1);
+    AC_KEY(32);AC_KEY(KEY_ENTER);
+    assert(!w.count);
+    AC_CLICK(32,AC_TOP+22*5+5);
+    AC_KEY(KEY_ENTER);
+    assert(c.status==AC_NO_SOURCE && !ram.step);
+    c.incoming=1;c.source[0]=42;
+    AC_CLICK(60,190);
+    assert(c.pending==AC_INSTALL && !ram.step);
+    AC_CLICK(280,190);
+    assert(!c.pending && !ram.step);
+    AC_KEY(KEY_ENTER);AC_KEY(KEY_ENTER);
+    assert(c.bytes[1]==1 && c.status==AC_DONE);
+    U32 n=0;
+    Byte b;
+    assert(load_file(user,0,0,"LOCAL.SLB",&b,1,&n)==MISSING);
+    c.source[0]=0;
+    unsigned before=ram.step;
+    AC_KEY(22);AC_KEY(KEY_ENTER);
+    assert(c.status==AC_REJECTED && ram.step==before);
+    c.source[0]=12;
+    ram.fail=ram.step+1;
+    AC_KEY(22);AC_KEY(KEY_ENTER);
+    assert(c.status==AC_DISK);
+    ram.fail=0;
+    AC_KEY(KEY_ENTER);
+    assert(c.result==42 && c.status==AC_RESULT);
+    AC_KEY(22);AC_KEY(KEY_ENTER);AC_KEY(KEY_ENTER);
+    assert(c.result==12);
+    AC_KEY(32);AC_KEY(KEY_ENTER);
+    assert(!c.bytes[1] && c.status==AC_DONE);
+    center_open(&c,(Store){0});
+    assert(c.status==AC_DISK);
+    free(ram.bytes);
+#undef AC_KEY
+#undef AC_CLICK
+}
 int main(void){
     files_test();
+    center_test();
     settings_test();
     RamDisk ram={.bytes=calloc(VOLUME,SECTOR)};
     assert(ram.bytes);
