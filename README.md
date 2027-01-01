@@ -1,8 +1,14 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.8
+# Sunless Engine · M19.9
 
 ## Mik változtak M19 -ben?
+
+### M19.9 – [Párhuzamos 2D rajzolás](docs/roadmap/M19.9.md)
+
+- A nagy 2D műveleteket a motor 64 × 64 képpontos csempékre bontja. A rétegek sorrendje és az alfa-keverés megmarad.
+- A [TiledSky.sun](examples/TiledSky.sun) példa a meglévő szálbeállításokkal fut. A kis műveletek és a vonalak továbbra is egyszálúak.
+- Az új képegyezési teszt a sorvégi kitöltést is ellenőrzi. A teljesítményt a `vm-slices --bench-tiles` méri.
 
 ### M19.8 – [Fokozatos erőforrás-betöltés](docs/roadmap/M19.8.md)
 

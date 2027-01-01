@@ -16,6 +16,13 @@ typedef struct {
     FrameSource output;
 } Raster2D;
 
+// Set only by the owner between calls. A round joins all lanes before return.
+// Index zero belongs to the owner. Callbacks do not access host or VM state.
+typedef void (*RasterWork)(void *ctx,unsigned index);
+typedef void (*RasterRound)(RasterWork work,void *ctx,unsigned count);
+void raster_executor(RasterRound round);
+void vm_tiles(RasterWork work,void *ctx,unsigned count);
+
 // HUD coordinates are strict screen bounds. World rectangles are clipped.
 bool raster_hud_rect(Raster2D dst,int x,int y,int w,int h,int rgb);
 bool raster_rect(Raster2D dst,int x,int y,int w,int h,int rgb);

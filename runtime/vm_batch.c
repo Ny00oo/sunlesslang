@@ -9,6 +9,7 @@
 #include "thread_pool.h"
 #include "sync.h"
 #include "background.h"
+#include "raster2d.h"
 #include "sync_internal.h"
 #include <errno.h>
 #include <inttypes.h>
@@ -223,6 +224,10 @@ static struct {
     Gate gate;
     ThreadPool *pool;
     Background *first,*last;
+    RasterWork draw;
+    void *canvas;
+    SyncAtomic next_tile;
+    unsigned tiles,drawing;
     bool prefer_load;
     Ticket *tickets[BATCH_MAX];
     bool registered[OPS],open,stopping;
@@ -265,10 +270,29 @@ static void prepare_next(void){
     notify(&parallel.gate);
 }
 
+// The owner publishes one bounded wave at a time under the existing gate.
+// Only the counter is shared while rendering. No gate acquisition per pixel.
+static void draw_wave(bool owner){
+    parallel.drawing++;
+    leave(&parallel.gate);
+    if(owner) parallel.draw(parallel.canvas,0);
+    for(;;){
+        unsigned index=sync_add(&parallel.next_tile,1);
+        if(index>=parallel.tiles) break;
+        parallel.draw(parallel.canvas,index);
+    }
+    enter(&parallel.gate);
+    if(!--parallel.drawing) notify(&parallel.gate);
+}
+
 static void serve(void *unused,unsigned lane,unsigned count){
     (void)unused;(void)lane;(void)count;
     enter(&parallel.gate);
     while(!parallel.stopping){
+        if(parallel.draw&&sync_load(&parallel.next_tile)<parallel.tiles){
+            draw_wave(false);
+            continue;
+        }
         Ticket *oldest=NULL;
         for(unsigned i=0;i<BATCH_MAX;i++){
             Ticket *t=parallel.tickets[i];
@@ -294,6 +318,25 @@ static bool open_parallel(void){
     parallel.pool=pool_start(cpu_current()->threads);
     if(parallel.pool&&!pool_begin(parallel.pool,serve,NULL)) pool_stop(&parallel.pool);
     return true;
+}
+
+void vm_tiles(RasterWork work,void *ctx,unsigned count){
+    if(!count) return;
+    if(count==1||cpu_current()->threads<2||!open_parallel()||!parallel.pool){
+        for(unsigned i=0;i<count;i++) work(ctx,i);
+        return;
+    }
+    enter(&parallel.gate);
+    parallel.draw=work;
+    parallel.canvas=ctx;
+    parallel.tiles=count;
+    atomic_init(&parallel.next_tile,1);
+    notify(&parallel.gate);
+    draw_wave(true);
+    while(parallel.drawing) sleep_until_ready(&parallel.gate);
+    parallel.draw=NULL;
+    parallel.canvas=NULL;
+    leave(&parallel.gate);
 }
 
 bool background_start(Background *w){

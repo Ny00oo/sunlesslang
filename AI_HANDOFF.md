@@ -1,13 +1,12 @@
 ## Current task
-- M19.8 resource streaming on ad0cef4. Desktop remains paused at M18.9 RC1.
+- M19.9 parallel software 2D renderer on c8c4b41. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- API 1.8.0 extends std.console.resources. See docs/roadmap/M19.8.md and examples/Streaming.sun.
-- StreamBudget opts into lazy registration and owner-side LRU. Preload sets per-ticket priority. StreamStep issues at most one slice per unique eligible resource. Keep published handles and ticket pins separate, and never inspect worker cursors before atomic completion.
-- Disk reads and SLM definitions remain synchronous. Next upon request M19.9 parallel 2D renderer.
+- runtime/raster2d.c splits large calls into disjoint 64x64 tiles. runtime/vm_batch.c provides joined waves through the existing VM pool. Keep provider acquisition, watchdog polling and SIMD initialization on the owner. API remains 1.8.0.
+- See docs/roadmap/M19.9.md and examples/TiledSky.sun. Next upon request M19.10 parallel 3D rasterizer.
 
 ## Validation
-- Windows and Alpine Linux test-streaming and M12.2 regressions. Windows self-host produced the tracked driver byte for byte. Test late invalid indices with tests/m19_8_streaming.py.
+- Windows and Alpine Linux test-tiles. The full buffer matched the M19.8 scene hash 35990d15. Windows visual regression, self-host byte comparison and TiledSky passed. Use vm-slices --bench-tiles for the offscreen benchmark.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

@@ -1,7 +1,9 @@
 ````text
-Sunless M19.8 | API 1.8.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M19.9 | API 1.8.0 | Windows + Linux x64 | Engine 2D + 3D
 
 JÁTÉKKÓD ÉS PÁRHUZAMOSSÁG
+
+M19.9 – A szoftveres 2D rajzoló automatikusan csempékre bontja a nagy téglalapokat, köröket, sprite-okat, csempetérképeket és szövegmaszkokat. A rajzolási hívásokat a főszálon, a kívánt rétegsorrendben add ki. A P.Job célja továbbra is tiszta skaláris számítás legyen. A --threads auto, --threads 4 és --single-thread a rajzolásra is vonatkozik. A kis műveletek és a vonalak sorosak. Példa az examples/TiledSky.sun fájlban.
 
 M19.8 – Fokozatos betöltéshez a std.console.resources modulban indítás előtt kérj keretet: run configured:Bool := (R.StreamBudget [8388608 4 3] [] []). A paraméterek bájtban, munkaszeletben és ezredmásodpercben értendők. Csak siker esetén lesznek az új Async erőforráskérések késleltetettek. A kérés után run queued:Bool := (R.Preload [ticket 200] [] []) ad prioritást (0–255, nagyobb előbb). Képkockánként egyszer hívd a run issued:I32 := (R.StreamStep [] [] []) műveletet, különben az előtöltés nem halad. A run percent:I32 := (R.LoadProgress [ticket] [] []) eredménye 100 kész állapotnál, negatív hibánál. A kész kérést Activate, a hibásat CancelLoad zárja le. Az AwaitLoad blokkolhat. A Release után gyorsítótárazott adatok méretét a CachedBytes, a felszabadítható adatok törlését a TrimCache kezeli. Példa az examples/Streaming.sun fájlban.
 

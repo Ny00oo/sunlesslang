@@ -60,13 +60,63 @@ static bool valid_shape(Raster2D dst,int rgb){
     return dst.width>0&&dst.height>0&&rgb>=0&&rgb<=0xffffff;
 }
 
+typedef struct {int l,t,r,b;} Clip;
+typedef void (*Paint)(const void *data,Clip clip);
+typedef struct {
+    Clip bounds;
+    Paint paint;
+    const void *data;
+    uint64_t base,columns;
+} Grid;
+enum { SIDE=64, WAVE=128 };
+static RasterRound execute;
+void raster_executor(RasterRound round){execute=round;}
+
+static bool large(Clip c){
+    return execute&&(int64_t)(c.r-c.l)*(c.b-c.t)>=32768;
+}
+
+static void paint_tile(void *context,unsigned index){
+    const Grid *g=context;
+    uint64_t i=g->base+index;
+    Clip c=g->bounds;
+    c.l+=(int)(i%g->columns*SIDE);
+    c.t+=(int)(i/g->columns*SIDE);
+    if(c.r-c.l>SIDE) c.r=c.l+SIDE;
+    if(c.b-c.t>SIDE) c.b=c.t+SIDE;
+    g->paint(g->data,c);
+}
+
+// Calls are barriers, so no later layer can overtake a translucent sprite.
+// Poll only on the owner and bound work between polls, including tiny map cells.
+static bool tiled(Clip c,Paint paint,const void *data){
+    uint64_t cols=((uint64_t)(c.r-c.l)+SIDE-1)/SIDE;
+    uint64_t count=cols*(((uint64_t)(c.b-c.t)+SIDE-1)/SIDE);
+    Grid g={c,paint,data,0,cols};
+    for(;g.base<count;g.base+=WAVE){
+        if(watch_poll()) return false;
+        uint64_t left=count-g.base;
+        execute(paint_tile,&g,left<WAVE?(unsigned)left:WAVE);
+    }
+    return !watch_poll();
+}
+
+typedef struct { FrameSurface view; int rgb; } Solid;
+static void solid(const void *data,Clip c){
+    const Solid *s=data;
+    for(int row=c.t;row<c.b;row++){
+        uint32_t *line=s->view.pixels+(size_t)row*s->view.stride;
+        for(int i=c.l;i<c.r;i++) line[i]=(uint32_t)s->rgb;
+    }
+}
+
 // All spans are clipped before narrowing to int. Never touch row padding.
 static bool fill(Raster2D dst,FrameSurface *view,int x,int y,int w,int h,int rgb){
     if(!view->pixels&&!acquire_buffer(dst.output,dst.width,dst.height,view)) return false;
-    for(int row=y;row<y+h;row++){
-        uint32_t *line=view->pixels+(size_t)row*view->stride+x;
-        for(int i=0;i<w;i++) line[i]=(uint32_t)rgb;
-    }
+    Clip c={x,y,x+w,y+h};
+    Solid s={*view,rgb};
+    if(h>1&&large(c)) return tiled(c,solid,&s);
+    solid(&s,c);
     return true;
 }
 
@@ -85,23 +135,35 @@ bool raster_rect(Raster2D dst,int x,int y,int w,int h,int rgb){
     return l==r||t==b||fill(dst,&view,l,t,r-l,b-t,rgb);
 }
 
-// Inclusive integer disk. Scan only visible rows, even at I32_MAX radius.
-// Correct rounding near perfect squares before clipping each horizontal span.
-bool raster_circle(Raster2D dst,int cx,int cy,int radius,int rgb){
-    if(!valid_shape(dst,rgb)||radius<0) return false;
-    FrameSurface view={0};
-    int64_t x=(int64_t)cx-dst.cam_x,y=(int64_t)cy-dst.cam_y;
-    if(x+radius<0||x-radius>=dst.width) return true;
-    int first=edge(y-radius,dst.height),end=edge(y+radius+1,dst.height);
-    for(int row=first;row<end;row++){
-        int64_t dy=row-y;
-        int64_t square=(int64_t)radius*radius-dy*dy;
+typedef struct { Solid color; int64_t x,y,radius; } Disk;
+static void disk(const void *data,Clip c){
+    const Disk *d=data;
+    for(int row=c.t;row<c.b;row++){
+        int64_t dy=row-d->y;
+        int64_t square=d->radius*d->radius-dy*dy;
         int64_t half=(int64_t)sqrt((double)square);
         if(half*half>square) half--;
         if((half+1)*(half+1)<=square) half++;
-        int l=edge(x-half,dst.width),r=edge(x+half+1,dst.width);
-        if(l<r&&!fill(dst,&view,l,row,r-l,1,rgb)) return false;
+        int l=edge(d->x-half,c.r),r=edge(d->x+half+1,c.r);
+        if(l<c.l) l=c.l;
+        if(l<r) solid(&d->color,(Clip){l,row,r,row+1});
     }
+}
+
+// Inclusive disk. Check the nearest row before borrowing the surface so
+// a disk just outside a corner still succeeds without a provider call.
+bool raster_circle(Raster2D dst,int cx,int cy,int radius,int rgb){
+    if(!valid_shape(dst,rgb)||radius<0) return false;
+    int64_t x=(int64_t)cx-dst.cam_x,y=(int64_t)cy-dst.cam_y;
+    Clip c={edge(x-radius,dst.width),edge(y-radius,dst.height),
+            edge(x+radius+1,dst.width),edge(y+radius+1,dst.height)};
+    if(c.l==c.r||c.t==c.b) return true;
+    int64_t dx=x-edge(x,dst.width-1),dy=y-edge(y,dst.height-1);
+    if(dx*dx+dy*dy>(int64_t)radius*radius) return true;
+    Disk d={{{0},rgb},x,y,radius};
+    if(!acquire_buffer(dst.output,dst.width,dst.height,&d.color.view)) return false;
+    if(large(c)) return tiled(c,disk,&d);
+    disk(&d,c);
     return true;
 }
 
@@ -155,15 +217,29 @@ static uint32_t over(const unsigned char *p,uint32_t bg){
            (channel(p[1],(bg>>8)&255,a)<<8)|channel(p[2],bg&255,a);
 }
 
-// Sampling relative to the original destination avoids rescaling clipped edges.
-static bool raster(Raster2D dst,FrameSurface target,RasterImage img,int sx,int sy,int sw,int sh,int64_t x,int64_t y,int w,int h){
-    int l=edge(x,dst.width),r=edge(x+w,dst.width),t=edge(y,dst.height),b=edge(y+h,dst.height);
+static void init_simd(void){
     if(vector_mode<0){
         const char *mode=getenv("SUNLESS_SIMD");
         raster_simd(!mode||strcmp(mode,"off")!=0);
     }
+}
+
+typedef struct {
+    FrameSurface target;
+    RasterImage img;
+    int64_t x,y;
+    int w,h,sx,sy,sw,sh;
+} Sprite;
+
+// Sample relative to the original destination even for partial edge tiles.
+static bool raster(const Sprite *s,Clip c,bool poll){
+    FrameSurface target=s->target;
+    RasterImage img=s->img;
+    int64_t x=s->x,y=s->y;
+    int w=s->w,h=s->h,sw=s->sw,sh=s->sh,sx=s->sx,sy=s->sy;
+    int l=c.l,r=c.r,t=c.t,b=c.b;
     for(int j=t;j<b;j++){
-        if(h>=16&&(j&15)==0&&watch_poll()) return false;
+        if(poll&&h>=16&&(j&15)==0&&watch_poll()) return false;
         size_t row=(sy+(j-y)*sh/h)*img.width+sx;
         uint32_t *line=target.pixels+(size_t)j*target.stride;
         const unsigned char *src=img.data+4*row;
@@ -193,6 +269,10 @@ static bool raster(Raster2D dst,FrameSurface target,RasterImage img,int sx,int s
     return true;
 }
 
+static void sprite(const void *data,Clip c){
+    (void)raster(data,c,false);
+}
+
 bool raster_region(Raster2D dst,int x,int y,int w,int h,int sx,int sy,int sw,int sh,RasterImage img){
     if(dst.width<1||dst.height<1||!raster_image_valid(img)||w<1||h<1||sx<0||sy<0||sw<1||sh<1||
        (uint64_t)sx+sw>img.width||(uint64_t)sy+sh>img.height) return false;
@@ -201,7 +281,41 @@ bool raster_region(Raster2D dst,int x,int y,int w,int h,int sx,int sy,int sw,int
     if(l==r||t==b) return true;
     FrameSurface target={0};
     if(!acquire_buffer(dst.output,dst.width,dst.height,&target)) return false;
-    return raster(dst,target,img,sx,sy,sw,sh,dx,dy,w,h);
+    init_simd();
+    Sprite s={target,img,dx,dy,w,h,sx,sy,sw,sh};
+    Clip c={l,t,r,b};
+    return large(c)?tiled(c,sprite,&s):raster(&s,c,true);
+}
+
+typedef struct {
+    Sprite cell;
+    const unsigned char *ids;
+    int cols,across;
+} Map;
+
+static bool draw_map(const Map *m,Clip c,bool poll){
+    Sprite s=m->cell;
+    int64_t x=s.x,y=s.y;
+    int first=(int)((c.l-x)/s.w),last=(int)((c.r-1-x)/s.w);
+    int top=(int)((c.t-y)/s.h),bottom=(int)((c.b-1-y)/s.h);
+    for(int j=top;j<=bottom;j++){
+        if(poll&&watch_poll()) return false;
+        s.y=y+(int64_t)j*s.h;
+        for(int i=first;i<=last;i++){
+            int id=m->ids[j*m->cols+i];
+            s.sx=id%m->across*s.sw;
+            s.sy=id/m->across*s.sh;
+            s.x=x+(int64_t)i*s.w;
+            Clip part={s.x<c.l?c.l:(int)s.x,s.y<c.t?c.t:(int)s.y,
+                       edge(s.x+s.w,c.r),edge(s.y+s.h,c.b)};
+            if(!raster(&s,part,poll)) return false;
+        }
+    }
+    return true;
+}
+
+static void map_tile(const void *data,Clip c){
+    (void)draw_map(data,c,false);
 }
 
 bool raster_tilemap(Raster2D dst,int x,int y,int cols,int rows,int tw,int th,int dw,int dh,
@@ -226,15 +340,32 @@ bool raster_tilemap(Raster2D dst,int x,int y,int cols,int rows,int tw,int th,int
     }
     FrameSurface target={0};
     if(!acquire_buffer(dst.output,dst.width,dst.height,&target)) return false;
-    for(int j=top;j<=bottom;j++){
-        if(watch_poll()) return false;
-        for(int i=first;i<=last;i++){
-            int id=ids[j*cols+i];
-            if(!raster(dst,target,img,id%across*tw,id/across*th,tw,th,
-                   dx+(int64_t)i*dw,dy+(int64_t)j*dh,dw,dh)) return false;
+    init_simd();
+    Map map={{target,img,dx,dy,dw,dh,0,0,tw,th},ids,cols,across};
+    Clip c={l,t,r,b};
+    return large(c)?tiled(c,map_tile,&map):draw_map(&map,c,true);
+}
+
+typedef struct { FrameSurface view; TextMask mask; int x,y,rgb; } Label;
+static void label_tile(const void *data,Clip c){
+    const Label *label=data;
+    FrameSurface view=label->view;
+    TextMask mask=label->mask;
+    int x=label->x,y=label->y,rgb=label->rgb;
+    for(int j=c.t-y;j<c.b-y;j++){
+        uint32_t *row=view.pixels+(size_t)(y+j)*view.stride+x;
+        const unsigned char *alpha=mask.data+(size_t)j*mask.stride;
+        for(int i=c.l-x;i<c.r-x;i++){
+            unsigned a=alpha[i];
+            if(!a) continue;
+            uint32_t result=0;
+            for(int bit=0;bit<24;bit+=8){
+                unsigned fg=(rgb>>bit)&255,bg=(row[i]>>bit)&255;
+                result|=((fg*a+bg*(255-a)+127)/255)<<bit;
+            }
+            row[i]=result;
         }
     }
-    return true;
 }
 
 bool raster_label(Raster2D dst,int x,int y,int rgb,const char *text,TextProvider render){
@@ -257,19 +388,9 @@ bool raster_label(Raster2D dst,int x,int y,int rgb,const char *text,TextProvider
         return false;
     FrameSurface view={0};
     if(!acquire_buffer(dst.output,dst.width,dst.height,&view)) return false;
-    for(int j=0;j<mask.height;j++){
-        uint32_t *row=view.pixels+(size_t)(y+j)*view.stride+x;
-        const unsigned char *alpha=mask.data+(size_t)j*mask.stride;
-        for(int i=0;i<mask.width;i++){
-            unsigned a=alpha[i];
-            if(!a) continue;
-            uint32_t result=0;
-            for(int bit=0;bit<24;bit+=8){
-                unsigned fg=(rgb>>bit)&255,bg=(row[i]>>bit)&255;
-                result|=((fg*a+bg*(255-a)+127)/255)<<bit;
-            }
-            row[i]=result;
-        }
-    }
+    Label label={view,mask,x,y,rgb};
+    Clip c={x,y,x+mask.width,y+mask.height};
+    if(large(c)) return tiled(c,label_tile,&label);
+    label_tile(&label,c);
     return true;
 }

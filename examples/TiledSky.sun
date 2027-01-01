@@ -1,0 +1,49 @@
+module TiledSky
+use std.console.gfx as G
+use std.console.draw as D
+
+proc Pixels in [parts:List<U64>] read [] edit [] fx [] out Result<Bytes,IoError>
+  do
+  give (match (toBytes parts) [Some [v] (tag Result<Bytes,IoError> Ok (take v))] [None [] (tag Result<Bytes,IoError> Err (make IoError [code := 1]))])
+end
+
+proc Demo in [] read [] edit [] fx [console.write] out Result<I32,IoError>
+  do
+    var parts:List<U64> := (list<U64>)
+    set parts := (append (take parts) 105)
+    set parts := (append (take parts) 65)
+    set parts := (append (take parts) 180)
+    set parts := (append (take parts) 70)
+    set parts := (append (take parts) 255)
+    set parts := (append (take parts) 117)
+    set parts := (append (take parts) 88)
+    set parts := (append (take parts) 120)
+    try data:Bytes := (Pixels [(take parts)] [] [])
+    let title:Text := "SUNLESS   /   TWILIGHT"
+    for i from 0 until 180 do
+      run frame:I32 := (G.Frame [] [] [])
+      when (eq frame 0) do return (tag Result<I32,IoError> Ok 0) end
+      when (lt frame 0) do return (tag Result<I32,IoError> Ok 1) end
+      run bg:Unit := (G.Rect [0 0 600 400 1517876] [] [])
+      run halo:Unit := (D.Circle [300 230 180 6162305] [] [])
+      run sun:Unit := (D.Circle [300 (add 174 (div i 4)) 104 16766853] [] [])
+      run haze:Unit := (D.Sprite [0 0 600 400 1 2] [data] [])
+      run ridge:Unit := (D.Circle [78 375 186 3350107] [] [])
+      run hill:Unit := (D.Circle [547 392 212 2630468] [] [])
+      run lake:Unit := (G.Rect [0 270 600 130 1189434] [] [])
+      run glow:Unit := (D.Sprite [155 270 290 130 1 2] [data] [])
+      for j from 0 until 13 do
+        let half:I32 := (sub 76 (mul 5 j))
+        let y:I32 := (add 274 (mul j 9))
+        run glint:Unit := (D.Line [(sub 300 half) y (add 300 half) y 16756298] [] [])
+      end
+      run caption:Unit := (D.Label [20 18 16773865] [title] [])
+    end
+  give (tag Result<I32,IoError> Ok 0)
+end
+
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run resultCode:Result<I32,IoError> := (Demo [] [] [])
+  give (match resultCode [Ok [status] status] [Err [err] -1])
+end

@@ -6,12 +6,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include "geometry.h"
+#include "tiles.h"
 
 #ifdef _WIN32
 int sunless_main(int argc,char **argv){
 #else
 int main(int argc,char **argv){
 #endif
+    if(argc==2&&!strcmp(argv[1],"--tiles")) return tiles_test(false);
+    if(argc==2&&!strcmp(argv[1],"--bench-tiles")) return tiles_test(true);
     if(argc!=3||!read_module(argv[1])||!verify()) return 3;
     if(!strcmp(argv[2],"--geometry")) return geometry_test();
     if(!strcmp(argv[2],"--resources")){
