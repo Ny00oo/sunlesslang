@@ -142,17 +142,35 @@ bool raster_light(Raster3D *r,const int *a){
     return true;
 }
 
+static RasterRound execute3;
+enum { BAND_ROWS=32, BANDS=R3_MAP/BAND_ROWS };
+_Static_assert(R3_MAP%BAND_ROWS==0,"whole shadow bands");
+
+static void clear_shadow(void *ctx,unsigned task){
+    Raster3D *r=ctx;
+    if(task<BANDS){
+        int first=(int)task*BAND_ROWS;
+        for(int y=first;y<first+BAND_ROWS;y++)
+            for(int x=0;x<R3_MAP;x++) r->map.height[y][x]=-INFINITY;
+    }else{
+        unsigned side=task-BANDS;
+        memset(r->lamp[side/6].cube[side%6],0,sizeof r->lamp[0].cube[0]);
+    }
+}
+
 bool raster_shadow_begin(Raster3D *r,const int *a){
     if(!r->pixels||r->casting||a[2]<1) return false;
     Shadow3 *m=&r->map;
     m->cx=a[0];m->cz=a[1];m->scale=(double)R3_MAP/a[2];
     m->dx=a[3]*0.001;m->dz=a[4]*0.001;
     m->sunY=1/sqrt(1+m->dx*m->dx+m->dz*m->dz);
-    if(r->profile.shadows!=SHADOW_OFF) for(int j=0;j<R3_MAP;j++)
-        for(int i=0;i<R3_MAP;i++) m->height[j][i]=-INFINITY;
     // Snapshot the lights before the first caster. Later lights are unshadowed.
     r->shadowLamps=r->profile.shadows==SHADOW_FULL?r->lamps:0;
-    for(int i=0;i<r->shadowLamps;i++) memset(r->lamp[i].cube,0,sizeof r->lamp[i].cube);
+    if(r->profile.shadows!=SHADOW_OFF){
+        unsigned tasks=BANDS+6*r->shadowLamps;
+        if(execute3) execute3(clear_shadow,r,tasks);
+        else for(unsigned i=0;i<tasks;i++) clear_shadow(r,i);
+    }
     r->casting=true;
     r->shadows=false;
     return true;
@@ -173,15 +191,19 @@ static Point3 shadow_vertex(const Shadow3 *m,const int *p,bool uv){
                     p[1],uv?p[3]*0.001:0,uv?p[4]*0.001:0};
 }
 
-static void cast3(Shadow3 *m,const int *p,const int *q,const int *s,uint32_t rgb,const RasterTexture *tex){
+static void cast3(Shadow3 *m,const int *p,const int *q,const int *s,uint32_t rgb,const RasterTexture *tex,int band){
     Point3 a=shadow_vertex(m,p,tex!=NULL),b=shadow_vertex(m,q,tex!=NULL),c=shadow_vertex(m,s,tex!=NULL);
     double area=edge3(a,b,c.x,c.y);
     if(fabs(area)<1e-8||((rgb>>24)&&(rgb>>24)<128)) return;
     double left=fmax(0,fmin(a.x,fmin(b.x,c.x))),right=fmin(R3_MAP-1,fmax(a.x,fmax(b.x,c.x)));
     double top=fmax(0,fmin(a.y,fmin(b.y,c.y))),bottom=fmin(R3_MAP-1,fmax(a.y,fmax(b.y,c.y)));
     if(left>right+0.5||top>bottom+0.5) return;
+    if(band>=0){
+        top=fmax(top,band*BAND_ROWS);
+        bottom=fmin(bottom,(band+1)*BAND_ROWS-1);
+    }
     for(int y=(int)top;y<=(int)bottom;y++){
-        if((y&15)==0&&watch_poll()) return;
+        if(band<0&&(y&15)==0&&watch_poll()) return;
         for(int x=(int)left;x<=(int)right;x++){
             double wa=edge3(b,c,x+0.5,y+0.5)/area,wb=edge3(c,a,x+0.5,y+0.5)/area;
             double wc=1-wa-wb;
@@ -232,14 +254,14 @@ static double point_visibility(const PointLight3 *p,double x,double y,double z,d
 }
 
 static void cube_triangle(float map[][R3_CUBE],Point3 a,Point3 b,Point3 c,
-                          uint32_t rgb,const RasterTexture *tex){
+                          uint32_t rgb,const RasterTexture *tex,bool poll){
     double area=edge3(a,b,c.x,c.y);
     if(fabs(area)<1e-8) return;
     double left=fmax(0,fmin(a.x,fmin(b.x,c.x))),right=fmin(R3_CUBE-1,fmax(a.x,fmax(b.x,c.x)));
     double top=fmax(0,fmin(a.y,fmin(b.y,c.y))),bottom=fmin(R3_CUBE-1,fmax(a.y,fmax(b.y,c.y)));
     if(left>right+0.5||top>bottom+0.5) return;
     for(int y=(int)top;y<=(int)bottom;y++){
-        if((y&15)==0&&watch_poll()) return;
+        if(poll&&(y&15)==0&&watch_poll()) return;
         for(int x=(int)left;x<=(int)right;x++){
             double wa=edge3(b,c,x+0.5,y+0.5)/area,wb=edge3(c,a,x+0.5,y+0.5)/area;
             double wc=1-wa-wb;
@@ -272,7 +294,7 @@ static int clip_near(const Point3 p[3],Point3 poly[4],double nearZ){
 }
 
 static void cast_point(PointLight3 *p,const int *a,const int *b,const int *c,
-                       uint32_t rgb,const RasterTexture *tex){
+                       uint32_t rgb,const RasterTexture *tex,int side){
     const int *vertex[]={a,b,c};
     double d[3][3],origin[]={p->x,p->y,p->z},distance2=0;
     for(int axis=0;axis<3;axis++){
@@ -283,7 +305,7 @@ static void cast_point(PointLight3 *p,const int *a,const int *b,const int *c,
         distance2+=gap*gap;
     }
     if(distance2>=p->radius2) return;
-    for(int face=0;face<6;face++){
+    for(int face=side<0?0:side;face<(side<0?6:side+1);face++){
         int axis=face/2;
         Point3 tri[3],poly[4];
         int outside=31;
@@ -301,8 +323,41 @@ static void cast_point(PointLight3 *p,const int *a,const int *b,const int *c,
             poly[j]=(Point3){CUBE_HALF+CUBE_FOCAL*v.x*inv,CUBE_HALF+CUBE_FOCAL*v.y*inv,
                              inv,v.u*inv,v.v*inv};
         }
-        for(int j=2;j<n;j++) cube_triangle(p->cube[face],poly[0],poly[j-1],poly[j],rgb,tex);
+        for(int j=2;j<n;j++) cube_triangle(p->cube[face],poly[0],poly[j-1],poly[j],rgb,tex,side<0);
     }
+}
+
+// Each task owns a complete cube face or non-overlapping sun-map rows.
+// Replay the same bounded input in order, never touching the VM watchdog here.
+typedef struct {
+    Raster3D *r;
+    const RasterTexture *tex;
+    const int *records;
+    int count;
+} ShadowBatch;
+
+static void shadow_task(void *ctx,unsigned task){
+    const ShadowBatch *batch=ctx;
+    Raster3D *r=batch->r;
+    int stride=batch->tex?5:3;
+    for(int i=0;i<batch->count;i++){
+        const int *a=batch->records+16*i,*b=a+stride,*c=b+stride;
+        uint32_t rgb=(uint32_t)a[3*stride];
+        if((rgb>>24)&&(rgb>>24)<128) continue;
+        if(task<BANDS) cast3(&r->map,a,b,c,rgb,batch->tex,(int)task);
+        else{
+            unsigned side=task-BANDS;
+            cast_point(&r->lamp[side/6],a,b,c,rgb,batch->tex,(int)(side%6));
+        }
+    }
+}
+
+static bool shadow_batch(Raster3D *r,const int *records,int count,const RasterTexture *tex){
+    if(watch_poll()) return false;
+    if(r->profile.shadows==SHADOW_OFF) return true;
+    ShadowBatch batch={r,tex,records,count};
+    execute3(shadow_task,&batch,BANDS+6*r->shadowLamps);
+    return !watch_poll();
 }
 
 typedef struct { double x,y,z,sun; } Normal3;
@@ -442,7 +497,7 @@ typedef struct {
     unsigned char visible[NTILE];
 } Batch3;
 
-static RasterRound execute3;
+
 void raster3_executor(RasterRound round){execute3=round;}
 
 static void geometry3(void *context,unsigned i){
@@ -490,8 +545,17 @@ static void triangle3(Raster3D *r,const int *a,const int *b,const int *c,uint32_
     if(r->casting){
         if(r->profile.shadows==SHADOW_OFF) return;
         if((rgb>>24)&&(rgb>>24)<128) return;
-        cast3(&r->map,a,b,c,rgb,tex);
-        for(int i=0;i<r->shadowLamps;i++) cast_point(&r->lamp[i],a,b,c,rgb,tex);
+        if(execute3){
+            int record[16],stride=tex?5:3;
+            memcpy(record,a,stride*sizeof(int));
+            memcpy(record+stride,b,stride*sizeof(int));
+            memcpy(record+2*stride,c,stride*sizeof(int));
+            record[3*stride]=(int)rgb;
+            if(!shadow_batch(r,record,1,tex)) r->draw_failed=true;
+            return;
+        }
+        cast3(&r->map,a,b,c,rgb,tex,-1);
+        for(int i=0;i<r->shadowLamps;i++) cast_point(&r->lamp[i],a,b,c,rgb,tex,-1);
         return;
     }
     Tri3 pair[2]={0};
@@ -502,7 +566,7 @@ static void triangle3(Raster3D *r,const int *a,const int *b,const int *c,uint32_
         if(r->solid){
             const double xyz[]={f->a.x,f->a.y,f->a.z,f->b.x,f->b.y,f->b.z,f->c.x,f->c.y,f->c.z};
             if(!r->solid(xyz,rgb,f->normal.sun)) r->draw_failed=true;
-        }else if(execute3&&(f->right-f->left)*(f->bottom-f->top)>=16384){
+        }else if(execute3&&(f->right-f->left)*(f->bottom-f->top)>=(r->lamps||r->shadows?4096:16384)){
             Batch3 batch={.target=r,.tex=tex};
             batch.triangles[0]=*f;
             if(!paint3(&batch,1)) return;
@@ -537,6 +601,7 @@ bool raster_uv(Raster3D *r,const int *a,int vertices,const RasterTexture *tex){
 bool raster_batch3(Raster3D *r,const int *records,int count,const RasterTexture *tex){
     if(!r->pixels||!records||count<1||count>R3_BATCH) return false;
     if(tex&&(!tex->rgba||tex->height<1||tex->width<1||tex->width>2097152/tex->height)) return false;
+    if(execute3&&r->casting&&!r->solid) return shadow_batch(r,records,count,tex);
     if(!execute3||r->solid||r->casting||count<4){
         for(int i=0;i<count;i++) if(!face(r,records+16*i,3,tex)) return false;
         return true;

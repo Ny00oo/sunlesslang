@@ -1,3 +1,9 @@
+# M19.11 – [Párhuzamos világítás és árnyékok](docs/roadmap/M19.11.md)
+
+- A motor a napfény árnyéktérképét sávokra osztja, a pontfények árnyékait kockaoldalanként dolgozza fel.
+- A megvilágított háromszögek kisebb képernyőterületen is kihasználják a párhuzamos rajzolást. A meglévő profilok és szálbeállítások megmaradtak.
+- A [LanternPass.sun](examples/LanternPass.sun) mozgó fényforrást és színes ellenfényt mutat be. A méréshez a `vm-slices --bench-lighting` parancs használható.
+
 # M19.10 – [Párhuzamos 3D raszterizálás](docs/roadmap/M19.10.md)
 
 - A szoftveres rajzoló a modellgeometriát és az UV-koordinátákat párhuzamosan készíti elő, majd 64 × 64 mintás csempéken dolgozik.

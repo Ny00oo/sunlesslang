@@ -8,6 +8,7 @@
 #include "geometry.h"
 #include "tiles.h"
 #include "tiles3.h"
+#include "lighting.h"
 
 #ifdef _WIN32
 int sunless_main(int argc,char **argv){
@@ -18,6 +19,8 @@ int main(int argc,char **argv){
     if(argc==2&&!strcmp(argv[1],"--bench-tiles")) return tiles_test(true);
     if(argc==2&&!strcmp(argv[1],"--tiles3")) return tiles3_test(false);
     if(argc==2&&!strcmp(argv[1],"--bench-tiles3")) return tiles3_test(true);
+    if(argc==2&&!strcmp(argv[1],"--lighting")) return lighting_test(false);
+    if(argc==2&&!strcmp(argv[1],"--bench-lighting")) return lighting_test(true);
     if(argc!=3||!read_module(argv[1])||!verify()) return 3;
     if(!strcmp(argv[2],"--geometry")) return geometry_test();
     if(!strcmp(argv[2],"--resources")){

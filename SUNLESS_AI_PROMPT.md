@@ -1,7 +1,9 @@
 ````text
-Sunless M19.10 | API 1.8.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M19.11 | API 1.8.0 | Windows + Linux x64 | Engine 2D + 3D
 
 JÁTÉKKÓD ÉS PÁRHUZAMOSSÁG
+
+M19.11 – A világítás és az árnyéktérképek automatikusan használják a közös munkaszálakat. A főszálon hívd a Begin3D, PointLight3D, BeginShadow3D műveleteket ebben a sorrendben. Küldd be az árnyékvetőket, hívd az EndShadow3D műveletet, majd rajzold meg a látható jelenetet. A később felvett fényekhez nem készül árnyéktérkép. A SUNLESS_SHADOWS értéke off, sun vagy full lehet. Példa az examples/LanternPass.sun fájlban.
 
 M19.10 – A szoftveres 3D rajzoló automatikusan párhuzamosítja a modellkötegek geometriai és UV-feldolgozását, valamint a nagy háromszögek raszterizálását. A főszálon add ki a rajzolási parancsokat. Rajzold először a takaró felületeket, majd a részben áttetszőket távolról közelre. A teljesen átlátszó textúraminta nem ír mélységet, a részben áttetsző igen. A --threads auto, --threads 4 és --single-thread a 3D rajzolásra is vonatkozik. Példa az examples/TiledGates.sun fájlban.
 

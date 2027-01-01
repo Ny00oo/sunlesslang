@@ -1,12 +1,12 @@
 ## Current task
-- M19.10 parallel software 3D rasterizer on 92fe462. Desktop remains paused at M18.9 RC1.
+- M19.11 parallel lighting and shadows on 668dca1. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- runtime/resources.c submits up to 16 triangles. runtime/raster3d.c prepares geometry and UVs, bins in submission order, and joins disjoint 64x64 tiles on the existing VM pool. Keep GL callbacks, shadow writes and watchdog polling on the owner. API remains 1.8.0.
-- See docs/roadmap/M19.10.md and examples/TiledGates.sun. Next upon request M19.11 parallel lighting and shadows.
+- runtime/raster3d.c assigns 32-row sun bands and individual point-light cube faces to VM workers. Keep submission order inside each task and join before shading. API remains 1.8.0.
+- See docs/roadmap/M19.11.md and examples/LanternPass.sun. Next upon request M19.12 parallel physics and collision.
 
 ## Validation
-- Windows and Alpine Linux test-tiles3. Full color and depth matched at four scales with 1, 2 and 4 threads. Windows visual regression, self-host byte comparison and TiledGates passed. Use vm-slices --bench-tiles3 for the offscreen benchmark.
+- Windows and Alpine Linux test-lighting. Active maps, color and depth matched the scalar path for 36 profiles at 1, 2 and 4 threads. M19.10 reference hashes passed. Windows self-host and visual regression passed.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

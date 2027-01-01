@@ -1,8 +1,14 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.10
+# Sunless Engine · M19.11
 
 ## Mik változtak M19 -ben?
+
+### M19.11 – [Párhuzamos világítás és árnyékok](docs/roadmap/M19.11.md)
+
+- A motor a napfény árnyéktérképét sávokra osztja, a pontfények árnyékait kockaoldalanként dolgozza fel.
+- A megvilágított háromszögek kisebb képernyőterületen is kihasználják a párhuzamos rajzolást. A meglévő profilok és szálbeállítások megmaradtak.
+- A [LanternPass.sun](examples/LanternPass.sun) mozgó fényforrást és színes ellenfényt mutat be. A méréshez a `vm-slices --bench-lighting` parancs használható.
 
 ### M19.10 – [Párhuzamos 3D raszterizálás](docs/roadmap/M19.10.md)
 
