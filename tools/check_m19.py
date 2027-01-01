@@ -30,7 +30,7 @@ def check(exe,rounds,package):
             require(data['engine']['thread_budget']==len(data['engine']['threads']),args)
         return p.stdout.decode('utf8').replace('\r\n','\n')
 
-    require('M19.18 / SLB1' in run('--version'),'outdated engine')
+    require('M19.18' in run('--version').split(' / ')[0].split(' + '),'outdated engine')
     index=json.loads((ROOT/'docs/agent/tasks/index.json').read_bytes())
     catalog=json.loads((ROOT/'spec/api/catalog.json').read_bytes())
     require(json.loads(run('--api-json'))==catalog,'catalog mismatch')

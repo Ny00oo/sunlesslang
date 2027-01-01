@@ -1,6 +1,10 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M19.18
+# Sunless Engine · M20.1
+
+## Mik változtak M20 -ban?
+
+- **M20.1** Az [SLS1 képformátum](docs/roadmap/M20.1.md) átlátszó RGBA8 sprite-okat és textúrákat készít szöveges rajzparancsokból. A `sls-check` ellenőrzi a méreteket és a munkakeretet, a `sls-rgba` kiírja a nyers képet. [Letölthető példa](examples/lantern.sls).
 
 ## Mik változtak M19 -ben?
 

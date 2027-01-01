@@ -1,0 +1,147 @@
+#include "sls.h"
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct { const char *s; size_t pos, end; } Reader;
+
+static void spaces(Reader *r){
+    while(r->pos<r->end && (r->s[r->pos]==' ' || r->s[r->pos]=='\t')) r->pos++;
+}
+
+static int number(Reader *r, int *out){
+    spaces(r);
+    int v=0;
+    size_t start=r->pos;
+    while(r->pos<r->end){
+        int digit=r->s[r->pos]-'0';
+        if(digit<0 || digit>9) break;
+        v=v*10+digit;
+        if(v>SLS_SIDE_LIMIT) return 0;
+        r->pos++;
+    }
+    *out=v;
+    return r->pos>start;
+}
+
+static int color(Reader *r, uint8_t c[4]){
+    spaces(r);
+    if(r->end-r->pos!=9 || r->s[r->pos++]!='#') return 0;
+    for(int i=0;i<8;i++){
+        int x=r->s[r->pos++];
+        if(x>='0' && x<='9') x-='0';
+        else if(x>='A' && x<='F') x=x-'A'+10;
+        else if(x>='a' && x<='f') x=x-'a'+10;
+        else return 0;
+        c[i/2]=(uint8_t)((i%2 ? c[i/2]*16 : 0)+x);
+    }
+    return 1;
+}
+
+static void paint(SlsImage *im,int x,int y,const uint8_t c[4]){
+    uint8_t *p=im->rgba+4*((size_t)y*im->width+x);
+    if(!c[3]) return;
+    if(c[3]==255 || !p[3]){ memcpy(p,c,4); return; }
+    unsigned a=c[3]*255u, b=p[3]*(255u-c[3]), sum=a+b;
+    for(int i=0;i<3;i++) p[i]=(uint8_t)((a*c[i]+b*p[i]+sum/2)/sum);
+    p[3]=(uint8_t)((sum+127)/255);
+}
+
+enum Op { CLEAR, PIXEL, RECT, LINE, CIRCLE, COUNT };
+
+static void draw(SlsImage *im,int op,int x,int y,int u,int v,const uint8_t c[4]){
+    if(op==CLEAR){
+        for(size_t i=0;i<im->bytes;i+=4) memcpy(im->rgba+i,c,4);
+    }else if(op==LINE){
+        int dx=abs(u-x), dy=-abs(v-y), sx=x<u?1:-1, sy=y<v?1:-1;
+        int err=dx+dy;
+        for(;;){
+            paint(im,x,y,c);
+            if(x==u && y==v) break;
+            int twice=2*err;
+            if(twice>=dy){ err+=dy; x+=sx; }
+            if(twice<=dx){ err+=dx; y+=sy; }
+        }
+    }else if(op==CIRCLE){
+        for(int j=-u;j<=u;j++)
+            for(int i=-u;i<=u;i++)
+                if(i*i+j*j<=u*u) paint(im,x+i,y+j,c);
+    }else{
+        for(int j=0;j<v;j++)
+            for(int i=0;i<u;i++) paint(im,x+i,y+j,c);
+    }
+}
+
+static const char *record(Reader r,SlsImage *im){
+    static const char *const names[]={"clear","pixel","rect","line","circle"};
+    static const int arity[]={0,2,4,4,3};
+    spaces(&r);
+    if(r.pos==r.end) return NULL;
+    im->error_offset=r.pos;
+    size_t start=r.pos;
+    while(r.pos<r.end && r.s[r.pos]!=' ' && r.s[r.pos]!='\t') r.pos++;
+    size_t n=r.pos-start;
+    int a[4]={0,0,1,1};
+    if(!im->width){
+        if(n!=4 || memcmp(r.s+start,"SLS1",4) || !number(&r,a) ||
+           !number(&r,a+1) || !a[0] || !a[1] || r.pos!=r.end) return "invalid SLS1 header";
+        im->width=a[0]; im->height=a[1]; im->bytes=4u*im->width*im->height;
+        return NULL;
+    }
+    int op=0;
+    while(op<COUNT && (strlen(names[op])!=n || memcmp(names[op],r.s+start,n))) op++;
+    if(op==COUNT) return "unknown primitive";
+    if(++im->commands>SLS_OP_LIMIT) return "command limit";
+    for(int i=0;i<arity[op];i++) if(!number(&r,a+i)) return "invalid argument";
+    uint8_t c[4]={0};
+    if(r.pos==r.end || (r.s[r.pos]!=' ' && r.s[r.pos]!='\t') || !color(&r,c))
+        return "expected #RRGGBBAA";
+    int x=a[0], y=a[1], u=a[2], v=a[3], w=(int)im->width, h=(int)im->height;
+    if(x>=w || y>=h) return "origin outside image";
+    unsigned cost=1;
+    if(op==CLEAR) cost=w*h;
+    if(op==RECT){
+        if(!u || !v || x+u>w || y+v>h) return "invalid rectangle";
+        cost=u*v;
+    }
+    if(op==LINE){
+        if(u>=w || v>=h) return "endpoint outside image";
+        int dx=abs(u-x),dy=abs(v-y);
+        cost=1+(dx>dy?dx:dy);
+    }
+    if(op==CIRCLE){
+        if(x<u || y<u || x+u>=w || y+u>=h) return "circle outside image";
+        cost=(2*u+1)*(2*u+1);
+    }
+    if(cost>SLS_WORK_LIMIT-im->work) return "work limit";
+    im->work+=cost;
+    if(im->rgba) draw(im,op,x,y,u,v,c);
+    return NULL;
+}
+
+static const char *parse(const char *data,size_t len,SlsImage *im){
+    size_t pos=len>=3 && !memcmp(data,"\xef\xbb\xbf",3)?3:0;
+    while(pos<len){
+        size_t start=pos;
+        while(pos<len && data[pos]!=';' && data[pos]!='\r' && data[pos]!='\n') pos++;
+        size_t end=pos;
+        while(end>start && (data[end-1]==' ' || data[end-1]=='\t')) end--;
+        const char *error=record((Reader){data,start,end},im);
+        if(error) return error;
+        if(pos<len) pos++;
+    }
+    im->error_offset=0;
+    return im->width ? NULL : "missing SLS1 header";
+}
+
+const char *sls_decode(const char *data,size_t len,SlsImage *out){
+    *out=(SlsImage){0};
+    if(!data || len>SLS_SOURCE_LIMIT) return "invalid source or source limit";
+    SlsImage probe={0};
+    const char *error=parse(data,len,&probe);
+    if(error){ out->error_offset=probe.error_offset; return error; }
+    out->rgba=calloc(1,probe.bytes);
+    if(!out->rgba) return "allocation failed";
+    error=parse(data,len,out);
+    if(error){ free(out->rgba); out->rgba=NULL; }
+    return error;
+}

@@ -1,14 +1,14 @@
 ## Current task
-- M19.18 release on 322689c. Desktop remains paused at M18.9 RC1.
+- M20.1 SLS1 on M19.18. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- docs/agent/m19-api.md, eight offline topics and tools/check_m19.py. The guide index now spans multiple UTF-8 literals. CLI and VM report M19.18. Keep API 1.11.0 and SLB4.
+- runtime/sls.h and sls.c, CLI sls-check and sls-rgba, examples/lantern.sls and docs/roadmap/M20.1.md. API 1.11.0 and SLB4 unchanged.
 
 ## Validation
-- Windows 124 regression tests passed, self-host byte-identical, six visual profiles unchanged. Linux QEMU M19 suite passed except the Windows-only graphics skip. Xvfb demos and external Adventures probe passed. Both extracted packages passed checksum, guide, API, headless and graphical demo checks at release. See docs/roadmap/M19.18.md for scope and prior J4025 limitations.
+- make test-sls and python -B tools/check_m19.py --rounds 1.
 
 ## Next task
-- Await owner direction for publication. Recheck with make test-m19-release and tools/check_m19.py --package in the extracted ZIP.
+- M20.2 Virtual Sprite Resources. Reuse sls_decode for R.DefineSprite and R.OpenSprite with shared texture cache and VM quotas.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

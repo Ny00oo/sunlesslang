@@ -1,0 +1,20 @@
+#ifndef SUNLESS_SLS_H
+#define SUNLESS_SLS_H
+#include <stddef.h>
+#include <stdint.h>
+
+enum {
+    SLS_SOURCE_LIMIT = 65536, SLS_SIDE_LIMIT = 1024,
+    SLS_OP_LIMIT = 2048, SLS_WORK_LIMIT = 16777216
+};
+
+typedef struct {
+    unsigned width, height, commands, work;
+    size_t bytes, error_offset;
+    uint8_t *rgba;
+} SlsImage;
+
+/* Immutable byte span. Returns NULL on success, otherwise a static diagnostic.
+   Free out->rgba after success. No allocation escapes on failure. */
+const char *sls_decode(const char *data, size_t length, SlsImage *out);
+#endif

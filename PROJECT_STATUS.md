@@ -1,3 +1,7 @@
+# M20.1 – SLS1
+
+Az [SLS1 képformátum](docs/roadmap/M20.1.md) átlátszó RGBA8 sprite-okat és textúrákat készít szöveges rajzparancsokból. A `sls-check` ellenőrzi a méreteket és a munkakeretet, a `sls-rgba` kiírja a nyers képet. [Letölthető példa](examples/lantern.sls).
+
 # M19.18 – [M19 kiadás és offline AI Help](docs/roadmap/M19.18.md)
 
 - A `--ai-guide threads` a szálkeretet és a VM-ek elkülönítését mutatja be. A nyolc új témával együtt 23 útmutató érhető el. Az [API- és VM-referencia](docs/agent/m19-api.md) öt modul 60 műveletét foglalja össze. A teljes gazda-API 1.11.0, a bájtkód SLB4.
