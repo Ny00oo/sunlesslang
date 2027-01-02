@@ -1,9 +1,10 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M20.6
+# Sunless Engine · M20.7
 
 ## Mik változtak M20 -ban?
 
+- **M20.7** A karakterrészek 2D csontvázhoz rögzíthetők. A gyermekcsontok követik a szülő mozgását, a motor a kulcsképkockák között kiszámítja a helyzetet és az elfordulást. [Útmutató](docs/roadmap/M20.7.md) · [Clockwork bemutató](examples/Clockwork.sun)
 - **M20.6** Egy karakter 32 külön cserélhető részből épülhet fel. A testrészek, ruhák és fegyverek saját réteget, pozíciót és animációs képkockát kaphatnak. [Útmutató](docs/roadmap/M20.6.md) · [Wardrobe bemutató](examples/Wardrobe.sun)
 - **M20.5** Az SLS1 képkockáiból a motor automatikusan atlaszt készít. Minden képkockának saját időtartama és origója lehet. Az animáció ismétlődhet vagy megállhat az utolsó képkockán. [Útmutató](docs/roadmap/M20.5.md) · [AtlasFlight bemutató](examples/AtlasFlight.sun)
 - **M20.4** Az SLS1 színpalettákat, pixelsorokat, rétegeket és újrafelhasználható sablonokat kapott. A minták kivághatók, tükrözhetők, forgathatók és éles képpontokkal méretezhetők. [Útmutató](docs/roadmap/M20.4.md) · [PixelFox bemutató](examples/PixelFox.sun)

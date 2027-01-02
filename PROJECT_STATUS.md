@@ -1,3 +1,7 @@
+# M20.7 – 2D csontvázanimáció
+
+A karakterrészek 2D csontvázhoz rögzíthetők. A gyermekcsontok követik a szülő mozgását, a motor a kulcsképkockák között kiszámítja a helyzetet és az elfordulást. [Útmutató](docs/roadmap/M20.7.md) · [Clockwork bemutató](examples/Clockwork.sun)
+
 # M20.6 – Összetett sprite-ok
 
 Egy karakter 32 külön cserélhető részből épülhet fel. A testrészek, ruhák és fegyverek saját réteget, pozíciót és animációs képkockát kaphatnak. [Útmutató](docs/roadmap/M20.6.md) · [Wardrobe bemutató](examples/Wardrobe.sun)

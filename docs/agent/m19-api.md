@@ -1,6 +1,6 @@
 # Sunless M19 – API és VM referencia
 
-A kiadás gazda-API-ja 1.15.0. Az alábbi öt modul 73 műveletet tartalmaz a korábbi és az M19–M20.6-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 160 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
+A kiadás gazda-API-ja 1.16.0. Az alábbi öt modul 79 műveletet tartalmaz a korábbi és az M19–M20.7-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 166 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
 
 ## Hívási szerződés
 
@@ -48,6 +48,12 @@ proc std.console.resources.SetPart in [actor:I32 slot:I32 frame:I32 x:I32 y:I32 
 proc std.console.resources.PartFrame in [actor:I32 slot:I32 frame:I32] read [] edit [] fx [console.write] out Bool
 proc std.console.resources.RemovePart in [actor:I32 slot:I32] read [] edit [] fx [console.write] out Bool
 proc std.console.resources.CompositePixel in [actor:I32 x:I32 y:I32 channel:I32] read [] edit [] fx [console.write] out I32
+proc std.console.resources.SetBone in [actor:I32 bone:I32 parent:I32 x:I32 y:I32 angle:I32] read [] edit [] fx [console.write] out Bool
+proc std.console.resources.BindPart in [actor:I32 slot:I32 bone:I32 pivotX:I32 pivotY:I32] read [] edit [] fx [console.write] out Bool
+proc std.console.resources.BoneKey in [actor:I32 bone:I32 ms:I32 x:I32 y:I32 angle:I32] read [] edit [] fx [console.write] out Bool
+proc std.console.resources.ClearBoneKeys in [actor:I32 bone:I32] read [] edit [] fx [console.write] out Bool
+proc std.console.resources.Pose in [actor:I32 elapsed:I32 period:I32] read [] edit [] fx [console.write] out Bool
+proc std.console.resources.BonePoint in [actor:I32 bone:I32 x:I32 y:I32 axis:I32] read [] edit [] fx [console.write] out I32
 proc std.console.resources.FrameCount in [] read [name:Text] edit [] fx [console.write] out I32
 proc std.console.resources.FrameAt in [elapsed:I32] read [name:Text] edit [] fx [console.write] out I32
 proc std.console.resources.FrameInfo in [index:I32 field:I32] read [name:Text] edit [] fx [console.write] out I32

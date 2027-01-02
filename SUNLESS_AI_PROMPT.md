@@ -1,11 +1,23 @@
 ````text
-Sunless M20.6 | API 1.15.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M20.7 | API 1.16.0 | Windows + Linux x64 | Engine 2D + 3D
 
 M20.1 · SLS1 KÉPEK
 Külön .sls fájl mintája: SLS1 8 8;rect 1 1 6 6 #003355FF;circle 4 4 2 #FFAA0080
 clear, pixel, rect, line, circle. Szín #RRGGBBAA. Minden alakzat férjen a képre.
 64 KiB, 1–1024 pixel oldalanként, 2048 parancs, 16 777 216 munkaegység.
 CLI: sunless sls-check examples/lantern.sls vagy sls-rgba bináris kimenettel.
+M20.7 · CSONTVÁZ
+run root:Bool := (R.SetBone [actor 0 -1 32 32 0] [] [])
+run arm:Bool := (R.SetBone [actor 1 0 8 0 0] [] [])
+run bind:Bool := (R.BindPart [actor 2 1 4 4] [] [])
+run keyA:Bool := (R.BoneKey [actor 1 0 8 0 -30] [] [])
+run keyB:Bool := (R.BoneKey [actor 1 500 8 0 30] [] [])
+run pose:Bool := (R.Pose [actor elapsedMs 1000] [] [])
+A csont 0–31, szülője kisebb index vagy -1. A slot már legyen beállítva.
+A szög fokban jobbra nő. Az idő ms, a periódus 0 egyszeri lejátszás.
+BonePoint [actor bone x y axis] csatlakozási pont a vásznon, axis 0 X, 1 Y, 2 szög.
+ClearBoneKeys visszaállítja a csont alaphelyzetét.
+
 M20.6 · ÖSSZETETT KARAKTER
 run actor:I32 := (R.Composite [64 64] [] [])
 run equipped:Bool := (R.SetPart [actor 2 0 20 10 16 24 5 0 0] [name] [])

@@ -11,6 +11,8 @@ static Composition *composition(Resource *r){
     return (Composition *)(void *)(r->owned+4u*r->width*r->height);
 }
 
+#include "skeleton.h"
+
 static int new_composite(int w,int h){
     if(w<1 || h<1 || w>SLS_SIDE_LIMIT || h>SLS_SIDE_LIMIT || serial>=INT32_MAX) return 0;
     size_t bytes=4u*w*h+sizeof(Composition);
@@ -42,6 +44,7 @@ static int change_part(ApiId op,const Value *p){
     if(op==API_console_resources_RemovePart){
         if(!old->source) return 0;
         next=(Part){0};
+        if(r->rig) ((Rig *)r->rig)->links[p[1].i]=(Binding){0};
     }else{
         if(op==API_console_resources_SetPart){
             int index=sprite_index((const char *)payload(p[10]));
@@ -81,18 +84,61 @@ static bool paint_part(Resource *r,const Part *p){
         x-=(swap?py:px)*p->w/(swap?h:w);
         y-=(swap?px:py)*p->h/(swap?w:h);
     }
-    if(x>=r->width || y>=r->height || x+p->w<=0 || y+p->h<=0) return true;
-    int left=(int)x,top=(int)y;
-    for(int j=top<0?-top:0;j<p->h && top+j<r->height;j++){
-        if(!(j%16) && watch_poll()) return false;
-        for(int i=left<0?-left:0;i<p->w && left+i<r->width;i++){
+    // Inverse mapping samples destination pixel centers. Clip the transformed
+    // rectangle in floating point before narrowing even extreme guest offsets.
+    int64_t left=x,top=y;
+    double cx=0,cy=0;
+    const Bone *bone=NULL;
+    Rig *rig=r->rig;
+    if(rig){
+        Binding link=rig->links[p-composition(r)->parts];
+        if(link.bone){
+            bone=&rig->bones[link.bone-1];
+            left-=link.px;
+            top-=link.py;
+        }
+    }
+    int l,t,right,bottom;
+    if(bone){
+        double mx=(double)left+p->w*0.5,my=(double)top+p->h*0.5;
+        cx=bone->x+bone->c*mx-bone->s*my;
+        cy=bone->y+bone->s*mx+bone->c*my;
+        double rx=(fabs(bone->c)*p->w+fabs(bone->s)*p->h)*0.5;
+        double ry=(fabs(bone->s)*p->w+fabs(bone->c)*p->h)*0.5;
+        if(cx+rx<=0 || cy+ry<=0 || cx-rx>=r->width || cy-ry>=r->height) return true;
+        l=(int)fmax(0,floor(cx-rx));
+        t=(int)fmax(0,floor(cy-ry));
+        right=(int)fmin(r->width,ceil(cx+rx));
+        bottom=(int)fmin(r->height,ceil(cy+ry));
+        int extra=(right-l)*(bottom-t)-p->w*p->h;
+        if(extra>0 && watch_native_many((unsigned)(extra+255)/256)) return false;
+    }else{
+        if(x>=r->width || y>=r->height || x+p->w<=0 || y+p->h<=0) return true;
+        l=x<0?0:(int)x;
+        t=y<0?0:(int)y;
+        right=x+p->w>r->width?r->width:(int)x+p->w;
+        bottom=y+p->h>r->height?r->height:(int)y+p->h;
+    }
+    for(int dy=t;dy<bottom;dy++){
+        if(!(dy%16) && watch_poll()) return false;
+        for(int dx=l;dx<right;dx++){
+            int i,j;
+            if(bone){
+                double a=dx+0.5-cx,b=dy+0.5-cy;
+                i=(int)floor(bone->c*a+bone->s*b+p->w*0.5);
+                j=(int)floor(bone->c*b-bone->s*a+p->h*0.5);
+                if((unsigned)i>=(unsigned)p->w || (unsigned)j>=(unsigned)p->h) continue;
+            }else{
+                i=dx-(int)x;
+                j=dy-(int)y;
+            }
             int sx=swap?j*w/p->h:i*w/p->w;
             int sy=swap?i*h/p->w:j*h/p->h;
             if(p->turn==180 || p->turn==270) sx=w-1-sx;
             if(p->turn==90 || p->turn==180) sy=h-1-sy;
             if(p->flip&1) sx=w-1-sx;
             if(p->flip&2) sy=h-1-sy;
-            sls_over(r->owned+4*((top+j)*r->width+left+i),
+            sls_over(r->owned+4*(dy*r->width+dx),
                      data+4*((v+sy)*src->width+u+sx));
         }
     }

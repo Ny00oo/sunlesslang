@@ -1,5 +1,5 @@
 {
-  "version": "1.15.0",
+  "version": "1.16.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -1354,6 +1354,52 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.BindPart": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.BoneKey": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 6,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.BonePoint": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.BufferAsync": {
       "opcode": 31,
       "effect": "console.write",
@@ -1394,6 +1440,18 @@
       ],
       "result": "Bool",
       "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.ClearBoneKeys": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 2,
       "moves": 1,
       "kind": "proc"
     },
@@ -1677,6 +1735,19 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.Pose": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.Preload": {
       "opcode": 31,
       "effect": "console.write",
@@ -1709,6 +1780,22 @@
       ],
       "result": "Bool",
       "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.SetBone": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 6,
       "moves": 1,
       "kind": "proc"
     },

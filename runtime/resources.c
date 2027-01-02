@@ -24,6 +24,7 @@ typedef struct {
     const unsigned char *model; // borrowed from the VM-local SLM store
     size_t bytes;
     unsigned char *owned;
+    void *rig; // optional, charged with its composite
     Value buffer; // one retained immutable Bytes, already charged to VM heap
 } Resource;
 static Resource slots[SLOTS];
@@ -75,6 +76,7 @@ static void discard(Resource *item){
     if(item->owned){
         vm_unreserve(item->bytes);
         used-=(int)item->bytes;
+        free(item->rig);
         free(item->owned);
     }else if(!item->model){
         used-=(int)length(item->buffer);
@@ -210,6 +212,12 @@ int resource_call(ApiId id,const Value *p){
     case API_console_resources_StreamStep:return stream_step();
     case API_console_resources_CachedBytes:return stream.cached;
     case API_console_resources_TrimCache:return trim_cache();
+    case API_console_resources_SetBone:
+    case API_console_resources_BindPart:
+    case API_console_resources_BoneKey:
+    case API_console_resources_ClearBoneKeys:
+    case API_console_resources_Pose:
+    case API_console_resources_BonePoint:return rig_call(id,p);
     case API_console_resources_Composite:return new_composite((int)p[0].i,(int)p[1].i);
     case API_console_resources_SetPart:
     case API_console_resources_PartFrame:

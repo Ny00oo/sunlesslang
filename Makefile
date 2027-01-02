@@ -558,3 +558,4 @@ test-sls: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless sun
 	$(NATIVE_PY) -B tests/m20_4_art.py
 	$(NATIVE_PY) -B tests/m20_5_atlas.py
 	$(NATIVE_PY) -B tests/m20_6_composite.py
+	$(NATIVE_PY) -B tests/m20_7_skeleton.py

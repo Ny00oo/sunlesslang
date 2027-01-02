@@ -71,6 +71,8 @@ jobs:
         run: py -3 -B tests/m20_5_atlas.py
       - name: Composite sprite actors
         run: py -3 -B tests/m20_6_composite.py
+      - name: 2D skeletal animation
+        run: py -3 -B tests/m20_7_skeleton.py
       - name: Embedded SLM models
         run: py -3 tests/m16_7_slm.py
       - name: Renderer selection and OpenGL fallback
