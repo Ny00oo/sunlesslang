@@ -65,6 +65,8 @@ jobs:
         run: py -3 -B tests/m20_2_sprites.py
       - name: Parallel SLS generation
         run: py -3 -B tests/m20_3_stream.py
+      - name: SLS1 pixel art
+        run: py -3 -B tests/m20_4_art.py
       - name: Embedded SLM models
         run: py -3 tests/m16_7_slm.py
       - name: Renderer selection and OpenGL fallback

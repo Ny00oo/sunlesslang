@@ -1,11 +1,19 @@
 ````text
-Sunless M20.3 | API 1.13.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M20.4 | API 1.13.0 | Windows + Linux x64 | Engine 2D + 3D
 
 M20.1 · SLS1 KÉPEK
 Külön .sls fájl mintája: SLS1 8 8;rect 1 1 6 6 #003355FF;circle 4 4 2 #FFAA0080
 clear, pixel, rect, line, circle. Szín #RRGGBBAA. Minden alakzat férjen a képre.
 64 KiB, 1–1024 pixel oldalanként, 2048 parancs, 16 777 216 munkaegység.
 CLI: sunless sls-check examples/lantern.sls vagy sls-rgba bináris kimenettel.
+M20.4 · PIXEL ART
+SLS1 16 16;pal A #FF8800FF;template gem .A./AAA/.A.;layer 2 220;stamp gem 2 2 12 12 90 1;layer 1;row 0 0 A.A
+A pont kihagyott pixel. A pal kulcsa egy ASCII betű vagy számjegy.
+layer z [alfa] 0–255, növekvő z, azonos szinten forrássorrend. Az alfa parancsonként hat.
+stamp név x y [szélesség magasság [fok tükör [sx sy sw sh]]]
+Kivágás, tükrözés (0 nincs, 1 vízszintes, 2 függőleges, 3 mindkettő), forgatás
+(0/90/180/270 fok jobbra), majd nearest-neighbor méretezés.
+
 M20.3 · PÁRHUZAMOS KÉPGENERÁLÁS
 run ticket:I32 := (R.DefineSpriteAsync [] [name data] [])
 run tex:I32 := (R.AwaitLoad [ticket] [] [])

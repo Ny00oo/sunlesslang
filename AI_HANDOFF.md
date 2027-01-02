@@ -1,14 +1,14 @@
 ## Current task
-- M20.3 on M20.2. Desktop remains paused at M18.9 RC1.
+- M20.4 on M20.3. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- API 1.13.0, SLB4. Async SLS generation uses disjoint row bands, M19 load tickets, stream budgets and cache publication. See docs/roadmap/M20.3.md and examples/SpriteStream.sun.
+- SLS1 palette, rows, stable layers, templates and nearest-neighbor transformed stamps. API 1.13.0 and SLB4 unchanged. See docs/roadmap/M20.4.md and examples/PixelFox.sun.
 
 ## Validation
-- make test-sls, tests/m11_4_api.py, tests/m19_7_resources.py, tests/m19_8_streaming.py, tools/check_m19.py.
+- make test-sls and tools/check_m19.py. Windows thread_pool.c process handle count intermittently differed by one in the standalone pool test. Investigate separately.
 
 ## Next task
-- M20.4 Pixel Art System.
+- M20.5 Sprite Atlas & Animation.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

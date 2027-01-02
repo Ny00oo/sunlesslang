@@ -1,9 +1,10 @@
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M20.3
+# Sunless Engine · M20.4
 
 ## Mik változtak M20 -ban?
 
+- **M20.4** Az SLS1 színpalettákat, pixelsorokat, rétegeket és újrafelhasználható sablonokat kapott. A minták kivághatók, tükrözhetők, forgathatók és éles képpontokkal méretezhetők. [Útmutató](docs/roadmap/M20.4.md) · [PixelFox bemutató](examples/PixelFox.sun)
 - **M20.3** Az `R.DefineSpriteAsync` és az `R.OpenSpriteAsync` az M19 betöltőjét használja. A képek párhuzamosan, prioritás szerint, akár képkockánként 64 soros lépésekben készülnek. [Útmutató](docs/roadmap/M20.3.md) · [Napfogyatkozás bemutató](examples/SpriteStream.sun)
 - **M20.2** A `R.DefineSprite` és az `R.OpenSprite` segítségével a képek közvetlenül a `.sun` fájlban tárolhatók. Az azonos képek közös textúrát használnak. [Útmutató](docs/roadmap/M20.2.md) · [Lámpás bemutató](examples/VirtualSprite.sun)
 - **M20.1** Az [SLS1 képformátum](docs/roadmap/M20.1.md) átlátszó RGBA8 sprite-okat és textúrákat készít szöveges rajzparancsokból. A `sls-check` ellenőrzi a méreteket és a munkakeretet, a `sls-rgba` kiírja a nyers képet. [Letölthető példa](examples/lantern.sls).

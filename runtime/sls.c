@@ -72,7 +72,9 @@ static void draw(SlsImage *im,int op,int x,int y,int u,int v,const uint8_t c[4])
     }
 }
 
-static const char *record(Reader r,SlsImage *im){
+#include "sls_art.h"
+
+static const char *record(Reader r,SlsImage *im,Art *art){
     static const char *const names[]={"clear","pixel","rect","line","circle"};
     static const int arity[]={0,2,4,4,3};
     spaces(&r);
@@ -90,14 +92,47 @@ static const char *record(Reader r,SlsImage *im){
         im->width=a[0]; im->height=a[1]; im->bytes=4u*im->width*im->height;
         return NULL;
     }
+    if(!art->replay){
+        if(++im->commands>SLS_OP_LIMIT) return "command limit";
+        if(n==3 && !memcmp(r.s+start,"pal",3)){
+            const char *key;
+            if(art_token(&r,&key)!=1 || !art_key(*key)) return "invalid palette key";
+            unsigned k=(unsigned char)*key;
+            if(art->defined[k] || !color(&r,art->colors[k])) return "invalid palette entry";
+            art->defined[k]=1;
+            return NULL;
+        }
+        if(n==8 && !memcmp(r.s+start,"template",8)) return art_define(r,art);
+        if(n==5 && !memcmp(r.s+start,"layer",5)){
+            int z,opacity=255;
+            if(!number(&r,&z) || z>=ART_LAYERS ||
+               (r.pos<r.end && !number(&r,&opacity)) || opacity>255 || r.pos!=r.end)
+                return "invalid layer";
+            art->z=(unsigned)z;
+            art->opacity=(unsigned)opacity;
+            return NULL;
+        }
+        if(im->rgba){
+            unsigned z=art->z;
+            uint16_t index=(uint16_t)im->commands;
+            art->records[index]=(ArtRecord){(uint16_t)start,(uint16_t)(r.end-1),0,(uint8_t)art->opacity};
+            if(art->tail[z]) art->records[art->tail[z]].next=index;
+            else art->head[z]=index;
+            art->tail[z]=index;
+            return NULL;
+        }
+    }
+    if(n==3 && !memcmp(r.s+start,"row",3)) return art_stamp(r,art,im,1);
+    if(n==5 && !memcmp(r.s+start,"stamp",5)) return art_stamp(r,art,im,0);
     int op=0;
     while(op<COUNT && (strlen(names[op])!=n || memcmp(names[op],r.s+start,n))) op++;
     if(op==COUNT) return "unknown primitive";
-    if(++im->commands>SLS_OP_LIMIT) return "command limit";
     for(int i=0;i<arity[op];i++) if(!number(&r,a+i)) return "invalid argument";
     uint8_t c[4]={0};
-    if(r.pos==r.end || (r.s[r.pos]!=' ' && r.s[r.pos]!='\t') || !color(&r,c))
-        return "expected #RRGGBBAA";
+    if(r.pos==r.end || (r.s[r.pos]!=' ' && r.s[r.pos]!='\t') || !art_color(&r,art,c))
+        return "expected #RRGGBBAA or palette key";
+    if(op==CLEAR && (art->z || art->opacity!=255)) return "clear requires base layer";
+    c[3]=(uint8_t)((c[3]*art->opacity+127)/255);
     int x=a[0], y=a[1], u=a[2], v=a[3], w=(int)im->width, h=(int)im->height;
     if(x>=w || y>=h) return "origin outside image";
     unsigned cost=1;
@@ -122,6 +157,7 @@ static const char *record(Reader r,SlsImage *im){
 }
 
 static const char *parse(const char *data,size_t len,SlsImage *im,const char *(*poll)(void)){
+    Art art={.opacity=255};
     size_t pos=len>=3 && !memcmp(data,"\xef\xbb\xbf",3)?3:0;
     while(pos<len){
         if((im->cancelled && im->cancelled(im->context)) || (poll && poll())) return "interrupted";
@@ -129,9 +165,22 @@ static const char *parse(const char *data,size_t len,SlsImage *im,const char *(*
         while(pos<len && data[pos]!=';' && data[pos]!='\r' && data[pos]!='\n') pos++;
         size_t end=pos;
         while(end>start && (data[end-1]==' ' || data[end-1]=='\t')) end--;
-        const char *error=record((Reader){data,start,end},im);
+        const char *error=record((Reader){data,start,end},im,&art);
         if(error) return error;
         if(pos<len) pos++;
+    }
+    if(im->rgba){
+        art.replay=1;
+        for(unsigned z=0;z<ART_LAYERS;z++){
+            art.z=z;
+            for(unsigned k=art.head[z];k;k=art.records[k].next){
+                if((im->cancelled && im->cancelled(im->context)) || (poll && poll())) return "interrupted";
+                ArtRecord cmd=art.records[k];
+                art.opacity=cmd.opacity;
+                const char *error=record((Reader){data,cmd.start,(size_t)cmd.last+1},im,&art);
+                if(error) return error;
+            }
+        }
     }
     im->error_offset=0;
     return im->height ? NULL : "missing SLS1 header";

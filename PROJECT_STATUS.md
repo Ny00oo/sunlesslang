@@ -1,3 +1,7 @@
+# M20.4 – Pixelgrafika
+
+Az SLS1 színpalettákat, pixelsorokat, rétegeket és újrafelhasználható sablonokat kapott. A minták kivághatók, tükrözhetők, forgathatók és éles képpontokkal méretezhetők. [Útmutató](docs/roadmap/M20.4.md) · [PixelFox bemutató](examples/PixelFox.sun)
+
 # M20.3 – Párhuzamos SLS1 képgenerálás
 
 Az `R.DefineSpriteAsync` és az `R.OpenSpriteAsync` az M19 betöltőjét használja. A képek párhuzamosan, prioritás szerint, akár képkockánként 64 soros lépésekben készülnek. [Útmutató](docs/roadmap/M20.3.md) · [Napfogyatkozás bemutató](examples/SpriteStream.sun)

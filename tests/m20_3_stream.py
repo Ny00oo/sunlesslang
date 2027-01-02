@@ -8,7 +8,9 @@ from m19_1_cpu import ROOT, CLI, VM, WIN
 
 IMAGE = ('SLS1 127 193;clear #15274960;rect 1 4 120 186 #ef883078;'
          'circle 63 96 62 #00b3bc99;line 126 192 3 0 #ffff007f;'
-         'line 0 64 126 64 #5020ffbb;pixel 10 128 #ffdd77aa')
+         'line 0 64 126 64 #5020ffbb;pixel 10 128 #ffdd77aa;'
+         'pal F #fde08591;template ray F./FF;layer 4 172;stamp ray 8 20 93 164 90 1;'
+         'layer 1;row 8 64 F.F.F;stamp ray 0 125 64 66 270 2 0 0 2 2')
 SOURCE = """module Waves
 use std.console.resources as R
 use std.fs as Fs
