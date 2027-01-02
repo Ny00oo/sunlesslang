@@ -35,4 +35,5 @@ const char *sls_decode_checked(const char *data,size_t length,SlsImage *out,
 /* Render a validated immutable source into disjoint rows of a full canvas. */
 const char *sls_rows(const char *data,size_t len,SlsImage image,unsigned first,unsigned end,
                      int (*cancelled)(void *),void *context);
+void sls_over(uint8_t *pixel,const uint8_t color[4]);
 #endif

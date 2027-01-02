@@ -1,0 +1,104 @@
+module Wardrobe
+use std.console.resources as R
+use std.console.gfx as G
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    let boots:Text := "boots.sls"
+    let bootsSrc:Text := "SLS1 12 6;pal K #191833ff;pal D #373454ff;pal G #ffbd55ff;pal A #608199ff;template part .KKKK..KKKK./.KDDK..KDDK./.KGGK..KGGK./KKDDK..KDDKK/KADKK..KKDAK/KKKKK..KKKKK;stamp part 0 0"
+    run bootsOk:Bool := (R.DefineSprite [] [boots bootsSrc] [])
+    when (not bootsOk) do return 1 end
+    let plate:Text := "plate.sls"
+    let plateSrc:Text := "SLS1 12 11;pal K #191833ff;pal D #373454ff;pal B #557ccbff;pal W #fff6d8ff;pal G #ffbd55ff;pal S #aac4dcff;pal A #608199ff;template part ..KKKKKKKK../.KAAASSSSSK./KSWAAGGAASWK/KSSAKWWKASSK/KAAAKGGKAAAK/.KBAASSSABK./.KKAAAAAAKK./.KDDGGGGDDK./..KGBBBBGK../.KSAKDDKASK./.KKKKKKKKKK.;stamp part 0 0"
+    run plateOk:Bool := (R.DefineSprite [] [plate plateSrc] [])
+    when (not plateOk) do return 1 end
+    let robe:Text := "robe.sls"
+    let robeSrc:Text := "SLS1 12 11;pal K #191833ff;pal D #373454ff;pal V #715eacff;pal T #66efdcff;pal W #fff6d8ff;pal G #ffbd55ff;template part ..KKKKKKKK../.KVVVGGVVVK./KTVVVWWVVVTK/KVVDKTTKDVVK/KDVVKTGKVVDK/.KDVVGGVVDK./.KKDVVVVDKK./.KGGTGGGTGK./.KVDVGGVDVK./KDVVVGGVVVDK/KKKKKKKKKKKK;stamp part 0 0"
+    run robeOk:Bool := (R.DefineSprite [] [robe robeSrc] [])
+    when (not robeOk) do return 1 end
+    let helm:Text := "helm.sls"
+    let helmSrc:Text := "SLS1 16 14;pal K #191833ff;pal T #66efdcff;pal W #fff6d8ff;pal G #ffbd55ff;pal R #b53752ff;pal S #aac4dcff;pal A #608199ff;pal P #fc797eff;template part ......KKKKK...../.....KPPPRRK..../....KPRKKKKK..../....KRK........./...KKKKKKKKKK.../..KASSWWGSSSAK../.KASSSSSGSSSSAK./.KASSSSSGSSSSAK./.KAAKKKKKKKKAAK./.KSAKTTKKTTKASK./.KSAKKKKKKKKASK./..KAAAGGGGAAAK../...KKKAAAAKKK.../......KKKK......;stamp part 0 0"
+    run helmOk:Bool := (R.DefineSprite [] [helm helmSrc] [])
+    when (not helmOk) do return 1 end
+    let hood:Text := "hood.sls"
+    let hoodSrc:Text := "SLS1 16 14;pal K #191833ff;pal D #373454ff;pal V #715eacff;pal T #66efdcff;pal W #fff6d8ff;pal G #ffbd55ff;template part .......KK......./......KVWK....../.....KTVVVK...../....KVDGGDVK..../...KVVGWWGVVK.../..KVVVDTTDVVVK../.KDVVKKKKKKVVDK./.KVVKKDDDDKKVVK./.KVKKDDDDDDKKVK./.KDKKTTKKTTKKDK./.KDVKKKKKKKKVDK./..KDVVGGGGVVDK../...KKDTTTTDKK.../.....KKKKKK.....;stamp part 0 0"
+    run hoodOk:Bool := (R.DefineSprite [] [hood hoodSrc] [])
+    when (not hoodOk) do return 1 end
+    let sword:Text := "sword.sls"
+    let swordSrc:Text := "SLS1 7 18;pal K #191833ff;pal D #373454ff;pal W #fff6d8ff;pal G #ffbd55ff;pal S #aac4dcff;template part ...K.../..KWK../..KWSK./..KWSK./..KWSK./..KWSK./..KWSK./..KWSK./..KWSK./..KWSK./..KWSK./KKKGKKK/KGGWGGK/..KDK../..KDK../..KDK../..KGK../..KKK..;stamp part 0 0"
+    run swordOk:Bool := (R.DefineSprite [] [sword swordSrc] [])
+    when (not swordOk) do return 1 end
+    let staff:Text := "staff.sls"
+    let staffSrc:Text := "SLS1 7 18;pal K #191833ff;pal T #66efdcff;pal W #fff6d8ff;pal G #ffbd55ff;pal O #e77b38ff;template part ...T.../..TWT../.KTWTK./KGTTTGK/KOGGGOK/.KOGOK./..KGK../..KOK../..KGK../..KOK../..KGK../..KOK../..KGK../..KOK../..KGK../..KOK../..KGK../..KKK..;stamp part 0 0"
+    run staffOk:Bool := (R.DefineSprite [] [staff staffSrc] [])
+    when (not staffOk) do return 1 end
+    let glove:Text := "glove.sls"
+    let gloveSrc:Text := "SLS1 5 4;pal K #191833ff;pal S #aac4dcff;pal A #608199ff;template part .KKK./KSSSK/KAASK/.KKK.;stamp part 0 0"
+    run gloveOk:Bool := (R.DefineSprite [] [glove gloveSrc] [])
+    when (not gloveOk) do return 1 end
+    let cape:Text := "cape.sls"
+    let capeSrc:Text := "SLS1 20 15;pal R #b53752ff;pal K #5b2444ff;frame 170 0 0;rect 7 0 10 14 K;rect 5 3 9 10 R;rect 3 7 8 5 R;row 1 11 RRRRRRRRR;frame 170 0 0;rect 7 0 10 14 K;rect 4 3 10 9 R;rect 2 6 8 5 R;row 0 9 RRRRRRRRR"
+    run capeOk:Bool := (R.DefineSprite [] [cape capeSrc] [])
+    run actor:I32 := (R.Composite [40 40] [] [])
+    when (or (not capeOk) (eq actor 0)) do return 2 end
+    run added1:Bool := (R.SetPart [actor 1 0 14 29 12 6 1 0 0] [boots] [])
+    when (not added1) do return 3 end
+    run added0:Bool := (R.SetPart [actor 0 0 8 19 20 15 0 0 0] [cape] [])
+    when (not added0) do return 3 end
+    run added5:Bool := (R.SetPart [actor 5 0 26 24 5 4 5 0 0] [glove] [])
+    when (not added5) do return 3 end
+    run added6:Bool := (R.SetPart [actor 6 0 11 24 5 4 5 0 0] [glove] [])
+    when (not added6) do return 3 end
+    let arms:Text := "arms.sls"
+    let sleeves:Text := "SLS1 20 6;rect 0 1 20 4 #191833ff;rect 1 2 18 2 #715eacff;rect 1 1 4 2 #608199ff;rect 15 1 4 2 #608199ff;rect 1 4 3 2 #191833ff;rect 16 4 3 2 #191833ff"
+    run armsOk:Bool := (R.DefineSprite [] [arms sleeves] [])
+    run attached:Bool := (R.SetPart [actor 7 0 11 20 20 6 1 0 0] [arms] [])
+    when (not (and armsOk attached)) do return 8 end
+    var elapsed:I32 := 0
+    for i from 0 until 360 do
+      run dt:I32 := (G.Frame [] [] [])
+      when (eq dt 0) do return 0 end
+      when (lt dt 0) do return 4 end
+      when (eq i 0) do
+        run swap0x0:Bool := (R.SetPart [actor 2 0 14 20 12 11 2 0 0] [plate] [])
+        when (not swap0x0) do return 5 end
+        run swap0x1:Bool := (R.SetPart [actor 3 0 12 8 16 14 3 0 0] [helm] [])
+        when (not swap0x1) do return 5 end
+        run swap0x2:Bool := (R.SetPart [actor 4 0 26 11 7 18 4 0 0] [sword] [])
+        when (not swap0x2) do return 5 end
+      end
+      when (eq i 90) do
+        run swap90x0:Bool := (R.SetPart [actor 2 0 14 20 12 11 2 0 0] [robe] [])
+        when (not swap90x0) do return 5 end
+        run swap90x1:Bool := (R.SetPart [actor 3 0 12 8 16 14 3 0 0] [hood] [])
+        when (not swap90x1) do return 5 end
+        run swap90x2:Bool := (R.SetPart [actor 4 0 26 11 7 18 4 0 0] [staff] [])
+        when (not swap90x2) do return 5 end
+      end
+      when (eq i 180) do
+        run swap180x0:Bool := (R.SetPart [actor 2 0 14 20 12 11 2 0 0] [plate] [])
+        when (not swap180x0) do return 5 end
+        run swap180x1:Bool := (R.SetPart [actor 3 0 12 8 16 14 3 0 0] [hood] [])
+        when (not swap180x1) do return 5 end
+        run swap180x2:Bool := (R.SetPart [actor 4 0 26 11 7 18 4 0 0] [sword] [])
+        when (not swap180x2) do return 5 end
+      end
+      when (eq i 270) do
+        run swap270x0:Bool := (R.SetPart [actor 2 0 14 20 12 11 2 0 0] [robe] [])
+        when (not swap270x0) do return 5 end
+        run swap270x1:Bool := (R.SetPart [actor 3 0 12 8 16 14 3 0 0] [helm] [])
+        when (not swap270x1) do return 5 end
+        run swap270x2:Bool := (R.SetPart [actor 4 0 26 11 7 18 4 0 0] [staff] [])
+        when (not swap270x2) do return 5 end
+      end
+      run idx:I32 := (R.FrameAt [elapsed] [cape] [])
+      run flap:Bool := (R.PartFrame [actor 0 idx] [] [])
+      set elapsed := (add elapsed dt)
+      run sky:Unit := (G.Rect [0 0 600 400 1514553] [] [])
+      run stage:Unit := (G.Rect [100 310 400 8 6719439] [] [])
+      run base:Unit := (G.Rect [120 318 360 12 3228513] [] [])
+      run shown:Bool := (R.Sprite [actor 140 30 320 320] [] [])
+      when (not (and shown flap)) do return 6 end
+    end
+    run done:Bool := (R.Release [actor] [] [])
+  give (if done 0 7)
+end

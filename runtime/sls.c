@@ -39,6 +39,10 @@ static int color(Reader *r, uint8_t c[4]){
 
 static void paint(SlsImage *im,int x,int y,const uint8_t c[4]){
     uint8_t *p=im->rgba+4*((size_t)y*im->stride+x);
+    sls_over(p,c);
+}
+
+void sls_over(uint8_t *p,const uint8_t c[4]){
     if(!c[3]) return;
     if(c[3]==255 || !p[3]){ memcpy(p,c,4); return; }
     unsigned a=c[3]*255u, b=p[3]*(255u-c[3]), sum=a+b;

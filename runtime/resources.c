@@ -12,7 +12,7 @@
 #endif
 
 enum { SLOTS=256, MAX_BYTES=16*1024*1024, MAX_ITEM=8*1024*1024, MAX_FACES=65536, MAX_BATCH=1024 };
-typedef enum { TEXTURE, MESH, UV_MESH, BUFFER } ResourceKind;
+typedef enum { TEXTURE, MESH, UV_MESH, BUFFER, COMPOSITE } ResourceKind;
 typedef struct {
     int handle,refs,claimed;
     bool pinned; // virtual sprite names retain this texture until VM shutdown
@@ -135,6 +135,7 @@ static bool bounds_range(Resource *item,const SyncAtomic *cancel,int first,int e
 
 #include "resource_load.h"
 #include "virtual_sprites.h"
+#include "composite.h"
 
 typedef struct {
     Resource *mesh,*tex;
@@ -144,9 +145,9 @@ typedef struct {
 
 static bool prepare_draw(Draw *d,const Value *args){
     Resource *mesh=resource_lookup((int)args[0].i);
-    if(!mesh||mesh->kind==TEXTURE||mesh->kind==BUFFER) return false;
+    if(!mesh||(mesh->kind!=MESH&&mesh->kind!=UV_MESH)) return false;
     Resource *tex=resource_lookup((int)args[1].i);
-    if(mesh->kind==UV_MESH?(!tex||tex->kind!=TEXTURE):args[1].i!=0) return false;
+    if(mesh->kind==UV_MESH?!ready_texture(tex):args[1].i!=0) return false;
     d->mesh=mesh;
     d->tex=tex;
     for(int k=0;k<3;k++){
@@ -209,6 +210,11 @@ int resource_call(ApiId id,const Value *p){
     case API_console_resources_StreamStep:return stream_step();
     case API_console_resources_CachedBytes:return stream.cached;
     case API_console_resources_TrimCache:return trim_cache();
+    case API_console_resources_Composite:return new_composite((int)p[0].i,(int)p[1].i);
+    case API_console_resources_SetPart:
+    case API_console_resources_PartFrame:
+    case API_console_resources_RemovePart:return change_part(id,p);
+    case API_console_resources_CompositePixel:return composite_pixel(p);
     case API_console_resources_FrameCount:
     case API_console_resources_FrameAt:
     case API_console_resources_FrameInfo:
@@ -284,7 +290,7 @@ int resource_call(ApiId id,const Value *p){
 #ifdef RESOURCE_GRAPHICS
     case API_console_resources_Sprite:{
         Resource *r=resource_lookup((int)p[0].i);
-        return r&&r->kind==TEXTURE&&win_sprite(p[1].i,p[2].i,p[3].i,p[4].i,
+        return ready_texture(r)&&win_sprite(p[1].i,p[2].i,p[3].i,p[4].i,
                    r->width,r->height,mesh_bytes(r),(size_t)r->width*r->height*4);
     }
     case API_console_resources_DrawMesh:return resource_draw(win_mesh_target(),p,1);

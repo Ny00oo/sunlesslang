@@ -2,12 +2,12 @@
 
 // Compile the same immutable module sources as ordinary dependencies.
 // Host declarations are accepted only from embedded adapters.
-const char *standard_source(const char *name){
-    static const struct { const char *name,*source; } modules[]={
+static const struct { const char *name,*source; } standard_modules[]={
 #include "stdlib_sources.h"
-    };
-    for(size_t i=0;i<sizeof modules/sizeof modules[0];i++)
-        if(!strcmp(name,modules[i].name)) return modules[i].source;
+};
+const char *standard_source(const char *name){
+    for(size_t i=0;i<sizeof standard_modules/sizeof standard_modules[0];i++)
+        if(!strcmp(name,standard_modules[i].name)) return standard_modules[i].source;
     return NULL;
 }
 Type io_error_type(void){

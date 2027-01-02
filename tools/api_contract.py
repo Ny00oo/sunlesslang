@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '1.14.0'
+VERSION = '1.15.0'
 # The order of byte, view and reader declarations is also used by Emit.sun.
 ORDERED = {
     'std.bytes': (33, 'At Slice ReadU16LE ReadU16BE ReadU32LE ReadU32BE ReadU64LE ReadU64BE'),
@@ -86,6 +86,15 @@ def contracts(modules):
     return doc, reference, dict(sorted(rows.items()))
 
 
+def module_source(src):
+    # C17 only guarantees 4095 bytes per concatenated string literal.
+    data = src.encode('ascii')
+    if len(data) <= 4095:
+        return json.dumps(src)
+    rows = [','.join(map(str, data[i:i+32])) for i in range(0, len(data), 32)]
+    return '(const char[]){\n' + ',\n'.join(rows) + ',0}'
+
+
 def render():
     modules = json.loads((ROOT / 'tools/stdlib.json').read_text(encoding='utf-8'), object_pairs_hook=unique)
     document, reference, rows = contracts(modules)
@@ -99,7 +108,7 @@ def render():
     yield 'spec/api/catalog.json', '\n'.join(lines) + '\n'
     yield 'runtime/catalog.h', '// Generated JSON lines.\n' + ''.join(json.dumps(line) + ',\n' for line in lines)
     yield 'compiler/stdlib_sources.h', '// Generated reference adapters.\n' + ''.join(
-        '{' + json.dumps(name) + ',' + json.dumps(src) + '},\n' for name, src in reference.items())
+        '{' + json.dumps(name) + ',' + module_source(src) + '},\n' for name, src in reference.items())
     ids = {n: 'API_' + n[4:].replace('.', '_') for n in rows}
     yield 'runtime/api_ids.h', ('// Generated identifiers, never serialized.\n'
                                 'typedef enum {\n    ' + ',\n    '.join(ids.values()) + '\n} ApiId;\n')
@@ -114,7 +123,7 @@ def render():
     header.append('};')
     yield 'runtime/api_table.h', '\n'.join(header) + '\n'
     lines = ['// Frozen Sunless host declarations from tools/stdlib.json.']
-    lines.extend('{' + json.dumps(name) + ',' + json.dumps(src) + '},' for name, src in modules.items())
+    lines.extend('{' + json.dumps(name) + ',' + module_source(src) + '},' for name, src in modules.items())
     yield 'tools/cli/stdlib.inc', '\n'.join(lines) + '\n'
 
 

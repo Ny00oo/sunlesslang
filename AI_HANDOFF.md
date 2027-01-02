@@ -1,14 +1,14 @@
 ## Current task
-- M20.5 on M20.4. Desktop remains paused at M18.9 RC1.
+- M20.6 on M20.5. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- SLS1 automatic frame grids, per-name timing, pivots, looping and region rendering. API 1.14.0, SLB4. See docs/roadmap/M20.5.md and examples/AtlasFlight.sun.
+- Mutable composite canvases, 32 slots, local transforms, stable ordering, atlas parts and shared 2D/UV output. API 1.15.0, SLB4. See docs/roadmap/M20.6.md and examples/Wardrobe.sun.
 
 ## Validation
-- make test-sls, tools/check_m19.py and --ai-guide atlas. Prior M20.4 standalone Windows thread pool handle count intermittently differed by one.
+- make test-sls, tests/m12_2_resources.py, tools/check_m19.py and --ai-guide composite. Prior M20.4 standalone Windows thread pool handle count intermittently differed by one.
 
 ## Next task
-- M20.6 Composite Sprite System.
+- M20.7 Skeletal Animation.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

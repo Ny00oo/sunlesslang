@@ -1,11 +1,19 @@
 ````text
-Sunless M20.5 | API 1.14.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M20.6 | API 1.15.0 | Windows + Linux x64 | Engine 2D + 3D
 
 M20.1 · SLS1 KÉPEK
 Külön .sls fájl mintája: SLS1 8 8;rect 1 1 6 6 #003355FF;circle 4 4 2 #FFAA0080
 clear, pixel, rect, line, circle. Szín #RRGGBBAA. Minden alakzat férjen a képre.
 64 KiB, 1–1024 pixel oldalanként, 2048 parancs, 16 777 216 munkaegység.
 CLI: sunless sls-check examples/lantern.sls vagy sls-rgba bináris kimenettel.
+M20.6 · ÖSSZETETT KARAKTER
+run actor:I32 := (R.Composite [64 64] [] [])
+run equipped:Bool := (R.SetPart [actor 2 0 20 10 16 24 5 0 0] [name] [])
+run shown:Bool := (R.Sprite [actor 0 0 256 256] [] [])
+A SetPart sorrendje: karakter, hely 0–31, képkocka, x, y, szélesség, magasság, réteg, fok, tükör.
+A név egy kész virtuális sprite. Állóképnél bal felső sarok, atlasznál origó.
+A PartFrame képkockát vált, a RemovePart eltávolít egy részt. A karaktert Release zárja.
+
 M20.5 · ATLASZ
 SLS1 8 8;loop 1;frame 90 4 8;pixel 2 3 #FFFFFFFF;frame 120 4 8;pixel 4 3 #FFFFFFFF
 A fejléc egy képkocka mérete. frame idő_ms origóX origóY. loop 0 megáll az utolsón.

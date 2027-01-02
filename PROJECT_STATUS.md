@@ -1,3 +1,7 @@
+# M20.6 – Összetett sprite-ok
+
+Egy karakter 32 külön cserélhető részből épülhet fel. A testrészek, ruhák és fegyverek saját réteget, pozíciót és animációs képkockát kaphatnak. [Útmutató](docs/roadmap/M20.6.md) · [Wardrobe bemutató](examples/Wardrobe.sun)
+
 # M20.5 – Sprite-atlaszok és animáció
 
 Az SLS1 képkockáiból a motor automatikusan atlaszt készít. Minden képkockának saját időtartama és origója lehet. Az animáció ismétlődhet vagy megállhat az utolsó képkockán. [Útmutató](docs/roadmap/M20.5.md) · [AtlasFlight bemutató](examples/AtlasFlight.sun)

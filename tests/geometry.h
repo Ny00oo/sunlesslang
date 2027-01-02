@@ -73,6 +73,10 @@ static int geometry_test(void){
                         {.i=painted},{.i=tex},{.i=50},{0},{0},
                         {.i=plain},{0},{.i=500},{0},{0}};
     assert(!resource_draw(&r,commands,1));
+    int actor=resource_call(API_console_resources_Composite,texture);
+    assert(actor>0);
+    Value part[11]={{.i=actor},{0},{0},{0},{0},{.i=2},{.i=2},{0},{0},{0},sprite[0]};
+    assert(resource_call(API_console_resources_SetPart,part));
     const char *scales[]={"25","50","75","100"};
     for(int scale=0;scale<4;scale++){
         RenderProfile profile=render_profile(scales[scale],NULL,NULL,NULL);
@@ -94,7 +98,15 @@ static int geometry_test(void){
         assert(raster_begin_profile(&r,src,camera,profile));
         assert(resource_draw(&r,commands,3));
         assert(!memcmp(reference,pixels,sizeof pixels));
+        memset(pixels,0,sizeof pixels);
+        assert(raster_begin_profile(&r,src,camera,profile));
+        commands[6].i=actor;
+        assert(resource_draw(&r,commands,3));
+        assert(!memcmp(reference,pixels,sizeof pixels));
+        commands[6].i=tex;
     }
+    Value release_actor={.i=actor};
+    assert(resource_call(API_console_resources_Release,&release_actor));
     assert(!resource_draw(&r,commands,0)&&!resource_draw(&r,commands,1025));
     assert(raster_begin_profile(&r,src,camera,render_profile(NULL,NULL,NULL,NULL)));
     memset(pixels,0,sizeof pixels);
