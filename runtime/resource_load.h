@@ -1,8 +1,12 @@
 // Owner-only scheduler. Workers only mutate the staging area and cursors
 // between background_start and publication of a terminal work state.
+#include "sprite_bands.h"
 enum { REQUESTS=32, FACE_SLICE=256 };
 typedef struct {
     Background work;
+    char sprite[65];
+    SpriteWave wave;
+    Resource staging;
     SyncAtomic progress;
     Resource shape;
     const unsigned char *source;
@@ -99,6 +103,7 @@ static Load *pending(Resource *r){
 }
 
 static bool running(Load *l){
+    if(l->sprite[0]) return wave_running(&l->wave);
     return l->started&&sync_load(&l->work.state)==BG_PENDING;
 }
 
@@ -107,6 +112,10 @@ static int state(Resource *r){
     Load *l=pending(r);
     if(l->failed) return -2;
     if(!l->started||running(l)) return 0;
+    if(l->sprite[0]){
+        if(!wave_ok(&l->wave)) return -2;
+        return l->wave.end==(unsigned)r->height;
+    }
     if(sync_load(&l->work.state)==BG_FAILED) return -2;
     return l->offset==l->bytes&&l->face==faces(l);
 }
@@ -115,6 +124,15 @@ static int progress(Resource *r){
     int status=state(r);
     if(status) return status==1?100:status;
     Load *l=pending(r);
+    if(l->sprite[0]){
+        unsigned rows=0;
+        for(unsigned i=0;i<l->wave.count;i++){
+            SpriteBand *b=&l->wave.bands[i];
+            if(!i) rows=b->first;
+            if(sync_load(&b->work.state)==BG_READY) rows+=b->end-b->first;
+        }
+        return (int)(rows*99/r->height);
+    }
     return (int)sync_load(&l->progress);
 }
 
@@ -127,6 +145,18 @@ static bool dispatch_load(Load *l,bool full,uint64_t deadline){
         if(!l->shape.owned){vm_unreserve(l->bytes);return false;}
         used+=(int)l->bytes;
         pf_memory(used,stream.cached);
+    }
+    if(l->sprite[0]){
+        unsigned first=l->wave.end,end=(unsigned)l->shape.height;
+        if(!full && end-first>SPRITE_ROWS) end=first+SPRITE_ROWS;
+        SlsImage im={.width=l->shape.width,.height=l->shape.height,
+                     .bytes=l->bytes,.rgba=l->shape.owned};
+        if(!wave_start(&l->wave,im,(const char *)l->source,length(l->slot->buffer)-1,first,end)){
+            l->failed=true;
+            return false;
+        }
+        l->started=true;
+        return true;
     }
     l->full=full;
     l->deadline=deadline;
@@ -179,7 +209,8 @@ static void unref(Resource *r){
     }
     Load *l=pending(r);
     pf_add(PF_DROP,1);
-    if(l->started) background_finish(&l->work,true);
+    if(l->sprite[0]) wave_join(&l->wave,true);
+    else if(l->started) background_finish(&l->work,true);
     if(l->shape.owned){
         free(l->shape.owned);
         vm_unreserve(l->bytes);
@@ -220,6 +251,7 @@ static int publish(Resource *r){
     return r->handle;
 }
 
+static int take_sprite(Load *l);
 static int load_call(ApiId op,int id){
     for(int i=0;i<REQUESTS;i++){
         Resource *r=requests[i].slot;
@@ -229,6 +261,8 @@ static int load_call(ApiId op,int id){
         if(op==API_console_resources_Activate&&state(r)==0) return 0;
         requests[i].slot=NULL;
         if(op==API_console_resources_CancelLoad){unref(r);return 1;}
+        Load *l=r->handle?NULL:pending(r);
+        if(l && l->sprite[0]) return take_sprite(l);
         int handle=publish(r);
         if(!handle) unref(r);
         else r->claimed++;
@@ -241,6 +275,7 @@ static bool start_load(Resource *slot,Resource item,int model,size_t n){
     Load *l=NULL;
     for(int i=0;i<REQUESTS;i++) if(!loads[i].slot){l=&loads[i];break;}
     if(!l) return false;
+    l->sprite[0]=0;
     l->shape=item;
     l->shape.buffer=(Value){0};
     l->model_index=model;

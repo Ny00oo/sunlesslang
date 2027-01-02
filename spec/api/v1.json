@@ -1,5 +1,5 @@
 {
-  "version": "1.12.0",
+  "version": "1.13.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -1421,6 +1421,18 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.DefineSpriteAsync": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "Text",
+        "Text"
+      ],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.DrawBatch": {
       "opcode": 31,
       "effect": "console.write",
@@ -1552,6 +1564,17 @@
       "kind": "proc"
     },
     "std.console.resources.OpenSprite": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "Text"
+      ],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.OpenSpriteAsync": {
       "opcode": 31,
       "effect": "console.write",
       "params": [

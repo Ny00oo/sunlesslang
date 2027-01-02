@@ -49,24 +49,25 @@ static void paint(SlsImage *im,int x,int y,const uint8_t c[4]){
 enum Op { CLEAR, PIXEL, RECT, LINE, CIRCLE, COUNT };
 
 static void draw(SlsImage *im,int op,int x,int y,int u,int v,const uint8_t c[4]){
+    int first=(int)im->first_row,end=im->end_row?(int)im->end_row:(int)im->height;
     if(op==CLEAR){
-        for(size_t i=0;i<im->bytes;i+=4) memcpy(im->rgba+i,c,4);
+        for(size_t i=4u*first*im->width;i<4u*end*im->width;i+=4) memcpy(im->rgba+i,c,4);
     }else if(op==LINE){
         int dx=abs(u-x), dy=-abs(v-y), sx=x<u?1:-1, sy=y<v?1:-1;
         int err=dx+dy;
         for(;;){
-            paint(im,x,y,c);
+            if(y>=first && y<end) paint(im,x,y,c);
             if(x==u && y==v) break;
             int twice=2*err;
             if(twice>=dy){ err+=dy; x+=sx; }
             if(twice<=dx){ err+=dx; y+=sy; }
         }
     }else if(op==CIRCLE){
-        for(int j=-u;j<=u;j++)
+        for(int j=first-y>-u?first-y:-u;j<=u && y+j<end;j++)
             for(int i=-u;i<=u;i++)
                 if(i*i+j*j<=u*u) paint(im,x+i,y+j,c);
     }else{
-        for(int j=0;j<v;j++)
+        for(int j=first>y?first-y:0;j<v && y+j<end;j++)
             for(int i=0;i<u;i++) paint(im,x+i,y+j,c);
     }
 }
@@ -81,9 +82,11 @@ static const char *record(Reader r,SlsImage *im){
     while(r.pos<r.end && r.s[r.pos]!=' ' && r.s[r.pos]!='\t') r.pos++;
     size_t n=r.pos-start;
     int a[4]={0,0,1,1};
-    if(!im->width){
+    if(!im->height){
         if(n!=4 || memcmp(r.s+start,"SLS1",4) || !number(&r,a) ||
            !number(&r,a+1) || !a[0] || !a[1] || r.pos!=r.end) return "invalid SLS1 header";
+        if(im->end_row && (im->end_row>(unsigned)a[1] || im->bytes!=4u*a[0]*a[1] ||
+                           im->width!=(unsigned)a[0])) return "invalid canvas";
         im->width=a[0]; im->height=a[1]; im->bytes=4u*im->width*im->height;
         return NULL;
     }
@@ -121,7 +124,7 @@ static const char *record(Reader r,SlsImage *im){
 static const char *parse(const char *data,size_t len,SlsImage *im,const char *(*poll)(void)){
     size_t pos=len>=3 && !memcmp(data,"\xef\xbb\xbf",3)?3:0;
     while(pos<len){
-        if(poll && poll()) return "interrupted";
+        if((im->cancelled && im->cancelled(im->context)) || (poll && poll())) return "interrupted";
         size_t start=pos;
         while(pos<len && data[pos]!=';' && data[pos]!='\r' && data[pos]!='\n') pos++;
         size_t end=pos;
@@ -131,7 +134,18 @@ static const char *parse(const char *data,size_t len,SlsImage *im,const char *(*
         if(pos<len) pos++;
     }
     im->error_offset=0;
-    return im->width ? NULL : "missing SLS1 header";
+    return im->height ? NULL : "missing SLS1 header";
+}
+
+const char *sls_rows(const char *data,size_t len,SlsImage image,unsigned first,unsigned end,
+                     int (*cancelled)(void *),void *context){
+    if(!data || !image.rgba || first>=end || end>image.height || len>SLS_SOURCE_LIMIT ||
+       image.width>SLS_SIDE_LIMIT || image.height>SLS_SIDE_LIMIT ||
+       image.bytes!=4u*image.width*image.height) return "invalid band";
+    SlsImage part={.width=image.width,.bytes=image.bytes,.rgba=image.rgba,
+                   .first_row=first,.end_row=end,.cancelled=cancelled,.context=context};
+    memset(part.rgba+4u*first*image.width,0,4u*(end-first)*image.width);
+    return parse(data,len,&part,NULL);
 }
 
 const char *sls_probe(const char *data,size_t len,SlsImage *out){

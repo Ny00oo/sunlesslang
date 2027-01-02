@@ -1,3 +1,7 @@
+# M20.3 – Párhuzamos SLS1 képgenerálás
+
+Az `R.DefineSpriteAsync` és az `R.OpenSpriteAsync` az M19 betöltőjét használja. A képek párhuzamosan, prioritás szerint, akár képkockánként 64 soros lépésekben készülnek. [Útmutató](docs/roadmap/M20.3.md) · [Napfogyatkozás bemutató](examples/SpriteStream.sun)
+
 # M20.2 – Virtuális sprite-ok
 
 A `R.DefineSprite` és az `R.OpenSprite` segítségével a képek közvetlenül a `.sun` fájlban tárolhatók. Az azonos képek közös textúrát használnak. [Útmutató](docs/roadmap/M20.2.md) · [Lámpás bemutató](examples/VirtualSprite.sun)

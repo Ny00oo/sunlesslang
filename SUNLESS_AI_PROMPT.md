@@ -1,11 +1,18 @@
 ````text
-Sunless M20.2 | API 1.12.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M20.3 | API 1.13.0 | Windows + Linux x64 | Engine 2D + 3D
 
 M20.1 · SLS1 KÉPEK
 Külön .sls fájl mintája: SLS1 8 8;rect 1 1 6 6 #003355FF;circle 4 4 2 #FFAA0080
 clear, pixel, rect, line, circle. Szín #RRGGBBAA. Minden alakzat férjen a képre.
 64 KiB, 1–1024 pixel oldalanként, 2048 parancs, 16 777 216 munkaegység.
 CLI: sunless sls-check examples/lantern.sls vagy sls-rgba bináris kimenettel.
+M20.3 · PÁRHUZAMOS KÉPGENERÁLÁS
+run ticket:I32 := (R.DefineSpriteAsync [] [name data] [])
+run tex:I32 := (R.AwaitLoad [ticket] [] [])
+Az R.OpenSpriteAsync [] [name] [] a futó kéréshez is csatlakozik.
+StreamBudget mellett Preload és képkockánként StreamStep, majd LoadStatus=1 esetén Activate.
+Minden jegyet egyszer vegyél át vagy törölj CancelLoad hívással. A kész textúrát Release zárja.
+
 M20.2 · VIRTUÁLIS SPRITE
 use std.console.resources as R, fx [console.write]
 let name:Text := "lamp.sls"

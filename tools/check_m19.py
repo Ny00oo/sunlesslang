@@ -34,7 +34,7 @@ def check(exe,rounds,package):
     index=json.loads((ROOT/'docs/agent/tasks/index.json').read_bytes())
     catalog=json.loads((ROOT/'spec/api/catalog.json').read_bytes())
     require(json.loads(run('--api-json'))==catalog,'catalog mismatch')
-    require(index['api']==catalog['version']==run('--api-version').strip()=='1.12.0','version')
+    require(index['api']==catalog['version']==run('--api-version').strip()=='1.13.0','version')
     require(json.loads(run('--ai-guide','json'))==index,'guide index')
     require(TOPICS<=index['tasks'].keys(),'missing M19 topics')
     reference=(ROOT/'docs/agent/m19-api.md').read_text(encoding='utf8')
@@ -53,7 +53,7 @@ def check(exe,rounds,package):
                 names.add(ref)
     expected={k for k in catalog['symbols'] if k.rsplit('.',1)[0] in
               {'std.console.'+name for name in MODULES}}
-    require(expected==names and len(names)==62,'incomplete module coverage')
+    require(expected==names and len(names)==64,'incomplete module coverage')
     print(f'{exe.name}: {len(index["tasks"])} guides, {len(names)} module symbols',flush=True)
     for n in (1,2,4):
         args=['--threads',str(n)]

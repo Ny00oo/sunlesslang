@@ -1,5 +1,10 @@
 # Betöltés prioritással
 
+SLS1 képekhez az R.DefineSpriteAsync [] [name source] [] jegyet ad.
+Az R.OpenSpriteAsync ugyanarra a névre csatlakozhat. Az Activate vagy AwaitLoad
+siker után textúraazonosítót ad, amit Release hívással kell lezárni.
+`std.console.resources.DefineSpriteAsync` · `std.console.resources.OpenSpriteAsync`
+
 Import: use std.console.resources as R. Hatás: fx [console.write]. Alaphelyzetben az aszinkron kérés induláskor munkát kap. Késleltetéshez előbb állíts be keretet.
 
     run configured:Bool := (R.StreamBudget [8388608 4 3] [] [])

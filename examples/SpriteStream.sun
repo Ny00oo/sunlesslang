@@ -1,0 +1,36 @@
+module SpriteStream
+use std.console.resources as R
+use std.console.gfx as G
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    let name:Text := "eclipse.sls"
+    let source:Text := "SLS1 256 256;circle 128 128 126 #E3943510;circle 128 128 113 #FFA34A18;circle 128 128 101 #FF904340;circle 128 128 91 #FFB64FFF;circle 128 128 87 #FFE7AAFF;circle 135 120 84 #151932FF;circle 137 118 79 #10172BFF;line 45 63 55 63 #FFDFA5FF;line 50 58 50 68 #FFDFA5FF;circle 89 169 2 #94E1D9FF;pixel 146 84 #FFFFFFFF;circle 182 126 1 #94E1D9FF;line 208 192 222 192 #FFF6D9FF;line 215 185 215 199 #FFF6D9FF"
+    run budget:Bool := (R.StreamBudget [1048576 1 4] [] [])
+    run ticket:I32 := (R.DefineSpriteAsync [] [name source] [])
+    run queued:Bool := (R.Preload [ticket 200] [] [])
+    when (not (and budget queued)) do return 1 end
+    var tex:I32 := 0
+    for i from 0 until 240 do
+      run frame:I32 := (G.Frame [] [] [])
+      when (eq frame 0) do return 0 end
+      when (lt frame 0) do return 2 end
+      run sky:Unit := (G.Rect [0 0 600 400 921899] [] [])
+      when (eq tex 0) do
+        run issued:I32 := (R.StreamStep [] [] [])
+        run progress:I32 := (R.LoadProgress [ticket] [] [])
+        when (lt progress 0) do return 3 end
+        run bar:Unit := (G.Rect [100 340 (add 1 (mul progress 4)) 3 9757139] [] [])
+        when (eq progress 100) do
+          run ready:I32 := (R.Activate [ticket] [] [])
+          when (eq ready 0) do return 4 end
+          set tex := ready
+        end
+      end
+      when (gt tex 0) do
+        run shown:Bool := (R.Sprite [tex 172 (sub 96 (div i 5)) 256 256] [] [])
+        when (not shown) do return 5 end
+      end
+    end
+    run released:Bool := (R.Release [tex] [] [])
+  give (if released 0 6)
+end

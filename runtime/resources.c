@@ -209,6 +209,10 @@ int resource_call(ApiId id,const Value *p){
     case API_console_resources_StreamStep:return stream_step();
     case API_console_resources_CachedBytes:return stream.cached;
     case API_console_resources_TrimCache:return trim_cache();
+    case API_console_resources_DefineSpriteAsync:
+        return queue_sprite((const char *)payload(p[0]),p+1);
+    case API_console_resources_OpenSpriteAsync:
+        return queue_sprite((const char *)payload(p[0]),NULL);
     case API_console_resources_DefineSprite:
         return define_sprite((const char *)payload(p[0]),(const char *)payload(p[1]),length(p[1])-1);
     case API_console_resources_OpenSprite:

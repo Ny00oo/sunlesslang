@@ -554,3 +554,4 @@ test-m19-release: test-engine-profiler test-thread-benchmark test-thread-demos t
 test-sls: $(if $(filter Windows_NT,$(OS)),sunless.exe sunless-vm.exe,sunless sunless-vm)
 	$(NATIVE_PY) -B tests/m20_1_sls.py
 	$(NATIVE_PY) -B tests/m20_2_sprites.py
+	$(NATIVE_PY) -B tests/m20_3_stream.py

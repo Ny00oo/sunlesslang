@@ -12,6 +12,9 @@ typedef struct {
     unsigned width, height, commands, work;
     size_t bytes, error_offset;
     uint8_t *rgba;
+    unsigned first_row, end_row;
+    int (*cancelled)(void *);
+    void *context;
 } SlsImage;
 
 /* Immutable byte span. Returns NULL on success, otherwise a static diagnostic.
@@ -20,4 +23,7 @@ const char *sls_probe(const char *data, size_t length, SlsImage *out);
 const char *sls_decode(const char *data, size_t length, SlsImage *out);
 const char *sls_decode_checked(const char *data,size_t length,SlsImage *out,
                                const char *(*poll)(void));
+/* Render a validated immutable source into disjoint rows of a full canvas. */
+const char *sls_rows(const char *data,size_t len,SlsImage image,unsigned first,unsigned end,
+                     int (*cancelled)(void *),void *context);
 #endif

@@ -1,6 +1,6 @@
 # Sunless M19 – API és VM referencia
 
-A kiadás gazda-API-ja 1.12.0. Az alábbi öt modul 62 műveletet tartalmaz a korábbi és az M19–M20.2-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 149 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
+A kiadás gazda-API-ja 1.13.0. Az alábbi öt modul 64 műveletet tartalmaz a korábbi és az M19–M20.3-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 151 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
 
 ## Hívási szerződés
 
@@ -44,7 +44,9 @@ proc std.console.resources.BufferByte in [handle:I32 index:I32] read [] edit [] 
 proc std.console.resources.CachedBytes in [] read [] edit [] fx [console.write] out I32
 proc std.console.resources.CancelLoad in [ticket:I32] read [] edit [] fx [console.write] out Bool
 proc std.console.resources.DefineSprite in [] read [name:Text source:Text] edit [] fx [console.write] out Bool
+proc std.console.resources.DefineSpriteAsync in [] read [name:Text source:Text] edit [] fx [console.write] out I32
 proc std.console.resources.OpenSprite in [] read [name:Text] edit [] fx [console.write] out I32
+proc std.console.resources.OpenSpriteAsync in [] read [name:Text] edit [] fx [console.write] out I32
 proc std.console.resources.DefineModel in [] read [name:Text source:Text] edit [] fx [console.write] out Bool
 proc std.console.resources.DrawBatch in [count:I32] read [commands:List<I32>] edit [] fx [console.write] out Bool
 proc std.console.resources.DrawMesh in [model:I32 texture:I32 x:I32 y:I32 z:I32] read [] edit [] fx [console.write] out Bool
