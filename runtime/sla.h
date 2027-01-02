@@ -1,6 +1,6 @@
 // Immutable VM-local SLA1 clips. Only preprocessing tasks touch disjoint tracks.
 enum { SLA_EVENTS=256, SLA_LIMIT=65536 };
-typedef struct { int ms,id; } ClipEvent;
+typedef struct { int ms,id,kind; } ClipEvent;
 typedef struct {
     Rig rig;
     int duration,loop,events,bones,keys,bindings;
@@ -111,12 +111,19 @@ static const char *clip_parse(Clip *c,const char *src,size_t len,bool parallel,s
                !bone_range(a[2]) || !bone_range(a[3])) return "invalid binding";
             c->rig.links[a[0]]=(Binding){a[1]+1,a[2],a[3]};
             c->bindings++;
-        }else if(n==5 && !memcmp(start,"event",5)){
+        }else{
+            int kind=0;
+            if(n==5 && !memcmp(start,"event",5)) kind=1;
+            else if(n==5 && !memcmp(start,"sound",5)) kind=2;
+            else if(n==6 && !memcmp(start,"effect",6)) kind=3;
+            else if(n==5 && !memcmp(start,"hiton",5)) kind=4;
+            else if(n==6 && !memcmp(start,"hitoff",6)) kind=5;
+            else return "unknown SLA1 command";
             if(!clip_args(args,end,a,2) || a[0]<0 || a[0]>c->duration ||
-               (c->loop && a[0]==c->duration) || a[1]<0 || c->events>=SLA_EVENTS)
+               (c->loop && a[0]==c->duration) || a[1]<0 || (kind>=4 && a[1]>=32) || c->events>=SLA_EVENTS)
                 return "invalid event or event limit";
-            c->event[c->events++]=(ClipEvent){a[0],a[1]};
-        }else return "unknown SLA1 command";
+            c->event[c->events++]=(ClipEvent){a[0],a[1],kind};
+        }
     }
     *offset=0;
     if(!c->bones) return "missing bone";
@@ -243,6 +250,7 @@ static int animation_call(ApiId id,const Value *p){
     if(p[3].i<0 || p[3].i>=count) return -1;
     int64_t index=base+p[3].i;
     ClipEvent e=c->event[index%c->events];
+    if(p[4].i==2) return e.kind;
     if(p[4].i==0) return e.id;
     if(p[4].i==1) return (int)((index/c->events)*c->duration+e.ms);
     return -1;

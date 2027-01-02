@@ -1,5 +1,5 @@
 {
-  "version": "1.18.0",
+  "version": "1.19.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -1662,6 +1662,18 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.HitActive": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.IndexedMesh": {
       "opcode": 31,
       "effect": "console.write",
@@ -1682,6 +1694,18 @@
         "I32",
         "I32",
         "Bytes"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.LastEvent": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
       ],
       "result": "I32",
       "inputs": 2,
@@ -1737,6 +1761,17 @@
       "params": [
         "I32",
         "Bytes"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.NextEvent": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
       ],
       "result": "I32",
       "inputs": 1,
@@ -1808,6 +1843,17 @@
       ],
       "result": "Bool",
       "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.PendingEvents": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 1,
       "moves": 1,
       "kind": "proc"
     },

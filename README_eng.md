@@ -2,7 +2,7 @@
 
 [Sunless AI quick reference (Hungarian)](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M20.9
+# Sunless Engine · M20.10
 
 Sunless is a programming language, compiler, virtual machine and game engine. The current focus is the engine. Native desktop development is paused at M18.9 RC1.
 
@@ -19,9 +19,13 @@ chmod +x Sunless linux/sunless-linux
 ./Sunless --threads 4 --allow console.write run examples/Vanguard.sun
 ~~~
 
-API 1.18.0 · SLB4. Use SetState to register clips, PlayState to request a transition, StepState to advance time and StateInfo to inspect playback. The example uses Idle, Walk, Run, Jump, Attack, Block, Hit and Death.
+API 1.19.0 · SLB4. Use SetState to register clips, PlayState to request a transition, StepState to advance time and StateInfo to inspect playback. The example uses Idle, Walk, Run, Jump, Attack, Block, Hit and Death.
 
 ## What changed in M20?
+
+### M20.10 · [Animation timeline and events](docs/roadmap/M20.10.md)
+
+The [Impact demo](examples/Impact.sun) uses SLA1 cues to trigger a sound, a flash and a hit zone. Run it with the commands above using examples/Impact.sun. After StepState, drain PendingEvents with NextEvent. LastEvent returns the ID, timestamp, type or age. HitActive reports the current zone independently of the queue. Even a hit window that opens and closes between frames produces both events. Drain events before changing states, as a new state resets the cursor. See --ai-guide timeline.
 
 ### M20.9 · [SLA1 animation controller](docs/roadmap/M20.9.md)
 

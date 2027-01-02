@@ -226,6 +226,10 @@ int resource_call(ApiId id,const Value *p){
         int i=animation_index((const char *)payload(p[0]));
         return i<0?0:open_pinned(animations[i].clip);
     }
+    case API_console_resources_PendingEvents:
+    case API_console_resources_NextEvent:
+    case API_console_resources_LastEvent:
+    case API_console_resources_HitActive:return timeline_call(id,p);
     case API_console_resources_SetState:
     case API_console_resources_PlayState:
     case API_console_resources_StepState:

@@ -9,7 +9,41 @@ typedef struct {
     MotionState states[STATE_COUNT];
     LocalPose source[BONES],current[BONES];
     int state,blend;
+    int64_t consumed;
 } Controller;
+
+// A cursor over immutable events avoids allocating a queue for skipped cycles.
+static int timeline_call(ApiId id,const Value *p){
+    Resource *actor=resource_lookup((int)p[0].i);
+    if(!actor || actor->kind!=COMPOSITE || !actor->controller) return -1;
+    Controller *ctl=actor->controller;
+    Rig *rig=actor->rig;
+    if(!rig || !rig->controlled) return -1;
+    const Clip *c=ctl->states[ctl->state].clip;
+    int64_t total=events_through(c,rig->time);
+    if(id==API_console_resources_HitActive){
+        if((unsigned)p[1].i>=32) return -1;
+        // Only the most recent edge matters, at most one period back.
+        for(int i=0;i<c->events && i<total;i++){
+            ClipEvent e=c->event[(total-1-i)%c->events];
+            if(e.kind>=4 && e.id==p[1].i) return e.kind==4;
+        }
+        return 0;
+    }
+    int64_t pending=total-ctl->consumed;
+    if(id==API_console_resources_PendingEvents)
+        return pending>INT_MAX?INT_MAX:(int)pending;
+    if(id==API_console_resources_NextEvent){
+        if(!pending) return 0;
+        return c->event[ctl->consumed++ % c->events].kind;
+    }
+    if(!ctl->consumed) return -1;
+    int64_t index=ctl->consumed-1;
+    ClipEvent e=c->event[index%c->events];
+    int time=(int)((index/c->events)*c->duration+e.ms);
+    int fields[]={e.id,time,e.kind,rig->time-time};
+    return (unsigned)p[1].i<4?fields[p[1].i]:-1;
+}
 
 static bool compatible_pose(const Rig *a,const Rig *b){
     for(int i=0;i<BONES;i++){
@@ -73,6 +107,7 @@ static int controller_call(ApiId id,const Value *p){
         rig=ensure_rig(actor);
         if(!rig) return 0;
         if(blend) memcpy(ctl->source,ctl->current,sizeof ctl->source);
+        ctl->consumed=0;
         ctl->state=n;
         ctl->blend=blend;
         *rig=*target;

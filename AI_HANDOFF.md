@@ -1,11 +1,14 @@
 ## Current task
-- M20.9 on M20.8. Desktop remains paused at M18.9 RC1.
+- M20.10 on M20.9. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- Actor-local animation controller, eight slots, priority and interrupt rules, local-space pose transitions. API 1.18.0, SLB4. See docs/roadmap/M20.9.md and examples/Vanguard.sun.
+- SLA1 sound, effect and hit-zone cues with per-actor cursors and independent zone queries. API 1.19.0, SLB4. See docs/roadmap/M20.10.md and examples/Impact.sun.
 
 ## Validation
-- make test-sls, tools/check_m19.py and --ai-guide sla.
+- Windows and Linux QEMU passed 58 M20 tests each. Both packaged launchers passed tools/check_m19.py and the corrected Impact demo. The initial demo drew a zero-width meter before the first hit. Windows accepted Tone requests. Physical audio output was not measured.
+
+## Next task
+- M20.11 Skill & Particle Effects.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

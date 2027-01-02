@@ -1,0 +1,116 @@
+module Impact
+use std.console.media as M
+use std.console.resources as R
+use std.console.gfx as G
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    let boots:Text := "boots.sls"
+    let bootsSrc:Text := "SLS1 12 6;pal K #191833ff;pal D #373454ff;pal G #ffbd55ff;pal A #608199ff;template part .KKKK..KKKK./.KDDK..KDDK./.KGGK..KGGK./KKDDK..KDDKK/KADKK..KKDAK/KKKKK..KKKKK;stamp part 0 0"
+    run bootsOk:Bool := (R.DefineSprite [] [boots bootsSrc] [])
+    when (not bootsOk) do return 1 end
+    let plate:Text := "plate.sls"
+    let plateSrc:Text := "SLS1 12 11;pal K #191833ff;pal D #373454ff;pal B #557ccbff;pal W #fff6d8ff;pal G #ffbd55ff;pal S #aac4dcff;pal A #608199ff;template part ..KKKKKKKK../.KAAASSSSSK./KSWAAGGAASWK/KSSAKWWKASSK/KAAAKGGKAAAK/.KBAASSSABK./.KKAAAAAAKK./.KDDGGGGDDK./..KGBBBBGK../.KSAKDDKASK./.KKKKKKKKKK.;stamp part 0 0"
+    run plateOk:Bool := (R.DefineSprite [] [plate plateSrc] [])
+    when (not plateOk) do return 1 end
+    let robe:Text := "robe.sls"
+    let robeSrc:Text := "SLS1 12 11;pal K #191833ff;pal D #373454ff;pal V #715eacff;pal T #66efdcff;pal W #fff6d8ff;pal G #ffbd55ff;template part ..KKKKKKKK../.KVVVGGVVVK./KTVVVWWVVVTK/KVVDKTTKDVVK/KDVVKTGKVVDK/.KDVVGGVVDK./.KKDVVVVDKK./.KGGTGGGTGK./.KVDVGGVDVK./KDVVVGGVVVDK/KKKKKKKKKKKK;stamp part 0 0"
+    run robeOk:Bool := (R.DefineSprite [] [robe robeSrc] [])
+    when (not robeOk) do return 1 end
+    let helm:Text := "helm.sls"
+    let helmSrc:Text := "SLS1 16 14;pal K #191833ff;pal T #66efdcff;pal W #fff6d8ff;pal G #ffbd55ff;pal R #b53752ff;pal S #aac4dcff;pal A #608199ff;pal P #fc797eff;template part ......KKKKK...../.....KPPPRRK..../....KPRKKKKK..../....KRK........./...KKKKKKKKKK.../..KASSWWGSSSAK../.KASSSSSGSSSSAK./.KASSSSSGSSSSAK./.KAAKKKKKKKKAAK./.KSAKTTKKTTKASK./.KSAKKKKKKKKASK./..KAAAGGGGAAAK../...KKKAAAAKKK.../......KKKK......;stamp part 0 0"
+    run helmOk:Bool := (R.DefineSprite [] [helm helmSrc] [])
+    when (not helmOk) do return 1 end
+    let hood:Text := "hood.sls"
+    let hoodSrc:Text := "SLS1 16 14;pal K #191833ff;pal D #373454ff;pal V #715eacff;pal T #66efdcff;pal W #fff6d8ff;pal G #ffbd55ff;template part .......KK......./......KVWK....../.....KTVVVK...../....KVDGGDVK..../...KVVGWWGVVK.../..KVVVDTTDVVVK../.KDVVKKKKKKVVDK./.KVVKKDDDDKKVVK./.KVKKDDDDDDKKVK./.KDKKTTKKTTKKDK./.KDVKKKKKKKKVDK./..KDVVGGGGVVDK../...KKDTTTTDKK.../.....KKKKKK.....;stamp part 0 0"
+    run hoodOk:Bool := (R.DefineSprite [] [hood hoodSrc] [])
+    when (not hoodOk) do return 1 end
+    let sword:Text := "sword.sls"
+    let swordSrc:Text := "SLS1 7 18;pal K #191833ff;pal D #373454ff;pal W #fff6d8ff;pal G #ffbd55ff;pal S #aac4dcff;template part ...K.../..KWK../..KWSK./..KWSK./..KWSK./..KWSK./..KWSK./..KWSK./..KWSK./..KWSK./..KWSK./KKKGKKK/KGGWGGK/..KDK../..KDK../..KDK../..KGK../..KKK..;stamp part 0 0"
+    run swordOk:Bool := (R.DefineSprite [] [sword swordSrc] [])
+    when (not swordOk) do return 1 end
+    let staff:Text := "staff.sls"
+    let staffSrc:Text := "SLS1 7 18;pal K #191833ff;pal T #66efdcff;pal W #fff6d8ff;pal G #ffbd55ff;pal O #e77b38ff;template part ...T.../..TWT../.KTWTK./KGTTTGK/KOGGGOK/.KOGOK./..KGK../..KOK../..KGK../..KOK../..KGK../..KOK../..KGK../..KOK../..KGK../..KOK../..KGK../..KKK..;stamp part 0 0"
+    run staffOk:Bool := (R.DefineSprite [] [staff staffSrc] [])
+    when (not staffOk) do return 1 end
+    let glove:Text := "glove.sls"
+    let gloveSrc:Text := "SLS1 5 4;pal K #191833ff;pal S #aac4dcff;pal A #608199ff;template part .KKK./KSSSK/KAASK/.KKK.;stamp part 0 0"
+    run gloveOk:Bool := (R.DefineSprite [] [glove gloveSrc] [])
+    when (not gloveOk) do return 1 end
+    let cape:Text := "cape.sls"
+    let capeSrc:Text := "SLS1 20 15;pal R #b53752ff;pal K #5b2444ff;frame 170 0 0;rect 7 0 10 14 K;rect 5 3 9 10 R;rect 3 7 8 5 R;row 1 11 RRRRRRRRR;frame 170 0 0;rect 7 0 10 14 K;rect 4 3 10 9 R;rect 2 6 8 5 R;row 0 9 RRRRRRRRR"
+    run capeOk:Bool := (R.DefineSprite [] [cape capeSrc] [])
+    let limb:Text := "limb.sls"
+    let linkSrc:Text := "SLS1 8 5;rect 0 0 8 5 #191833ff;rect 1 1 6 3 #608199ff;rect 2 1 4 1 #aac4dcff;rect 1 1 1 3 #ffbd55ff"
+    run limbOk:Bool := (R.DefineSprite [] [limb linkSrc] [])
+    run actor:I32 := (R.Composite [56 48] [] [])
+    when (or (not limbOk) (eq actor 0)) do return 2 end
+    run ok7:Bool := (R.SetPart [actor 0 0 0 0 20 15 0 0 0] [cape] [])
+    when (not ok7) do return 3 end
+    run ok9:Bool := (R.SetPart [actor 1 0 0 0 12 6 1 0 0] [boots] [])
+    when (not ok9) do return 3 end
+    run ok11:Bool := (R.SetPart [actor 2 0 0 0 12 11 4 0 0] [plate] [])
+    when (not ok11) do return 3 end
+    run ok13:Bool := (R.SetPart [actor 3 0 0 0 16 14 6 0 0] [helm] [])
+    when (not ok13) do return 3 end
+    run ok15:Bool := (R.SetPart [actor 4 0 0 0 8 5 3 0 0] [limb] [])
+    when (not ok15) do return 3 end
+    run ok17:Bool := (R.SetPart [actor 5 0 0 0 8 5 4 0 0] [limb] [])
+    when (not ok17) do return 3 end
+    run ok19:Bool := (R.SetPart [actor 6 0 0 0 7 18 5 0 0] [sword] [])
+    when (not ok19) do return 3 end
+    run ok21:Bool := (R.SetPart [actor 7 0 0 0 5 4 6 0 0] [glove] [])
+    when (not ok21) do return 3 end
+    run ok23:Bool := (R.SetPart [actor 8 0 0 0 8 5 2 0 0] [limb] [])
+    when (not ok23) do return 3 end
+    run ok25:Bool := (R.SetPart [actor 9 0 0 0 5 4 3 0 0] [glove] [])
+    when (not ok25) do return 3 end
+    let path:Text := "impact.sla"
+    let data:Text := "SLA1 1000 1;bone 0 -1 23 27 0;bone 1 0 5 0 0;bone 2 1 6 0 0;bone 3 2 6 0 0;bone 4 0 0 -3 0;bone 5 0 -4 0 0;bind 0 0 12 3;bind 1 0 6 -6;bind 2 0 6 3;bind 3 4 8 12;bind 4 1 1 2;bind 5 2 1 2;bind 6 3 3 14;bind 7 3 2 2;bind 8 5 1 2;bind 9 5 -4 2;key 0 0 23 27 12;key 1 0 5 0 45;key 2 0 6 0 -50;key 5 0 -4 0 125;key 0 300 23 26 12;key 1 300 5 0 -20;key 2 300 6 0 85;key 5 300 -4 0 190;key 0 600 23 27 12;key 1 600 5 0 45;key 2 600 6 0 -50;key 5 600 -4 0 125;sound 220 145;effect 240 1;hiton 250 0;hitoff 380 0"
+    run defined:Bool := (R.DefineAnimation [] [path data] [])
+    run clip:I32 := (R.OpenAnimation [] [path] [])
+    run slot:Bool := (R.SetState [actor 4 clip 1 1] [] [])
+    run playing:Bool := (R.PlayState [actor 4 0] [] [])
+    when (not (and defined (and slot playing))) do return 4 end
+    var glow:I32 := 0
+    var hits:I32 := 0
+    for frame from 0 until 360 do
+      run dt:I32 := (G.Frame [] [] [])
+      run advanced:Bool := (R.StepState [actor dt] [] [])
+      when (not advanced) do return 5 end
+      set glow := (sub (if (gt glow dt) glow dt) dt)
+      run pending:I32 := (R.PendingEvents [actor] [] [])
+      for i from 0 until pending do
+        run kind:I32 := (R.NextEvent [actor] [] [])
+        run cue:I32 := (R.LastEvent [actor 0] [] [])
+        when (eq kind 2) do
+          run soundOk:Bool := (M.Tone [cue 65] [] [])
+        end
+        when (eq kind 3) do
+          run age:I32 := (R.LastEvent [actor 3] [] [])
+          when (lt age 200) do set glow := (sub 200 age) end
+        end
+        when (and (eq kind 4) (eq cue 0)) do
+          set hits := (if (eq hits 20) 1 (add hits 1))
+        end
+      end
+      run zone:I32 := (R.HitActive [actor 0] [] [])
+      run sky:Unit := (G.Rect [0 0 600 400 1514553] [] [])
+      run stage:Unit := (G.Rect [100 312 400 8 6719439] [] [])
+      when (eq zone 1) do
+        run reach:Unit := (G.Rect [340 130 106 140 5843537] [] [])
+      end
+      run target:Unit := (G.Rect [410 160 24 96 (if (eq zone 1) 16755304 6719439)] [] [])
+      run shown:Bool := (R.Sprite [actor 76 0 448 384] [] [])
+      when (gt glow 0) do
+        run flash:Unit := (G.Rect [386 200 70 6 16769088] [] [])
+        run spark:Unit := (G.Rect [418 168 6 70 16769088] [] [])
+      end
+      when (gt hits 0) do
+        run meter:Unit := (G.Rect [100 350 (mul 20 hits) 8 6757539] [] [])
+      end
+      when (not shown) do return 6 end
+    end
+    run closed:Bool := (R.Release [clip] [] [])
+    run done:Bool := (R.Release [actor] [] [])
+  give (if (and done closed) 0 7)
+end

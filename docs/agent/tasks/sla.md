@@ -25,3 +25,5 @@ M20.9 – Állapotgép. A helyek 0–7 sorrendben Idle, Walk, Run, Jump, Attack,
 A PlayState utolsó paramétere az átmenet hossza ms-ban. A StepState időlépést kap. A StateInfo 0–5 mezője az állapot, eltelt ms, prioritás, megszakíthatóság, befejezés és hátralévő keverési idő.
 
 `std.console.resources.SetState` · `std.console.resources.PlayState` · `std.console.resources.StepState` · `std.console.resources.StateInfo`
+
+Az időzített jelzésekhez lásd a --ai-guide timeline útmutatót.

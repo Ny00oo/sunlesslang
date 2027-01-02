@@ -1,11 +1,22 @@
 ````text
-Sunless M20.9 | API 1.18.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M20.10 | API 1.19.0 | Windows + Linux x64 | Engine 2D + 3D
 
 M20.1 · SLS1 KÉPEK
 Külön .sls fájl mintája: SLS1 8 8;rect 1 1 6 6 #003355FF;circle 4 4 2 #FFAA0080
 clear, pixel, rect, line, circle. Szín #RRGGBBAA. Minden alakzat férjen a képre.
 64 KiB, 1–1024 pixel oldalanként, 2048 parancs, 16 777 216 munkaegység.
 CLI: sunless sls-check examples/lantern.sls vagy sls-rgba bináris kimenettel.
+M20.10 – Idővonal. SLA1 példa a bone sor után: sound 100 1;effect 100 5;hiton 120 0;hitoff 180 0
+
+    run pending:I32 := (R.PendingEvents [actor] [] [])
+    for i from 0 until pending do
+      run kind:I32 := (R.NextEvent [actor] [] [])
+      run cue:I32 := (R.LastEvent [actor 0] [] [])
+    end
+    run active:I32 := (R.HitActive [actor 0] [] [])
+
+A NextEvent pontosan egy jelzést vesz ki. 0 üres, 1 event, 2 sound, 3 effect, 4 hiton, 5 hitoff. A LastEvent mezői 0–3 sorrendben azonosító, idő ms-ban, típus, eltelt ms. A HitActive a jelenlegi zónaállapotot adja. Az eseményeket állapotváltás előtt dolgozd fel. A hangot és a grafikát a játék indítja.
+
 M20.9 – Állapotgép. A helyek 0–7 sorrendben Idle, Walk, Run, Jump, Attack, Block, Hit, Death. Az utolsó SetState argumentum 1 esetén azonos prioritás is megszakíthatja a mozgást. Nagyobb prioritás mindig megszakíthatja. A befejezett egyszeri klip után szabadon válthatsz.
 
     run configured:Bool := (R.SetState [actor 0 clip 0 1] [] [])

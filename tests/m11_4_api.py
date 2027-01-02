@@ -85,7 +85,7 @@ class Contract(unittest.TestCase):
 
     def test_interfaces(self):
         run(sys.executable, ROOT / 'tools/api_contract.py')
-        self.assertEqual(len(API['operations']), 176)
+        self.assertEqual(len(API['operations']), 180)
         for op, count, result in [('DefineSprite', 2, 'Bool'), ('OpenSprite', 1, 'I32'),
                                   ('DefineSpriteAsync', 2, 'I32'), ('OpenSpriteAsync', 1, 'I32')]:
             row = API['operations']['std.console.resources.' + op]

@@ -1,3 +1,7 @@
+# M20.10 – Animációs idővonal
+
+Az SLA1 idővonal hangokat, effekteket és találati zónákat időzít. A játék a képkockák között lezajlott eseményeket is sorrendben kapja meg. Állapotváltás előtt olvasd ki a függő jelzéseket. [Útmutató](docs/roadmap/M20.10.md) · [Impact bemutató](examples/Impact.sun)
+
 # M20.9 – Animációs állapotgép
 
 A karakterek nyolc animációs állapot között válthatnak. A motor kezeli a prioritást és a megszakítást, az új mozdulatot pedig az éppen látható pózból indítja. [Útmutató](docs/roadmap/M20.9.md) · [Vanguard bemutató](examples/Vanguard.sun)

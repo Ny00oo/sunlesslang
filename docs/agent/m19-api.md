@@ -1,6 +1,6 @@
 # Sunless M19 – API és VM referencia
 
-A kiadás gazda-API-ja 1.18.0. Az alábbi öt modul 89 műveletet tartalmaz a korábbi és az M19–M20.9-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 172 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
+A kiadás gazda-API-ja 1.19.0. Az alábbi öt modul 93 műveletet tartalmaz a korábbi és az M19–M20.10-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 172 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
 
 ## Hívási szerződés
 
@@ -61,6 +61,10 @@ proc std.console.resources.SetState in [actor:I32 state:I32 clip:I32 priority:I3
 proc std.console.resources.PlayState in [actor:I32 state:I32 blend:I32] read [] edit [] fx [console.write] out Bool
 proc std.console.resources.StepState in [actor:I32 delta:I32] read [] edit [] fx [console.write] out Bool
 proc std.console.resources.StateInfo in [actor:I32 field:I32] read [] edit [] fx [console.write] out I32
+proc std.console.resources.PendingEvents in [actor:I32] read [] edit [] fx [console.write] out I32
+proc std.console.resources.NextEvent in [actor:I32] read [] edit [] fx [console.write] out I32
+proc std.console.resources.LastEvent in [actor:I32 field:I32] read [] edit [] fx [console.write] out I32
+proc std.console.resources.HitActive in [actor:I32 zone:I32] read [] edit [] fx [console.write] out I32
 proc std.console.resources.ApplyAnimation in [actor:I32 clip:I32 elapsed:I32] read [] edit [] fx [console.write] out Bool
 proc std.console.resources.EventCount in [clip:I32 after:I32 through:I32] read [] edit [] fx [console.write] out I32
 proc std.console.resources.EventInfo in [clip:I32 after:I32 through:I32 index:I32 field:I32] read [] edit [] fx [console.write] out I32
