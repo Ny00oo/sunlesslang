@@ -13,9 +13,8 @@ static Composition *composition(Resource *r){
 
 #include "skeleton.h"
 
-static int new_composite(int w,int h){
-    if(w<1 || h<1 || w>SLS_SIDE_LIMIT || h>SLS_SIDE_LIMIT || serial>=INT32_MAX) return 0;
-    size_t bytes=4u*w*h+sizeof(Composition);
+static Resource *new_mutable(ResourceKind kind,int w,int h,size_t bytes){
+    if(serial>=INT32_MAX) return NULL;
     if(!make_room((int)bytes)) return 0;
     Resource *r=NULL;
     for(int i=0;i<SLOTS;i++) if(!slots[i].refs && !slots[i].idle && !slots[i].pinned){
@@ -27,13 +26,21 @@ static int new_composite(int w,int h){
     while(!vm_reserve(bytes)) if(!evict()) return 0;
     unsigned char *data=calloc(1,bytes);
     if(!data){ vm_unreserve(bytes); return 0; }
-    *r=(Resource){.kind=COMPOSITE,.width=w,.height=h,.bytes=bytes,.owned=data,
+    *r=(Resource){.kind=kind,.width=w,.height=h,.bytes=bytes,.owned=data,
                   .handle=(int)++serial,.refs=1,.claimed=1};
     active++;
     used+=(int)bytes;
     pf_memory(used,stream.cached);
-    return r->handle;
+    return r;
 }
+
+static int new_composite(int w,int h){
+    if(w<1 || h<1 || w>SLS_SIDE_LIMIT || h>SLS_SIDE_LIMIT || serial>=INT32_MAX) return 0;
+    size_t bytes=4u*w*h+sizeof(Composition);
+    Resource *r=new_mutable(COMPOSITE,w,h,bytes);
+    return r?r->handle:0;
+}
+
 
 static int change_part(ApiId op,const Value *p){
     Resource *r=resource_lookup((int)p[0].i);

@@ -201,7 +201,7 @@ static int stream_step(void){
 static void unref(Resource *r){
     if(--r->refs || r->pinned) return;
     if(r->handle){
-        if(stream.memory&&r->owned&&r->kind!=COMPOSITE){
+        if(stream.memory&&r->owned&&r->kind!=COMPOSITE&&r->kind!=SKILL){
             r->idle=++stream.clock;
             stream.cached+=(int)r->bytes;
             pf_memory(used,stream.cached);

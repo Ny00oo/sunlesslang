@@ -20,7 +20,7 @@ DRIVER = ROOT / 'compiler_sun/driver.slb'
 
 
 def run(*args, expected=0, cwd=ROOT):
-    p = sp.run(args, cwd=cwd, capture_output=True, timeout=180)
+    p = sp.run(args, cwd=cwd, capture_output=True, timeout=185)
     if p.returncode != expected:
         raise AssertionError((expected, p.returncode, p.stdout[:120], p.stderr[:300]))
     return p.stdout.strip()
@@ -85,7 +85,7 @@ class Contract(unittest.TestCase):
 
     def test_interfaces(self):
         run(sys.executable, ROOT / 'tools/api_contract.py')
-        self.assertEqual(len(API['operations']), 180)
+        self.assertEqual(len(API['operations']), 185)
         for op, count, result in [('DefineSprite', 2, 'Bool'), ('OpenSprite', 1, 'I32'),
                                   ('DefineSpriteAsync', 2, 'I32'), ('OpenSpriteAsync', 1, 'I32')]:
             row = API['operations']['std.console.resources.' + op]

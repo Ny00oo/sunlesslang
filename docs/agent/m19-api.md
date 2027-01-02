@@ -1,6 +1,6 @@
 # Sunless M19 – API és VM referencia
 
-A kiadás gazda-API-ja 1.19.0. Az alábbi öt modul 93 műveletet tartalmaz a korábbi és az M19–M20.10-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 172 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
+A kiadás gazda-API-ja 1.20.0. Az alábbi öt modul 98 műveletet tartalmaz a korábbi és az M19–M20.11-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 172 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
 
 ## Hívási szerződés
 
@@ -65,6 +65,11 @@ proc std.console.resources.PendingEvents in [actor:I32] read [] edit [] fx [cons
 proc std.console.resources.NextEvent in [actor:I32] read [] edit [] fx [console.write] out I32
 proc std.console.resources.LastEvent in [actor:I32 field:I32] read [] edit [] fx [console.write] out I32
 proc std.console.resources.HitActive in [actor:I32 zone:I32] read [] edit [] fx [console.write] out I32
+proc std.console.resources.Skill in [kind:I32 life:I32 size:I32] read [name:Text] edit [] fx [console.write] out I32
+proc std.console.resources.AttachSkill in [skill:I32 actor:I32 bone:I32 dx:I32 dy:I32] read [] edit [] fx [console.write] out Bool
+proc std.console.resources.StepSkill in [skill:I32 delta:I32 x:I32 y:I32] read [] edit [] fx [console.write] out Bool
+proc std.console.resources.DrawSkill in [skill:I32 cameraX:I32 cameraY:I32] read [] edit [] fx [console.write] out Bool
+proc std.console.resources.SkillInfo in [skill:I32 index:I32 field:I32] read [] edit [] fx [console.write] out I32
 proc std.console.resources.ApplyAnimation in [actor:I32 clip:I32 elapsed:I32] read [] edit [] fx [console.write] out Bool
 proc std.console.resources.EventCount in [clip:I32 after:I32 through:I32] read [] edit [] fx [console.write] out I32
 proc std.console.resources.EventInfo in [clip:I32 after:I32 through:I32 index:I32 field:I32] read [] edit [] fx [console.write] out I32

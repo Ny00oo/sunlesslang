@@ -91,7 +91,7 @@ def validate(m, packed):
     require(type(m["id"]) is str and re.fullmatch("[a-z0-9_-]{1,30}", m["id"]), "invalid app id")
     require(type(m["version"]) is str and re.fullmatch(
         r"(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}", m["version"]), "invalid version")
-    require(m["api"] in ("1.4.0", "1.5.0", "1.6.0", "1.7.0", "1.8.0", "1.9.0", "1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0") and m["entry"] == "Main", "unsupported API or entry")
+    require(m["api"] in ("1.4.0", "1.5.0", "1.6.0", "1.7.0", "1.8.0", "1.9.0", "1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.20.0") and m["entry"] == "Main", "unsupported API or entry")
     for key in ("title", "author", "license"):
         label(m[key])
     perms = m["permissions"]

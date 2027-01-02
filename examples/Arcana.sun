@@ -1,0 +1,138 @@
+module Arcana
+use std.console.resources as R
+use std.console.gfx as G
+use std.console.draw as D
+pub proc Main in [] read [] edit [] fx [console.write] out I32
+  do
+    run actor:I32 := (R.Composite [1 1] [] [])
+    run root:Bool := (R.SetBone [actor 0 -1 0 0 0] [] [])
+    when (not root) do return 1 end
+    let n0:Text := "arc0.sls"
+    let d0:Text := "SLS1 12 12;loop 1;frame 80 6 6;circle 6 7 4 #ff4223a0;line 4 0 6 7 #ff6129ff;line 8 1 7 7 #ff8932ff;circle 6 7 3 #ff9827ff;circle 6 8 2 #fff386ff;frame 80 6 6;circle 6 7 4 #ff4223a0;line 5 0 6 7 #ff6129ff;line 8 1 7 7 #ff8932ff;circle 6 7 3 #ff9827ff;circle 6 8 2 #fff386ff;frame 80 6 6;circle 6 7 4 #ff4223a0;line 3 0 6 7 #ff6129ff;line 8 1 7 7 #ff8932ff;circle 6 7 3 #ff9827ff;circle 6 8 2 #fff386ff"
+    run ok0:Bool := (R.DefineSprite [] [n0 d0] [])
+    when (not ok0) do return 10 end
+    let n1:Text := "arc1.sls"
+    let d1:Text := "SLS1 12 12;loop 1;frame 80 6 6;rect 6 1 1 1 #60d9ffcc;line 6 1 6 1 #ddffffef;rect 6 2 1 1 #60d9ffcc;line 6 2 6 2 #ddffffef;rect 5 3 3 1 #60d9ffcc;line 5 3 6 3 #ddffffef;rect 4 4 5 1 #60d9ffcc;line 4 4 6 4 #ddffffef;rect 4 5 5 1 #60d9ffcc;line 4 5 6 5 #ddffffef;rect 3 6 7 1 #60d9ffcc;line 3 6 6 6 #ddffffef;rect 4 7 5 1 #60d9ffcc;line 4 7 6 7 #ddffffef;rect 4 8 5 1 #60d9ffcc;line 4 8 6 8 #ddffffef;rect 5 9 3 1 #60d9ffcc;line 5 9 6 9 #ddffffef;rect 6 10 1 1 #60d9ffcc;line 6 10 6 10 #ddffffef;rect 6 11 1 1 #60d9ffcc;line 6 11 6 11 #ddffffef;frame 80 6 6;rect 6 1 1 1 #60d9ffcc;line 6 1 6 1 #ddffffef;rect 6 2 1 1 #60d9ffcc;line 6 2 6 2 #ddffffef;rect 5 3 3 1 #60d9ffcc;line 5 3 6 3 #ddffffef;rect 4 4 5 1 #60d9ffcc;line 4 4 6 4 #ddffffef;rect 3 5 7 1 #60d9ffcc;line 3 5 6 5 #ddffffef;rect 2 6 9 1 #60d9ffcc;line 2 6 6 6 #ddffffef;rect 3 7 7 1 #60d9ffcc;line 3 7 6 7 #ddffffef;rect 4 8 5 1 #60d9ffcc;line 4 8 6 8 #ddffffef;rect 5 9 3 1 #60d9ffcc;line 5 9 6 9 #ddffffef;rect 6 10 1 1 #60d9ffcc;line 6 10 6 10 #ddffffef;rect 6 11 1 1 #60d9ffcc;line 6 11 6 11 #ddffffef;frame 80 6 6;rect 6 1 1 1 #60d9ffcc;line 6 1 6 1 #ddffffef;rect 6 2 1 1 #60d9ffcc;line 6 2 6 2 #ddffffef;rect 5 3 3 1 #60d9ffcc;line 5 3 6 3 #ddffffef;rect 5 4 3 1 #60d9ffcc;line 5 4 6 4 #ddffffef;rect 4 5 5 1 #60d9ffcc;line 4 5 6 5 #ddffffef;rect 4 6 5 1 #60d9ffcc;line 4 6 6 6 #ddffffef;rect 4 7 5 1 #60d9ffcc;line 4 7 6 7 #ddffffef;rect 5 8 3 1 #60d9ffcc;line 5 8 6 8 #ddffffef;rect 5 9 3 1 #60d9ffcc;line 5 9 6 9 #ddffffef;rect 6 10 1 1 #60d9ffcc;line 6 10 6 10 #ddffffef;rect 6 11 1 1 #60d9ffcc;line 6 11 6 11 #ddffffef"
+    run ok1:Bool := (R.DefineSprite [] [n1 d1] [])
+    when (not ok1) do return 11 end
+    let n2:Text := "arc2.sls"
+    let d2:Text := "SLS1 12 12;loop 1;frame 80 6 6;line 3 0 6 6 #ac87ffbb;line 6 6 8 11 #ac87ffbb;line 4 0 7 6 #ffffffff;line 7 6 9 11 #f8edffff;frame 80 6 6;line 3 0 7 6 #ac87ffbb;line 7 6 8 11 #ac87ffbb;line 4 0 8 6 #ffffffff;line 8 6 9 11 #f8edffff;frame 80 6 6;line 3 0 5 6 #ac87ffbb;line 5 6 8 11 #ac87ffbb;line 4 0 6 6 #ffffffff;line 6 6 9 11 #f8edffff"
+    run ok2:Bool := (R.DefineSprite [] [n2 d2] [])
+    when (not ok2) do return 12 end
+    let n3:Text := "arc3.sls"
+    let d3:Text := "SLS1 12 12;loop 1;frame 80 6 6;circle 6 6 4 #36fbb060;circle 6 6 2 #36fbb0ff;pixel 6 6 #ffffffff;frame 80 6 6;circle 6 6 5 #36fbb060;circle 6 6 3 #36fbb0ff;pixel 6 6 #ffffffff;frame 80 6 6;circle 6 6 3 #36fbb060;circle 6 6 1 #36fbb0ff;pixel 6 6 #ffffffff"
+    run ok3:Bool := (R.DefineSprite [] [n3 d3] [])
+    when (not ok3) do return 13 end
+    let n4:Text := "arc4.sls"
+    let d4:Text := "SLS1 12 12;loop 1;frame 80 6 6;circle 6 6 4 #d7af8060;circle 6 6 2 #d7af80ff;pixel 6 6 #ffffffff;frame 80 6 6;circle 6 6 5 #d7af8060;circle 6 6 3 #d7af80ff;pixel 6 6 #ffffffff;frame 80 6 6;circle 6 6 3 #d7af8060;circle 6 6 1 #d7af80ff;pixel 6 6 #ffffffff"
+    run ok4:Bool := (R.DefineSprite [] [n4 d4] [])
+    when (not ok4) do return 14 end
+    let n5:Text := "arc5.sls"
+    let d5:Text := "SLS1 12 12;loop 1;frame 80 6 6;circle 6 6 4 #ff451860;circle 6 6 2 #ff922bff;line 6 1 6 11 #ffc635ee;line 1 6 11 6 #ffc635ee;circle 6 6 1 #fffdeeff;frame 80 6 6;circle 6 6 5 #ff451860;circle 6 6 3 #ff922bff;line 6 1 6 11 #ffc635ee;line 1 6 11 6 #ffc635ee;circle 6 6 1 #fffdeeff;frame 80 6 6;circle 6 6 3 #ff451860;circle 6 6 1 #ff922bff;line 6 1 6 11 #ffc635ee;line 1 6 11 6 #ffc635ee;circle 6 6 1 #fffdeeff"
+    run ok5:Bool := (R.DefineSprite [] [n5 d5] [])
+    when (not ok5) do return 15 end
+    let n6:Text := "arc6.sls"
+    let d6:Text := "SLS1 12 12;loop 1;frame 80 6 6;circle 6 6 4 #389aff60;circle 6 6 2 #389affff;pixel 6 6 #ffffffff;frame 80 6 6;circle 6 6 5 #389aff60;circle 6 6 3 #389affff;pixel 6 6 #ffffffff;frame 80 6 6;circle 6 6 3 #389aff60;circle 6 6 1 #389affff;pixel 6 6 #ffffffff"
+    run ok6:Bool := (R.DefineSprite [] [n6 d6] [])
+    when (not ok6) do return 16 end
+    let n7:Text := "arc7.sls"
+    let d7:Text := "SLS1 12 12;loop 1;frame 80 6 6;circle 6 6 4 #ff509560;circle 6 6 2 #ff5095ff;pixel 6 6 #ffffffff;frame 80 6 6;circle 6 6 5 #ff509560;circle 6 6 3 #ff5095ff;pixel 6 6 #ffffffff;frame 80 6 6;circle 6 6 3 #ff509560;circle 6 6 1 #ff5095ff;pixel 6 6 #ffffffff"
+    run ok7:Bool := (R.DefineSprite [] [n7 d7] [])
+    when (not ok7) do return 17 end
+    for cycle from 0 until 3 do
+      run f0:I32 := (R.Skill [0 1200 25] [n0] [])
+      when (eq f0 0) do return 20 end
+      run f1:I32 := (R.Skill [1 1200 26] [n1] [])
+      when (eq f1 0) do return 21 end
+      run f2:I32 := (R.Skill [2 1200 23] [n2] [])
+      when (eq f2 0) do return 22 end
+      run f3:I32 := (R.Skill [3 1200 23] [n3] [])
+      when (eq f3 0) do return 23 end
+      run f4:I32 := (R.Skill [4 1200 17] [n4] [])
+      when (eq f4 0) do return 24 end
+      run f5:I32 := (R.Skill [5 1200 17] [n5] [])
+      when (eq f5 0) do return 25 end
+      run f6:I32 := (R.Skill [6 1200 13] [n6] [])
+      when (eq f6 0) do return 26 end
+      run f7:I32 := (R.Skill [7 1200 16] [n7] [])
+      when (eq f7 0) do return 27 end
+      run linked:Bool := (R.AttachSkill [f7 actor 0 52 0] [] [])
+      when (not linked) do return 30 end
+      for tick from 0 until 60 do
+        run dt:I32 := (G.Frame [] [] [])
+        run sky:Unit := (G.Rect [0 0 600 400 724765] [] [])
+        run spin:Bool := (R.SetBone [actor 0 -1 0 0 (mul tick 9)] [] [])
+        run panel0:Unit := (G.Rect [5 8 140 186 1121590] [] [])
+        run bar0:Unit := (G.Rect [59 180 32 3 16736553] [] [])
+        run step0:Bool := (R.StepSkill [f0 (if (eq tick 0) 0 20) 75 140] [] [])
+        run draw0:Bool := (R.DrawSkill [f0 0 0] [] [])
+        when (not (and step0 draw0)) do return 40 end
+        run panel1:Unit := (G.Rect [155 8 140 186 1121590] [] [])
+        run bar1:Unit := (G.Rect [209 180 32 3 6347263] [] [])
+        run step1:Bool := (R.StepSkill [f1 (if (eq tick 0) 0 20) 225 104] [] [])
+        run draw1:Bool := (R.DrawSkill [f1 0 0] [] [])
+        when (not (and step1 draw1)) do return 41 end
+        run panel2:Unit := (G.Rect [305 8 140 186 1121590] [] [])
+        run bar2:Unit := (G.Rect [359 180 32 3 11307007] [] [])
+        run step2:Bool := (R.StepSkill [f2 (if (eq tick 0) 0 20) 375 144] [] [])
+        for edge2 from 0 until 15 do
+          let next2:I32 := (if (eq edge2 23) 0 (add edge2 1))
+          run px2:I32 := (R.SkillInfo [f2 edge2 2] [] [])
+          run py2:I32 := (R.SkillInfo [f2 edge2 3] [] [])
+          run qx2:I32 := (R.SkillInfo [f2 next2 2] [] [])
+          run qy2:I32 := (R.SkillInfo [f2 next2 3] [] [])
+          run arc2:Unit := (D.Line [px2 py2 qx2 qy2 15126271] [] [])
+        end
+        run draw2:Bool := (R.DrawSkill [f2 0 0] [] [])
+        when (not (and step2 draw2)) do return 42 end
+        run panel3:Unit := (G.Rect [455 8 140 186 1121590] [] [])
+        run bar3:Unit := (G.Rect [509 180 32 3 3603376] [] [])
+        run step3:Bool := (R.StepSkill [f3 (if (eq tick 0) 0 20) 525 104] [] [])
+        run draw3:Bool := (R.DrawSkill [f3 0 0] [] [])
+        when (not (and step3 draw3)) do return 43 end
+        run panel4:Unit := (G.Rect [5 204 140 186 1121590] [] [])
+        run bar4:Unit := (G.Rect [59 376 32 3 14135168] [] [])
+        run step4:Bool := (R.StepSkill [f4 (if (eq tick 0) 0 20) 75 310] [] [])
+        run draw4:Bool := (R.DrawSkill [f4 0 0] [] [])
+        when (not (and step4 draw4)) do return 44 end
+        run panel5:Unit := (G.Rect [155 204 140 186 1121590] [] [])
+        run bar5:Unit := (G.Rect [209 376 32 3 16755762] [] [])
+        run step5:Bool := (R.StepSkill [f5 (if (eq tick 0) 0 20) 225 300] [] [])
+        run draw5:Bool := (R.DrawSkill [f5 0 0] [] [])
+        when (not (and step5 draw5)) do return 45 end
+        run panel6:Unit := (G.Rect [305 204 140 186 1121590] [] [])
+        run bar6:Unit := (G.Rect [359 376 32 3 3709695] [] [])
+        run step6:Bool := (R.StepSkill [f6 (if (eq tick 0) 0 20) 375 300] [] [])
+        for edge6 from 0 until 24 do
+          let next6:I32 := (if (eq edge6 23) 0 (add edge6 1))
+          run px6:I32 := (R.SkillInfo [f6 edge6 2] [] [])
+          run py6:I32 := (R.SkillInfo [f6 edge6 3] [] [])
+          run qx6:I32 := (R.SkillInfo [f6 next6 2] [] [])
+          run qy6:I32 := (R.SkillInfo [f6 next6 3] [] [])
+          run arc6:Unit := (D.Line [px6 py6 qx6 qy6 3709940] [] [])
+        end
+        run draw6:Bool := (R.DrawSkill [f6 0 0] [] [])
+        when (not (and step6 draw6)) do return 46 end
+        run panel7:Unit := (G.Rect [455 204 140 186 1121590] [] [])
+        run bar7:Unit := (G.Rect [509 376 32 3 16732309] [] [])
+        run step7:Bool := (R.StepSkill [f7 (if (eq tick 0) 0 20) 525 300] [] [])
+        run draw7:Bool := (R.DrawSkill [f7 0 0] [] [])
+        when (not (and step7 draw7)) do return 47 end
+        run tx:I32 := (R.BonePoint [actor 0 52 0 0] [] [])
+        run ty:I32 := (R.BonePoint [actor 0 52 0 1] [] [])
+        run blade:Unit := (D.Line [525 300 (add 525 tx) (add 300 ty) 16754894] [] [])
+        run grip:Unit := (G.Rect [521 296 9 9 16777215] [] [])
+        run tip:Unit := (G.Rect [(add 523 tx) (add 298 ty) 5 5 16777215] [] [])
+      end
+      run released0:Bool := (R.Release [f0] [] [])
+      run released1:Bool := (R.Release [f1] [] [])
+      run released2:Bool := (R.Release [f2] [] [])
+      run released3:Bool := (R.Release [f3] [] [])
+      run released4:Bool := (R.Release [f4] [] [])
+      run released5:Bool := (R.Release [f5] [] [])
+      run released6:Bool := (R.Release [f6] [] [])
+      run released7:Bool := (R.Release [f7] [] [])
+    end
+    run done:Bool := (R.Release [actor] [] [])
+  give (if done 0 50)
+end

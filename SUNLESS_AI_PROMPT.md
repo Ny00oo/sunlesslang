@@ -1,11 +1,21 @@
 ````text
-Sunless M20.10 | API 1.19.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M20.11 | API 1.20.0 | Windows + Linux x64 | Engine 2D + 3D
 
 M20.1 · SLS1 KÉPEK
 Külön .sls fájl mintája: SLS1 8 8;rect 1 1 6 6 #003355FF;circle 4 4 2 #FFAA0080
 clear, pixel, rect, line, circle. Szín #RRGGBBAA. Minden alakzat férjen a képre.
 64 KiB, 1–1024 pixel oldalanként, 2048 parancs, 16 777 216 munkaegység.
 CLI: sunless sls-check examples/lantern.sls vagy sls-rgba bináris kimenettel.
+M20.11 – Animált effektek. A name egy DefineSprite hívással regisztrált SLS1 atlasz neve. Típusok 0–7 sorrendben tűz, jég, villám, energia, por, robbanás, lökéshullám, fegyvernyom.
+
+    run fxId:I32 := (R.Skill [7 1500 16] [name] [])
+    run linked:Bool := (R.AttachSkill [fxId actor 3 0 -14] [] [])
+    run moved:Bool := (R.StepSkill [fxId dt x y] [] [])
+    run count:I32 := (R.SkillInfo [fxId 0 0] [] [])
+    run drawn:Bool := (R.DrawSkill [fxId cameraX cameraY] [] [])
+
+A StepSkill időlépése ms, x és y a karakter bal felső világpontja eredeti méretben. Csont nélkül x és y maga az effekt helye. A kamera eltolását csak rajzoláskor vond le a DrawSkill segítségével. A kész effektet Release hívással engedd el.
+
 M20.10 – Idővonal. SLA1 példa a bone sor után: sound 100 1;effect 100 5;hiton 120 0;hitoff 180 0
 
     run pending:I32 := (R.PendingEvents [actor] [] [])

@@ -1,14 +1,14 @@
 ## Current task
-- M20.10 on M20.9. Desktop remains paused at M18.9 RC1.
+- M20.11 on M20.10. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- SLA1 sound, effect and hit-zone cues with per-actor cursors and independent zone queries. API 1.19.0, SLB4. See docs/roadmap/M20.10.md and examples/Impact.sun.
+- Eight animated SLS skill patterns, world and bone anchors, fixed-interval weapon trails and inspectable points. API 1.20.0, SLB4. See docs/roadmap/M20.11.md and examples/Arcana.sun.
 
 ## Validation
-- Windows and Linux QEMU passed 58 M20 tests each. Both packaged launchers passed tools/check_m19.py and the corrected Impact demo. The initial demo drew a zero-width meter before the first hit. Windows accepted Tone requests. Physical audio output was not measured.
+- Windows and Linux QEMU passed 64 M20 tests each, including near-I32-limit lifetimes. Both packaged launchers passed tools/check_m19.py and Arcana. Windows visual baselines unchanged. Arcana runs three cycles within the default VM budget.
 
 ## Next task
-- M20.11 Skill & Particle Effects.
+- M20.12 Animation Audio.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

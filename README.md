@@ -2,10 +2,11 @@
 
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M20.10
+# Sunless Engine · M20.11
 
 ## Mik változtak M20 -ban?
 
+- **M20.11** Nyolc animált SLS-effektus használható világpontokon vagy mozgó csontokon. A fegyvernyomvonal 16 ms-onként mintázza a mozgást. [Útmutató](docs/roadmap/M20.11.md) · [Arcana bemutató](examples/Arcana.sun)
 - **M20.10** Az SLA1 idővonal hangokat, effekteket és találati zónákat időzít. A játék a képkockák között lezajlott eseményeket is sorrendben kapja meg. Állapotváltás előtt olvasd ki a függő jelzéseket. [Útmutató](docs/roadmap/M20.10.md) · [Impact bemutató](examples/Impact.sun)
 - **M20.9** A karakterek nyolc animációs állapot között válthatnak. A motor kezeli a prioritást és a megszakítást, az új mozdulatot pedig az éppen látható pózból indítja. [Útmutató](docs/roadmap/M20.9.md) · [Vanguard bemutató](examples/Vanguard.sun)
 - **M20.8** Az SLA1 animáció egyetlen .sun fájlba ágyazható. Több karakter használhatja ugyanazt a klipet saját időzítéssel. A játék lekérdezheti a két képkocka között történt eseményeket. [Útmutató](docs/roadmap/M20.8.md) · [Spellcast bemutató](examples/Spellcast.sun)

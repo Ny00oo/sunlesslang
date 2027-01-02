@@ -12,7 +12,7 @@
 #endif
 
 enum { SLOTS=256, MAX_BYTES=16*1024*1024, MAX_ITEM=8*1024*1024, MAX_FACES=65536, MAX_BATCH=1024 };
-typedef enum { TEXTURE, MESH, UV_MESH, BUFFER, COMPOSITE, ANIMATION } ResourceKind;
+typedef enum { TEXTURE, MESH, UV_MESH, BUFFER, COMPOSITE, ANIMATION, SKILL } ResourceKind;
 typedef struct {
     int handle,refs,claimed;
     bool pinned; // virtual sprite names retain this texture until VM shutdown
@@ -146,6 +146,7 @@ static bool bounds_range(Resource *item,const SyncAtomic *cancel,int first,int e
 #include "composite.h"
 #include "sla.h"
 #include "controller.h"
+#include "skills.h"
 
 typedef struct {
     Resource *mesh,*tex;
@@ -230,6 +231,11 @@ int resource_call(ApiId id,const Value *p){
     case API_console_resources_NextEvent:
     case API_console_resources_LastEvent:
     case API_console_resources_HitActive:return timeline_call(id,p);
+    case API_console_resources_Skill:
+    case API_console_resources_AttachSkill:
+    case API_console_resources_StepSkill:
+    case API_console_resources_DrawSkill:
+    case API_console_resources_SkillInfo:return skill_call(id,p);
     case API_console_resources_SetState:
     case API_console_resources_PlayState:
     case API_console_resources_StepState:

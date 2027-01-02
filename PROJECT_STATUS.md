@@ -1,3 +1,7 @@
+# M20.11 – Animált képességek és részecskék
+
+Nyolc animált SLS-effektus használható világpontokon vagy mozgó csontokon. A fegyvernyomvonal 16 ms-onként mintázza a mozgást. [Útmutató](docs/roadmap/M20.11.md) · [Arcana bemutató](examples/Arcana.sun)
+
 # M20.10 – Animációs idővonal
 
 Az SLA1 idővonal hangokat, effekteket és találati zónákat időzít. A játék a képkockák között lezajlott eseményeket is sorrendben kapja meg. Állapotváltás előtt olvasd ki a függő jelzéseket. [Útmutató](docs/roadmap/M20.10.md) · [Impact bemutató](examples/Impact.sun)

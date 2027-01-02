@@ -79,6 +79,8 @@ jobs:
         run: py -3 -B tests/m20_9_controller.py
       - name: Animation timeline
         run: py -3 -B tests/m20_10_timeline.py
+      - name: Animated skill effects
+        run: py -3 -B tests/m20_11_skills.py
       - name: Embedded SLM models
         run: py -3 tests/m16_7_slm.py
       - name: Renderer selection and OpenGL fallback

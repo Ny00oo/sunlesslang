@@ -2,7 +2,7 @@
 
 [Sunless AI quick reference (Hungarian)](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M20.10
+# Sunless Engine · M20.11
 
 Sunless is a programming language, compiler, virtual machine and game engine. The current focus is the engine. Native desktop development is paused at M18.9 RC1.
 
@@ -19,9 +19,13 @@ chmod +x Sunless linux/sunless-linux
 ./Sunless --threads 4 --allow console.write run examples/Vanguard.sun
 ~~~
 
-API 1.19.0 · SLB4. Use SetState to register clips, PlayState to request a transition, StepState to advance time and StateInfo to inspect playback. The example uses Idle, Walk, Run, Jump, Attack, Block, Hit and Death.
+API 1.20.0 · SLB4. Use SetState to register clips, PlayState to request a transition, StepState to advance time and StateInfo to inspect playback. The example uses Idle, Walk, Run, Jump, Attack, Block, Hit and Death.
 
 ## What changed in M20?
+
+### M20.11 · [Animated skill and particle effects](docs/roadmap/M20.11.md)
+
+The [Arcana demo](examples/Arcana.sun) shows fire, ice, lightning, energy, dust, explosions, shockwaves and weapon trails. Run the commands above with examples/Arcana.sun. Use Skill with an SLS1 atlas, StepSkill to update world coordinates and DrawSkill to apply the camera offset. AttachSkill follows a bone at the actor’s original scale. Trails sample the swept segment every 16 ms and retain up to 24 points. Use SkillInfo to inspect particles and Release to free the instance. See --ai-guide skills.
 
 ### M20.10 · [Animation timeline and events](docs/roadmap/M20.10.md)
 
