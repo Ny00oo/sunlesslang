@@ -6,6 +6,7 @@ typedef struct {
     Background work;
     char sprite[65];
     SpriteWave wave;
+    SlsAtlas atlas;
     Resource staging;
     SyncAtomic progress;
     Resource shape;

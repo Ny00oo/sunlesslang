@@ -404,6 +404,7 @@ static int dispatch_slice(unsigned quantum){
                     if(!strncmp(api->name,"std.console.resources.",sizeof "std.console.resources."-1)){
                         int n=api->count;
                         bool drawing=pf_enabled&&(api->id==API_console_resources_Sprite||
+                            api->id==API_console_resources_DrawFrame||
                             api->id==API_console_resources_DrawMesh||api->id==API_console_resources_DrawBatch);
                         uint64_t start=drawing?pf_clock():0;
                         int result=resource_call(api->id,s+f->sp-n);

@@ -1,6 +1,6 @@
 # Sunless M19 – API és VM referencia
 
-A kiadás gazda-API-ja 1.13.0. Az alábbi öt modul 64 műveletet tartalmaz a korábbi és az M19–M20.3-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 151 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
+A kiadás gazda-API-ja 1.14.0. Az alábbi öt modul 68 műveletet tartalmaz a korábbi és az M19–M20.5-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 155 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
 
 ## Hívási szerződés
 
@@ -43,6 +43,10 @@ proc std.console.resources.BufferAsync in [] read [data:Bytes] edit [] fx [conso
 proc std.console.resources.BufferByte in [handle:I32 index:I32] read [] edit [] fx [console.write] out I32
 proc std.console.resources.CachedBytes in [] read [] edit [] fx [console.write] out I32
 proc std.console.resources.CancelLoad in [ticket:I32] read [] edit [] fx [console.write] out Bool
+proc std.console.resources.FrameCount in [] read [name:Text] edit [] fx [console.write] out I32
+proc std.console.resources.FrameAt in [elapsed:I32] read [name:Text] edit [] fx [console.write] out I32
+proc std.console.resources.FrameInfo in [index:I32 field:I32] read [name:Text] edit [] fx [console.write] out I32
+proc std.console.resources.DrawFrame in [texture:I32 index:I32 x:I32 y:I32 w:I32 h:I32] read [name:Text] edit [] fx [console.write] out Bool
 proc std.console.resources.DefineSprite in [] read [name:Text source:Text] edit [] fx [console.write] out Bool
 proc std.console.resources.DefineSpriteAsync in [] read [name:Text source:Text] edit [] fx [console.write] out I32
 proc std.console.resources.OpenSprite in [] read [name:Text] edit [] fx [console.write] out I32

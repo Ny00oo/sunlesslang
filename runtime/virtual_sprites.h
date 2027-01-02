@@ -55,6 +55,7 @@ static bool define_sprite(const char *name,const char *source,size_t len){
     }
     if(!r) return false;
     r->pinned=true;
+    sprites[sprite_count].atlas=im.atlas;
     strcpy(sprites[sprite_count].name,name);
     sprites[sprite_count++].texture=r;
     r->claimed--;
@@ -97,6 +98,7 @@ static int queue_sprite(const char *name,const Value *source){
         strcpy(l->sprite,name);
         l->wave.count=l->wave.end=0;
         l->started=l->failed=false;
+        l->atlas=im.atlas;
         l->bytes=im.bytes;
         l->source=payload(*source);
         l->shape=(Resource){.kind=TEXTURE,.width=im.width,.height=im.height,.bytes=im.bytes};
@@ -141,6 +143,7 @@ static int take_sprite(Load *l){
         vm_unreserve(l->bytes);
     }
     r->pinned=true;
+    sprites[sprite_count].atlas=l->atlas;
     strcpy(sprites[sprite_count].name,l->sprite);
     sprites[sprite_count++].texture=r;
     r->refs+=staged->refs-1;
@@ -150,4 +153,55 @@ static int take_sprite(Load *l){
     pf_add(PF_PUBLISH,1);
     pf_add(PF_BYTES,l->bytes);
     return handle;
+}
+
+// Timing belongs to the virtual name. Equal pixel buffers can have distinct clips.
+static int sprite_frame(ApiId id,const Value *p){
+    int arg=id==API_console_resources_FrameCount?0:id==API_console_resources_FrameAt?1:
+            id==API_console_resources_FrameInfo?2:6;
+    int i=sprite_index((const char *)payload(p[arg]));
+    const SlsAtlas *a=i<0?NULL:&sprites[i].atlas;
+    if(id==API_console_resources_FrameCount) return a?(int)a->count:0;
+    bool draw=id==API_console_resources_DrawFrame;
+    if(!a || !a->count) return draw?0:-1;
+    if(id==API_console_resources_FrameAt){
+        if(p[0].i<0) return -1;
+        unsigned t=(unsigned)p[0].i;
+        if(a->loop) t%=a->duration;
+        for(unsigned j=0;j<a->count;j++){
+            if(t<a->frames[j].ms) return (int)j;
+            t-=a->frames[j].ms;
+        }
+        return (int)a->count-1;
+    }
+    unsigned index=(unsigned)p[draw?1:0].i;
+    if(index>=a->count) return draw?0:-1;
+    SlsFrame frame=a->frames[index];
+    int u=(int)(index%a->columns*a->w),v=(int)(index/a->columns*a->h);
+    if(!draw){
+        switch(p[1].i){
+        case 0:return frame.ms;
+        case 1:return frame.x;
+        case 2:return frame.y;
+        case 3:return u;
+        case 4:return v;
+        case 5:return (int)a->w;
+        case 6:return (int)a->h;
+        case 7:return (int)a->duration;
+        case 8:return (int)a->loop;
+        default:return -1;
+        }
+    }
+#ifdef RESOURCE_GRAPHICS
+    Resource *r=resource_lookup((int)p[0].i);
+    int w=(int)p[4].i,h=(int)p[5].i;
+    if(r!=sprites[i].texture || w<=0 || h<=0) return 0;
+    int64_t x=p[2].i-(int64_t)frame.x*w/a->w;
+    int64_t y=p[3].i-(int64_t)frame.y*h/a->h;
+    if(x<INT_MIN || x>INT_MAX || y<INT_MIN || y>INT_MAX) return 0;
+    WinImage img={r->width,r->height,mesh_bytes(r),(size_t)r->width*r->height*4};
+    return win_region((int)x,(int)y,w,h,u,v,(int)a->w,(int)a->h,img);
+#else
+    return 0;
+#endif
 }

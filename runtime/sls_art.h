@@ -8,7 +8,7 @@ typedef struct {
 } Pattern;
 typedef struct {
     uint16_t start,last,next;
-    uint8_t opacity;
+    uint8_t opacity,frame;
 } ArtRecord;
 typedef struct {
     uint8_t colors[128][4],defined[128];
@@ -16,7 +16,7 @@ typedef struct {
     unsigned count,z,opacity;
     uint16_t head[ART_LAYERS],tail[ART_LAYERS];
     ArtRecord records[SLS_OP_LIMIT+1];
-    int replay;
+    int replay,drawn,loop_set;
 } Art;
 
 static int art_key(unsigned char k){

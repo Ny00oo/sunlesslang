@@ -27,7 +27,7 @@ typedef struct {
     Value buffer; // one retained immutable Bytes, already charged to VM heap
 } Resource;
 static Resource slots[SLOTS];
-static struct { char name[65]; Resource *texture; } sprites[SLOTS];
+static struct { char name[65]; Resource *texture; SlsAtlas atlas; } sprites[SLOTS];
 static int sprite_count;
 static int used,limit;
 static uint32_t serial;
@@ -209,6 +209,11 @@ int resource_call(ApiId id,const Value *p){
     case API_console_resources_StreamStep:return stream_step();
     case API_console_resources_CachedBytes:return stream.cached;
     case API_console_resources_TrimCache:return trim_cache();
+    case API_console_resources_FrameCount:
+    case API_console_resources_FrameAt:
+    case API_console_resources_FrameInfo:
+    case API_console_resources_DrawFrame:
+        return sprite_frame(id,p);
     case API_console_resources_DefineSpriteAsync:
         return queue_sprite((const char *)payload(p[0]),p+1);
     case API_console_resources_OpenSpriteAsync:

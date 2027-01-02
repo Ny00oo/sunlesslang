@@ -8,7 +8,16 @@ enum {
     SLS_OP_LIMIT = 2048, SLS_WORK_LIMIT = 16777216
 };
 
+enum { SLS_FRAMES=128 };
+typedef struct { uint16_t ms,x,y; } SlsFrame;
 typedef struct {
+    unsigned count,columns,w,h,duration,loop;
+    SlsFrame frames[SLS_FRAMES];
+} SlsAtlas;
+
+typedef struct {
+    SlsAtlas atlas;
+    unsigned stride;
     unsigned width, height, commands, work;
     size_t bytes, error_offset;
     uint8_t *rgba;

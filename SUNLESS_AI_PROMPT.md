@@ -1,11 +1,21 @@
 ````text
-Sunless M20.4 | API 1.13.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M20.5 | API 1.14.0 | Windows + Linux x64 | Engine 2D + 3D
 
 M20.1 · SLS1 KÉPEK
 Külön .sls fájl mintája: SLS1 8 8;rect 1 1 6 6 #003355FF;circle 4 4 2 #FFAA0080
 clear, pixel, rect, line, circle. Szín #RRGGBBAA. Minden alakzat férjen a képre.
 64 KiB, 1–1024 pixel oldalanként, 2048 parancs, 16 777 216 munkaegység.
 CLI: sunless sls-check examples/lantern.sls vagy sls-rgba bináris kimenettel.
+M20.5 · ATLASZ
+SLS1 8 8;loop 1;frame 90 4 8;pixel 2 3 #FFFFFFFF;frame 120 4 8;pixel 4 3 #FFFFFFFF
+A fejléc egy képkocka mérete. frame idő_ms origóX origóY. loop 0 megáll az utolsón.
+run n:I32 := (R.FrameCount [] [name] [])
+run idx:I32 := (R.FrameAt [elapsedMs] [name] [])
+run ms:I32 := (R.FrameInfo [idx 0] [name] [])
+run shown:Bool := (R.DrawFrame [tex idx x y w h] [name] [])
+FrameInfo mezők 0–8: ms, origóX, origóY, atlaszX, atlaszY, szélesség, magasság, teljes idő, ismétlés.
+A DrawFrame a méretezett origót az x,y pozícióba teszi. A tex az OpenSprite eredménye.
+
 M20.4 · PIXEL ART
 SLS1 16 16;pal A #FF8800FF;template gem .A./AAA/.A.;layer 2 220;stamp gem 2 2 12 12 90 1;layer 1;row 0 0 A.A
 A pont kihagyott pixel. A pal kulcsa egy ASCII betű vagy számjegy.

@@ -38,7 +38,7 @@ static int color(Reader *r, uint8_t c[4]){
 }
 
 static void paint(SlsImage *im,int x,int y,const uint8_t c[4]){
-    uint8_t *p=im->rgba+4*((size_t)y*im->width+x);
+    uint8_t *p=im->rgba+4*((size_t)y*im->stride+x);
     if(!c[3]) return;
     if(c[3]==255 || !p[3]){ memcpy(p,c,4); return; }
     unsigned a=c[3]*255u, b=p[3]*(255u-c[3]), sum=a+b;
@@ -51,7 +51,8 @@ enum Op { CLEAR, PIXEL, RECT, LINE, CIRCLE, COUNT };
 static void draw(SlsImage *im,int op,int x,int y,int u,int v,const uint8_t c[4]){
     int first=(int)im->first_row,end=im->end_row?(int)im->end_row:(int)im->height;
     if(op==CLEAR){
-        for(size_t i=4u*first*im->width;i<4u*end*im->width;i+=4) memcpy(im->rgba+i,c,4);
+        for(int j=first;j<end;j++)
+            for(unsigned i=0;i<im->width;i++) memcpy(im->rgba+4u*(j*im->stride+i),c,4);
     }else if(op==LINE){
         int dx=abs(u-x), dy=-abs(v-y), sx=x<u?1:-1, sy=y<v?1:-1;
         int err=dx+dy;
@@ -74,6 +75,26 @@ static void draw(SlsImage *im,int op,int x,int y,int u,int v,const uint8_t c[4])
 
 #include "sls_art.h"
 
+// Prefer the smallest maximum side, then the least padding, then a wider grid.
+static int atlas_layout(SlsImage *im){
+    SlsAtlas *a=&im->atlas;
+    a->w=im->width;
+    a->h=im->height;
+    unsigned best=SLS_SIDE_LIMIT+1,area=0;
+    for(unsigned cols=1;cols<=(a->count?a->count:1);cols++){
+        unsigned rows=a->count?(a->count+cols-1)/cols:1;
+        unsigned w=cols*a->w,h=rows*a->h,side=w>h?w:h;
+        if(side>SLS_SIDE_LIMIT || side>best || (side==best && w*h>area)) continue;
+        a->columns=cols;
+        best=side;
+        area=w*h;
+    }
+    if(!a->columns) return 0;
+    im->stride=a->w*a->columns;
+    im->bytes=4u*area;
+    return 1;
+}
+
 static const char *record(Reader r,SlsImage *im,Art *art){
     static const char *const names[]={"clear","pixel","rect","line","circle"};
     static const int arity[]={0,2,4,4,3};
@@ -87,13 +108,37 @@ static const char *record(Reader r,SlsImage *im,Art *art){
     if(!im->height){
         if(n!=4 || memcmp(r.s+start,"SLS1",4) || !number(&r,a) ||
            !number(&r,a+1) || !a[0] || !a[1] || r.pos!=r.end) return "invalid SLS1 header";
-        if(im->end_row && (im->end_row>(unsigned)a[1] || im->bytes!=4u*a[0]*a[1] ||
-                           im->width!=(unsigned)a[0])) return "invalid canvas";
+        im->atlas.loop=1;
         im->width=a[0]; im->height=a[1]; im->bytes=4u*im->width*im->height;
         return NULL;
     }
     if(!art->replay){
         if(++im->commands>SLS_OP_LIMIT) return "command limit";
+        SlsAtlas *atlas=&im->atlas;
+        if(n==4 && !memcmp(r.s+start,"loop",4)){
+            if(art->loop_set || atlas->count || art->drawn || !number(&r,a) ||
+               a[0]>1 || r.pos!=r.end) return "invalid loop";
+            art->loop_set=1;
+            atlas->loop=(unsigned)a[0];
+            return NULL;
+        }
+        if(n==5 && !memcmp(r.s+start,"frame",5)){
+            if((!atlas->count && art->drawn) || atlas->count==SLS_FRAMES)
+                return "invalid frame sequence";
+            spaces(&r);
+            unsigned ms=0;
+            while(r.pos<r.end && r.s[r.pos]>='0' && r.s[r.pos]<='9'){
+                ms=ms*10+(unsigned)(r.s[r.pos++]-'0');
+                if(ms>60000) return "frame duration limit";
+            }
+            if(!ms || !number(&r,a) || !number(&r,a+1) || r.pos!=r.end ||
+               (unsigned)a[0]>im->width || (unsigned)a[1]>im->height) return "invalid frame";
+            atlas->frames[atlas->count++]=(SlsFrame){(uint16_t)ms,(uint16_t)a[0],(uint16_t)a[1]};
+            atlas->duration+=ms;
+            art->z=0;
+            art->opacity=255;
+            return NULL;
+        }
         if(n==3 && !memcmp(r.s+start,"pal",3)){
             const char *key;
             if(art_token(&r,&key)!=1 || !art_key(*key)) return "invalid palette key";
@@ -112,10 +157,11 @@ static const char *record(Reader r,SlsImage *im,Art *art){
             art->opacity=(unsigned)opacity;
             return NULL;
         }
+        art->drawn=1;
         if(im->rgba){
             unsigned z=art->z;
             uint16_t index=(uint16_t)im->commands;
-            art->records[index]=(ArtRecord){(uint16_t)start,(uint16_t)(r.end-1),0,(uint8_t)art->opacity};
+            art->records[index]=(ArtRecord){(uint16_t)start,(uint16_t)(r.end-1),0,(uint8_t)art->opacity,(uint8_t)(atlas->count?atlas->count-1:0)};
             if(art->tail[z]) art->records[art->tail[z]].next=index;
             else art->head[z]=index;
             art->tail[z]=index;
@@ -157,6 +203,8 @@ static const char *record(Reader r,SlsImage *im,Art *art){
 }
 
 static const char *parse(const char *data,size_t len,SlsImage *im,const char *(*poll)(void)){
+    unsigned expected=im->width;
+    size_t capacity=im->bytes;
     Art art={.opacity=255};
     size_t pos=len>=3 && !memcmp(data,"\xef\xbb\xbf",3)?3:0;
     while(pos<len){
@@ -169,19 +217,38 @@ static const char *parse(const char *data,size_t len,SlsImage *im,const char *(*
         if(error) return error;
         if(pos<len) pos++;
     }
+    if(!im->height) return "missing SLS1 header";
+    if(art.loop_set && !im->atlas.count) return "loop requires frames";
+    if(!atlas_layout(im)) return "atlas exceeds canvas limit";
+    unsigned height=(unsigned)(im->bytes/(4u*im->stride));
+    if(im->rgba && (capacity!=im->bytes || expected!=im->stride || im->end_row>height))
+        return "invalid canvas";
     if(im->rgba){
+        uint8_t *base=im->rgba;
+        unsigned first=im->first_row,end=im->end_row?im->end_row:height;
         art.replay=1;
         for(unsigned z=0;z<ART_LAYERS;z++){
             art.z=z;
             for(unsigned k=art.head[z];k;k=art.records[k].next){
                 if((im->cancelled && im->cancelled(im->context)) || (poll && poll())) return "interrupted";
                 ArtRecord cmd=art.records[k];
+                unsigned top=cmd.frame/im->atlas.columns*im->height;
+                unsigned left=cmd.frame%im->atlas.columns*im->width;
+                if(top>=end || top+im->height<=first) continue;
+                im->first_row=first>top?first-top:0;
+                im->end_row=end-top<im->height?end-top:im->height;
+                im->rgba=base+4u*(top*im->stride+left);
                 art.opacity=cmd.opacity;
                 const char *error=record((Reader){data,cmd.start,(size_t)cmd.last+1},im,&art);
+                im->rgba=base;
                 if(error) return error;
             }
         }
+        im->first_row=first;
+        im->end_row=end;
     }
+    im->width=im->stride;
+    im->height=height;
     im->error_offset=0;
     return im->height ? NULL : "missing SLS1 header";
 }
@@ -213,6 +280,8 @@ const char *sls_decode_checked(const char *data,size_t len,SlsImage *out,
     SlsImage probe={0};
     const char *error=sls_probe(data,len,&probe);
     if(error){ out->error_offset=probe.error_offset; return error; }
+    out->width=probe.width;
+    out->bytes=probe.bytes;
     out->rgba=calloc(1,probe.bytes);
     if(!out->rgba) return "allocation failed";
     error=parse(data,len,out,poll);

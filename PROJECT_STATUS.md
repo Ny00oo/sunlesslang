@@ -1,3 +1,7 @@
+# M20.5 – Sprite-atlaszok és animáció
+
+Az SLS1 képkockáiból a motor automatikusan atlaszt készít. Minden képkockának saját időtartama és origója lehet. Az animáció ismétlődhet vagy megállhat az utolsó képkockán. [Útmutató](docs/roadmap/M20.5.md) · [AtlasFlight bemutató](examples/AtlasFlight.sun)
+
 # M20.4 – Pixelgrafika
 
 Az SLS1 színpalettákat, pixelsorokat, rétegeket és újrafelhasználható sablonokat kapott. A minták kivághatók, tükrözhetők, forgathatók és éles képpontokkal méretezhetők. [Útmutató](docs/roadmap/M20.4.md) · [PixelFox bemutató](examples/PixelFox.sun)

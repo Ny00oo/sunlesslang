@@ -1,5 +1,5 @@
 {
-  "version": "1.13.0",
+  "version": "1.14.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -1445,6 +1445,23 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.DrawFrame": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "Text"
+      ],
+      "result": "Bool",
+      "inputs": 6,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.DrawMesh": {
       "opcode": 31,
       "effect": "console.write",
@@ -1457,6 +1474,42 @@
       ],
       "result": "Bool",
       "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.FrameAt": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "Text"
+      ],
+      "result": "I32",
+      "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.FrameCount": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "Text"
+      ],
+      "result": "I32",
+      "inputs": 0,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.FrameInfo": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "Text"
+      ],
+      "result": "I32",
+      "inputs": 2,
       "moves": 1,
       "kind": "proc"
     },

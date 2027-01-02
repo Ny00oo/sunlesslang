@@ -1,14 +1,14 @@
 ## Current task
-- M20.4 on M20.3. Desktop remains paused at M18.9 RC1.
+- M20.5 on M20.4. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- SLS1 palette, rows, stable layers, templates and nearest-neighbor transformed stamps. API 1.13.0 and SLB4 unchanged. See docs/roadmap/M20.4.md and examples/PixelFox.sun.
+- SLS1 automatic frame grids, per-name timing, pivots, looping and region rendering. API 1.14.0, SLB4. See docs/roadmap/M20.5.md and examples/AtlasFlight.sun.
 
 ## Validation
-- make test-sls and tools/check_m19.py. Windows thread_pool.c process handle count intermittently differed by one in the standalone pool test. Investigate separately.
+- make test-sls, tools/check_m19.py and --ai-guide atlas. Prior M20.4 standalone Windows thread pool handle count intermittently differed by one.
 
 ## Next task
-- M20.5 Sprite Atlas & Animation.
+- M20.6 Composite Sprite System.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.
