@@ -1,6 +1,7 @@
 #include "api.h"
 #include "cpu.h"
 #include "sls.h"
+#include "resources.h"
 #include "thread_pool.h"
 #include "jobs.h"
 #include "sync.h"
@@ -19,7 +20,7 @@
 bool m2,m3;
 #endif
 static int sls_command(int argc,char **argv){
-    if(argc!=3){ fprintf(stderr,"Expected one SLS1 file\n"); return 2; }
+    if(argc!=3){ fprintf(stderr,"Expected one asset file\n"); return 2; }
     FILE *f=fopen(argv[2],"rb");
     if(!f){ perror(argv[2]); return 1; }
     char *data=malloc(SLS_SOURCE_LIMIT+1);
@@ -27,6 +28,16 @@ static int sls_command(int argc,char **argv){
     size_t n=fread(data,1,SLS_SOURCE_LIMIT+1,f);
     int failed=ferror(f);
     fclose(f);
+    if(!strcmp(argv[1],"sla-check")){
+        int fields[6];
+        size_t offset=0;
+        const char *why=failed?"read failed":animation_probe(data,n,fields,&offset);
+        free(data);
+        if(why){ fprintf(stderr,"SLA1 byte %zu: %s\n",offset,why); return 1; }
+        return printf("{\"duration\":%d,\"loop\":%d,\"bones\":%d,\"keys\":%d,"
+                      "\"bindings\":%d,\"events\":%d}\n",fields[0],fields[1],fields[2],
+                      fields[3],fields[4],fields[5])<0;
+    }
     SlsImage im;
     const char *error=failed?"read failed":sls_decode(data,n,&im);
     free(data);
@@ -62,6 +73,7 @@ static int sls_command(int argc,char **argv){
 }
 
 static void print_usage(FILE *out){
+    fputs("sla-check FILE.sla  Validate SLA1 animation and print JSON.\n",out);
     fputs("sls-check FILE.sls  Validate and report SLS1 metadata as JSON.\n"
           "sls-rgba FILE.sls   Write raw straight RGBA8 bytes to stdout.\n",out);
     fputs("--control pipe  Managed Main execution with all finite limits (internal supervisor mode).\n",out);
@@ -281,7 +293,7 @@ static int probe_sync(void){
 }
 
 static int dispatch_inner(int argc,char **argv){
-    if(argc>=2 && (!strcmp(argv[1],"sls-check") || !strcmp(argv[1],"sls-rgba"))) return sls_command(argc,argv);
+    if(argc>=2 && (!strcmp(argv[1],"sla-check") || !strcmp(argv[1],"sls-check") || !strcmp(argv[1],"sls-rgba"))) return sls_command(argc,argv);
     int original_argc=argc,thread_args=0;
     if(argc>=2&&!strcmp(argv[1],"--ai-guide")){
         if(argc==3) return task_guide(argv[2]);
@@ -312,7 +324,7 @@ static int dispatch_inner(int argc,char **argv){
     }
 #endif
     if(argc==2 && !strcmp(argv[1],"--version")){
-        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 + M15.1 + M15.2 + M15.3 + M15.4 + M15.5 + M16.0 + M16.1 + M16.2 + M16.3 + M16.4 + M16.5 + M16.6 + M16.7 + M19.1 + M19.2 + M19.3 + M19.4 + M19.5 + M19.6 + M19.7 + M19.8 + M19.9 + M19.10 + M19.11 + M19.12 + M19.13 + M19.14 + M19.15 + M19.16 + M19.17 + M19.18 + M20.1 + M20.2 + M20.3 + M20.4 + M20.5 + M20.6 + M20.7 / SLB1 + SLB2 + SLB3 + SLB4");
+        puts("Sunless 0.7.0 M1 + M2 + M3 + M4.1 + M4.2 + M4.3 + M4.4 + M4.5 + M4.6 + M4.7 + M4.8 + M4.9 + M4.10 + M4.11 + M4.12 + M4.13 + M4.14 + M4.15 + M4.16 + M4.17 + M4.18 + M4.19 + M4.20 + M4.21 + M4.22 + M4.23 + M5.0 + M5.1 + M5.2 + M5.3 + M5.4 + M5.5 + M5.6 + M5.7 + M5.8 + M6.0 + M6.1 + M6.2 + M6.3 + M6.4a + M6.4b + M7.1 + M7.2 + M7.3 + M8.0 + M8.1 + M8.2 + M8.3 + M8.4 + M8.5 + M8.6 + M8.7 + M8.8 + M8.9 + M8.10 + M8.11b + M9.0 + M9.1 + M9.2b + M9.3 + M9.3b + M9.4 + M9.5 + M10.0 + M10.1 + M10.2 + M10.3 + M10.4 + M10.5 + M11.0 + M11.1 + M11.2 + M11.3 + M11.4 + M12.0 + M12.1 + M12.2 + M12.3 + M12.4 + M12.5 + M13.0 + M13.1 + M13.2 + M13.3 + M13.4 + M13.5 + M13.6 + M13.7 + M14.0 + M14.1 + M14.2 + M14.3 + M14.4 + M14.5 + M15.0 + M15.1 + M15.2 + M15.3 + M15.4 + M15.5 + M16.0 + M16.1 + M16.2 + M16.3 + M16.4 + M16.5 + M16.6 + M16.7 + M19.1 + M19.2 + M19.3 + M19.4 + M19.5 + M19.6 + M19.7 + M19.8 + M19.9 + M19.10 + M19.11 + M19.12 + M19.13 + M19.14 + M19.15 + M19.16 + M19.17 + M19.18 + M20.1 + M20.2 + M20.3 + M20.4 + M20.5 + M20.6 + M20.7 + M20.8 / SLB1 + SLB2 + SLB3 + SLB4");
         return 0;
     }
     const char *save_root=NULL,*save_app=NULL;

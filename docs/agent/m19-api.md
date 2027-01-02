@@ -1,6 +1,6 @@
 # Sunless M19 – API és VM referencia
 
-A kiadás gazda-API-ja 1.16.0. Az alábbi öt modul 79 műveletet tartalmaz a korábbi és az M19–M20.7-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 166 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
+A kiadás gazda-API-ja 1.17.0. Az alábbi öt modul 85 műveletet tartalmaz a korábbi és az M19–M20.8-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 172 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
 
 ## Hívási szerződés
 
@@ -54,6 +54,12 @@ proc std.console.resources.BoneKey in [actor:I32 bone:I32 ms:I32 x:I32 y:I32 ang
 proc std.console.resources.ClearBoneKeys in [actor:I32 bone:I32] read [] edit [] fx [console.write] out Bool
 proc std.console.resources.Pose in [actor:I32 elapsed:I32 period:I32] read [] edit [] fx [console.write] out Bool
 proc std.console.resources.BonePoint in [actor:I32 bone:I32 x:I32 y:I32 axis:I32] read [] edit [] fx [console.write] out I32
+proc std.console.resources.DefineAnimation in [] read [name:Text source:Text] edit [] fx [console.write] out Bool
+proc std.console.resources.OpenAnimation in [] read [name:Text] edit [] fx [console.write] out I32
+proc std.console.resources.AnimationInfo in [clip:I32 field:I32] read [] edit [] fx [console.write] out I32
+proc std.console.resources.ApplyAnimation in [actor:I32 clip:I32 elapsed:I32] read [] edit [] fx [console.write] out Bool
+proc std.console.resources.EventCount in [clip:I32 after:I32 through:I32] read [] edit [] fx [console.write] out I32
+proc std.console.resources.EventInfo in [clip:I32 after:I32 through:I32 index:I32 field:I32] read [] edit [] fx [console.write] out I32
 proc std.console.resources.FrameCount in [] read [name:Text] edit [] fx [console.write] out I32
 proc std.console.resources.FrameAt in [elapsed:I32] read [name:Text] edit [] fx [console.write] out I32
 proc std.console.resources.FrameInfo in [index:I32 field:I32] read [name:Text] edit [] fx [console.write] out I32

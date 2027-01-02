@@ -13,6 +13,7 @@ typedef struct {
     Bone bones[BONES];
     Binding links[PARTS];
     int time,period;
+    const void *clip; // borrowed from the VM-lifetime animation cache
 } Rig;
 
 static bool bone_range(int64_t v){ return v>=-BONE_EXTENT && v<=BONE_EXTENT; }
@@ -58,6 +59,18 @@ static void evaluate_rig(Rig *rig){
     }
 }
 
+static Rig *ensure_rig(Resource *r){
+    if(r->rig) return r->rig;
+    if(!make_room(sizeof(Rig)) || !vm_reserve(sizeof(Rig))) return NULL;
+    Rig *rig=calloc(1,sizeof *rig);
+    if(!rig){ vm_unreserve(sizeof(Rig)); return NULL; }
+    r->rig=rig;
+    r->bytes+=sizeof(Rig);
+    used+=(int)sizeof(Rig);
+    pf_memory(used,stream.cached);
+    return rig;
+}
+
 static int rig_call(ApiId op,const Value *p){
     Resource *r=resource_lookup((int)p[0].i);
     int fail=op==API_console_resources_BonePoint?INT32_MIN:0;
@@ -86,15 +99,8 @@ static int rig_call(ApiId op,const Value *p){
             int parent=(int)p[2].i;
             if(parent<-1 || parent>=i || (parent>=0 && (!rig || !rig->bones[parent].defined)) ||
                !bone_range(p[3].i) || !bone_range(p[4].i)) return 0;
-            if(!rig){
-                if(!make_room(sizeof(Rig)) || !vm_reserve(sizeof(Rig))) return 0;
-                rig=calloc(1,sizeof *rig);
-                if(!rig){ vm_unreserve(sizeof(Rig)); return 0; }
-                r->rig=rig;
-                r->bytes+=sizeof(Rig);
-                used+=(int)sizeof(Rig);
-                pf_memory(used,stream.cached);
-            }
+            rig=ensure_rig(r);
+            if(!rig) return 0;
             Bone *b=&rig->bones[i];
             b->defined=true;
             b->parent=parent;
@@ -128,6 +134,7 @@ static int rig_call(ApiId op,const Value *p){
             }
         }
     }
+    rig->clip=NULL;
     evaluate_rig(rig);
     composition(r)->dirty=1;
     return 1;

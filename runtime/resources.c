@@ -12,7 +12,7 @@
 #endif
 
 enum { SLOTS=256, MAX_BYTES=16*1024*1024, MAX_ITEM=8*1024*1024, MAX_FACES=65536, MAX_BATCH=1024 };
-typedef enum { TEXTURE, MESH, UV_MESH, BUFFER, COMPOSITE } ResourceKind;
+typedef enum { TEXTURE, MESH, UV_MESH, BUFFER, COMPOSITE, ANIMATION } ResourceKind;
 typedef struct {
     int handle,refs,claimed;
     bool pinned; // virtual sprite names retain this texture until VM shutdown
@@ -30,6 +30,8 @@ typedef struct {
 static Resource slots[SLOTS];
 static struct { char name[65]; Resource *texture; SlsAtlas atlas; } sprites[SLOTS];
 static int sprite_count;
+static struct { char name[65]; Resource *clip; } animations[SLOTS];
+static int animation_count;
 static int used,limit;
 static uint32_t serial;
 static unsigned active;
@@ -92,6 +94,8 @@ void resource_clear(void){
     clear_models();
     memset(sprites,0,sizeof sprites);
     sprite_count=0;
+    memset(animations,0,sizeof animations);
+    animation_count=0;
     memset(&stream,0,sizeof stream);
     limit=0;
     // Never recycle a numeric handle, including after cancellation or a new VM.
@@ -138,6 +142,7 @@ static bool bounds_range(Resource *item,const SyncAtomic *cancel,int first,int e
 #include "resource_load.h"
 #include "virtual_sprites.h"
 #include "composite.h"
+#include "sla.h"
 
 typedef struct {
     Resource *mesh,*tex;
@@ -212,6 +217,16 @@ int resource_call(ApiId id,const Value *p){
     case API_console_resources_StreamStep:return stream_step();
     case API_console_resources_CachedBytes:return stream.cached;
     case API_console_resources_TrimCache:return trim_cache();
+    case API_console_resources_DefineAnimation:
+        return define_animation((const char *)payload(p[0]),(const char *)payload(p[1]),length(p[1])-1);
+    case API_console_resources_OpenAnimation:{
+        int i=animation_index((const char *)payload(p[0]));
+        return i<0?0:open_pinned(animations[i].clip);
+    }
+    case API_console_resources_AnimationInfo:
+    case API_console_resources_ApplyAnimation:
+    case API_console_resources_EventCount:
+    case API_console_resources_EventInfo:return animation_call(id,p);
     case API_console_resources_SetBone:
     case API_console_resources_BindPart:
     case API_console_resources_BoneKey:

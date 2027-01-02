@@ -1,11 +1,23 @@
 ````text
-Sunless M20.7 | API 1.16.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M20.8 | API 1.17.0 | Windows + Linux x64 | Engine 2D + 3D
 
 M20.1 · SLS1 KÉPEK
 Külön .sls fájl mintája: SLS1 8 8;rect 1 1 6 6 #003355FF;circle 4 4 2 #FFAA0080
 clear, pixel, rect, line, circle. Szín #RRGGBBAA. Minden alakzat férjen a képre.
 64 KiB, 1–1024 pixel oldalanként, 2048 parancs, 16 777 216 munkaegység.
 CLI: sunless sls-check examples/lantern.sls vagy sls-rgba bináris kimenettel.
+M20.8 · SLA1 ANIMÁCIÓ
+let path:Text := "swing.sla"
+let data:Text := "SLA1 800 1;bone 0 -1 32 32 0;bind 2 0 4 4;key 0 0 32 32 -30;key 0 400 32 32 30;event 400 7"
+run ok:Bool := (R.DefineAnimation [] [path data] [])
+run clip:I32 := (R.OpenAnimation [] [path] [])
+run posed:Bool := (R.ApplyAnimation [actor clip elapsed] [] [])
+run count:I32 := (R.EventCount [clip previous elapsed] [] [])
+A bind helyét előbb töltsd fel SetPart hívással. previous kezdetben -1, az idő abszolút ms.
+EventInfo [clip previous elapsed index field] mező 0 eseményazonosító, 1 abszolút idő.
+AnimationInfo [clip field] 0–5 időtartam, ismétlés, csontok, kulcsok, kötések, események.
+A klipet Release hívással engedd el. Ellenőrzés: sla-check vagy --ai-guide sla.
+
 M20.7 · CSONTVÁZ
 run root:Bool := (R.SetBone [actor 0 -1 32 32 0] [] [])
 run arm:Bool := (R.SetBone [actor 1 0 8 0 0] [] [])

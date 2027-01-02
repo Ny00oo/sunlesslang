@@ -1,3 +1,7 @@
+# M20.8 – SLA1 animációk
+
+Az SLA1 animáció egyetlen .sun fájlba ágyazható. Több karakter használhatja ugyanazt a klipet saját időzítéssel. A játék lekérdezheti a két képkocka között történt eseményeket. [Útmutató](docs/roadmap/M20.8.md) · [Spellcast bemutató](examples/Spellcast.sun)
+
 # M20.7 – 2D csontvázanimáció
 
 A karakterrészek 2D csontvázhoz rögzíthetők. A gyermekcsontok követik a szülő mozgását, a motor a kulcsképkockák között kiszámítja a helyzetet és az elfordulást. [Útmutató](docs/roadmap/M20.7.md) · [Clockwork bemutató](examples/Clockwork.sun)

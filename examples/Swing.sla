@@ -1,0 +1,46 @@
+SLA1 1600 1
+bone 0 -1 23 27 0
+bone 1 0 5 0 0
+bone 2 1 6 0 0
+bone 3 2 6 0 0
+bone 4 0 0 -3 0
+bone 5 0 -4 0 0
+bind 0 0 12 3
+bind 1 0 6 -6
+bind 2 0 6 3
+bind 3 4 8 12
+bind 4 1 1 2
+bind 5 2 1 2
+bind 6 3 3 14
+bind 7 3 2 2
+bind 8 5 1 2
+bind 9 5 -4 2
+key 0 0 23 27 0
+key 0 400 23 27 -5
+key 0 700 23 27 5
+key 0 1000 23 27 0
+key 1 0 5 0 48
+key 1 380 5 0 -30
+key 1 540 5 0 -50
+key 1 800 5 0 40
+key 1 1200 5 0 48
+key 2 0 6 0 -55
+key 2 420 6 0 -40
+key 2 520 6 0 -20
+key 2 800 6 0 -22
+key 2 1200 6 0 -55
+key 3 0 6 0 12
+key 3 450 6 0 48
+key 3 560 6 0 50
+key 3 790 6 0 40
+key 3 1200 6 0 12
+key 4 0 0 -3 0
+key 4 440 0 -3 -10
+key 4 820 0 -3 8
+key 5 0 -4 0 125
+key 5 500 -4 0 150
+key 5 840 -4 0 115
+event 0 1
+event 480 2
+event 760 3
+event 900 4

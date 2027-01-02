@@ -1,5 +1,5 @@
 {
-  "version": "1.16.0",
+  "version": "1.17.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -1343,6 +1343,31 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.AnimationInfo": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.ApplyAnimation": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.AwaitLoad": {
       "opcode": 31,
       "effect": "console.write",
@@ -1481,6 +1506,18 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.DefineAnimation": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "Text",
+        "Text"
+      ],
+      "result": "Bool",
+      "inputs": 0,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.DefineModel": {
       "opcode": 31,
       "effect": "console.write",
@@ -1557,6 +1594,34 @@
         "I32"
       ],
       "result": "Bool",
+      "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.EventCount": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.EventInfo": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
       "inputs": 5,
       "moves": 1,
       "kind": "proc"
@@ -1675,6 +1740,17 @@
       ],
       "result": "I32",
       "inputs": 1,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.OpenAnimation": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "Text"
+      ],
+      "result": "I32",
+      "inputs": 0,
       "moves": 1,
       "kind": "proc"
     },

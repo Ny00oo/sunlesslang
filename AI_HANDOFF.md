@@ -1,14 +1,14 @@
 ## Current task
-- M20.7 on M20.6. Desktop remains paused at M18.9 RC1.
+- M20.8 on M20.7. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- Actor-local 2D bone hierarchy, sockets, keyed transforms, shortest-arc interpolation and sprite attachment. API 1.16.0, SLB4. See docs/roadmap/M20.7.md and examples/Clockwork.sun.
+- SLA1 VM clips, parallel track sorting, cached immutable data, actor-local playback and interval events. API 1.17.0, SLB4. See docs/roadmap/M20.8.md and examples/Spellcast.sun.
 
 ## Validation
-- make test-sls, tools/check_m19.py and --ai-guide skeleton. Standalone Windows thread pool handle-count assertion was intermittent again. The unchanged rerun passed.
+- make test-sls, tools/check_m19.py, sla-check examples/Swing.sla and --ai-guide sla.
 
 ## Next task
-- M20.8 SLA1 Animation Format.
+- M20.9 Animation Controller.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

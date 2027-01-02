@@ -44,7 +44,11 @@ static int change_part(ApiId op,const Value *p){
     if(op==API_console_resources_RemovePart){
         if(!old->source) return 0;
         next=(Part){0};
-        if(r->rig) ((Rig *)r->rig)->links[p[1].i]=(Binding){0};
+        if(r->rig){
+            Rig *rig=r->rig;
+            rig->links[p[1].i]=(Binding){0};
+            rig->clip=NULL;
+        }
     }else{
         if(op==API_console_resources_SetPart){
             int index=sprite_index((const char *)payload(p[10]));

@@ -71,7 +71,7 @@ class Contract(unittest.TestCase):
             self.assertEqual(run(exe, '--require-api', '1.0.0', 'verify', DRIVER), b'OK SLB4')
             self.assertEqual(run(exe, '--require-api', '1.1.0', 'verify', DRIVER), b'OK SLB4')
             self.assertEqual(run(exe, '--require-api', '1.5.0', 'verify', DRIVER), b'OK SLB4')
-            for invalid in ('0.9.9', '2.0.0', '1.17.0', '1.16.1', '1.0', '1.0.0.',
+            for invalid in ('0.9.9', '2.0.0', '1.18.0', '1.17.1', '1.0', '1.0.0.',
                             '+1.0.0', '01.0.0', '1..0', '1.0.65536', '', '1.0.0x'):
                 run(exe, '--require-api', invalid, 'verify', DRIVER, expected=2, cwd=self.folder)
             run(exe, '--require-api', VERSION, '--require-api', VERSION,
@@ -82,7 +82,7 @@ class Contract(unittest.TestCase):
 
     def test_interfaces(self):
         run(sys.executable, ROOT / 'tools/api_contract.py')
-        self.assertEqual(len(API['operations']), 166)
+        self.assertEqual(len(API['operations']), 172)
         for op, count, result in [('DefineSprite', 2, 'Bool'), ('OpenSprite', 1, 'I32'),
                                   ('DefineSpriteAsync', 2, 'I32'), ('OpenSpriteAsync', 1, 'I32')]:
             row = API['operations']['std.console.resources.' + op]

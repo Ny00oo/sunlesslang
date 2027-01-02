@@ -63,10 +63,7 @@ static bool define_sprite(const char *name,const char *source,size_t len){
     return true;
 }
 
-static int open_sprite(const char *name){
-    int i=sprite_index(name);
-    if(i<0) return 0;
-    Resource *r=sprites[i].texture;
+static int open_pinned(Resource *r){
     if(r->refs==INT_MAX) return 0;
     if(!r->refs){
         if(serial>=INT32_MAX) return 0;
@@ -76,6 +73,11 @@ static int open_sprite(const char *name){
     r->claimed++;
     pf_add(PF_HIT,1);
     return r->handle;
+}
+
+static int open_sprite(const char *name){
+    int i=sprite_index(name);
+    return i<0?0:open_pinned(sprites[i].texture);
 }
 
 // Pending sprites live outside the texture slots until their RGBA is complete.
