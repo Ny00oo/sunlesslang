@@ -1,14 +1,14 @@
 ## Current task
-- M20.1 SLS1 on M19.18. Desktop remains paused at M18.9 RC1.
+- M20.2 Virtual Sprite Resources on M20.1. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- runtime/sls.h and sls.c, CLI sls-check and sls-rgba, examples/lantern.sls and docs/roadmap/M20.1.md. API 1.11.0 and SLB4 unchanged.
+- API 1.12.0, SLB4. DefineSprite pins shared textures until VM cleanup. OpenSprite acquires one reference. See docs/roadmap/M20.2.md and examples/VirtualSprite.sun.
 
 ## Validation
-- make test-sls and python -B tools/check_m19.py --rounds 1.
+- make test-sls, tests/m11_4_api.py, tests/m19_7_resources.py, tests/m19_8_streaming.py, tools/check_m19.py.
 
 ## Next task
-- M20.2 Virtual Sprite Resources. Reuse sls_decode for R.DefineSprite and R.OpenSprite with shared texture cache and VM quotas.
+- M20.3 Parallel SLS generation, async preloading and streaming through the M19 resource manager.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

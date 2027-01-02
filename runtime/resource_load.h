@@ -168,7 +168,7 @@ static int stream_step(void){
 }
 
 static void unref(Resource *r){
-    if(--r->refs) return;
+    if(--r->refs || r->pinned) return;
     if(r->handle){
         if(stream.memory&&r->owned){
             r->idle=++stream.clock;
@@ -269,7 +269,7 @@ static bool start_load(Resource *slot,Resource item,int model,size_t n){
 // Dimensions and format determine byte length. Compare equal content even
 // across different VM objects, including requests that have not completed.
 static int acquire(Resource item,bool async,int model){
-    size_t n=item.model?0:length(item.buffer);
+    size_t n=item.model?0:item.owned?item.bytes:length(item.buffer);
     int max=capacity(),q=0;
     if(!item.model&&(!n||n>MAX_ITEM||n>(size_t)max)) return 0;
     if(async){
@@ -279,15 +279,15 @@ static int acquire(Resource item,bool async,int model){
     Resource *empty=NULL,*match=NULL;
     for(unsigned i=0;i<SLOTS;i++){
         Resource *r=&slots[i];
-        if(!r->refs&&!r->idle){if(!empty) empty=r;continue;}
+        if(!r->refs&&!r->idle&&!r->pinned){if(!empty) empty=r;continue;}
         if(r->model!=item.model||r->kind!=item.kind||r->width!=item.width||
            r->height!=item.height||r->vertices!=item.vertices) continue;
-        if(!item.model&&r->buffer.obj!=item.buffer.obj){
+        if(!item.model&&(item.owned||r->buffer.obj!=item.buffer.obj)){
             size_t pos=0;
             while(pos<n){
                 if(watch_poll()) return 0;
                 size_t chunk=n-pos>WATCH_CHUNK?WATCH_CHUNK:n-pos;
-                if(memcmp(mesh_bytes(r)+pos,payload(item.buffer)+pos,chunk)) break;
+                if(memcmp(mesh_bytes(r)+pos,mesh_bytes(&item)+pos,chunk)) break;
                 pos+=chunk;
             }
             if(pos!=n) continue;
@@ -298,6 +298,10 @@ static int acquire(Resource item,bool async,int model){
     pf_add(match?PF_HIT:PF_MISS,1);
     if(match){
         if(match->refs==INT_MAX) return 0;
+        if(match->pinned&&!match->refs){
+            if(serial>=INT32_MAX-(async?1u:0u)) return 0;
+            match->handle=(int)++serial;
+        }
         if(match->idle){
             if(serial>=INT32_MAX) return 0;
             pf_add(PF_REUSE,1);
@@ -316,7 +320,7 @@ static int acquire(Resource item,bool async,int model){
             if(!start_load(match,item,model,n)) return 0;
         }else{
             if(item.kind!=TEXTURE&&!bounds_range(&item,NULL,0,item.width)) return 0;
-            if(!item.model) item.buffer=hold(item.buffer);
+            if(!item.owned&&!item.model) item.buffer=hold(item.buffer);
             item.handle=(int)++serial;
             if(item.model) models[model].handle=item.handle;
             *match=item;

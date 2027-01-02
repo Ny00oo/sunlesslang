@@ -1,12 +1,20 @@
 ````text
-Sunless M20.1 | API 1.11.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M20.2 | API 1.12.0 | Windows + Linux x64 | Engine 2D + 3D
 
 M20.1 · SLS1 KÉPEK
 Külön .sls fájl mintája: SLS1 8 8;rect 1 1 6 6 #003355FF;circle 4 4 2 #FFAA0080
 clear, pixel, rect, line, circle. Szín #RRGGBBAA. Minden alakzat férjen a képre.
 64 KiB, 1–1024 pixel oldalanként, 2048 parancs, 16 777 216 munkaegység.
 CLI: sunless sls-check examples/lantern.sls vagy sls-rgba bináris kimenettel.
-A .sun virtuális sprite API csak M20.2-ben várható.
+M20.2 · VIRTUÁLIS SPRITE
+use std.console.resources as R, fx [console.write]
+let name:Text := "lamp.sls"
+let data:Text := "SLS1 8 8;circle 4 4 3 #FF9900FF"
+run ok:Bool := (R.DefineSprite [] [name data] [])
+run tex:I32 := (R.OpenSprite [] [name] [])
+A 0 hibát jelez. A textúra R.Sprite vagy R.DrawMesh bemenete lehet.
+Minden sikeres megnyitás után run released:Bool := (R.Release [tex] [] [])
+Azonos képtartalom és méret közös textúrát használ. A név a VM végéig él.
 
 M19 KIADÁS · OFFLINE AI HELP
 --ai-guide threads a belépési pont. Témák: jobs, loading, assets, physics, navigation, motion, profiling. A --ai-guide json adja a témák és műveletek jegyzékét. Az --api-json az irányadó a pontos aláírásokhoz.

@@ -6,6 +6,8 @@ A UsedBytes és a LimitBytes a motor erőforráskeretét mutatja. A CachedBytes 
 
 Példa: `examples/Streaming.sun`, `examples/ParallelRenderDemo.sun`.
 
+SLS1 képekhez használj virtuális nevet (pl. lamp.sls). R.DefineSprite egyszer regisztrálja a képet, R.OpenSprite textúraazonosítót ad. Minden sikeres megnyitást zárj R.Release hívással. A név a VM végéig él. Példa: `examples/VirtualSprite.sun`.
+
 Hívások a katalógusból
 
-`std.console.resources.DefineModel` · `std.console.resources.OpenModel` · `std.console.resources.Texture` · `std.console.resources.Mesh` · `std.console.resources.IndexedMesh` · `std.console.resources.Sprite` · `std.console.resources.DrawMesh` · `std.console.resources.DrawBatch` · `std.console.resources.BufferByte` · `std.console.resources.CachedBytes` · `std.console.resources.TrimCache` · `std.console.resources.UsedBytes` · `std.console.resources.LimitBytes` · `std.console.resources.Release`
+`std.console.resources.DefineSprite` · `std.console.resources.OpenSprite` · `std.console.resources.DefineModel` · `std.console.resources.OpenModel` · `std.console.resources.Texture` · `std.console.resources.Mesh` · `std.console.resources.IndexedMesh` · `std.console.resources.Sprite` · `std.console.resources.DrawMesh` · `std.console.resources.DrawBatch` · `std.console.resources.BufferByte` · `std.console.resources.CachedBytes` · `std.console.resources.TrimCache` · `std.console.resources.UsedBytes` · `std.console.resources.LimitBytes` · `std.console.resources.Release`

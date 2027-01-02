@@ -16,5 +16,8 @@ typedef struct {
 
 /* Immutable byte span. Returns NULL on success, otherwise a static diagnostic.
    Free out->rgba after success. No allocation escapes on failure. */
+const char *sls_probe(const char *data, size_t length, SlsImage *out);
 const char *sls_decode(const char *data, size_t length, SlsImage *out);
+const char *sls_decode_checked(const char *data,size_t length,SlsImage *out,
+                               const char *(*poll)(void));
 #endif

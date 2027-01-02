@@ -1,3 +1,7 @@
+# M20.2 – Virtuális sprite-ok
+
+A `R.DefineSprite` és az `R.OpenSprite` segítségével a képek közvetlenül a `.sun` fájlban tárolhatók. Az azonos képek közös textúrát használnak. [Útmutató](docs/roadmap/M20.2.md) · [Lámpás bemutató](examples/VirtualSprite.sun)
+
 # M20.1 – SLS1
 
 Az [SLS1 képformátum](docs/roadmap/M20.1.md) átlátszó RGBA8 sprite-okat és textúrákat készít szöveges rajzparancsokból. A `sls-check` ellenőrzi a méreteket és a munkakeretet, a `sls-rgba` kiírja a nyers képet. [Letölthető példa](examples/lantern.sls).

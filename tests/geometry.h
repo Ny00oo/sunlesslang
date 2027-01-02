@@ -27,6 +27,19 @@ static bool geometry_surface(void *ctx,FrameSurface *out){
     return true;
 }
 
+static Value geometry_text(const char *s){
+    Value v={0};
+    size_t n=strlen(s)+1;
+    Object *obj=calloc(1,sizeof(Object)+n);
+    assert(obj);
+    obj->bytes=sizeof(Object)+n;
+    obj->refs=1;
+    memcpy(obj+1,s,n);
+    v.type=Text;
+    v.obj=obj;
+    return v;
+}
+
 static int geometry_test(void){
     static Raster3D r;
     uint32_t pixels[96*64]={0},reference[96*64];
@@ -49,6 +62,11 @@ static int geometry_test(void){
     Value texture[]={{.i=2},{.i=2},geometry_bytes(texels,4)};
     int tex=resource_call(API_console_resources_Texture,texture);
     assert(tex>0);
+    Value sprite[]={geometry_text("uv.sls"),geometry_text(
+        "SLS1 2 2;clear #ffffffff;pixel 1 0 #ff0000ff;pixel 0 1 #00ff00ff;pixel 1 1 #0000ffff")};
+    assert(resource_call(API_console_resources_DefineSprite,sprite));
+    assert(resource_call(API_console_resources_OpenSprite,sprite)==tex);
+    assert(resource_call(API_console_resources_UsedBytes,NULL)==208);
     RasterTexture img={(unsigned char *)(texture[2].obj+1),2,2};
     drop(texture[2]);
     Value commands[15]={{.i=plain},{0},{.i=-50},{0},{0},
@@ -148,6 +166,14 @@ static int geometry_test(void){
     }
     resource_clear();
     assert(!resource_draw(&r,commands,1));
+    assert(!resource_call(API_console_resources_OpenSprite,sprite));
+    assert(!resource_call(API_console_resources_UsedBytes,NULL));
+    assert(resource_call(API_console_resources_DefineSprite,sprite));
+    int fresh=resource_call(API_console_resources_OpenSprite,sprite);
+    assert(fresh>0 && fresh!=tex);
+    resource_clear();
+    free(sprite[0].obj);
+    free(sprite[1].obj);
     puts("Geometry OK");
     return 0;
 }

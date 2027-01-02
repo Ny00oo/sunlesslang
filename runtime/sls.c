@@ -118,9 +118,10 @@ static const char *record(Reader r,SlsImage *im){
     return NULL;
 }
 
-static const char *parse(const char *data,size_t len,SlsImage *im){
+static const char *parse(const char *data,size_t len,SlsImage *im,const char *(*poll)(void)){
     size_t pos=len>=3 && !memcmp(data,"\xef\xbb\xbf",3)?3:0;
     while(pos<len){
+        if(poll && poll()) return "interrupted";
         size_t start=pos;
         while(pos<len && data[pos]!=';' && data[pos]!='\r' && data[pos]!='\n') pos++;
         size_t end=pos;
@@ -133,15 +134,25 @@ static const char *parse(const char *data,size_t len,SlsImage *im){
     return im->width ? NULL : "missing SLS1 header";
 }
 
-const char *sls_decode(const char *data,size_t len,SlsImage *out){
+const char *sls_probe(const char *data,size_t len,SlsImage *out){
     *out=(SlsImage){0};
     if(!data || len>SLS_SOURCE_LIMIT) return "invalid source or source limit";
+    return parse(data,len,out,NULL);
+}
+
+const char *sls_decode(const char *data,size_t len,SlsImage *out){
+    return sls_decode_checked(data,len,out,NULL);
+}
+
+const char *sls_decode_checked(const char *data,size_t len,SlsImage *out,
+                               const char *(*poll)(void)){
+    *out=(SlsImage){0};
     SlsImage probe={0};
-    const char *error=parse(data,len,&probe);
+    const char *error=sls_probe(data,len,&probe);
     if(error){ out->error_offset=probe.error_offset; return error; }
     out->rgba=calloc(1,probe.bytes);
     if(!out->rgba) return "allocation failed";
-    error=parse(data,len,out);
+    error=parse(data,len,out,poll);
     if(error){ free(out->rgba); out->rgba=NULL; }
     return error;
 }

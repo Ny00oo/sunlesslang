@@ -1,4 +1,5 @@
 #include "resources.h"
+#include "sls.h"
 #include "background.h"
 #include "watchdog.h"
 #include "raster2d.h"
@@ -14,6 +15,7 @@ enum { SLOTS=256, MAX_BYTES=16*1024*1024, MAX_ITEM=8*1024*1024, MAX_FACES=65536,
 typedef enum { TEXTURE, MESH, UV_MESH, BUFFER } ResourceKind;
 typedef struct {
     int handle,refs,claimed;
+    bool pinned; // virtual sprite names retain this texture until VM shutdown
     uint64_t idle;
     ResourceKind kind;
     int width,height; // mesh: triangle count and bytes per triangle
@@ -25,6 +27,8 @@ typedef struct {
     Value buffer; // one retained immutable Bytes, already charged to VM heap
 } Resource;
 static Resource slots[SLOTS];
+static struct { char name[65]; Resource *texture; } sprites[SLOTS];
+static int sprite_count;
 static int used,limit;
 static uint32_t serial;
 static unsigned active;
@@ -84,6 +88,8 @@ void resource_clear(void){
     clear_loads();
     if(active) for(unsigned i=0;i<SLOTS;i++) if(slots[i].handle) discard(&slots[i]);
     clear_models();
+    memset(sprites,0,sizeof sprites);
+    sprite_count=0;
     memset(&stream,0,sizeof stream);
     limit=0;
     // Never recycle a numeric handle, including after cancellation or a new VM.
@@ -128,6 +134,7 @@ static bool bounds_range(Resource *item,const SyncAtomic *cancel,int first,int e
 }
 
 #include "resource_load.h"
+#include "virtual_sprites.h"
 
 typedef struct {
     Resource *mesh,*tex;
@@ -202,6 +209,10 @@ int resource_call(ApiId id,const Value *p){
     case API_console_resources_StreamStep:return stream_step();
     case API_console_resources_CachedBytes:return stream.cached;
     case API_console_resources_TrimCache:return trim_cache();
+    case API_console_resources_DefineSprite:
+        return define_sprite((const char *)payload(p[0]),(const char *)payload(p[1]),length(p[1])-1);
+    case API_console_resources_OpenSprite:
+        return open_sprite((const char *)payload(p[0]));
     case API_console_resources_DefineModel:
         return define_model((const char *)payload(p[0]),(const char *)payload(p[1]));
     case API_console_resources_OpenModelAsync:

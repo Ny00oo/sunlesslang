@@ -61,6 +61,8 @@ jobs:
         run: py -3 -B tools/check_m19.py --rounds 3
       - name: SLS1 conformance
         run: py -3 -B tests/m20_1_sls.py
+      - name: Embedded SLS1 sprites
+        run: py -3 -B tests/m20_2_sprites.py
       - name: Embedded SLM models
         run: py -3 tests/m16_7_slm.py
       - name: Renderer selection and OpenGL fallback
