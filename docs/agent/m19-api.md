@@ -1,6 +1,6 @@
 # Sunless M19 – API és VM referencia
 
-A kiadás gazda-API-ja 1.17.0. Az alábbi öt modul 85 műveletet tartalmaz a korábbi és az M19–M20.8-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 172 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
+A kiadás gazda-API-ja 1.18.0. Az alábbi öt modul 89 műveletet tartalmaz a korábbi és az M19–M20.9-ben bevezetett hívásokkal együtt. A [teljes katalógus](../../spec/api/catalog.json) a többi modullal együtt 172 műveletet ír le. A futtatható fájlban az `--api-json` adja vissza a katalógust.
 
 ## Hívási szerződés
 
@@ -57,6 +57,10 @@ proc std.console.resources.BonePoint in [actor:I32 bone:I32 x:I32 y:I32 axis:I32
 proc std.console.resources.DefineAnimation in [] read [name:Text source:Text] edit [] fx [console.write] out Bool
 proc std.console.resources.OpenAnimation in [] read [name:Text] edit [] fx [console.write] out I32
 proc std.console.resources.AnimationInfo in [clip:I32 field:I32] read [] edit [] fx [console.write] out I32
+proc std.console.resources.SetState in [actor:I32 state:I32 clip:I32 priority:I32 interruptible:I32] read [] edit [] fx [console.write] out Bool
+proc std.console.resources.PlayState in [actor:I32 state:I32 blend:I32] read [] edit [] fx [console.write] out Bool
+proc std.console.resources.StepState in [actor:I32 delta:I32] read [] edit [] fx [console.write] out Bool
+proc std.console.resources.StateInfo in [actor:I32 field:I32] read [] edit [] fx [console.write] out I32
 proc std.console.resources.ApplyAnimation in [actor:I32 clip:I32 elapsed:I32] read [] edit [] fx [console.write] out Bool
 proc std.console.resources.EventCount in [clip:I32 after:I32 through:I32] read [] edit [] fx [console.write] out I32
 proc std.console.resources.EventInfo in [clip:I32 after:I32 through:I32 index:I32 field:I32] read [] edit [] fx [console.write] out I32

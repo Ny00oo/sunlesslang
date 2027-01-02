@@ -226,6 +226,7 @@ static int animation_call(ApiId id,const Value *p){
             *rig=c->rig;
             rig->clip=c;
         }
+        rig->controlled=false;
         rig->time=(int)p[2].i;
         evaluate_rig(rig);
         composition(actor)->dirty=1;

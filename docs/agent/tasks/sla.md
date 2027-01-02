@@ -14,3 +14,14 @@ A fejléc két száma időtartam ms-ban és ismétlési jelző (0 vagy 1). A bon
 A previous az előző, az elapsed az aktuális abszolút idő. Kezdetben previous = -1. Az EventInfo [clip previous elapsed index field] 0 mezője az azonosító, 1 az esemény abszolút ideje. Az AnimationInfo 0–5 mezője időtartam, ismétlés, csontok, kulcsok, kötések és események száma. A klipet zárd Release hívással.
 
 `std.console.resources.DefineAnimation` · `std.console.resources.OpenAnimation` · `std.console.resources.ApplyAnimation` · `std.console.resources.AnimationInfo` · `std.console.resources.EventCount` · `std.console.resources.EventInfo`
+
+M20.9 – Állapotgép. A helyek 0–7 sorrendben Idle, Walk, Run, Jump, Attack, Block, Hit, Death. Az utolsó SetState argumentum 1 esetén azonos prioritás is megszakíthatja a mozgást. Nagyobb prioritás mindig megszakíthatja. A befejezett egyszeri klip után szabadon válthatsz.
+
+    run configured:Bool := (R.SetState [actor 0 clip 0 1] [] [])
+    run playing:Bool := (R.PlayState [actor 0 120] [] [])
+    run stepped:Bool := (R.StepState [actor dt] [] [])
+    run state:I32 := (R.StateInfo [actor 0] [] [])
+
+A PlayState utolsó paramétere az átmenet hossza ms-ban. A StepState időlépést kap. A StateInfo 0–5 mezője az állapot, eltelt ms, prioritás, megszakíthatóság, befejezés és hátralévő keverési idő.
+
+`std.console.resources.SetState` · `std.console.resources.PlayState` · `std.console.resources.StepState` · `std.console.resources.StateInfo`

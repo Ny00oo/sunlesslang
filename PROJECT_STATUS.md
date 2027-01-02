@@ -1,3 +1,7 @@
+# M20.9 – Animációs állapotgép
+
+A karakterek nyolc animációs állapot között válthatnak. A motor kezeli a prioritást és a megszakítást, az új mozdulatot pedig az éppen látható pózból indítja. [Útmutató](docs/roadmap/M20.9.md) · [Vanguard bemutató](examples/Vanguard.sun)
+
 # M20.8 – SLA1 animációk
 
 Az SLA1 animáció egyetlen .sun fájlba ágyazható. Több karakter használhatja ugyanazt a klipet saját időzítéssel. A játék lekérdezheti a két képkocka között történt eseményeket. [Útmutató](docs/roadmap/M20.8.md) · [Spellcast bemutató](examples/Spellcast.sun)

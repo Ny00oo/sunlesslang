@@ -13,6 +13,7 @@ typedef struct {
     Bone bones[BONES];
     Binding links[PARTS];
     int time,period;
+    bool controlled;
     const void *clip; // borrowed from the VM-lifetime animation cache
 } Rig;
 
@@ -23,7 +24,9 @@ static double normalized_angle(double angle){
     return angle<0?angle+360.0:angle;
 }
 
-static void evaluate_rig(Rig *rig){
+typedef struct { double x,y,angle; } LocalPose;
+
+static void evaluate_pose(Rig *rig,const LocalPose *pose,double weight,LocalPose *output){
     int t=rig->period?rig->time%rig->period:rig->time;
     for(int i=0;i<BONES;i++){
         Bone *b=&rig->bones[i];
@@ -46,6 +49,15 @@ static void evaluate_rig(Rig *rig){
         double turn=normalized_angle((double)z->angle-a->angle);
         if(turn>180) turn-=360;
         double angle=a->angle+turn*f;
+        if(pose){
+            if(weight<1){
+                x=pose[i].x+weight*(x-pose[i].x);
+                y=pose[i].y+weight*(y-pose[i].y);
+                double arc=normalized_angle(angle-pose[i].angle);
+                angle=pose[i].angle+weight*(arc>180?arc-360:arc);
+            }
+        }
+        if(output) output[i]=(LocalPose){x,y,normalized_angle(angle)};
         if(b->parent>=0){
             Bone *p=&rig->bones[b->parent];
             b->x=p->x+p->c*x-p->s*y;
@@ -58,6 +70,8 @@ static void evaluate_rig(Rig *rig){
         b->s=round(sin(rad)*1e9)/1e9;
     }
 }
+
+static void evaluate_rig(Rig *rig){ evaluate_pose(rig,NULL,1,NULL); }
 
 static Rig *ensure_rig(Resource *r){
     if(r->rig) return r->rig;
@@ -134,6 +148,7 @@ static int rig_call(ApiId op,const Value *p){
             }
         }
     }
+    rig->controlled=false;
     rig->clip=NULL;
     evaluate_rig(rig);
     composition(r)->dirty=1;

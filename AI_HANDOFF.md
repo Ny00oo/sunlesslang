@@ -1,14 +1,11 @@
 ## Current task
-- M20.8 on M20.7. Desktop remains paused at M18.9 RC1.
+- M20.9 on M20.8. Desktop remains paused at M18.9 RC1.
 
 ## Changes
-- SLA1 VM clips, parallel track sorting, cached immutable data, actor-local playback and interval events. API 1.17.0, SLB4. See docs/roadmap/M20.8.md and examples/Spellcast.sun.
+- Actor-local animation controller, eight slots, priority and interrupt rules, local-space pose transitions. API 1.18.0, SLB4. See docs/roadmap/M20.9.md and examples/Vanguard.sun.
 
 ## Validation
-- make test-sls, tools/check_m19.py, sla-check examples/Swing.sla and --ai-guide sla.
-
-## Next task
-- M20.9 Animation Controller.
+- make test-sls, tools/check_m19.py and --ai-guide sla.
 
 ## M18.9 history
 - M18.9 Desktop RC1 on d33ac81. Local candidate, no release publication.

@@ -1,11 +1,20 @@
 ````text
-Sunless M20.8 | API 1.17.0 | Windows + Linux x64 | Engine 2D + 3D
+Sunless M20.9 | API 1.18.0 | Windows + Linux x64 | Engine 2D + 3D
 
 M20.1 · SLS1 KÉPEK
 Külön .sls fájl mintája: SLS1 8 8;rect 1 1 6 6 #003355FF;circle 4 4 2 #FFAA0080
 clear, pixel, rect, line, circle. Szín #RRGGBBAA. Minden alakzat férjen a képre.
 64 KiB, 1–1024 pixel oldalanként, 2048 parancs, 16 777 216 munkaegység.
 CLI: sunless sls-check examples/lantern.sls vagy sls-rgba bináris kimenettel.
+M20.9 – Állapotgép. A helyek 0–7 sorrendben Idle, Walk, Run, Jump, Attack, Block, Hit, Death. Az utolsó SetState argumentum 1 esetén azonos prioritás is megszakíthatja a mozgást. Nagyobb prioritás mindig megszakíthatja. A befejezett egyszeri klip után szabadon válthatsz.
+
+    run configured:Bool := (R.SetState [actor 0 clip 0 1] [] [])
+    run playing:Bool := (R.PlayState [actor 0 120] [] [])
+    run stepped:Bool := (R.StepState [actor dt] [] [])
+    run state:I32 := (R.StateInfo [actor 0] [] [])
+
+A PlayState utolsó paramétere az átmenet hossza ms-ban. A StepState időlépést kap. A StateInfo 0–5 mezője az állapot, eltelt ms, prioritás, megszakíthatóság, befejezés és hátralévő keverési idő.
+
 M20.8 · SLA1 ANIMÁCIÓ
 let path:Text := "swing.sla"
 let data:Text := "SLA1 800 1;bone 0 -1 32 32 0;bind 2 0 4 4;key 0 0 32 32 -30;key 0 400 32 32 30;event 400 7"

@@ -24,6 +24,7 @@ typedef struct {
     const unsigned char *model; // borrowed from the VM-local SLM store
     size_t bytes;
     unsigned char *owned;
+    void *controller;
     void *rig; // optional, charged with its composite
     Value buffer; // one retained immutable Bytes, already charged to VM heap
 } Resource;
@@ -78,6 +79,7 @@ static void discard(Resource *item){
     if(item->owned){
         vm_unreserve(item->bytes);
         used-=(int)item->bytes;
+        free(item->controller);
         free(item->rig);
         free(item->owned);
     }else if(!item->model){
@@ -143,6 +145,7 @@ static bool bounds_range(Resource *item,const SyncAtomic *cancel,int first,int e
 #include "virtual_sprites.h"
 #include "composite.h"
 #include "sla.h"
+#include "controller.h"
 
 typedef struct {
     Resource *mesh,*tex;
@@ -223,6 +226,10 @@ int resource_call(ApiId id,const Value *p){
         int i=animation_index((const char *)payload(p[0]));
         return i<0?0:open_pinned(animations[i].clip);
     }
+    case API_console_resources_SetState:
+    case API_console_resources_PlayState:
+    case API_console_resources_StepState:
+    case API_console_resources_StateInfo:return controller_call(id,p);
     case API_console_resources_AnimationInfo:
     case API_console_resources_ApplyAnimation:
     case API_console_resources_EventCount:

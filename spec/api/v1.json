@@ -1,5 +1,5 @@
 {
-  "version": "1.17.0",
+  "version": "1.18.0",
   "bytecode": "SLB4",
   "operations": {
     "std.bytes.At": {
@@ -1811,6 +1811,19 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.PlayState": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 3,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.Pose": {
       "opcode": 31,
       "effect": "console.write",
@@ -1896,6 +1909,21 @@
       "moves": 1,
       "kind": "proc"
     },
+    "std.console.resources.SetState": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32",
+        "I32",
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
     "std.console.resources.Sprite": {
       "opcode": 31,
       "effect": "console.write",
@@ -1908,6 +1936,30 @@
       ],
       "result": "Bool",
       "inputs": 5,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.StateInfo": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "I32",
+      "inputs": 2,
+      "moves": 1,
+      "kind": "proc"
+    },
+    "std.console.resources.StepState": {
+      "opcode": 31,
+      "effect": "console.write",
+      "params": [
+        "I32",
+        "I32"
+      ],
+      "result": "Bool",
+      "inputs": 2,
       "moves": 1,
       "kind": "proc"
     },

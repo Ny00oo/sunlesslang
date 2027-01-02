@@ -15,6 +15,13 @@ The M7.1 checksum above is a historical reference, not the expected checksum of 
 - Keep command errors on stderr and preserve exit codes. The host appends once on nonzero exit, independently of guest write permissions. Never commit logs or publish raw arguments.
 - Run `mingw32-make windows`, then `py -3 tests/m9_3_error_log.py`. If the embedded compiler changes, verify the phase names and record layouts in `tools/cli/packer.c` against the Sunless driver.
 
+## Bilingual release notes
+
+For every commit and push, document the changes in both README.md (Hungarian)
+and README_eng.md (English). Include both updates in the same commit. Before
+pushing, verify that the milestone, features, limitations, commands, examples
+and language switchers agree across both versions.
+
 ## Development Rules
 
 ### 1. Incremental Changes

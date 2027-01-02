@@ -47,6 +47,7 @@ static int change_part(ApiId op,const Value *p){
         if(r->rig){
             Rig *rig=r->rig;
             rig->links[p[1].i]=(Binding){0};
+            rig->controlled=false;
             rig->clip=NULL;
         }
     }else{

@@ -1,9 +1,12 @@
+**Magyar** · [English](README_eng.md)
+
 [**SUNLESS_AI_PROMPT.md – másolható játékfejlesztői puska**](SUNLESS_AI_PROMPT.md)
 
-# Sunless Engine · M20.8
+# Sunless Engine · M20.9
 
 ## Mik változtak M20 -ban?
 
+- **M20.9** A karakterek nyolc animációs állapot között válthatnak. A motor kezeli a prioritást és a megszakítást, az új mozdulatot pedig az éppen látható pózból indítja. [Útmutató](docs/roadmap/M20.9.md) · [Vanguard bemutató](examples/Vanguard.sun)
 - **M20.8** Az SLA1 animáció egyetlen .sun fájlba ágyazható. Több karakter használhatja ugyanazt a klipet saját időzítéssel. A játék lekérdezheti a két képkocka között történt eseményeket. [Útmutató](docs/roadmap/M20.8.md) · [Spellcast bemutató](examples/Spellcast.sun)
 - **M20.7** A karakterrészek 2D csontvázhoz rögzíthetők. A gyermekcsontok követik a szülő mozgását, a motor a kulcsképkockák között kiszámítja a helyzetet és az elfordulást. [Útmutató](docs/roadmap/M20.7.md) · [Clockwork bemutató](examples/Clockwork.sun)
 - **M20.6** Egy karakter 32 külön cserélhető részből épülhet fel. A testrészek, ruhák és fegyverek saját réteget, pozíciót és animációs képkockát kaphatnak. [Útmutató](docs/roadmap/M20.6.md) · [Wardrobe bemutató](examples/Wardrobe.sun)
